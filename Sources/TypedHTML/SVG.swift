@@ -125,7 +125,7 @@ func checkFinite(_ value: Double?, _ name: @autoclosure () -> String, at site: C
 /// Swift's shortest round-trip form is in SVG's number grammar. The element's init refuses a value not finite at its
 /// caller's line (decision 32); this trap is a backstop.
 func svgNumber(_ value: Double) -> String {
-  precondition(value.isFinite, "SVG number \(value): give a finite number")
+  if !value.isFinite { fatalError("SVG number \(value): give a finite number") }
   if value == value.rounded() && abs(value) < 1e15 {
     return String(Int64(value))
   }

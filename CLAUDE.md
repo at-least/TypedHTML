@@ -24,6 +24,8 @@ written for agents.
 - `scripts/plugin.sh` — builds `typedhtml-lint` alone and expects no TypedHTML built, then `Tests/PluginFixture`, a
   package using the plugin, and expects each refusal its sources plant as a compiler error, and none of what they
   plant to pass; the gate runs it, and `scripts/linux.sh` in the container.
+- `scripts/release-trap.sh` — builds `release-trap` optimized and expects each trap it runs to print its line and
+  message (decision 32); the gate runs it.
 - `scripts/frame-sizes.sh` — the debug test binary's largest stack frames; the gate runs it with `--check` and each
   budget of `LargePageTests`' largest parts (decision 31).
 - `scripts/linux.sh` — the library cross-compiled with the Static Linux SDK, then the tests in Docker's `swift` image

@@ -136,7 +136,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     but not both in one `dl`; `DlDiv`'s need: ciderui's dl.css lays out rows by `dl > div > dt`.
 21. **One way where the specification has two.** "One or more" is a required first and a defaulted list of the
     others: `DlGroup(term:otherTerms:detail:otherDetails:)`, so a group lacking a term or a detail does not compile;
-    an array with a precondition would trap at run time what the type refuses at compile time. A `Colgroup` takes
+    an array checked by a trap would trap at run time what the type refuses at compile time. A `Colgroup` takes
     `cols` and no `span` (`<colgroup span=2>` is `<colgroup><col span=2></colgroup>`). An `Option`'s text is its
     label, so it takes no `label` attribute. A `Ruby` is one base and one annotation: text-level-semantics.html writes
     a ruby of several segments and several rubies of one each as the other.
@@ -334,13 +334,17 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     nothing measured: 1,000 renders 103.9, 41.5 and 28.3 ms against 105.9, 41.8 and 27.7, 100 checks 71.7, 43.2 and 34.5
     against 74.3, 43.6 and 34.1 (best of two runs of three, alternated).
 
-32. **Every refusal names the caller's line.** Every init that can trap, and every
-    element's, ends with `fileID: StaticString = #fileID, line: UInt = #line`, after the children; an element keeps them
-    in its `Storage`, so the page check names the line of the element a refusal is about. A trap passes them to
-    `precondition(_:_:file:line:)`, which prints `<fileID>:<line>: Precondition failed: <message>`: the line starts with
-    the caller's place and a crash report points at it. Traps, not typed throws, which would put `try` on every element
-    for errors only a programmer's literal causes. `ID`, `Class`, `CSSSelector`, `LanguageTag`, `Words` and `FormName`
-    are literals, whose init cannot take its caller's line, and checking a literal's text at compile time needs a macro,
+32. **Every refusal names the caller's line.** Every init that can trap, and every element's, ends with `fileID:
+    StaticString = #fileID, line: UInt = #line`, after the children; an element keeps them in its `Storage`, so the page
+    check names the line of the element a refusal is about. A trap passes them to `fatalError(_:file:line:)`, which
+    prints `<fileID>:<line>: Fatal error: <message>`: the line starts with the caller's place and a crash report points
+    at it. Not `precondition` or `preconditionFailure`: under `-O`, the build a site's server runs, they trap printing
+    nothing, so a page refused there named neither its line nor the fix; `assert` is not run there at all.
+    `sourceFindings` refuses all four, so a kit's library is held to it too, and a test applies it to `Sources/` and
+    `Plugins/`; `scripts/release-trap.sh` builds two traps optimized and reads what each prints, which no exit test can,
+    as `swift test` builds for debugging. Traps, not typed throws, which would put `try` on every element for errors
+    only a programmer's literal causes. `ID`, `Class`, `CSSSelector`, `LanguageTag`, `Words` and `FormName` are
+    literals, whose init cannot take its caller's line, and checking a literal's text at compile time needs a macro,
     whose swift-syntax dependency decisions 35 and 40 refuse; so they are checked where an element, `ARIA` or `Hx` takes
     them and trap naming that line. In an exit test the body runs in a function the macro writes, so `#line` there is
     the `#expect`'s line, which the tests assert.

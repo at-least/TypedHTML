@@ -27,6 +27,8 @@ let package = Package(
     .target(name: "AttributeRules", swiftSettings: strict),
     .target(name: "TypedHTML", dependencies: ["AttributeRules"], swiftSettings: library),
     .executableTarget(name: "generate", swiftSettings: gated),
+    // Decision 32: scripts/release-trap.sh builds it optimized and reads what each trap prints.
+    .executableTarget(name: "release-trap", dependencies: ["TypedHTML"], swiftSettings: strict),
     .target(name: "SourceRules", dependencies: ["AttributeRules"], swiftSettings: strict),
     .executableTarget(name: "typedhtml-lint", dependencies: ["SourceRules"], swiftSettings: strict),
     .plugin(name: "TypedHTMLLint", capability: .buildTool(), dependencies: ["typedhtml-lint"]),

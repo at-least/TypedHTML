@@ -61,7 +61,7 @@ struct NestingRefusal {
   let site: CallSite?
 
   func trap() -> Never {
-    guard let site else { preconditionFailure(message) }
+    guard let site else { fatalError(message) }
     site.fail(message)
   }
 }

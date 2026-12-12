@@ -1,4 +1,4 @@
-/// Decision 32. A trap passes it to `precondition` as file and line, so a message does not repeat it.
+/// Decision 32. A trap passes it to `fatalError` as file and line, so a message does not repeat it.
 struct CallSite: Sendable, CustomStringConvertible {
   let fileID: StaticString
   let line: UInt
@@ -16,11 +16,11 @@ struct CallSite: Sendable, CustomStringConvertible {
   }
 
   func require(_ condition: Bool, _ message: @autoclosure () -> String) {
-    precondition(condition, named(message()), file: fileID, line: line)
+    if !condition { fail(message()) }
   }
 
   func fail(_ message: String) -> Never {
-    preconditionFailure(named(message), file: fileID, line: line)
+    fatalError(named(message), file: fileID, line: line)
   }
 
   private func named(_ message: String) -> String {

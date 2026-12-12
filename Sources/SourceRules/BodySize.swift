@@ -131,8 +131,9 @@ struct CallTree {
     var sizes = Array(repeating: 1, count: calls.count)
     for index in calls.indices.reversed() {
       guard let parent = calls[index].parent else { continue }
-      assert(
-        parent < index, "a parent call is recorded before its children: the reverse pass needs it")
+      if parent >= index {
+        fatalError("a parent call is recorded before its children: the reverse pass needs it")
+      }
       sizes[parent] += sizes[index]
     }
     self.children = children

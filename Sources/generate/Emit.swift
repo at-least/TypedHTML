@@ -113,7 +113,7 @@ struct Emitter {
 
   private func enumName(_ keywords: [String]) -> String {
     guard let name = enumNames[keywords] else {
-      preconditionFailure(
+      fatalError(
         "no enum for \(keywords): enumNames is built from every attribute an element takes")
     }
     return name

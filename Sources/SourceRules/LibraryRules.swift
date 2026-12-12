@@ -1,4 +1,4 @@
-// Decisions 35 and 37, which a package building on TypedHTML applies to its own library too.
+// Decisions 35, 37 and 32, which a package building on TypedHTML applies to its own library too.
 
 /// `open` is refused only as a call, `open(`, as it is also an access modifier.
 package let impureNames: [String: String] = [
@@ -110,6 +110,18 @@ public func sourceFindings(_ tokens: [Token], allowedImports: Set<String> = []) 
           fix:
             "the library uses \(allowed.joined(separator: ", ")) alone, so a render reads nothing but the node (TypedHTML's decision 13)"
         ))
+    // Swift.precondition is the same call; another type's method of the name is not.
+    case _
+    where silentTraps.contains(token.text) && next?.text == "("
+      && (index < 2 || tokens[index - 1].text != "." || tokens[index - 2].text == "Swift"):
+      let effect =
+        token.text.hasPrefix("assert") ? "does not run" : "prints no message, file or line"
+      findings.append(
+        SourceFinding(
+          line: token.line, problem: "\(token.text)(…)",
+          fix:
+            "trap with fatalError(message, file: fileID, line: line) behind an if: \(token.text) \(effect) under -O, the build a server runs (TypedHTML's decision 32)"
+        ))
     default:
       // A declaration of the name is not a use of it: Lucide has an icon named shuffle.
       guard token.kind == .word, let what = impureNames[token.text],
@@ -126,6 +138,10 @@ public func sourceFindings(_ tokens: [Token], allowedImports: Set<String> = []) 
   }
   return findings
 }
+
+private let silentTraps: Set<String> = [
+  "precondition", "preconditionFailure", "assert", "assertionFailure",
+]
 
 private enum Scope: Equatable {
   case file
