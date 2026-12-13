@@ -160,7 +160,6 @@ package let wordsParameters: [String: Set<String>] = [
   "Code": ["title"],
   "Col": ["title"],
   "Colgroup": ["title"],
-  "DataAttribute": ["value"],
   "DataElement": ["title"],
   "Datalist": ["title"],
   "Dd": ["title"],

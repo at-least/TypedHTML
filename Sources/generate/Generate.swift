@@ -214,20 +214,33 @@ let packageRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
   .deletingLastPathComponent()
   .deletingLastPathComponent().path
 
-/// Decision 55: each public type's init parameters that take `Words`, read from the library's text (an unavailable
-/// init takes a `String` there), so `typedhtml-lint` refuses a blank literal given to one, as the init would.
+/// Decision 55: each public type's init parameters that take `Words`, read from the library's text, so
+/// `typedhtml-lint` refuses a blank literal given to one, as the init would. A label another available init of the type
+/// takes as a `String` is left out: a literal there is the `String` (`DataAttribute(name:value:)`, whose
+/// `data-x=""` is valid), as `Words`' literal init is disfavored. An unavailable init's `String` only names a fix.
 func wordsParametersSource(_ sources: [String]) -> String {
   var labels: [String: Set<String>] = [:]
+  var stringLabels: [String: Set<String>] = [:]
   for source in sources {
     var type: String?
     var inInit = false
+    var attributes = ""
+    var initIsUnavailable = false
     for line in source.split(separator: "\n") {
       let trimmed = line.drop { $0 == " " }
+      if trimmed.hasPrefix("public init(") {
+        inInit = true
+        initIsUnavailable = attributes.contains("unavailable")
+        attributes = ""
+      } else if trimmed.hasPrefix("@") || !attributes.isEmpty && !trimmed.hasPrefix("public ") {
+        attributes += trimmed
+      } else {
+        attributes = ""
+      }
       for keyword in ["public struct ", "public enum ", "extension "]
       where trimmed.hasPrefix(keyword) {
         type = String(trimmed.dropFirst(keyword.count).prefix { $0.isLetter || $0.isNumber })
       }
-      if trimmed.hasPrefix("public init(") { inInit = true }
       guard inInit, let type else { continue }
       if trimmed.hasPrefix(")") || trimmed.hasSuffix("{") && !trimmed.hasPrefix("public init(") {
         inInit = false
@@ -239,17 +252,21 @@ func wordsParametersSource(_ sources: [String]) -> String {
         let parts = parameter.split(separator: ":", maxSplits: 1).map {
           $0.trimmingCharacters(in: .whitespaces)
         }
-        guard parts.count == 2,
-          parts[1] == "Words" || parts[1].hasPrefix("Words?") || parts[1].hasPrefix("Words =")
+        guard parts.count == 2 else { continue }
+        let label = parts[0].split(separator: " ").first.map(String.init) ?? parts[0]
+        let isString = ["String", "String?"].contains(parts[1]) || parts[1].hasPrefix("String? =")
+        if isString && !initIsUnavailable { stringLabels[type, default: []].insert(label) }
+        guard parts[1] == "Words" || parts[1].hasPrefix("Words?") || parts[1].hasPrefix("Words =")
         else { continue }
-        labels[type, default: []].insert(
-          parts[0].split(separator: " ").first.map(String.init) ?? parts[0])
+        labels[type, default: []].insert(label)
       }
     }
   }
   var out = "\n/// Each type's init labels that take `Words` (decision 55).\n"
   out += "package let wordsParameters: [String: Set<String>] = [\n"
-  for (type, names) in labels.sorted(by: { $0.key < $1.key }) {
+  for (type, all) in labels.sorted(by: { $0.key < $1.key }) {
+    let names = all.subtracting(stringLabels[type] ?? [])
+    guard !names.isEmpty else { continue }
     out += "  \"\(type)\": [" + names.sorted().map { "\"\($0)\"" }.joined(separator: ", ") + "],\n"
   }
   return out + "]\n"

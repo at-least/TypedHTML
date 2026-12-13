@@ -662,7 +662,11 @@ func aBlankWordsLiteralIsRefused(expression: String, holding: String) {
   #expect(found.count == 1 && found[0].contains(holding), "\(found)")
 }
 
-@Test(arguments: ["Hx(confirm: \"Delete?\")", "Input(value: \"\")", "Div(children: [\"\"])"])
+/// `DataAttribute(name:value:)` takes a String as well, which a literal is, and `data-x=""` is valid.
+@Test(arguments: [
+  "Hx(confirm: \"Delete?\")", "Input(value: \"\")", "Div(children: [\"\"])",
+  "DataAttribute(name: \"stack\", value: \"\")",
+])
 func aWrittenWordsLiteralOrAnotherBlankStringPasses(expression: String) {
   #expect(literalRefusals(expression) == [])
 }
