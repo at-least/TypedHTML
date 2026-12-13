@@ -73,6 +73,10 @@ public struct KitRefusal: Phrasing {
     self.init(fileID: fileID, line: line) { value.check(into: &$0) }
   }
 
+  public init(refusing value: Alt, fileID: StaticString = #fileID, line: UInt = #line) {
+    self.init(fileID: fileID, line: line) { value.check(into: &$0) }
+  }
+
   private init(fileID: StaticString, line: UInt, check: (inout Refusals) -> Void) {
     var found = Refusals(CallSite(fileID: fileID, line: line))
     check(&found)

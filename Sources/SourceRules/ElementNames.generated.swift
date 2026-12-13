@@ -258,3 +258,6 @@ package let wordsParameters: [String: Set<String>] = [
   "Video": ["title"],
   "Wbr": ["title"],
 ]
+
+/// Each element type whose `name:` takes `FormName` (decision 43).
+package let formNameElements: Set<String> = ["Button", "Fieldset", "Input", "Output", "Select", "Textarea"]

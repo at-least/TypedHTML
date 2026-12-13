@@ -320,6 +320,17 @@ extension HxQueue: ExpressibleByStringLiteral {
   }
 }
 
+@available(
+  *, unavailable,
+  message:
+    "a ButtonCommand is a case, as .showModal or .togglePopover, or .custom(\"--…\") for a custom command"
+)
+extension ButtonCommand: ExpressibleByStringLiteral {
+  public init(stringLiteral value: String) {
+    fatalError("unavailable")
+  }
+}
+
 @available(*, unavailable, message: "an HxSyncStrategy is a case, as .drop, .abort or .replace")
 extension HxSyncStrategy: ExpressibleByStringLiteral {
   public init(stringLiteral value: String) {

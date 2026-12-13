@@ -166,3 +166,12 @@ func textOfUnicodeWhitespaceOrNothingVisibleIsBlank(text: String) {
 func textWithAVisibleCharacterIsWords(text: String) {
   #expect(Words(text)?.render().html == text)
 }
+
+/// Decision 57: Unicode whitespace or default-ignorable text gives a button or link no accessible name.
+@Test(arguments: ["\u{3000}", "\u{00A0}", "\u{200B}", "\u{FEFF}"])
+func aButtonOrLinkWithUnicodeBlankTextHasNoAccessibleName(text: String) {
+  let button = Button(children: [text])
+  #expect(button.check().contains { $0.rule == "<button> with no accessible name" })
+  let link = A(href: "/x", children: [text])
+  #expect(link.check().contains { $0.rule == "<a href> with no accessible name" })
+}

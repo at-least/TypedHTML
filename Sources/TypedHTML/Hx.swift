@@ -470,12 +470,8 @@ public struct HxTrigger: Sendable {
     var found = Refusals(CallSite(fileID: fileID, line: line))
     event.check(into: &found)
     let filterText = filter.map(\.description)
-    if let filterText {
-      found.require(
-        !filterText.allSatisfy(\.isWhitespace) && !filterText.contains("]"),
-        // Decision 58: the filter is a StaticString, the code's own, so the words quote it.
-        "HxTrigger filter \(code: filterText.debugDescription): htmx reads the filter to its first \"]\": give a condition holding none, such as \"this.value!==''\""
-      )
+    if let filterText, let refusal = hxTriggerFilterRefusal(filterText) {
+      found.refuse(refusal)
     }
     if case .element(let selector) = from { selector.check(into: &found) }
     target?.check(into: &found)
@@ -534,7 +530,7 @@ public struct HxTrigger: Sendable {
     return HxTrigger(text: found.list.isEmpty ? text ?? "" : "", refused: found.list)
   }
 
-  /// For an event filter (`click[ctrlKey]`) and what the parameters lack (`intersect`'s options).
+  /// For what the parameters lack (`intersect`'s options); an event filter is `HxTrigger(_:filter:)` (decision 58).
   public static func raw(_ text: String) -> HxTrigger {
     HxTrigger(text: text, refused: [])
   }
@@ -582,7 +578,7 @@ public enum HxEvent: Sendable {
     found.require(
       !name.isEmpty && !name.contains(where: { $0.isWhitespace || $0 == "," || $0 == "[" }),
       "HxEvent.custom", .argument(name),
-      ": an event name holds no whitespace, comma or \"[\"; a filter is HxTrigger.raw")
+      ": an event name holds no whitespace, comma or \"[\"; give a filter as HxTrigger(_:filter:)")
   }
 }
 

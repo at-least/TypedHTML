@@ -102,8 +102,38 @@ func anotherTargetsSettingsDoNotCount(settings: String, kit: String) {
   #expect(warningsAsErrors(manifest: text, target: "Site") == .set)
 }
 
-/// Only `for <t> in package.targets { <t>.swiftSettings = … }` sets every target: not a loop with a `where` or an
-/// `if`, nor one over another list.
+@Test func anAssignmentAfterPluginsInTheSameLoopPasses() {
+  let text =
+    manifest("")
+    + "\nfor target in package.targets {\n  target.plugins = (target.plugins ?? []) + [.plugin(name: \"TypedHTMLLint\", package: \"TypedHTML\")]\n  target.swiftSettings = (target.swiftSettings ?? []) + [.treatAllWarnings(as: .error)]\n}\n"
+  #expect(warningsAsErrors(manifest: text, target: "Site") == .set)
+}
+
+@Test func aLoopWithAWhereClauseCoversMatchingTargetsOnly() {
+  let text =
+    manifest("")
+    + "\nfor target in package.targets where target.type != .test {\n  target.swiftSettings = [.treatAllWarnings(as: .error)]\n}\n"
+  #expect(warningsAsErrors(manifest: text, target: "Site") == .set)
+  let withTest = text.replacingOccurrences(
+    of: ".target(\n      name: \"Site\"", with: ".testTarget(\n      name: \"Site\"")
+  #expect(warningsAsErrors(manifest: withTest, target: "Site") == .refused(line: 9, text: refusal))
+}
+
+@Test func aTargetNamedByAConstantIsRead() {
+  let text = manifest(
+    ", swiftSettings: [.treatAllWarnings(as: .error)]", before: "let site = \"Site\""
+  ).replacingOccurrences(of: "name: \"Site\"", with: "name: site")
+  #expect(warningsAsErrors(manifest: text, target: "Site") == .set)
+}
+
+@Test func aTargetDowngradingWarningsIsNotSavedByALoop() {
+  let text =
+    manifest(", swiftSettings: [.treatAllWarnings(as: .warning)]")
+    + "\nfor target in package.targets {\n  target.swiftSettings = [.treatAllWarnings(as: .error)]\n}\n"
+  #expect(warningsAsErrors(manifest: text, target: "Site") == .refused(line: 9, text: refusal))
+}
+
+/// A loop whose `where` excludes the target, whose body holds an `if`, or over another list does not count.
 @Test(arguments: [
   "for target in package.targets where target.name == \"Kit\" {\n  target.swiftSettings = [.treatAllWarnings(as: .error)]\n}",
   "for target in package.targets {\n  if target.name == \"Kit\" { target.swiftSettings = [.treatAllWarnings(as: .error)] }\n}",

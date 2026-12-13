@@ -41,6 +41,42 @@ package func classRefusal(_ name: String) -> RefusalText? {
       ": a Class is one class name; write each as its own value, as in [\"card\", \"wide\"]")
 }
 
+/// Decision 19: RFC 5646's well-formed syntax, not its registry; `x` and `i` begin a private-use or grandfathered tag.
+package func languageTagRefusal(_ value: String) -> RefusalText? {
+  let subtags = value.utf8.split(separator: 0x2D, omittingEmptySubsequences: false)
+  let first = subtags[0]
+  let valid =
+    subtags.allSatisfy { (1...8).contains($0.count) && $0.allSatisfy(isASCIIAlphanumeric) }
+    && first.allSatisfy(isASCIILetter)
+    && (first.count >= 2
+      || ["x", "i", "X", "I"].contains(String(decoding: first, as: UTF8.self)))
+  return valid
+    ? nil
+    : RefusalText(
+      "LanguageTag", .quoted(value),
+      #": a language tag is BCP 47's: subtags of 1 to 8 ASCII letters or digits joined by "-", the first of letters, such as "en" or "zh-Hant-TW""#
+    )
+}
+
+/// Decision 43; form-control-infrastructure.html refuses `isindex`.
+package func formNameRefusal(_ value: String) -> RefusalText? {
+  !value.isEmpty && value != "isindex"
+    ? nil
+    : RefusalText(
+      "FormName", .escaped(value),
+      ": a form control's name is not empty and not isindex; write the name its form submits, such as \"email\""
+    )
+}
+
+/// Decision 58: the filter is a StaticString, the code's own, so the words quote it.
+package func hxTriggerFilterRefusal(_ text: String) -> RefusalText? {
+  !isBlank(text) && !text.contains("]")
+    ? nil
+    : RefusalText(
+      "HxTrigger filter \(code: text.debugDescription): htmx reads the filter to its first \"]\": give a condition holding none, such as \"this.value!==''\""
+    )
+}
+
 /// Decision 61: an attribute's name is a `StaticString`, written in the code, never a page's data, so its refusal
 /// names it in the rule (`code:`) and holds no value.
 package func attributeNameRefusal(_ name: String) -> RefusalText? {

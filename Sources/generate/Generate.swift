@@ -102,7 +102,8 @@ func generate(_ inputs: Inputs) throws -> Generation {
       path: elementNamesPath,
       source: try elementNamesSource(
         librarySources: inputs.librarySources, emitter: emitter, svg: svg)
-        + wordsParametersSource(wordsSources),
+        + wordsParametersSource(wordsSources)
+        + formNameElementsSource(wordsSources),
       report: "wrote \(elementNamesPath)"),
     GeneratedFile(
       path: attributeNamesPath,
@@ -270,4 +271,43 @@ func wordsParametersSource(_ sources: [String]) -> String {
     out += "  \"\(type)\": [" + names.sorted().map { "\"\($0)\"" }.joined(separator: ", ") + "],\n"
   }
   return out + "]\n"
+}
+
+/// Decision 43: each element type whose `name:` parameter takes `FormName`, so `typedhtml-lint` refuses an empty or
+/// `isindex` literal there and leaves `Form(name:)` and `Meta(name:)`, which take `String`, alone.
+func formNameElementsSource(_ sources: [String]) -> String {
+  var elements: Set<String> = []
+  for source in sources {
+    var type: String?
+    var inInit = false
+    for line in source.split(separator: "\n") {
+      let trimmed = line.drop { $0 == " " }
+      if trimmed.hasPrefix("public init(") {
+        inInit = true
+      }
+      for keyword in ["public struct ", "public enum ", "extension "]
+      where trimmed.hasPrefix(keyword) {
+        type = String(trimmed.dropFirst(keyword.count).prefix { $0.isLetter || $0.isNumber })
+      }
+      guard inInit, let type else { continue }
+      if trimmed.hasPrefix(")") || trimmed.hasSuffix("{") && !trimmed.hasPrefix("public init(") {
+        inInit = false
+        continue
+      }
+      for parameter in trimmed.dropFirst(trimmed.hasPrefix("public init(") ? 12 : 0).split(
+        separator: ",")
+      {
+        let parts = parameter.split(separator: ":", maxSplits: 1).map {
+          $0.trimmingCharacters(in: .whitespaces)
+        }
+        guard parts.count == 2, parts[0] == "name",
+          parts[1] == "FormName" || parts[1].hasPrefix("FormName?")
+        else { continue }
+        elements.insert(type)
+      }
+    }
+  }
+  return "\n/// Each element type whose `name:` takes `FormName` (decision 43).\n"
+    + "package let formNameElements: Set<String> = ["
+    + elements.sorted().map { "\"\($0)\"" }.joined(separator: ", ") + "]\n"
 }

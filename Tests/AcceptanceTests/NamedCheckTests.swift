@@ -81,3 +81,14 @@ private struct Sidebar: FlowPart {
   #expect(page.render().refusals.count == 1)
   #expect(Sidebar(openLabel: "Menu", isInContent: false).check() == [])
 }
+
+@Test func anAltWrittenIntoNoElementIsRefusedByKitRefusal() {
+  let blank: Words = ""
+  let alt = Alt.text(blank).named("Card photo", fileID: "Kit/Card.swift", line: 7)
+  let page = Div(children: [KitRefusal(refusing: alt, fileID: "Kit/Card.swift", line: 7)])
+  #expect(
+    page.check().map(\.withValue) == [
+      #"Kit/Card.swift:7: div: Card photo: Words "" are empty or whitespace: words name something, so write them, or leave out the parameter or child they stand in"#
+    ])
+  #expect(Div(children: [KitRefusal(refusing: Alt.decorative)]).check() == [])
+}

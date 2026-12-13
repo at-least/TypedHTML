@@ -562,15 +562,18 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     conformance.
 
     **A literal `check()` would refuse is refused** at its line with the library's text: an element's
-    `id:` argument, or an item of its `class:` list, empty or holding whitespace (`ID "…"` and `Class "…"`'s words);
-    an `Attribute(name:` the init refuses (a space, quote, `>`, `/` or `=`; a capital), and one the element's
-    `attributes:` refuses where the call is an item of an element's `attributes: [` (the names it types,
+    `id:` argument, `lang:` argument, `name:` argument on an element whose `name:` takes `FormName`
+    (`formNameElements`), or an item of its `class:` list; a blank literal where an init takes `Words` (55) or in
+    `Alt.text("…")`; an `HxTrigger(_:filter:)` filter that is blank or holds `]` (58); an `Attribute(name:` the init
+    refuses (a space, quote, `>`, `/` or `=`; a capital), and one the element's `attributes:` refuses where the call is
+    an item of an element's `attributes: [` (the names it types,
     `Sources/AttributeRules/AttributeNames.generated.swift`, from the generator's tables, and `HxAttribute`'s, with
     whether the element takes `aria:` and `hx:` and the words its refusal says when not; `aria-*` and `role`; htmx's
     typed names; `data-*`; an event handler); out of an element's list, only what every element refuses (so not
     `hx-swap-oob`, 49), in
     the library's words with `an element's attributes` for the element's and `id` or `class` decided `for every element`; a
-    `DataAttribute(name:` its init refuses (`data-` written for it). Only a plain literal (no escape, no
+    `DataAttribute(name:` its init refuses (`data-` written for it) and one an element's `dataset: [` refuses (`hx-*`,
+    `hx-on*`). Only a plain literal (no escape, no
     interpolation, one line) followed by the argument's `,` or `)` (`]` for a list item) is read; anything else passes,
     as the check lets pass what it cannot read (36). The check's refusal is at a line in a test run; the build's is the
     same line before any run.
@@ -583,7 +586,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     those conformances itself and its tests declare a node of a site's own (`PageCheckTests`' `Badge`, `StackTests`'
     `Opaque`) and write refused literals (`AttributeTests`) to hold its fallback and its refusals. Not an import rule:
     the tests import TypedHTML as a consumer does. The literal rule and the library's refusals call one set of functions
-    with their texts, the `AttributeRules` target below both (`idRefusal`, `classRefusal`, `attributeNameRefusal`,
+    with their texts, the `AttributeRules` target below both (`idRefusal`, `classRefusal`, `languageTagRefusal`,
+    `formNameRefusal`, `wordsRefusal`, `hxTriggerFilterRefusal`, `attributeNameRefusal`,
     `dataAttributeNameRefusal`, `attributeRefusal`, with the element's row of the generated table, and the element's
     `datasetRefusal`), so the build's refusal is the check's (a test runs both on one literal), and the
     plugin builds that target without TypedHTML (a clean build of the tool takes about 5 s; `scripts/plugin.sh`
@@ -714,7 +718,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
       label, which sent the agent the wrong way. A not-flow conformance
       names the parent's field (`Tr(cells:)`, `Dl(groups: .divs)`).
     - An enum a literal is written for has an unavailable literal conformance naming its cases: each keyword enum
-      (generated) and `Role`, `Alt`, `Paint`, `PreserveAspectRatio`, `SVGAlignment`, `SVGMeetOrSlice`,
+      (generated) and `Role`, `Alt`, `ButtonCommand`, `Paint`, `PreserveAspectRatio`, `SVGAlignment`, `SVGMeetOrSlice`,
       `StrokeLinecap`, `StrokeLinejoin`, `SVGLength` (integer and float), `FigureCaption`, the `Hx` enums (`HxSwapOOB`
       a Boolean literal too, `HxDisinherit` an array literal), `DlGroups`, `TableRows` and `MediaResource` (an array
       literal). An enum case given the wrong payload has an unavailable
@@ -755,7 +759,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     SwiftPM's `PackagePlugin` gives a target's compilation conditions and none of its other settings (Swift 6.4.2's
     plugin API); not from `swift package dump-package`, which a build command cannot run inside the build it is part of.
     What it cannot read it lets pass, as the page check does (36): a target not declared as `.target(name: "<T>"` (or
-    `executableTarget`, `testTarget`); settings a function builds are refused, as the reader follows no call. A passing
+    `executableTarget`, `testTarget`, resolving a `let` constant in `name:` and `for <t> in package.targets [where …]`
+    loops as decision 47 does); settings a function builds are refused, as the reader follows no call. A passing
     run's summary line says which it was (`target <T> builds with warnings as errors`, or `target <T>'s settings not
     read`), so a pass is told from a skip without a rerun. A setting under a condition (`.when(configuration: .debug)`,
     `.when(platforms:)`) is refused, as the other builds would only warn, and so is any `as: .warning` for every warning
@@ -959,7 +964,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     bar types, lab's totality found) passed and a heading or a button was drawn with nothing to see or hear; U+00A0
     and U+200B the same. Text is blank when every scalar has Unicode's White_Space property or is default-ignorable
     (draws nothing: U+200B, U+FEFF, a joiner, a variation selector). `isBlank` in `AttributeRules` is the one test,
-    read by `Words(_:)`, the init's refusal and `typedhtml-lint`'s refusal of a literal. An id and a class stay
+    read by `Words(_:)`, the init's refusal, `typedhtml-lint`'s refusal of a literal, `PageWalker.text` (accessible name
+    check) and `hxTriggerFilterRefusal`. An id and a class stay
     judged by HTML's whitespace, which is ASCII's: the parser splits a token there and nowhere else.
 
 58. **An htmx event filter is typed, and a literal.** `input[this.value!==''] changed delay:500ms` needed

@@ -8,7 +8,7 @@ says what to write, or when the change is plain from it alone: wrap a value in a
 argument, take a label it names, write the type it names as the given one is written. `init(…)` stands for the label
 list the compiler prints before an unavailable init's message.
 
-Named the fix: 27 of 136 before, 129 of 136 now; of the prototype's 8 (the first 8 rows), 2 before and 7 now. Those left
+Named the fix: 27 of 137 before, 130 of 137 now; of the prototype's 8 (the first 8 rows), 2 before and 7 now. Those left
 cannot be improved, each for the reason in its row. A new mistake gets a fixture and a row here, and these counts
 change with it (`scripts/compile-fail.sh` refuses a fixture with no row, and counts that are not the table's).
 
@@ -29,6 +29,7 @@ change with it (`scripts/compile-fail.sh` refuses a fixture with no row, and cou
 | aria-on-meta | `let viewport = Meta(name: "viewport", content: "width=device-width", aria: ARIA(label: "viewport"))` | extra argument 'aria' in call | same | yes → yes |
 | attribute-with-computed-name | `let name = "hx-ext" / let row = Div(attributes: [Attribute(name: name, value: "sse")], children: [])` | cannot convert value of type 'String' to expected argument type 'StaticString' | an attribute's name is a literal (a StaticString): write it in the call, as Attribute(name: "hx-ext", value: …) | no → yes |
 | body-as-children | `let page = Document(lang: "en", head: Head(title: "Home"), body: [Main(children: [])])` | cannot convert value of type '[Main]' to expected argument type 'Body' | Document takes body: Body(children: [...]) | no → yes |
+| button-command-from-string | `let open = Button(command: "show-modal", commandfor: "dialog", children: ["Open"])` | cannot convert value of type 'String' to expected argument type 'ButtonCommand' | a ButtonCommand is a case, as .showModal or .togglePopover, or .custom("--…") for a custom command | no → yes |
 | children-not-a-list | `let box = Div(children: P(children: ["one"]))` | cannot convert value of type 'P' to expected argument type '[any Flow]' | same | yes → yes |
 | class-init | `let name = "card" / let box = Div(class: [Class(name)], children: [])` | no exact matches in call to initializer | a Class is a literal, as "card": a class chosen at run time is a switch over literals | no → yes |
 | class-string-literal-init | `let name = "card" / let box = Div(class: [Class(stringLiteral: name)], children: [])` | none: it compiled, a second spelling beside the one named | 'init(stringLiteral:)' is deprecated: a Class is a literal, as "card": a class chosen at run time is a switch over literals | no → yes |

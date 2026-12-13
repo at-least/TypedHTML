@@ -7,47 +7,81 @@ package enum WarningsAsErrors: Equatable, Sendable {
 
 package func warningsAsErrors(manifest: String, target: String) -> WarningsAsErrors {
   let tokens = lex(manifest)
-  for index in tokens.indices.dropFirst().dropLast()
-  where tokens[index].text == "swiftSettings" && tokens[index - 1].text == "."
-    && tokens[index + 1].text == "=" && coversEveryTarget(assignment: index - 1, in: tokens)
-  {
-    if setsWarningsAsErrors(expression(tokens, from: index + 2), in: tokens) { return .set }
-  }
-  guard
-    let nameIndex = tokens.indices.dropFirst(2).dropLast(2).first(where: {
-      tokens[$0].text == "name" && tokens[$0 - 1].text == "(" && tokens[$0 + 1].text == ":"
-        && tokens[$0 - 2].text.hasSuffix("arget")
-        && tokens[$0 + 2].kind == .string && tokens[$0 + 2].text == target
-        && !isDependency(call: $0 - 1, in: tokens)
-    })
-  else { return .unread }
-  var depth = 0
-  var index = nameIndex
-  while index < tokens.count - 1 {
-    let text = tokens[index].text
-    if ["(", "[", "{"].contains(text) { depth += 1 }
-    if [")", "]", "}"].contains(text) {
-      depth -= 1
-      if depth < 0 { break }
+  let loops = swiftSettingsLoops(tokens)
+  var targetMatch: (line: Int, kind: ManifestTarget.Kind, settings: ArraySlice<Token>?)?
+  for index in tokens.indices.dropFirst().dropLast() {
+    guard let kind = callKinds[tokens[index].text], tokens[index - 1].text == ".",
+      tokens[index + 1].text == "(", !isDependency(call: index + 1, in: tokens)
+    else { continue }
+    var nameValue: ArraySlice<Token>?
+    var settings: ArraySlice<Token>?
+    var depth = 0
+    for position in (index + 1)..<max(index + 1, tokens.count - 2) {
+      let text = tokens[position].text
+      if ["(", "[", "{"].contains(text) { depth += 1 }
+      if [")", "]", "}"].contains(text) {
+        depth -= 1
+        if depth == 0 { break }
+      }
+      guard depth == 1, tokens[position + 1].text == ":",
+        ["(", ","].contains(tokens[position - 1].text)
+      else { continue }
+      if text == "name" { nameValue = expression(tokens, from: position + 2) }
+      if text == "swiftSettings" { settings = expression(tokens, from: position + 2) }
     }
-    if depth == 0 && text == "swiftSettings" && tokens[index + 1].text == ":" {
-      if setsWarningsAsErrors(expression(tokens, from: index + 2), in: tokens) { return .set }
+    if let nameValue, let first = nameValue.first,
+      literal(resolved(nameValue, in: tokens)) == target
+    {
+      targetMatch = (first.line, kind, settings)
       break
     }
-    index += 1
+  }
+  guard let match = targetMatch else {
+    if loops.contains(where: { $0(nil, nil) }) { return .set }
+    return .unread
+  }
+  let settingsText = match.settings.map { resolved($0, in: tokens).text }
+  if let settingsText, setsWarningsAsErrors(settingsText) { return .set }
+  if !(settingsText.map(downgradesWarnings) ?? false),
+    loops.contains(where: { $0(target, match.kind) })
+  {
+    return .set
   }
   return .refused(
-    line: tokens[nameIndex].line,
+    line: match.line,
     text:
       "target \(target) must build with warnings as errors (swiftSettings: [.treatAllWarnings(as: .error)]): some of TypedHTML's refusals (a Words in a String interpolation) are only warnings"
   )
 }
 
-/// A loop with a `where` or a condition before the assignment sets some targets: it is not read as setting this one.
-private func coversEveryTarget(assignment dot: Int, in tokens: [Token]) -> Bool {
-  guard dot >= 8, tokens[dot - 2].text == "{" else { return false }
-  let head = tokens[(dot - 8)..<(dot - 2)].map(\.text)
-  return head == ["for", tokens[dot - 1].text, "in", "package", ".", "targets"]
+/// Each `for <t> in package.targets [where …] { … <t>.swiftSettings = … }` that sets warnings as errors, as whether
+/// it covers a target of a given name and kind (both nil when the target's declaration was not read, matching only a
+/// loop with no `where`).
+private func swiftSettingsLoops(_ tokens: [Token]) -> [(String?, ManifestTarget.Kind?) -> Bool] {
+  var loops: [(String?, ManifestTarget.Kind?) -> Bool] = []
+  for index in tokens.indices.dropLast(6)
+  where tokens[index].text == "for" && tokens[index + 2].text == "in"
+    && tokens[(index + 3)..<(index + 6)].map(\.text) == ["package", ".", "targets"]
+  {
+    let variable = tokens[index + 1].text
+    guard let open = loopBody(tokens, from: index + 6) else { continue }
+    let close = blockEnd(tokens, from: open)
+    let body = tokens[(open + 1)..<close]
+    guard let conditions = conditions(tokens[(index + 6)..<open], variable: variable),
+      let rhs = unconditionalAssignment(
+        of: "swiftSettings", in: body, variable: variable, tokens: tokens),
+      setsWarningsAsErrors(resolved(rhs, in: tokens).text)
+    else { continue }
+    loops.append { name, kind in
+      for condition in conditions {
+        let value = condition.field == "type" ? kind?.rawValue : name
+        guard let value else { return false }
+        if (value == condition.value) != condition.equal { return false }
+      }
+      return true
+    }
+  }
+  return loops
 }
 
 private func isDependency(call open: Int, in tokens: [Token]) -> Bool {
@@ -85,16 +119,19 @@ private func expression(_ tokens: [Token], from start: Int) -> ArraySlice<Token>
 
 private let statementKeywords: Set<String> = ["let", "var", "func", "for", "if", "import"]
 
-private func setsWarningsAsErrors(_ settings: ArraySlice<Token>, in tokens: [Token]) -> Bool {
-  let settingsText = resolved(settings, in: tokens).text
+private func downgradesWarnings(_ settingsText: String) -> Bool {
+  settingsText.contains("treatAllWarnings(as:.warning)")
+    || settingsText.contains("treatWarning(\"DeprecatedDeclaration\",as:.warning)")
+}
+
+private func setsWarningsAsErrors(_ settingsText: String) -> Bool {
   // A setting under `.when` does not count: the builds it leaves out would only warn.
   let sets =
     settingsText.contains("treatAllWarnings(as:.error)")
     || settingsText.contains("treatWarning(\"DeprecatedDeclaration\",as:.error)")
     || unconditionedFlags(in: settingsText).contains("\"-warnings-as-errors\"")
   // Decision 46: a `.warning` setting anywhere refuses.
-  return sets && !settingsText.contains("treatAllWarnings(as:.warning)")
-    && !settingsText.contains("treatWarning(\"DeprecatedDeclaration\",as:.warning)")
+  return sets && !downgradesWarnings(settingsText)
 }
 
 /// The expression's text, each constant it names replaced where it stands by its own expression's text; `unread` when
@@ -277,7 +314,7 @@ private func pluginLoops(_ tokens: [Token], lintPluginText: String) -> [(
       "a loop over package.targets gives the plugin under what the reader does not follow")
     let conditions = isFor ? conditions(tokens[(index + 6)..<open], variable: variable) : nil
     guard let conditions, read.text.contains(lintPluginText),
-      assignsUnconditionally(body, variable: variable, in: tokens)
+      unconditionalAssignment(of: "plugins", in: body, variable: variable, tokens: tokens) != nil
     else {
       loops.append { _, _ in unread }
       continue
@@ -368,22 +405,22 @@ private func word(_ slice: ArraySlice<Token>, at index: Int) -> String? {
   slice.indices.contains(index) ? slice[index].text : nil
 }
 
-/// The body assigns `<t>.plugins =` at its own level, and holds no statement that skips it.
-private func assignsUnconditionally(_ body: ArraySlice<Token>, variable: String, in tokens: [Token])
-  -> Bool
-{
+/// The RHS of `<variable>.<property> = …` at the body's own level when the body holds no statement that skips it.
+private func unconditionalAssignment(
+  of property: String, in body: ArraySlice<Token>, variable: String, tokens: [Token]
+) -> ArraySlice<Token>? {
   let conditional: Set<String> = ["if", "guard", "switch", "continue", "break", "return", "?"]
-  guard !body.contains(where: { conditional.contains($0.text) }) else { return false }
+  guard !body.contains(where: { conditional.contains($0.text) }) else { return nil }
   var depth = 0
   for index in body.indices.dropLast(3) {
     let text = tokens[index].text
     if ["(", "[", "{"].contains(text) { depth += 1 }
     if [")", "]", "}"].contains(text) { depth -= 1 }
     if depth == 0 && text == variable && tokens[index + 1].text == "."
-      && tokens[index + 2].text == "plugins" && tokens[index + 3].text == "="
+      && tokens[index + 2].text == property && tokens[index + 3].text == "="
     {
-      return true
+      return expression(tokens, from: index + 4)
     }
   }
-  return false
+  return nil
 }

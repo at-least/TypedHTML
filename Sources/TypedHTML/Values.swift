@@ -202,17 +202,9 @@ public struct LanguageTag: Hashable, Sendable, ExpressibleByStringInterpolation 
   }
 
   func check(into found: inout Refusals) {
-    let subtags = value.utf8.split(separator: 0x2D, omittingEmptySubsequences: false)
-    let first = subtags[0]
-    found.require(
-      subtags.allSatisfy { (1...8).contains($0.count) && $0.allSatisfy(isASCIIAlphanumeric) }
-        && first.allSatisfy(isASCIILetter)
-        && (first.count >= 2
-          || ["x", "i", "X", "I"].contains(String(decoding: first, as: UTF8.self))),
-      "LanguageTag", .quoted(value),
-      #": a language tag is BCP 47's: subtags of 1 to 8 ASCII letters or digits joined by "-", the first of letters, such as "en" or "zh-Hant-TW""#,
-      at: origin?.site
-    )
+    if let refusal = languageTagRefusal(value) {
+      found.refuse(refusal, at: origin?.site)
+    }
   }
 }
 
@@ -263,8 +255,8 @@ public struct Words: Phrasing, Hashable, ExpressibleByStringInterpolation {
     origin = nil
   }
 
-  /// Decision 52: text made at run time, `nil` when it is empty or ASCII whitespace, so the caller says what stands
-  /// in for it (`Words(row.name) ?? "Untitled"`).
+  /// Decision 52: text made at run time, `nil` when it is blank (empty, Unicode whitespace or default-ignorable,
+  /// decision 57), so the caller says what stands in for it (`Words(row.name) ?? "Untitled"`).
   public init?(_ text: String) {
     guard !AttributeRules.isBlank(text) else { return nil }
     self.text = text
@@ -429,12 +421,9 @@ public struct FormName: Hashable, Sendable, ExpressibleByStringInterpolation {
   }
 
   func check(into found: inout Refusals) {
-    found.require(
-      !value.isEmpty && value != "isindex",
-      "FormName", .escaped(value),
-      ": a form control's name is not empty and not isindex; write the name its form submits, such as \"email\"",
-      at: origin?.site
-    )
+    if let refusal = formNameRefusal(value) {
+      found.refuse(refusal, at: origin?.site)
+    }
   }
 }
 

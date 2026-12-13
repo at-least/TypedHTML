@@ -689,3 +689,64 @@ func anUnsafeConstructIsRefusedInASite(expression: String, what: String) {
   let found = literalRefusals("Head(title: \"\u{3000}\")")
   #expect(found.count == 1 && found[0].contains("are empty or whitespace"), "\(found)")
 }
+
+/// A `dataset:` item htmx reads as an `Hx` attribute or event handler is refused at build time, with the library's text.
+@Test(arguments: [
+  (
+    "Div(dataset: [DataAttribute(name: \"hx-post\", value: \"/x\")])",
+    "Div's dataset gives data-hx-post, which htmx reads as hx-post: pass it as hx: Hx(…)"
+  ),
+  (
+    "Div(dataset: [DataAttribute(name: \"hx-on-click\", value: \"go()\")])",
+    "Div's dataset gives data-hx-on-click, which htmx reads as hx-on-click, an event handler, which runs inline script: use a Script file, which adds the listener: addEventListener(\"click\", …)"
+  ),
+  (
+    "Circle(r: 1, dataset: [DataAttribute(name: \"hx-swap-oob\", value: \"true\")])",
+    "Circle's dataset gives data-hx-swap-oob, which htmx reads as hx-swap-oob: pass it as attributes: [Attribute(name: \"hx-swap-oob\", value: …)]"
+  ),
+  (
+    "Circle(r: 1, dataset: [DataAttribute(name: \"hx-get\", value: \"/x\")])",
+    "Circle's dataset gives data-hx-get, which htmx reads as hx-get, but Circle takes no htmx attributes"
+  ),
+])
+func aDatasetItemHtmxReadsIsRefused(expression: String, want: String) {
+  #expect(literalRefusals(expression) == ["Page.swift:2: error: " + want])
+}
+
+/// Invalid literals for `LanguageTag`, `FormName`, `Alt.text` and `HxTrigger(_:filter:)` are refused at build time.
+@Test(arguments: [
+  ("Document(lang: \"\", head: Head(title: \"x\"), body: Body(children: []))", #"LanguageTag "":"#),
+  ("Div(lang: \"en US\", children: [])", #"LanguageTag "en US":"#),
+  ("Input(name: \"\")", #"FormName "": a form control's name is"#),
+  ("Select(name: \"isindex\", options: [])", #"FormName "isindex": a form control's name is"#),
+  ("Img(alt: .text(\"\"), src: \"/a.png\")", #"Words "" are empty"#),
+  ("Alt.text(\" \")", #"Words " " are empty"#),
+  ("TypedHTML.Alt.text(\"\")", #"Words "" are empty"#),
+  ("HxTrigger(.input, filter: \"\")", #"HxTrigger filter "": htmx reads the filter"#),
+  ("HxTrigger(.input, filter: \"a]b\")", #"HxTrigger filter "a]b": htmx reads the filter"#),
+])
+func anInvalidValueLiteralIsRefusedAtBuildTime(expression: String, holding: String) {
+  let found = literalRefusals(expression)
+  #expect(found.count == 1 && found[0].contains(holding), "\(found)")
+}
+
+/// `Form(name:)` and `Meta(name:)` take `String`, not `FormName`; valid tags, names and filters pass.
+@Test(arguments: [
+  "Form(name: \"\", children: [])",
+  "Meta(name: \"isindex\", content: \"x\")",
+  "Document(lang: \"zh-Hant-TW\", head: Head(title: \"x\"), body: Body(children: []))",
+  "Input(name: \"email\")",
+  "Img(alt: .text(\"Logo\"), src: \"/a.png\")",
+  "HxTrigger(.input, filter: \"this.value!==''\")",
+  "Div(dataset: [DataAttribute(name: \"plan\", value: \"pro\")])",
+  "KitCard(dataset: [DataAttribute(name: \"hx-post\", value: \"/x\")])",
+])
+func aValidValueLiteralOrStringNamePasses(expression: String) {
+  #expect(literalRefusals(expression) == [])
+}
+
+/// A site's own `Alt` type is not read as TypedHTML's unless qualified.
+@Test func aSitesOwnAltIsNotJudgedAsTypedHTMLs() {
+  let source = "enum Alt { case text(String) }\nfunc f() { _ = Alt.text(\"\") }\n"
+  #expect(consumerLint(source) == [])
+}

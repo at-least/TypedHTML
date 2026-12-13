@@ -213,10 +213,11 @@ struct PageWalker: ~Copyable {
     checkNesting()
   }
 
-  /// ASCII whitespace alone is no text: accname 1.2 trims a name.
+  /// Blank text alone is no text (decision 57): accname 1.2 trims a name, and Unicode whitespace or default-ignorable
+  /// scalars draw nothing.
   mutating func text(_ value: String) {
     guard !isDeferring else { return stack.append(.text(value)) }
-    guard !openContent.isEmpty, value.utf8.contains(where: { !isASCIIWhitespace($0) }) else {
+    guard !openContent.isEmpty, !AttributeRules.isBlank(value) else {
       return
     }
     openContent[openContent.count - 1].hasText = true

@@ -79,7 +79,9 @@ private func literalFindings(_ tokens: [Token], declared: Set<String>) -> [Findi
   var open: [OpenBracket] = []
   for (index, token) in tokens.enumerated() {
     guard token.isCode else {
-      if token.kind == .string, let refusal = literalRefusal(at: index, in: tokens, open: open) {
+      if token.kind == .string,
+        let refusal = literalRefusal(at: index, in: tokens, open: open, declared: declared)
+      {
         // Decision 61: a literal is the code's own, so the lint quotes it, as a test's check() reads it.
         found.append(Finding(line: token.line, text: refusal.withValue))
       }
@@ -116,8 +118,24 @@ private func isListItem(call index: Int, in tokens: [Token]) -> Bool {
   return before >= 0 && ["[", ","].contains(tokens[before].text)
 }
 
+private func isAltTextCall(
+  at call: Int, in tokens: [Token], open: [OpenBracket], declared: Set<String>
+) -> Bool {
+  guard call >= 2, tokens[call - 1].text == "text", tokens[call - 2].text == "." else {
+    return false
+  }
+  if call >= 3, tokens[call - 3].text == "Alt" {
+    if call >= 5 && tokens[call - 4].text == "." {
+      return tokens[call - 5].text == "TypedHTML"
+    }
+    return !declared.contains("Alt")
+  }
+  return call >= 4 && tokens[call - 3].text == ":" && tokens[call - 4].text == "alt"
+    && open.count >= 2 && open[open.count - 2].callee == "Img"
+}
+
 private func literalRefusal(
-  at index: Int, in tokens: [Token], open: [OpenBracket]
+  at index: Int, in tokens: [Token], open: [OpenBracket], declared: Set<String>
 ) -> RefusalText? {
   let text = tokens[index].text
   guard !text.contains("\\"), !text.contains("\n"), index >= 3, index + 1 < tokens.count,
@@ -125,6 +143,11 @@ private func literalRefusal(
   else { return nil }
   let previous = tokens[index - 1].text
   let next = tokens[index + 1].text
+  if previous == "(" && next == ")" && top.label == nil
+    && isAltTextCall(at: top.index, in: tokens, open: open, declared: declared)
+  {
+    return wordsRefusal(text)
+  }
   let isArgument =
     previous == ":" && ["(", ","].contains(tokens[index - 3].text) && [",", ")"].contains(next)
   // Decision 55: a blank literal where an init takes Words, which the init would refuse.
@@ -136,9 +159,22 @@ private func literalRefusal(
   switch tokens[index - 2].text {
   case "id" where isArgument && top.label == nil && elementTypeNames.contains(top.callee ?? ""):
     return idRefusal(text)
-  case "name" where isArgument && tokens[index - 3].text == "(" && next == ",":
+  case "lang" where isArgument && top.label == nil && elementTypeNames.contains(top.callee ?? ""):
+    return languageTagRefusal(text)
+  case "filter" where isArgument && top.label == nil && top.callee == "HxTrigger":
+    return hxTriggerFilterRefusal(text)
+  case "name" where isArgument:
+    if top.label == nil && formNameElements.contains(top.callee ?? "") {
+      return formNameRefusal(text)
+    }
+    guard tokens[index - 3].text == "(" && next == "," else { return nil }
     if top.callee == "DataAttribute" {
-      return dataAttributeNameRefusal(text)
+      let list = open.count >= 3 ? open[open.count - 2] : nil
+      let enclosing =
+        list?.label == "dataset" && isListItem(call: top.index, in: tokens)
+        ? open[open.count - 3].callee : nil
+      let element = enclosing.flatMap { elementTypeNames.contains($0) ? $0 : nil }
+      return dataAttributeNameRefusal(text) ?? element.flatMap { datasetRefusal(text, element: $0) }
     }
     guard top.callee == "Attribute" else { return nil }
     let list = open.count >= 3 ? open[open.count - 2] : nil
