@@ -527,19 +527,25 @@ func anAttributeItemTheElementTypesIsRefused(expression: String, want: String) {
   #expect(literalRefusals(expression) == ["Page.swift:2: error: " + want])
 }
 
-/// Decision 52.
-@Test(arguments: ["Words(row.name)!", "Head(title: Words(name)!)", "TypedHTML.Words(name)!"])
-func wordsForceUnwrappedIsRefused(expression: String) {
+/// Decision 53: in a site's sources too, each a trap on a value the code did not expect.
+@Test(arguments: [
+  ("Words(row.name)!", "a force unwrap (!)"), ("Head(title: Words(name)!)", "a force unwrap (!)"),
+  ("Words(name)!.named(\"x\")", "a force unwrap (!)"), ("rows[0]!", "a force unwrap (!)"),
+  ("row as! Album", "as!"), ("try! load()", "try!"),
+])
+func aForcedUnwrapCastOrTryIsRefused(expression: String, what: String) {
   #expect(
     literalRefusals(expression) == [
-      #"Page.swift:2: error: Words(text)! ends the process when the text is blank: write Words(text) ?? "what shows when it is blank""#
+      "Page.swift:2: error: \(what): "
+        + #"it ends the server's process on a value it did not expect, and every request with it: unwrap with if let or ?? (Words(text) ?? "what shows when it is blank"), cast with as?, and catch a throw (TypedHTML's decision 53)"#
     ])
 }
 
 @Test(arguments: [
   "Words(name) ?? \"Untitled\"",
-  "Words(name)?.check(named: \"x\")",
+  "Words(name)?.named(\"x\")",
   "Words(name) != nil",
+  "!rows.isEmpty && !(a == b)",
   "Div(id: \"\\(prefix)-x\")",
   "Div(id: \"main \" + suffix)",
   "Div(id: flag ? id : \"\")",

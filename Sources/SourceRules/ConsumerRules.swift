@@ -2,7 +2,20 @@ internal import AttributeRules
 
 func consumerFindings(_ tokens: [Token], declared: Set<String>) -> [Finding] {
   conformanceFindings(tokens, declared: declared) + literalFindings(tokens, declared: declared)
+    + forcedFindings(tokens)
 }
+
+/// Decision 53: a site's server ends with the process, and every request it holds with it.
+private func forcedFindings(_ tokens: [Token]) -> [Finding] {
+  tokens.indices.compactMap { index in
+    forced(at: index, in: tokens).map {
+      Finding(line: tokens[index].line, text: "\($0): \(forcedFix)")
+    }
+  }
+}
+
+let forcedFix =
+  #"it ends the server's process on a value it did not expect, and every request with it: unwrap with if let or ?? (Words(text) ?? "what shows when it is blank"), cast with as?, and catch a throw (TypedHTML's decision 53)"#
 
 func declaredTypeNames(_ tokens: [Token]) -> Set<String> {
   Set(declarations(in: tokens).filter { $0.keyword != "extension" }.map(\.name))
@@ -47,10 +60,6 @@ private struct OpenBracket {
   let label: String?
 }
 
-/// Decision 52: `Words(text)` is nil when the text is blank, and `!` ends the process there.
-let wordsUnwrapRefusal =
-  #"Words(text)! ends the process when the text is blank: write Words(text) ?? "what shows when it is blank""#
-
 /// A literal in a place of no form read here passes, as the page check lets pass what it cannot read (decision 36).
 private func literalFindings(_ tokens: [Token], declared: Set<String>) -> [Finding] {
   var found: [Finding] = []
@@ -72,10 +81,7 @@ private func literalFindings(_ tokens: [Token], declared: Set<String>) -> [Findi
         index >= 2 && tokens[index - 1].text == ":" ? tokens[index - 2].text : nil
       open.append(OpenBracket(index: index, callee: nil, label: label))
     case ")", "]":
-      let closed = open.popLast()
-      if closed?.callee == "Words", index + 1 < tokens.count, tokens[index + 1].text == "!" {
-        found.append(Finding(line: token.line, text: wordsUnwrapRefusal))
-      }
+      _ = open.popLast()
     default:
       break
     }

@@ -110,13 +110,8 @@ public func sourceFindings(_ tokens: [Token], allowedImports: Set<String> = []) 
           fix:
             "the library uses \(allowed.joined(separator: ", ")) alone, so a render reads nothing but the node (TypedHTML's decision 13)"
         ))
-    // A postfix "!" stands right after a name, ")" or "]" (as!, try! and an unwrap); a prefix one after an operator or
-    // a keyword that starts an expression.
-    case _
-    where token.kind == .symbol && token.text.hasPrefix("!") && !token.text.hasPrefix("!=")
-      && index > 0 && isForced(after: tokens[index - 1]):
-      let before = tokens[index - 1].text
-      let what = ["as", "try"].contains(before) ? "\(before)!" : "a force unwrap (!)"
+    case _ where forced(at: index, in: tokens) != nil:
+      let what = forced(at: index, in: tokens) ?? ""
       findings.append(
         SourceFinding(
           line: token.line, problem: what,
@@ -151,14 +146,6 @@ public func sourceFindings(_ tokens: [Token], allowedImports: Set<String> = []) 
     }
   }
   return findings
-}
-
-private func isForced(after token: Token) -> Bool {
-  switch token.kind {
-  case .word: token.text == "try" || !keywordsBeforeAnExpression.contains(token.text)
-  case .symbol: [")", "]"].contains(token.text)
-  case .string, .regex: false
-  }
 }
 
 private let traps: Set<String> = [

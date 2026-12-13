@@ -862,7 +862,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     are unavailable, naming `Words(text) ?? "…"` (fixtures `words-interpolating-a-string`, `-a-value`). Each refusal
     of a `String` where `Words` are taken names the same spelling. A `Words?` parameter (`ARIA(label:)`, `title:`)
     takes `Words(text)` as it is, a blank leaving the attribute out, which is what the refusal's message advises.
-    `typedhtml-lint` refuses `Words(…)!`, the one spelling that ends the process on a blank. A literal stays `Words` as
+    `typedhtml-lint` refuses a force unwrap in a site's sources (53), the one spelling that ends the process on a
+    blank. A literal stays `Words` as
     before, a blank literal still a refusal, as it is the writer's and every test of its line meets it. Not taken:
     `Words(text, ifBlank:)`, a second init beside the failable one, which `??` already is; the same for `ID`,
     `FormName`, `LanguageTag` and `CSSSelector`, whose bad text has no stand-in that is not a second id or name: what
@@ -891,7 +892,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     none. `sourceFindings` refuses `fatalError` with the other traps (an unavailable init's body,
     `fatalError("unavailable")`, aside), and a test applies it to `Sources/TypedHTML` and `Sources/AttributeRules`;
     the tools that run while a site builds (the generator, `typedhtml-lint`, the plugin) may stop a build with it.
-    It refuses a force unwrap, `as!` and `try!` there too, each a trap on a value the code did not expect. What no
+    It refuses a force unwrap, `as!` and `try!` there too, each a trap on a value the code did not expect, and so
+    does `typedhtml-lint` in every target a site builds pages in: one `!` meeting a `nil` ends the server as a trap
+    did. What no
     source rule reads, an index out of range or an arithmetic overflow, is bounded where a value from a page reaches
     one (31's cap, tables.html's clamps on a span), and a test renders and checks a page holding every refusal.
     `scripts/release-trap.sh` and its target went with the traps they read. Decision 48's `check(named:)` is

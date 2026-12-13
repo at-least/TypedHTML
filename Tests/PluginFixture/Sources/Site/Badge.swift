@@ -18,7 +18,7 @@ func tags() -> Div {
     children: [])
 }
 
-// Decision 52: a blank name would end the process.
+// Decision 53: a blank name would end the process.
 func albumTitle(_ name: String) -> Head {
   // swift-format-ignore: NeverForceUnwrap
   Head(title: Words(name)!)

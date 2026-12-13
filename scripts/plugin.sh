@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Decision 40: a package using the plugin fails its build on an over-limit body (one over the limit, with the cut it
 # names; one at the limit passes), on siblings of one shape, as the compiler's error, naming the part it finds, on a
-# node of the site's own, on a literal check() would refuse and on Words(text)!, and reads the typedhtml-lint.txt
+# node of the site's own, on a literal check() would refuse and on a force unwrap, and reads the typedhtml-lint.txt
 # beside its manifest; decision 46: on a target its manifest builds without warnings as errors, and not on one built
 # with them; decision 47: on a target without the plugin, once a build, and not on one typedhtml-lint.txt names --unlinted.
 # The tool itself builds without TypedHTML, and refuses a file it reads that is missing or a folder at its path.
@@ -57,7 +57,7 @@ want=(
   "$fixture/Sources/Site/Badge.swift:15: error: ID \"two words\": an id is one token, not empty and without whitespace; write it as one word such as \"email-field\""
   "$fixture/Sources/Site/Badge.swift:16: error: DataAttribute name \"Wide\": give the part after data-, in lowercase ASCII letters, digits, \"-\", \"_\" or \".\""
   "$fixture/Sources/Site/Badge.swift:17: error: Div's attributes give title, which TypedHTML decides for Div: pass it as title:"
-  "$fixture/Sources/Site/Badge.swift:24: error: Words(text)! ends the process when the text is blank: write Words(text) ?? \"what shows when it is blank\""
+  "$fixture/Sources/Site/Badge.swift:24: error: a force unwrap (!): it ends the server's process on a value it did not expect, and every request with it: unwrap with if let or ?? (Words(text) ?? \"what shows when it is blank\"), cast with as?, and catch a throw (TypedHTML's decision 53)"
   "$fixture/Sources/Settled/Settled.swift:5: error: Class \"two words\": a Class is one class name; write each as its own value, as in [\"card\", \"wide\"]"
   "$fixture/Package.swift:9: error: target Kit builds without the TypedHTMLLint plugin: add .plugin(name: \"TypedHTMLLint\", package: \"TypedHTML\") to its plugins:, or name it in typedhtml-lint.txt as --unlinted Kit: <why it builds no page>"
   "$fixture/Package.swift:11: error: target Site must build with warnings as errors (swiftSettings: [.treatAllWarnings(as: .error)]): some of TypedHTML's refusals (a Words in a String interpolation) are only warnings"
@@ -91,4 +91,4 @@ for pass in "${passes[@]}"; do
     exit 1
   }
 done
-echo "plugin: the fixture's build failed on Page.swift's and Cut.swift's bodies, Shapes.swift's siblings, Badge.swift's node, literals and force-unwrapped Words, Site's settings, and Kit without the plugin"
+echo "plugin: the fixture's build failed on Page.swift's and Cut.swift's bodies, Shapes.swift's siblings, Badge.swift's node, literals and force unwrap, Site's settings, and Kit without the plugin"
