@@ -1,7 +1,6 @@
 # TypedHTML
 
-Agents write TypedHTML entirely; it is fully optimized for agent vibe coding, debugging, and RSI (recursive
-self-improvement).
+Agents write TypedHTML entirely; it is fully optimized for agent vibe coding, and debugging.
 
 TypedHTML writes HTML from Swift values, typed so that markup the HTML specification refuses does not compile:
 a `div` inside a `p`, a string where an enumerated attribute's value belongs, a reference to an id spelled apart from
