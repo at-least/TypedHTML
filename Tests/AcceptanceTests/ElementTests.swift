@@ -2,31 +2,32 @@ import Testing
 import TypedHTML
 
 @Test func aDecorativeImageWritesAnEmptyAltAndNoEndTag() {
-  #expect(Img(alt: .decorative, src: "/rule.png").render() == #"<img alt="" src="/rule.png">"#)
+  #expect(Img(alt: .decorative, src: "/rule.png").render().html == #"<img alt="" src="/rule.png">"#)
 }
 
 @Test func anImagesTextAlternativeIsEscaped() {
   #expect(
-    Img(alt: .text(#"A "cat" & a dog"#), src: "/pets.png").render()
+    Img(alt: .text(#"A "cat" & a dog"#), src: "/pets.png").render().html
       == #"<img alt="A &quot;cat&quot; &amp; a dog" src="/pets.png">"#)
 }
 
 @Test func aTrueBooleanAttributeIsItsBareName() {
-  #expect(Input(checked: true, type: .checkbox).render() == #"<input checked type="checkbox">"#)
+  #expect(
+    Input(checked: true, type: .checkbox).render().html == #"<input checked type="checkbox">"#)
 }
 
 @Test func aFalseBooleanAttributeWritesNothing() {
-  #expect(Input(checked: false, type: .checkbox).render() == #"<input type="checkbox">"#)
+  #expect(Input(checked: false, type: .checkbox).render().html == #"<input type="checkbox">"#)
 }
 
 @Test func anEnumeratedAttributeWritesItsKeyword() {
   #expect(
-    Button(type: .submit, children: ["Send"]).render()
+    Button(type: .submit, children: ["Send"]).render().html
       == #"<button type="submit">Send</button>"#)
 }
 
 @Test func aKeywordWithAHyphenKeepsItsSpelling() {
-  #expect(Input(type: .datetimeLocal).render() == #"<input type="datetime-local">"#)
+  #expect(Input(type: .datetimeLocal).render().html == #"<input type="datetime-local">"#)
 }
 
 @Test func aLabelRefersToItsControlByOneID() {
@@ -34,7 +35,7 @@ import TypedHTML
   let html = Div(children: [
     Label(for: email, children: ["Email"]),
     Input(name: "email", type: .email, id: email),
-  ]).render()
+  ]).render().html
   #expect(
     html
       == #"<div><label for="email">Email</label><input name="email" type="email" id="email"></div>"#
@@ -44,21 +45,21 @@ import TypedHTML
 @Test func anInterpolatedIDIsWrittenAsItsText() {
   let job = 7
   let row: ID = "job-\(job)"
-  #expect(Label(for: row, children: []).render() == #"<label for="job-7"></label>"#)
+  #expect(Label(for: row, children: []).render().html == #"<label for="job-7"></label>"#)
 }
 
 @Test func aListOfIDsIsSpaceSeparated() {
-  #expect(Output(for: ["a", "b"]).render() == #"<output for="a b"></output>"#)
+  #expect(Output(for: ["a", "b"]).render().html == #"<output for="a b"></output>"#)
 }
 
 @Test func attributeValuesAndTextAreEscaped() {
   #expect(
-    A(href: URLValue(#"/find?q="x"&n=1"#), children: ["<x> & y"]).render()
+    A(href: URLValue(#"/find?q="x"&n=1"#), children: ["<x> & y"]).render().html
       == #"<a href="/find?q=&quot;x&quot;&amp;n=1">&lt;x&gt; &amp; y</a>"#)
 }
 
 @Test func classesAreWrittenSpaceSeparated() {
-  #expect(Div(class: ["card", "wide"]).render() == #"<div class="card wide"></div>"#)
+  #expect(Div(class: ["card", "wide"]).render().html == #"<div class="card wide"></div>"#)
 }
 
 @Test func globalAttributesFollowTheElementsOwnInTheInitsOrder() {
@@ -67,7 +68,7 @@ import TypedHTML
       href: "/", id: "home", class: ["nav"], hidden: true, lang: "en", title: "Home", tabindex: 0,
       dir: .rtl,
       children: []
-    ).render()
+    ).render().html
       == #"<a href="/" id="home" class="nav" hidden lang="en" title="Home" tabindex="0" dir="rtl"></a>"#
   )
 }
@@ -77,7 +78,7 @@ import TypedHTML
     "See ",
     A(href: "/guide", children: [Span(class: ["key"], children: ["the guide"])]),
     ".",
-  ]).render()
+  ]).render().html
   #expect(html == #"<p>See <a href="/guide"><span class="key">the guide</span></a>.</p>"#)
 }
 
@@ -85,20 +86,20 @@ import TypedHTML
   let html = Div(children: [
     ABlock(href: "/post", children: [H2(children: ["Post"]), P(children: [])])
   ])
-  .render()
+  .render().html
   #expect(html == #"<div><a href="/post"><h2>Post</h2><p></p></a></div>"#)
 }
 
 @Test func aTextOnlyElementEscapesItsText() {
-  #expect(Textarea(text: "a < b & c").render() == "<textarea>a &lt; b &amp; c</textarea>")
+  #expect(Textarea(text: "a < b & c").render().html == "<textarea>a &lt; b &amp; c</textarea>")
 }
 
 @Test func anElementWithNoChildrenThatIsNotVoidWritesItsEndTag() {
-  #expect(Iframe(src: "/frame").render() == #"<iframe src="/frame"></iframe>"#)
+  #expect(Iframe(src: "/frame").render().html == #"<iframe src="/frame"></iframe>"#)
 }
 
 @Test func aMeterRequiresItsValue() {
-  #expect(Meter(value: "0.5", children: []).render() == #"<meter value="0.5"></meter>"#)
+  #expect(Meter(value: "0.5", children: []).render().html == #"<meter value="0.5"></meter>"#)
 }
 
 @Test func aClassHoldingASpaceIsRefused() {
@@ -113,5 +114,5 @@ import TypedHTML
   let line = #line + 1
   let div = Div(id: id)
   expectRefusal(div, line: line, holding: "an id is one token")
-  #expect(div.render() == #"<div id=""></div>"#)
+  #expect(div.render().html == #"<div id=""></div>"#)
 }

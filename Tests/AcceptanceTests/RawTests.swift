@@ -6,7 +6,7 @@ import Testing
     P(children: [
       "a < b ", Raw(reason: "a vendor's badge", html: "<x-badge>&nbsp;</x-badge>"),
     ])
-    .render() == "<p>a &lt; b <x-badge>&nbsp;</x-badge></p>")
+    .render().html == "<p>a &lt; b <x-badge>&nbsp;</x-badge></p>")
 }
 
 @Test func anInlineScriptWritesItsSourceUnescaped() {
@@ -14,7 +14,7 @@ import Testing
     InlineScript(
       type: "application/ld+json", reason: "structured data for search engines",
       source: #"{"name": "A & B"}"#
-    ).render() == #"<script type="application/ld+json">{"name": "A & B"}</script>"#)
+    ).render().html == #"<script type="application/ld+json">{"name": "A & B"}</script>"#)
 }
 
 @Test func aScriptFetchesItsSource() {
@@ -22,7 +22,7 @@ import Testing
     Script(
       src: "/app.js", type: "module", async: true, crossorigin: .anonymous, integrity: "sha384-x"
     )
-    .render()
+    .render().html
       == #"<script src="/app.js" type="module" async crossorigin="anonymous" integrity="sha384-x"></script>"#
   )
 }
@@ -30,19 +30,19 @@ import Testing
 @Test func aStyleWritesItsSourceUnescaped() {
   #expect(
     Style(attributes: [Attribute(name: "media", value: "print")], source: "a > b { color: #000 }")
-      .render()
+      .render().html
       == #"<style media="print">a > b { color: #000 }</style>"#)
 }
 
 @Test func aTemplateHoldsAnyNode() {
   #expect(
-    Template(id: "row", children: [Tr(cells: [Td(children: ["x"])])]).render()
+    Template(id: "row", children: [Tr(cells: [Td(children: ["x"])])]).render().html
       == #"<template id="row"><tr><td>x</td></tr></template>"#)
 }
 
 @Test func aNoscriptHoldsFlowFallback() {
   #expect(
-    Body(children: [Noscript(children: [P(children: ["Turn on JavaScript"])])]).render()
+    Body(children: [Noscript(children: [P(children: ["Turn on JavaScript"])])]).render().html
       == "<body><noscript><p>Turn on JavaScript</p></noscript></body>")
 }
 
@@ -68,7 +68,7 @@ import Testing
       "InlineScript's attributes give src, which TypedHTML decides for InlineScript: only Script takes it, as Script(src:)"
   )
   // Written, src would load a script in place of the source.
-  #expect(script.render() == "<script></script>")
+  #expect(script.render().html == "<script></script>")
 }
 
 /// Decision 53: a source that would end the element is not written.
@@ -76,7 +76,7 @@ import Testing
   let line = #line + 1
   let script = InlineScript(reason: "test", source: "let s = '</SCRIPT><p>x'")
   expectRefusal(script, line: line, holding: "holds \"</script\"")
-  #expect(script.render() == "<script></script>")
+  #expect(script.render().html == "<script></script>")
 }
 
 @Test func anInlineScriptHoldingACommentOpenerIsRefused() {
@@ -89,5 +89,5 @@ import Testing
   let line = #line + 1
   let style = Style(source: "a::after { content: '</Style>' }")
   expectRefusal(style, line: line, holding: "holds \"</style\"")
-  #expect(style.render() == "<style></style>")
+  #expect(style.render().html == "<style></style>")
 }

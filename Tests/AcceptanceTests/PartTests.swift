@@ -34,7 +34,7 @@ private struct Pill: PhrasingPart {
 
 @Test func aPartWritesSiblingsOfDifferentElementsInOrder() {
   #expect(
-    Field(id: "email", label: "email", help: "We write once a month.").render()
+    Field(id: "email", label: "email", help: "We write once a month.").render().html
       == #"<label for="email">email</label><input name="email" type="text" id="email" aria-describedby="email-help"><p id="email-help">We write once a month.</p>"#
   )
 }
@@ -65,6 +65,6 @@ private struct Pill: PhrasingPart {
 
 @Test func aPartChoosesItsElementAtRunTime() {
   #expect(
-    P(children: [Pill(label: "Buy", href: "/buy"), Pill(label: "Wait", href: nil)]).render()
+    P(children: [Pill(label: "Buy", href: "/buy"), Pill(label: "Wait", href: nil)]).render().html
       == #"<p><a href="/buy">Buy</a><button type="button">Wait</button></p>"#)
 }

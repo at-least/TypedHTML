@@ -13,11 +13,19 @@ public protocol Phrasing: PhrasingOrHeading {}
 public protocol Heading: PhrasingOrHeading {}
 
 extension Node {
-  public func render() -> String {
+  /// Decision 53: the page written as well as it can be, with what its nodes' inits refused, which a site logs.
+  public func render() -> Rendered {
     var writer = HTMLWriter(root: self)
     writer.run()
-    return writer.html
+    return Rendered(html: writer.html, refusals: writer.refusals)
   }
+}
+
+/// Decision 53. `refusals` are the inits' (and a part's past the cap), each at its line; `check()` returns them with
+/// each element's path, and the page's own rules beside them.
+public struct Rendered: Sendable {
+  public let html: String
+  public let refusals: [Refusal]
 }
 
 extension Optional: Node where Wrapped: Node {

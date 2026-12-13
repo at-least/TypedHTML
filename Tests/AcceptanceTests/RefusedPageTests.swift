@@ -42,7 +42,8 @@ private func page(_ blank: Words, _ slug: String, _ number: Double) -> Document 
 
 @Test(.timeLimit(.minutes(1))) func aPageHoldingEveryRefusalIsWrittenAndChecked() {
   let refused = page("", "a b", .nan)
-  let html = refused.render()
+  let rendered = refused.render()
+  let html = rendered.html
   #expect(html.hasPrefix("<!DOCTYPE html>"))
   #expect(html.hasSuffix("</body></html>"))
   #expect(!html.contains("on click") && !html.contains("onclick") && !html.contains("data-Wide"))
@@ -56,11 +57,28 @@ private func page(_ blank: Words, _ slug: String, _ number: Double) -> Document 
   ] {
     #expect(found.contains { $0.contains(text) }, "no refusal holding \(text) in \(found)")
   }
+  // The render returns each init's refusal, at its line, which a site logs; the check returns them with their paths.
+  let logged = rendered.refusals.map(\.description)
+  for text in [
+    "Words \"\" are empty or whitespace", "ID \"album-a b\"", "Hx confirm: Words \"\"",
+    "Pages/Home.swift:7: Card title: Words \"\"", "Card: a card holds one heading",
+    "Rect height inf",
+    "Thread:0: nested deeper than 128 elements and parts",
+  ] {
+    #expect(logged.contains { $0.contains(text) }, "no refusal holding \(text) in \(logged)")
+  }
+}
+
+@Test func aPageWithNothingRefusedRendersNoRefusal() {
+  let page = Document(
+    lang: "en", head: Head(title: "Albums"),
+    body: Body(children: [Div(id: "album-a", class: ["wide"], children: ["Albums"])]))
+  #expect(page.render().refusals == [])
 }
 
 @Test(.timeLimit(.minutes(1))) func aPartThatContainsItselfIsWrittenToTheCapAndRefused() {
   // The Div, then a Thread and its div a level each: 65 divs to the cap.
-  let html = Div(children: [Thread()]).render()
+  let html = Div(children: [Thread()]).render().html
   #expect(html == String(repeating: "<div>", count: 65) + String(repeating: "</div>", count: 65))
   let found = Div(children: [Thread()]).check().map(\.description)
   #expect(found.count == 1 && found[0].contains("Thread contains itself"), "check() found \(found)")

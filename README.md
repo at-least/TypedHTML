@@ -34,7 +34,7 @@ let page = Document(
       ]),
   ]))
 
-let html = page.render()
+let html = page.render().html
 ```
 
 `html` is `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Subscribe</title></head><body><ul>
@@ -78,8 +78,16 @@ not one token, an attribute name the syntax refuses.
 
 A mistake never stops the server: `render()` writes the page as well as it can, each value as it was given and
 escaped, leaving out only what could break the markup or run what was refused (an attribute `attributes:` refuses, a
-script's source that would end its element, a part's content past 128 levels). So a refusal is silent in a server: a page's test renders it
-from rows of blank and odd text, as data can hold, and expects `check()` to return `[]`.
+script's source that would end its element, an htmx trigger or timing refused, the children of an element nested past
+128 levels). It returns with the HTML what the inits refused, each at its line, for the server to log:
+
+```swift
+let page = signup.render()
+for refusal in page.refusals { log.error("\(refusal)") }
+respond(page.html)
+```
+
+A page's test renders it from rows of blank and odd text, as data can hold, and expects `check()` to return `[]`.
 
 A page built in one function body costs a debug stack frame and a type check that grow with it, so a page is written
 as parts, each its own function. The `TypedHTMLLint` build plugin, declared on a target

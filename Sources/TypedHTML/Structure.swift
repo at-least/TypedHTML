@@ -163,3 +163,35 @@ public struct RubyParentheses: Sendable {
     walker.visit(close)
   }
 }
+
+extension DlGroup: Nested {
+  var levels: Int {
+    max(nestedLevels(terms), nestedLevels(details))
+  }
+}
+
+extension DlGroups: Nested {
+  var levels: Int {
+    switch self {
+    case .bare(let groups): nestedLevels(groups)
+    case .divs(let divs): nestedLevels(divs)
+    }
+  }
+}
+
+extension TableRows: Nested {
+  var levels: Int {
+    switch self {
+    case .bodies(let bodies): nestedLevels(bodies)
+    case .rows(let rows): nestedLevels(rows)
+    }
+  }
+}
+
+extension FigureCaption: Nested {
+  var levels: Int {
+    switch self {
+    case .first(let caption), .last(let caption): caption.levels
+    }
+  }
+}

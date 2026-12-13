@@ -227,6 +227,7 @@ struct Emitter {
     stored.append((name: "global", type: "GlobalAttributes"))
     stored.append((name: "site", type: "CallSite"))
     stored.append((name: "refused", type: "[Refused]"))
+    stored.append((name: "levels", type: "Int"))
     var parameters = element.attributes.map { parameter($0) }
     parameters += globals.map { parameter($0) }
     if element.allowance.allowsRole { parameters.append("role: Role? = nil") }
@@ -278,7 +279,8 @@ struct Emitter {
       for field in fields {
         let name = identifier(field.label)
         if field.write == .rawText {
-          out += "    checkRawText(\(name), element: .\(element.name), into: &found)\n"
+          out +=
+            "    let \(name) = checkedRawText(\(name), element: .\(element.name), into: &found)\n"
         } else if field.type == "Words" {
           out += "    \(name).check(into: &found)\n"
         } else if textChildTypes.contains(field.type) {
@@ -302,10 +304,16 @@ struct Emitter {
       "hx: \(element.allowance.allowsARIA ? "hx" : "nil")", "dataset: untyped.dataset",
       "attributes: untyped.attributes",
     ]
+    out += levelsSource(content, stored: stored)
     out += "    let refused = found.list\n"
     out += "    storage = Storage(\n"
     out += stored.map { field in
       let label = field.name.replacingOccurrences(of: "`", with: "")
+      if field.name == "children" { return "      children: isTooDeep ? [] : children" }
+      if field.name == "levels" {
+        return stored.contains { $0.name == "children" }
+          ? "      levels: isTooDeep ? 1 : levels" : "      levels: levels"
+      }
       guard field.name == "global" else { return "      \(label): \(field.name)" }
       return "      global: GlobalAttributes(\n"
         + (globalArguments + shared).map { "        \($0)" }.joined(separator: ",\n") + ")"
@@ -339,11 +347,13 @@ struct Emitter {
     }
 
     out += "\n  public func render(into writer: inout HTMLWriter) {\n"
+    out += "    writer.refuse(storage.refused)\n"
     out += "    storage.render(into: &writer)\n"
     out += "  }\n"
     out += "\n  func walk(_ walker: inout PageWalker) {\n"
     out += "    storage.walk(&walker)\n"
     out += "  }\n"
+    out += "\n  var levels: Int {\n    storage.levels\n  }\n"
 
     var renderAttributes = ""
     for attribute in element.attributes {
@@ -472,7 +482,7 @@ struct Emitter {
         out += "    writer.text(\(name))\n"
       case .rawText:
         out +=
-          "    if rawTextRefusals(\(name), element: .\(element)).isEmpty {\n      writer.raw(\(name))\n    }\n"
+          "    writer.raw(\(name))\n"
       case .notWritten:
         break
       case .element(let tag):
@@ -486,6 +496,34 @@ struct Emitter {
       }
     }
     return out
+  }
+
+  /// Decision 53: the levels its content holds, and past the cap its init keeps none of its children, so a tree is
+  /// bounded where it is built. A field other than `children` is kept, as a required one cannot be left out; each
+  /// element it holds bounds its own, so an element of fields is a level or two past the cap at most.
+  private func levelsSource(_ content: Content, stored: [(name: String, type: String)]) -> String {
+    let held: [String]
+    switch content {
+    case .children(.flow), .children(.phrasing), .children(.transparent):
+      held = ["nestedLevels(children)"]
+    case .fields(let fields):
+      held = fields.filter { !["String", "Words"].contains($0.type) }.map { field in
+        let name = identifier(field.label)
+        if field.type.hasPrefix("[") { return "nestedLevels(\(name))" }
+        if field.type.hasSuffix("?") { return "\(name).map { nestedLevels(of: $0) } ?? 0" }
+        return "nestedLevels(of: \(name))"
+      }
+    case .children(.text), .children(.nothing):
+      held = []
+    }
+    let levels =
+      switch held.count {
+      case 0: "1"
+      case 1: "\(held[0]) + 1"
+      default: "max(\(held.joined(separator: ", "))) + 1"
+      }
+    return "    let levels = \(levels)\n"
+      + (stored.contains { $0.name == "children" } ? capSource : "")
   }
 
   /// A literal's init cannot take the caller's line, so the element's init checks the value (decision 32).
@@ -565,6 +603,13 @@ let wrappedElements: [String: [String: String]] = [
   "MediaResource": ["MediaSource": ".sources"],
   "RubyParentheses": ["Rp": "RubyParentheses(open:close:)"],
 ]
+
+/// Decision 53: past the cap the children are left out, and the element is one level.
+let capSource = """
+      let isTooDeep = levels > nestingLimit
+      if isTooDeep { found.refuse(nestedTooDeep) }
+
+  """
 
 let walkedFieldTypes: Set<String> = ["DlGroup", "DlGroups", "TableRows"]
 

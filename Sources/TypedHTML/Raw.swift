@@ -30,8 +30,11 @@ public struct Raw: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(refused)
     writer.raw(html)
   }
+
+  var levels: Int { 1 }
 
   func walk(_ walker: inout PageWalker) {
     walker.raw(ids: markupIDs(html), at: site, refused: refused)
@@ -43,14 +46,17 @@ enum RawTextElement {
   case style
 }
 
-/// scripting.html's "Restrictions for contents of script elements" (decision 29).
-func checkRawText(_ text: String, element: RawTextElement, into found: inout Refusals) {
-  for refusal in rawTextRefusals(text, element: element) {
+/// scripting.html's "Restrictions for contents of script elements" (decision 29). Decision 53: a source refused is
+/// stored empty, as it would end the element and write what follows as markup.
+func checkedRawText(_ text: String, element: RawTextElement, into found: inout Refusals) -> String {
+  let refusals = rawTextRefusals(text, element: element)
+  for refusal in refusals {
     found.refuse(refusal)
   }
+  return refusals.isEmpty ? text : ""
 }
 
-/// Decision 53: a source refused here is not written, as it would end the element and write what follows as markup.
+/// What would end the element and write what follows as markup.
 func rawTextRefusals(_ text: String, element: RawTextElement) -> [String] {
   switch element {
   case .script:

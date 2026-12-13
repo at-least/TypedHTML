@@ -367,6 +367,9 @@ public struct A: Phrasing, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "A", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       href: href,
@@ -402,7 +405,8 @@ public struct A: Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "href takes a URLValue, not a String: write URLValue(text) for a URL made at run time")
@@ -650,11 +654,16 @@ public struct A: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -668,6 +677,7 @@ public struct A: Phrasing, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Phrasing]
 
     init(
@@ -680,6 +690,7 @@ public struct A: Phrasing, WalkedNode {
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Phrasing]
     ) {
       self.href = href
@@ -691,6 +702,7 @@ public struct A: Phrasing, WalkedNode {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -776,6 +788,9 @@ public struct ABlock: Flow, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "ABlock", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       href: href,
@@ -811,7 +826,8 @@ public struct ABlock: Flow, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "href takes a URLValue, not a String: write URLValue(text) for a URL made at run time")
@@ -1020,11 +1036,16 @@ public struct ABlock: Flow, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -1038,6 +1059,7 @@ public struct ABlock: Flow, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Flow]
 
     init(
@@ -1050,6 +1072,7 @@ public struct ABlock: Flow, WalkedNode {
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Flow]
     ) {
       self.href = href
@@ -1061,6 +1084,7 @@ public struct ABlock: Flow, WalkedNode {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -1140,6 +1164,9 @@ public struct Abbr: Phrasing, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Abbr", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -1169,7 +1196,8 @@ public struct Abbr: Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -1348,6 +1376,7 @@ public struct Abbr: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -1355,22 +1384,29 @@ public struct Abbr: Phrasing, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -1444,6 +1480,9 @@ public struct Address: Flow, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Address", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -1473,7 +1512,8 @@ public struct Address: Flow, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -1619,6 +1659,7 @@ public struct Address: Flow, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -1626,22 +1667,29 @@ public struct Address: Flow, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Flow]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -1719,6 +1767,7 @@ public struct Area: Phrasing, WalkedNode {
     aria?.check(into: &found)
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Area", into: &found)
+    let levels = 1
     let refused = found.list
     storage = Storage(
       alt: alt,
@@ -1753,7 +1802,8 @@ public struct Area: Phrasing, WalkedNode {
         dataset: untyped.dataset,
         attributes: untyped.attributes),
       site: site,
-      refused: refused)
+      refused: refused,
+      levels: levels)
   }
 
   @available(*, unavailable, message: "href takes a URLValue, not a String: write URLValue(text) for a URL made at run time")
@@ -1947,11 +1997,16 @@ public struct Area: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -1965,6 +2020,7 @@ public struct Area: Phrasing, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
 
     init(
       alt: String?,
@@ -1975,7 +2031,8 @@ public struct Area: Phrasing, WalkedNode {
       referrerpolicy: String?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused]
+      refused: [Refused],
+      levels: Int
     ) {
       self.alt = alt
       self.href = href
@@ -1986,6 +2043,7 @@ public struct Area: Phrasing, WalkedNode {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -2059,6 +2117,9 @@ public struct Article: Flow, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Article", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -2088,7 +2149,8 @@ public struct Article: Flow, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -2234,6 +2296,7 @@ public struct Article: Flow, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -2241,22 +2304,29 @@ public struct Article: Flow, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Flow]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -2330,6 +2400,9 @@ public struct Aside: Flow, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Aside", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -2359,7 +2432,8 @@ public struct Aside: Flow, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -2505,6 +2579,7 @@ public struct Aside: Flow, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -2512,22 +2587,29 @@ public struct Aside: Flow, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Flow]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -2610,6 +2692,7 @@ public struct Audio: Phrasing, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Audio", into: &found)
     checkWords(fallback, into: &found)
+    let levels = max(nestedLevels(of: resource), nestedLevels(tracks), nestedLevels(fallback)) + 1
     let refused = found.list
     storage = Storage(
       crossorigin: crossorigin,
@@ -2646,6 +2729,7 @@ public struct Audio: Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
+      levels: levels,
       resource: resource,
       tracks: tracks,
       fallback: fallback)
@@ -2903,11 +2987,16 @@ public struct Audio: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -2922,6 +3011,7 @@ public struct Audio: Phrasing, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let resource: MediaResource
     let tracks: [Track]
     let fallback: [any Phrasing]
@@ -2937,6 +3027,7 @@ public struct Audio: Phrasing, WalkedNode {
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       resource: MediaResource,
       tracks: [Track],
       fallback: [any Phrasing]
@@ -2951,6 +3042,7 @@ public struct Audio: Phrasing, WalkedNode {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.resource = resource
       self.tracks = tracks
       self.fallback = fallback
@@ -3040,6 +3132,9 @@ public struct B: Phrasing, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "B", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -3069,7 +3164,8 @@ public struct B: Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -3248,6 +3344,7 @@ public struct B: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -3255,22 +3352,29 @@ public struct B: Phrasing, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -3338,6 +3442,7 @@ public struct Base: Metadata, WalkedNode {
     }
     lang?.check(into: &found)
     title?.check(into: &found)
+    let levels = 1
     let refused = found.list
     storage = Storage(
       href: href,
@@ -3368,7 +3473,8 @@ public struct Base: Metadata, WalkedNode {
         dataset: untyped.dataset,
         attributes: untyped.attributes),
       site: site,
-      refused: refused)
+      refused: refused,
+      levels: levels)
   }
 
   @available(*, unavailable, message: "href takes a URLValue, not a String: write URLValue(text) for a URL made at run time")
@@ -3527,11 +3633,16 @@ public struct Base: Metadata, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -3541,19 +3652,22 @@ public struct Base: Metadata, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
 
     init(
       href: URLValue?,
       target: String?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused]
+      refused: [Refused],
+      levels: Int
     ) {
       self.href = href
       self.target = target
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -3624,6 +3738,9 @@ public struct Blockquote: Flow, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Blockquote", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       cite: cite,
@@ -3654,7 +3771,8 @@ public struct Blockquote: Flow, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "cite takes a URLValue, not a String: write URLValue(text) for a URL made at run time")
@@ -3838,11 +3956,16 @@ public struct Blockquote: Flow, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -3851,6 +3974,7 @@ public struct Blockquote: Flow, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Flow]
 
     init(
@@ -3858,12 +3982,14 @@ public struct Blockquote: Flow, WalkedNode {
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Flow]
     ) {
       self.cite = cite
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -3937,6 +4063,9 @@ public struct Body: Node, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Body", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -3966,7 +4095,8 @@ public struct Body: Node, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -4108,6 +4238,7 @@ public struct Body: Node, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -4115,22 +4246,29 @@ public struct Body: Node, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Flow]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -4205,6 +4343,7 @@ public struct Br: Phrasing, WalkedNode {
     aria?.check(into: &found)
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Br", into: &found)
+    let levels = 1
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -4233,7 +4372,8 @@ public struct Br: Phrasing, WalkedNode {
         dataset: untyped.dataset,
         attributes: untyped.attributes),
       site: site,
-      refused: refused)
+      refused: refused,
+      levels: levels)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -4365,6 +4505,7 @@ public struct Br: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -4372,20 +4513,27 @@ public struct Br: Phrasing, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused]
+      refused: [Refused],
+      levels: Int
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -4471,6 +4619,9 @@ public struct Button: Phrasing, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Button", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       command: command,
@@ -4514,7 +4665,8 @@ public struct Button: Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "commandfor takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -4998,11 +5150,16 @@ public struct Button: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -5024,6 +5181,7 @@ public struct Button: Phrasing, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Phrasing]
 
     init(
@@ -5044,6 +5202,7 @@ public struct Button: Phrasing, WalkedNode {
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Phrasing]
     ) {
       self.command = command
@@ -5063,6 +5222,7 @@ public struct Button: Phrasing, WalkedNode {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -5152,6 +5312,9 @@ public struct Canvas: Phrasing, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Canvas", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       width: width,
@@ -5183,7 +5346,8 @@ public struct Canvas: Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -5372,11 +5536,16 @@ public struct Canvas: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -5386,6 +5555,7 @@ public struct Canvas: Phrasing, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Phrasing]
 
     init(
@@ -5394,6 +5564,7 @@ public struct Canvas: Phrasing, WalkedNode {
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Phrasing]
     ) {
       self.width = width
@@ -5401,6 +5572,7 @@ public struct Canvas: Phrasing, WalkedNode {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -5475,6 +5647,9 @@ public struct Caption: Node, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Caption", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -5504,7 +5679,8 @@ public struct Caption: Node, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -5646,6 +5822,7 @@ public struct Caption: Node, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -5653,22 +5830,29 @@ public struct Caption: Node, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Flow]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -5745,6 +5929,9 @@ public struct Cite: Phrasing, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Cite", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -5774,7 +5961,8 @@ public struct Cite: Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -5953,6 +6141,7 @@ public struct Cite: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -5960,22 +6149,29 @@ public struct Cite: Phrasing, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -6049,6 +6245,9 @@ public struct Code: Phrasing, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Code", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -6078,7 +6277,8 @@ public struct Code: Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -6257,6 +6457,7 @@ public struct Code: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -6264,22 +6465,29 @@ public struct Code: Phrasing, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -6345,6 +6553,7 @@ public struct Col: Node, WalkedNode {
     }
     lang?.check(into: &found)
     title?.check(into: &found)
+    let levels = 1
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -6373,7 +6582,8 @@ public struct Col: Node, WalkedNode {
         dataset: untyped.dataset,
         attributes: untyped.attributes),
       site: site,
-      refused: refused)
+      refused: refused,
+      levels: levels)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -6493,6 +6703,7 @@ public struct Col: Node, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -6500,20 +6711,27 @@ public struct Col: Node, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused]
+      refused: [Refused],
+      levels: Int
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -6577,6 +6795,7 @@ public struct Colgroup: Node, WalkedNode {
     }
     lang?.check(into: &found)
     title?.check(into: &found)
+    let levels = nestedLevels(cols) + 1
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -6606,6 +6825,7 @@ public struct Colgroup: Node, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
+      levels: levels,
       cols: cols)
   }
 
@@ -6770,6 +6990,7 @@ public struct Colgroup: Node, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -6777,22 +6998,29 @@ public struct Colgroup: Node, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let cols: [Col]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       cols: [Col]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.cols = cols
     }
 
@@ -6870,6 +7098,9 @@ public struct DataElement: Phrasing, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "DataElement", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       value: value,
@@ -6900,7 +7131,8 @@ public struct DataElement: Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -7084,11 +7316,16 @@ public struct DataElement: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -7097,6 +7334,7 @@ public struct DataElement: Phrasing, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Phrasing]
 
     init(
@@ -7104,12 +7342,14 @@ public struct DataElement: Phrasing, WalkedNode {
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Phrasing]
     ) {
       self.value = value
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -7177,6 +7417,7 @@ public struct Datalist: Phrasing, WalkedNode {
     }
     lang?.check(into: &found)
     title?.check(into: &found)
+    let levels = nestedLevels(options) + 1
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -7206,6 +7447,7 @@ public struct Datalist: Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
+      levels: levels,
       options: options)
   }
 
@@ -7370,6 +7612,7 @@ public struct Datalist: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -7377,22 +7620,29 @@ public struct Datalist: Phrasing, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let options: [Option]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       options: [Option]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.options = options
     }
 
@@ -7465,6 +7715,9 @@ public struct Dd: Node, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Dd", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -7494,7 +7747,8 @@ public struct Dd: Node, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -7636,6 +7890,7 @@ public struct Dd: Node, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -7643,22 +7898,29 @@ public struct Dd: Node, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Flow]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -7737,6 +7999,9 @@ public struct Del: Phrasing, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Del", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       cite: cite,
@@ -7768,7 +8033,8 @@ public struct Del: Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "cite takes a URLValue, not a String: write URLValue(text) for a URL made at run time")
@@ -7992,11 +8258,16 @@ public struct Del: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -8006,6 +8277,7 @@ public struct Del: Phrasing, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Phrasing]
 
     init(
@@ -8014,6 +8286,7 @@ public struct Del: Phrasing, WalkedNode {
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Phrasing]
     ) {
       self.cite = cite
@@ -8021,6 +8294,7 @@ public struct Del: Phrasing, WalkedNode {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -8098,6 +8372,9 @@ public struct DelBlock: Flow, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "DelBlock", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       cite: cite,
@@ -8129,7 +8406,8 @@ public struct DelBlock: Flow, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "cite takes a URLValue, not a String: write URLValue(text) for a URL made at run time")
@@ -8318,11 +8596,16 @@ public struct DelBlock: Flow, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -8332,6 +8615,7 @@ public struct DelBlock: Flow, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Flow]
 
     init(
@@ -8340,6 +8624,7 @@ public struct DelBlock: Flow, WalkedNode {
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Flow]
     ) {
       self.cite = cite
@@ -8347,6 +8632,7 @@ public struct DelBlock: Flow, WalkedNode {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -8424,6 +8710,9 @@ public struct Details: Flow, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Details", into: &found)
     checkWords(children, into: &found)
+    let levels = max(nestedLevels(of: summary), nestedLevels(children)) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       name: name,
@@ -8455,8 +8744,9 @@ public struct Details: Flow, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
+      levels: isTooDeep ? 1 : levels,
       summary: summary,
-      children: children)
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -8669,11 +8959,16 @@ public struct Details: Flow, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -8683,6 +8978,7 @@ public struct Details: Flow, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let summary: Summary
     let children: [any Flow]
 
@@ -8692,6 +8988,7 @@ public struct Details: Flow, WalkedNode {
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       summary: Summary,
       children: [any Flow]
     ) {
@@ -8700,6 +8997,7 @@ public struct Details: Flow, WalkedNode {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.summary = summary
       self.children = children
     }
@@ -8778,6 +9076,9 @@ public struct Dfn: Phrasing, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Dfn", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -8807,7 +9108,8 @@ public struct Dfn: Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -8986,6 +9288,7 @@ public struct Dfn: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -8993,22 +9296,29 @@ public struct Dfn: Phrasing, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -9083,6 +9393,9 @@ public struct Dialog: Flow, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Dialog", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       open: open,
@@ -9113,7 +9426,8 @@ public struct Dialog: Flow, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -9263,11 +9577,16 @@ public struct Dialog: Flow, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -9276,6 +9595,7 @@ public struct Dialog: Flow, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Flow]
 
     init(
@@ -9283,12 +9603,14 @@ public struct Dialog: Flow, WalkedNode {
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Flow]
     ) {
       self.open = open
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -9363,6 +9685,9 @@ public struct Div: Flow, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Div", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -9392,7 +9717,8 @@ public struct Div: Flow, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -9538,6 +9864,7 @@ public struct Div: Flow, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -9545,22 +9872,29 @@ public struct Div: Flow, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Flow]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -9634,6 +9968,7 @@ public struct DlDiv: Node, WalkedNode {
     aria?.check(into: &found)
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "DlDiv", into: &found)
+    let levels = nestedLevels(of: group) + 1
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -9663,6 +9998,7 @@ public struct DlDiv: Node, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
+      levels: levels,
       group: group)
   }
 
@@ -9841,6 +10177,7 @@ public struct DlDiv: Node, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -9848,22 +10185,29 @@ public struct DlDiv: Node, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let group: DlGroup
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       group: DlGroup
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.group = group
     }
 
@@ -9937,6 +10281,7 @@ public struct Dl: Flow, WalkedNode {
     aria?.check(into: &found)
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Dl", into: &found)
+    let levels = nestedLevels(of: groups) + 1
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -9966,6 +10311,7 @@ public struct Dl: Flow, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
+      levels: levels,
       groups: groups)
   }
 
@@ -10144,6 +10490,7 @@ public struct Dl: Flow, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -10151,22 +10498,29 @@ public struct Dl: Flow, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let groups: DlGroups
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       groups: DlGroups
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.groups = groups
     }
 
@@ -10238,6 +10592,9 @@ public struct Dt: Node, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Dt", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -10267,7 +10624,8 @@ public struct Dt: Node, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -10413,6 +10771,7 @@ public struct Dt: Node, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -10420,22 +10779,29 @@ public struct Dt: Node, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Flow]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -10512,6 +10878,9 @@ public struct Em: Phrasing, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Em", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -10541,7 +10910,8 @@ public struct Em: Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -10720,6 +11090,7 @@ public struct Em: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -10727,22 +11098,29 @@ public struct Em: Phrasing, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -10818,6 +11196,7 @@ public struct Embed: Phrasing, WalkedNode {
     aria?.check(into: &found)
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Embed", into: &found)
+    let levels = 1
     let refused = found.list
     storage = Storage(
       src: src,
@@ -10850,7 +11229,8 @@ public struct Embed: Phrasing, WalkedNode {
         dataset: untyped.dataset,
         attributes: untyped.attributes),
       site: site,
-      refused: refused)
+      refused: refused,
+      levels: levels)
   }
 
   @available(*, unavailable, message: "src takes a URLValue, not a String: write URLValue(text) for a URL made at run time")
@@ -11034,11 +11414,16 @@ public struct Embed: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -11050,6 +11435,7 @@ public struct Embed: Phrasing, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
 
     init(
       src: URLValue?,
@@ -11058,7 +11444,8 @@ public struct Embed: Phrasing, WalkedNode {
       height: Int?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused]
+      refused: [Refused],
+      levels: Int
     ) {
       self.src = src
       self.type = type
@@ -11067,6 +11454,7 @@ public struct Embed: Phrasing, WalkedNode {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -11144,6 +11532,9 @@ public struct Fieldset: Flow, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Fieldset", into: &found)
     checkWords(children, into: &found)
+    let levels = max(legend.map { nestedLevels(of: $0) } ?? 0, nestedLevels(children)) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       disabled: disabled,
@@ -11176,8 +11567,9 @@ public struct Fieldset: Flow, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
+      levels: isTooDeep ? 1 : levels,
       legend: legend,
-      children: children)
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "form takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -11440,11 +11832,16 @@ public struct Fieldset: Flow, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -11455,6 +11852,7 @@ public struct Fieldset: Flow, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let legend: Legend?
     let children: [any Flow]
 
@@ -11465,6 +11863,7 @@ public struct Fieldset: Flow, WalkedNode {
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       legend: Legend?,
       children: [any Flow]
     ) {
@@ -11474,6 +11873,7 @@ public struct Fieldset: Flow, WalkedNode {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.legend = legend
       self.children = children
     }
@@ -11553,6 +11953,9 @@ public struct Figcaption: Node, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Figcaption", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -11582,7 +11985,8 @@ public struct Figcaption: Node, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -11728,6 +12132,7 @@ public struct Figcaption: Node, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -11735,22 +12140,29 @@ public struct Figcaption: Node, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Flow]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -11828,6 +12240,9 @@ public struct Figure: Flow, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Figure", into: &found)
     checkWords(children, into: &found)
+    let levels = max(caption.map { nestedLevels(of: $0) } ?? 0, nestedLevels(children)) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -11857,8 +12272,9 @@ public struct Figure: Flow, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
+      levels: isTooDeep ? 1 : levels,
       caption: caption,
-      children: children)
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -11998,6 +12414,7 @@ public struct Figure: Flow, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -12005,11 +12422,16 @@ public struct Figure: Flow, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let caption: FigureCaption?
     let children: [any Flow]
 
@@ -12017,12 +12439,14 @@ public struct Figure: Flow, WalkedNode {
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       caption: FigureCaption?,
       children: [any Flow]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.caption = caption
       self.children = children
     }
@@ -12101,6 +12525,9 @@ public struct Footer: Flow, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Footer", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -12130,7 +12557,8 @@ public struct Footer: Flow, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -12276,6 +12704,7 @@ public struct Footer: Flow, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -12283,22 +12712,29 @@ public struct Footer: Flow, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Flow]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -12379,6 +12815,9 @@ public struct Form: Flow, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Form", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       action: action,
@@ -12415,7 +12854,8 @@ public struct Form: Flow, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "action takes a URLValue, not a String: write URLValue(text) for a URL made at run time")
@@ -12629,11 +13069,16 @@ public struct Form: Flow, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -12648,6 +13093,7 @@ public struct Form: Flow, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Flow]
 
     init(
@@ -12661,6 +13107,7 @@ public struct Form: Flow, WalkedNode {
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Flow]
     ) {
       self.action = action
@@ -12673,6 +13120,7 @@ public struct Form: Flow, WalkedNode {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -12753,6 +13201,9 @@ public struct H1: Flow, Heading, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "H1", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -12782,7 +13233,8 @@ public struct H1: Flow, Heading, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -12961,6 +13413,7 @@ public struct H1: Flow, Heading, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -12968,22 +13421,29 @@ public struct H1: Flow, Heading, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -13057,6 +13517,9 @@ public struct H2: Flow, Heading, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "H2", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -13086,7 +13549,8 @@ public struct H2: Flow, Heading, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -13265,6 +13729,7 @@ public struct H2: Flow, Heading, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -13272,22 +13737,29 @@ public struct H2: Flow, Heading, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -13361,6 +13833,9 @@ public struct H3: Flow, Heading, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "H3", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -13390,7 +13865,8 @@ public struct H3: Flow, Heading, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -13569,6 +14045,7 @@ public struct H3: Flow, Heading, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -13576,22 +14053,29 @@ public struct H3: Flow, Heading, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -13665,6 +14149,9 @@ public struct H4: Flow, Heading, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "H4", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -13694,7 +14181,8 @@ public struct H4: Flow, Heading, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -13873,6 +14361,7 @@ public struct H4: Flow, Heading, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -13880,22 +14369,29 @@ public struct H4: Flow, Heading, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -13969,6 +14465,9 @@ public struct H5: Flow, Heading, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "H5", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -13998,7 +14497,8 @@ public struct H5: Flow, Heading, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -14177,6 +14677,7 @@ public struct H5: Flow, Heading, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -14184,22 +14685,29 @@ public struct H5: Flow, Heading, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -14273,6 +14781,9 @@ public struct H6: Flow, Heading, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "H6", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -14302,7 +14813,8 @@ public struct H6: Flow, Heading, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -14481,6 +14993,7 @@ public struct H6: Flow, Heading, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -14488,22 +15001,29 @@ public struct H6: Flow, Heading, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -14570,6 +15090,9 @@ public struct Head: Node, WalkedNode {
     }
     lang?.check(into: &found)
     title.check(into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -14599,8 +15122,9 @@ public struct Head: Node, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
+      levels: isTooDeep ? 1 : levels,
       title: title,
-      children: children)
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -14753,6 +15277,7 @@ public struct Head: Node, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -14760,11 +15285,16 @@ public struct Head: Node, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let title: Words
     let children: [any Metadata]
 
@@ -14772,12 +15302,14 @@ public struct Head: Node, WalkedNode {
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       title: Words,
       children: [any Metadata]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.title = title
       self.children = children
     }
@@ -14863,6 +15395,9 @@ public struct Header: Flow, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Header", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -14892,7 +15427,8 @@ public struct Header: Flow, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -15038,6 +15574,7 @@ public struct Header: Flow, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -15045,22 +15582,29 @@ public struct Header: Flow, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Flow]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -15135,6 +15679,7 @@ public struct Hgroup: Flow, PhrasingOrHeading, WalkedNode {
     aria?.check(into: &found)
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Hgroup", into: &found)
+    let levels = max(nestedLevels(before), nestedLevels(of: heading), nestedLevels(after)) + 1
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -15164,6 +15709,7 @@ public struct Hgroup: Flow, PhrasingOrHeading, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
+      levels: levels,
       before: before,
       heading: heading,
       after: after)
@@ -15449,6 +15995,7 @@ public struct Hgroup: Flow, PhrasingOrHeading, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -15456,11 +16003,16 @@ public struct Hgroup: Flow, PhrasingOrHeading, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let before: [P]
     let heading: any Heading
     let after: [P]
@@ -15469,6 +16021,7 @@ public struct Hgroup: Flow, PhrasingOrHeading, WalkedNode {
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       before: [P],
       heading: any Heading,
       after: [P]
@@ -15476,6 +16029,7 @@ public struct Hgroup: Flow, PhrasingOrHeading, WalkedNode {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.before = before
       self.heading = heading
       self.after = after
@@ -15555,6 +16109,7 @@ public struct Hr: Flow, SelectOption, WalkedNode {
     aria?.check(into: &found)
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Hr", into: &found)
+    let levels = 1
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -15583,7 +16138,8 @@ public struct Hr: Flow, SelectOption, WalkedNode {
         dataset: untyped.dataset,
         attributes: untyped.attributes),
       site: site,
-      refused: refused)
+      refused: refused,
+      levels: levels)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -15715,6 +16271,7 @@ public struct Hr: Flow, SelectOption, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -15722,20 +16279,27 @@ public struct Hr: Flow, SelectOption, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused]
+      refused: [Refused],
+      levels: Int
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -15795,6 +16359,7 @@ public struct Document: Node, WalkedNode {
       value.check(into: &found)
     }
     lang.check(into: &found)
+    let levels = max(nestedLevels(of: head), nestedLevels(of: body)) + 1
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -15824,6 +16389,7 @@ public struct Document: Node, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
+      levels: levels,
       head: head,
       body: body)
   }
@@ -16066,6 +16632,7 @@ public struct Document: Node, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -16073,11 +16640,16 @@ public struct Document: Node, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let head: Head
     let body: Body
 
@@ -16085,12 +16657,14 @@ public struct Document: Node, WalkedNode {
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       head: Head,
       body: Body
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.head = head
       self.body = body
     }
@@ -16169,6 +16743,9 @@ public struct I: Phrasing, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "I", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -16198,7 +16775,8 @@ public struct I: Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -16377,6 +16955,7 @@ public struct I: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -16384,22 +16963,29 @@ public struct I: Phrasing, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -16477,6 +17063,7 @@ public struct Iframe: Phrasing, WalkedNode {
     aria?.check(into: &found)
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Iframe", into: &found)
+    let levels = 1
     let refused = found.list
     storage = Storage(
       src: src,
@@ -16511,7 +17098,8 @@ public struct Iframe: Phrasing, WalkedNode {
         dataset: untyped.dataset,
         attributes: untyped.attributes),
       site: site,
-      refused: refused)
+      refused: refused,
+      levels: levels)
   }
 
   @available(*, unavailable, message: "src takes a URLValue, not a String: write URLValue(text) for a URL made at run time")
@@ -16705,11 +17293,16 @@ public struct Iframe: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -16723,6 +17316,7 @@ public struct Iframe: Phrasing, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
 
     init(
       src: URLValue?,
@@ -16733,7 +17327,8 @@ public struct Iframe: Phrasing, WalkedNode {
       loading: Loading?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused]
+      refused: [Refused],
+      levels: Int
     ) {
       self.src = src
       self.name = name
@@ -16744,6 +17339,7 @@ public struct Iframe: Phrasing, WalkedNode {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -16827,6 +17423,7 @@ public struct Img: Phrasing, WalkedNode {
     aria?.check(into: &found)
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Img", into: &found)
+    let levels = 1
     let refused = found.list
     storage = Storage(
       alt: alt,
@@ -16865,7 +17462,8 @@ public struct Img: Phrasing, WalkedNode {
         dataset: untyped.dataset,
         attributes: untyped.attributes),
       site: site,
-      refused: refused)
+      refused: refused,
+      levels: levels)
   }
 
   @available(*, unavailable, message: "src takes a URLValue, not a String: write URLValue(text) for a URL made at run time")
@@ -17120,11 +17718,16 @@ public struct Img: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -17142,6 +17745,7 @@ public struct Img: Phrasing, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
 
     init(
       alt: Alt,
@@ -17156,7 +17760,8 @@ public struct Img: Phrasing, WalkedNode {
       loading: Loading?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused]
+      refused: [Refused],
+      levels: Int
     ) {
       self.alt = alt
       self.src = src
@@ -17171,6 +17776,7 @@ public struct Img: Phrasing, WalkedNode {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -17281,6 +17887,7 @@ public struct Input: Phrasing, WalkedNode {
     aria?.check(into: &found)
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Input", into: &found)
+    let levels = 1
     let refused = found.list
     storage = Storage(
       accept: accept,
@@ -17339,7 +17946,8 @@ public struct Input: Phrasing, WalkedNode {
         dataset: untyped.dataset,
         attributes: untyped.attributes),
       site: site,
-      refused: refused)
+      refused: refused,
+      levels: levels)
   }
 
   @available(*, unavailable, message: "alt takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
@@ -18025,11 +18633,16 @@ public struct Input: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -18067,6 +18680,7 @@ public struct Input: Phrasing, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
 
     init(
       accept: String?,
@@ -18101,7 +18715,8 @@ public struct Input: Phrasing, WalkedNode {
       width: Int?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused]
+      refused: [Refused],
+      levels: Int
     ) {
       self.accept = accept
       self.alt = alt
@@ -18136,6 +18751,7 @@ public struct Input: Phrasing, WalkedNode {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -18235,6 +18851,9 @@ public struct Ins: Phrasing, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Ins", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       cite: cite,
@@ -18266,7 +18885,8 @@ public struct Ins: Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "cite takes a URLValue, not a String: write URLValue(text) for a URL made at run time")
@@ -18490,11 +19110,16 @@ public struct Ins: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -18504,6 +19129,7 @@ public struct Ins: Phrasing, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Phrasing]
 
     init(
@@ -18512,6 +19138,7 @@ public struct Ins: Phrasing, WalkedNode {
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Phrasing]
     ) {
       self.cite = cite
@@ -18519,6 +19146,7 @@ public struct Ins: Phrasing, WalkedNode {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -18596,6 +19224,9 @@ public struct InsBlock: Flow, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "InsBlock", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       cite: cite,
@@ -18627,7 +19258,8 @@ public struct InsBlock: Flow, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "cite takes a URLValue, not a String: write URLValue(text) for a URL made at run time")
@@ -18816,11 +19448,16 @@ public struct InsBlock: Flow, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -18830,6 +19467,7 @@ public struct InsBlock: Flow, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Flow]
 
     init(
@@ -18838,6 +19476,7 @@ public struct InsBlock: Flow, WalkedNode {
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Flow]
     ) {
       self.cite = cite
@@ -18845,6 +19484,7 @@ public struct InsBlock: Flow, WalkedNode {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -18920,6 +19560,9 @@ public struct Kbd: Phrasing, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Kbd", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -18949,7 +19592,8 @@ public struct Kbd: Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -19128,6 +19772,7 @@ public struct Kbd: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -19135,22 +19780,29 @@ public struct Kbd: Phrasing, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -19226,6 +19878,9 @@ public struct Label: Phrasing, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Label", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       for: `for`,
@@ -19256,7 +19911,8 @@ public struct Label: Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "for takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -19474,11 +20130,16 @@ public struct Label: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -19487,6 +20148,7 @@ public struct Label: Phrasing, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Phrasing]
 
     init(
@@ -19494,12 +20156,14 @@ public struct Label: Phrasing, WalkedNode {
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Phrasing]
     ) {
       self.`for` = `for`
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -19573,6 +20237,9 @@ public struct Legend: Node, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Legend", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -19602,7 +20269,8 @@ public struct Legend: Node, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -19776,6 +20444,7 @@ public struct Legend: Node, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -19783,22 +20452,29 @@ public struct Legend: Node, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any PhrasingOrHeading]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any PhrasingOrHeading]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -19876,6 +20552,9 @@ public struct Li: Node, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Li", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       value: value,
@@ -19906,7 +20585,8 @@ public struct Li: Node, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -20056,11 +20736,16 @@ public struct Li: Node, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -20069,6 +20754,7 @@ public struct Li: Node, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Flow]
 
     init(
@@ -20076,12 +20762,14 @@ public struct Li: Node, WalkedNode {
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Flow]
     ) {
       self.value = value
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -20160,6 +20848,7 @@ public struct Link: Metadata, WalkedNode {
     }
     lang?.check(into: &found)
     title?.check(into: &found)
+    let levels = 1
     let refused = found.list
     storage = Storage(
       href: href,
@@ -20197,7 +20886,8 @@ public struct Link: Metadata, WalkedNode {
         dataset: untyped.dataset,
         attributes: untyped.attributes),
       site: site,
-      refused: refused)
+      refused: refused,
+      levels: levels)
   }
 
   @available(*, unavailable, message: "href takes a URLValue, not a String: write URLValue(text) for a URL made at run time")
@@ -20391,11 +21081,16 @@ public struct Link: Metadata, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -20412,6 +21107,7 @@ public struct Link: Metadata, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
 
     init(
       href: URLValue?,
@@ -20425,7 +21121,8 @@ public struct Link: Metadata, WalkedNode {
       disabled: Bool,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused]
+      refused: [Refused],
+      levels: Int
     ) {
       self.href = href
       self.crossorigin = crossorigin
@@ -20439,6 +21136,7 @@ public struct Link: Metadata, WalkedNode {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -20514,6 +21212,9 @@ public struct Main: Flow, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Main", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -20543,7 +21244,8 @@ public struct Main: Flow, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -20685,6 +21387,7 @@ public struct Main: Flow, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -20692,22 +21395,29 @@ public struct Main: Flow, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Flow]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -20781,6 +21491,9 @@ public struct Mark: Phrasing, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Mark", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -20810,7 +21523,8 @@ public struct Mark: Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -20989,6 +21703,7 @@ public struct Mark: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -20996,22 +21711,29 @@ public struct Mark: Phrasing, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -21084,6 +21806,7 @@ public struct Menu: Flow, WalkedNode {
     aria?.check(into: &found)
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Menu", into: &found)
+    let levels = nestedLevels(items) + 1
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -21113,6 +21836,7 @@ public struct Menu: Flow, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
+      levels: levels,
       items: items)
   }
 
@@ -21292,6 +22016,7 @@ public struct Menu: Flow, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -21299,22 +22024,29 @@ public struct Menu: Flow, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let items: [Li]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       items: [Li]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.items = items
     }
 
@@ -21383,6 +22115,7 @@ public struct Meta: Metadata, WalkedNode {
     }
     lang?.check(into: &found)
     title?.check(into: &found)
+    let levels = 1
     let refused = found.list
     storage = Storage(
       name: name,
@@ -21414,7 +22147,8 @@ public struct Meta: Metadata, WalkedNode {
         dataset: untyped.dataset,
         attributes: untyped.attributes),
       site: site,
-      refused: refused)
+      refused: refused,
+      levels: levels)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -21546,11 +22280,16 @@ public struct Meta: Metadata, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -21561,6 +22300,7 @@ public struct Meta: Metadata, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
 
     init(
       name: String?,
@@ -21568,7 +22308,8 @@ public struct Meta: Metadata, WalkedNode {
       content: String?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused]
+      refused: [Refused],
+      levels: Int
     ) {
       self.name = name
       self.httpEquiv = httpEquiv
@@ -21576,6 +22317,7 @@ public struct Meta: Metadata, WalkedNode {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -21648,6 +22390,9 @@ public struct Meter: Phrasing, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Meter", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       value: value,
@@ -21680,7 +22425,8 @@ public struct Meter: Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -21869,11 +22615,16 @@ public struct Meter: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -21884,6 +22635,7 @@ public struct Meter: Phrasing, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Phrasing]
 
     init(
@@ -21893,6 +22645,7 @@ public struct Meter: Phrasing, WalkedNode {
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Phrasing]
     ) {
       self.value = value
@@ -21901,6 +22654,7 @@ public struct Meter: Phrasing, WalkedNode {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -21977,6 +22731,9 @@ public struct Nav: Flow, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Nav", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -22006,7 +22763,8 @@ public struct Nav: Flow, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -22152,6 +22910,7 @@ public struct Nav: Flow, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -22159,22 +22918,29 @@ public struct Nav: Flow, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Flow]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -22242,6 +23008,9 @@ public struct Noscript: Flow, WalkedNode {
     lang?.check(into: &found)
     title?.check(into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -22271,7 +23040,8 @@ public struct Noscript: Flow, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -22405,6 +23175,7 @@ public struct Noscript: Flow, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -22412,22 +23183,29 @@ public struct Noscript: Flow, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Flow]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -22507,6 +23285,9 @@ public struct Object: Phrasing, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Object", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       type: type,
@@ -22541,7 +23322,8 @@ public struct Object: Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "form takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -22783,11 +23565,16 @@ public struct Object: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -22800,6 +23587,7 @@ public struct Object: Phrasing, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Phrasing]
 
     init(
@@ -22811,6 +23599,7 @@ public struct Object: Phrasing, WalkedNode {
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Phrasing]
     ) {
       self.type = type
@@ -22821,6 +23610,7 @@ public struct Object: Phrasing, WalkedNode {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -22899,6 +23689,7 @@ public struct Ol: Flow, WalkedNode {
     aria?.check(into: &found)
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Ol", into: &found)
+    let levels = nestedLevels(items) + 1
     let refused = found.list
     storage = Storage(
       type: type,
@@ -22929,6 +23720,7 @@ public struct Ol: Flow, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
+      levels: levels,
       items: items)
   }
 
@@ -23113,11 +23905,16 @@ public struct Ol: Flow, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -23126,6 +23923,7 @@ public struct Ol: Flow, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let items: [Li]
 
     init(
@@ -23133,12 +23931,14 @@ public struct Ol: Flow, WalkedNode {
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       items: [Li]
     ) {
       self.type = type
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.items = items
     }
 
@@ -23214,6 +24014,7 @@ public struct Optgroup: SelectOption, WalkedNode {
     aria?.check(into: &found)
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Optgroup", into: &found)
+    let levels = nestedLevels(options) + 1
     let refused = found.list
     storage = Storage(
       disabled: disabled,
@@ -23245,6 +24046,7 @@ public struct Optgroup: SelectOption, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
+      levels: levels,
       options: options)
   }
 
@@ -23496,11 +24298,16 @@ public struct Optgroup: SelectOption, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -23510,6 +24317,7 @@ public struct Optgroup: SelectOption, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let options: [Option]
 
     init(
@@ -23518,6 +24326,7 @@ public struct Optgroup: SelectOption, WalkedNode {
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       options: [Option]
     ) {
       self.disabled = disabled
@@ -23525,6 +24334,7 @@ public struct Optgroup: SelectOption, WalkedNode {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.options = options
     }
 
@@ -23604,6 +24414,7 @@ public struct Option: SelectOption, WalkedNode {
     aria?.check(into: &found)
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Option", into: &found)
+    let levels = 1
     let refused = found.list
     storage = Storage(
       disabled: disabled,
@@ -23636,6 +24447,7 @@ public struct Option: SelectOption, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
+      levels: levels,
       text: text)
   }
 
@@ -23790,11 +24602,16 @@ public struct Option: SelectOption, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -23805,6 +24622,7 @@ public struct Option: SelectOption, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let text: String
 
     init(
@@ -23814,6 +24632,7 @@ public struct Option: SelectOption, WalkedNode {
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       text: String
     ) {
       self.disabled = disabled
@@ -23822,6 +24641,7 @@ public struct Option: SelectOption, WalkedNode {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.text = text
     }
 
@@ -23907,6 +24727,9 @@ public struct Output: Phrasing, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Output", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       for: `for`,
@@ -23939,7 +24762,8 @@ public struct Output: Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "for takes [ID], not [String]: pass along the IDs the values were made as, or write \"\\(text)\" for each String known to be one token")
@@ -24241,11 +25065,16 @@ public struct Output: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -24256,6 +25085,7 @@ public struct Output: Phrasing, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Phrasing]
 
     init(
@@ -24265,6 +25095,7 @@ public struct Output: Phrasing, WalkedNode {
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Phrasing]
     ) {
       self.`for` = `for`
@@ -24273,6 +25104,7 @@ public struct Output: Phrasing, WalkedNode {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -24349,6 +25181,9 @@ public struct P: Flow, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "P", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -24378,7 +25213,8 @@ public struct P: Flow, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -24557,6 +25393,7 @@ public struct P: Flow, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -24564,22 +25401,29 @@ public struct P: Flow, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -24652,6 +25496,7 @@ public struct Picture: Phrasing, WalkedNode {
     aria?.check(into: &found)
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Picture", into: &found)
+    let levels = max(nestedLevels(sources), nestedLevels(of: img)) + 1
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -24681,6 +25526,7 @@ public struct Picture: Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
+      levels: levels,
       sources: sources,
       img: img)
   }
@@ -24916,6 +25762,7 @@ public struct Picture: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -24923,11 +25770,16 @@ public struct Picture: Phrasing, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let sources: [ImageSource]
     let img: Img
 
@@ -24935,12 +25787,14 @@ public struct Picture: Phrasing, WalkedNode {
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       sources: [ImageSource],
       img: Img
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.sources = sources
       self.img = img
     }
@@ -25017,6 +25871,9 @@ public struct Pre: Flow, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Pre", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -25046,7 +25903,8 @@ public struct Pre: Flow, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -25225,6 +26083,7 @@ public struct Pre: Flow, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -25232,22 +26091,29 @@ public struct Pre: Flow, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -25322,6 +26188,9 @@ public struct ProgressElement: Phrasing, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "ProgressElement", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       value: value,
@@ -25353,7 +26222,8 @@ public struct ProgressElement: Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -25537,11 +26407,16 @@ public struct ProgressElement: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -25551,6 +26426,7 @@ public struct ProgressElement: Phrasing, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Phrasing]
 
     init(
@@ -25559,6 +26435,7 @@ public struct ProgressElement: Phrasing, WalkedNode {
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Phrasing]
     ) {
       self.value = value
@@ -25566,6 +26443,7 @@ public struct ProgressElement: Phrasing, WalkedNode {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -25642,6 +26520,9 @@ public struct Q: Phrasing, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Q", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       cite: cite,
@@ -25672,7 +26553,8 @@ public struct Q: Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "cite takes a URLValue, not a String: write URLValue(text) for a URL made at run time")
@@ -25890,11 +26772,16 @@ public struct Q: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -25903,6 +26790,7 @@ public struct Q: Phrasing, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Phrasing]
 
     init(
@@ -25910,12 +26798,14 @@ public struct Q: Phrasing, WalkedNode {
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Phrasing]
     ) {
       self.cite = cite
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -25989,6 +26879,7 @@ public struct Rp: Node, WalkedNode {
     aria?.check(into: &found)
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Rp", into: &found)
+    let levels = 1
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -26018,6 +26909,7 @@ public struct Rp: Node, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
+      levels: levels,
       text: text)
   }
 
@@ -26164,6 +27056,7 @@ public struct Rp: Node, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -26171,22 +27064,29 @@ public struct Rp: Node, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let text: String
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       text: String
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.text = text
     }
 
@@ -26261,6 +27161,9 @@ public struct Rt: Node, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Rt", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -26290,7 +27193,8 @@ public struct Rt: Node, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -26469,6 +27373,7 @@ public struct Rt: Node, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -26476,22 +27381,29 @@ public struct Rt: Node, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -26570,6 +27482,7 @@ public struct Ruby: Phrasing, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Ruby", into: &found)
     checkWords(base, into: &found)
+    let levels = max(nestedLevels(base), parentheses.map { nestedLevels(of: $0) } ?? 0, nestedLevels(of: annotation)) + 1
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -26599,6 +27512,7 @@ public struct Ruby: Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
+      levels: levels,
       base: base,
       parentheses: parentheses,
       annotation: annotation)
@@ -26814,6 +27728,7 @@ public struct Ruby: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -26821,11 +27736,16 @@ public struct Ruby: Phrasing, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let base: [any Phrasing]
     let parentheses: RubyParentheses?
     let annotation: Rt
@@ -26834,6 +27754,7 @@ public struct Ruby: Phrasing, WalkedNode {
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       base: [any Phrasing],
       parentheses: RubyParentheses?,
       annotation: Rt
@@ -26841,6 +27762,7 @@ public struct Ruby: Phrasing, WalkedNode {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.base = base
       self.parentheses = parentheses
       self.annotation = annotation
@@ -26922,6 +27844,9 @@ public struct S: Phrasing, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "S", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -26951,7 +27876,8 @@ public struct S: Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -27130,6 +28056,7 @@ public struct S: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -27137,22 +28064,29 @@ public struct S: Phrasing, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -27226,6 +28160,9 @@ public struct Samp: Phrasing, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Samp", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -27255,7 +28192,8 @@ public struct Samp: Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -27434,6 +28372,7 @@ public struct Samp: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -27441,22 +28380,29 @@ public struct Samp: Phrasing, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -27529,6 +28475,7 @@ public struct Script: Metadata, Phrasing, WalkedNode {
     }
     lang?.check(into: &found)
     title?.check(into: &found)
+    let levels = 1
     let refused = found.list
     storage = Storage(
       src: src,
@@ -27564,7 +28511,8 @@ public struct Script: Metadata, Phrasing, WalkedNode {
         dataset: untyped.dataset,
         attributes: untyped.attributes),
       site: site,
-      refused: refused)
+      refused: refused,
+      levels: levels)
   }
 
   @available(*, unavailable, message: "src takes a URLValue, not a String: write URLValue(text) for a URL made at run time")
@@ -27783,11 +28731,16 @@ public struct Script: Metadata, Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -27802,6 +28755,7 @@ public struct Script: Metadata, Phrasing, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
 
     init(
       src: URLValue,
@@ -27813,7 +28767,8 @@ public struct Script: Metadata, Phrasing, WalkedNode {
       referrerpolicy: String?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused]
+      refused: [Refused],
+      levels: Int
     ) {
       self.src = src
       self.type = type
@@ -27825,6 +28780,7 @@ public struct Script: Metadata, Phrasing, WalkedNode {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -27898,7 +28854,8 @@ public struct InlineScript: Metadata, Phrasing, WalkedNode {
     lang?.check(into: &found)
     title?.check(into: &found)
     reason.check(into: &found)
-    checkRawText(source, element: .script, into: &found)
+    let source = checkedRawText(source, element: .script, into: &found)
+    let levels = 1
     let refused = found.list
     storage = Storage(
       type: type,
@@ -27929,6 +28886,7 @@ public struct InlineScript: Metadata, Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
+      levels: levels,
       reason: reason,
       source: source)
   }
@@ -28125,11 +29083,16 @@ public struct InlineScript: Metadata, Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -28138,6 +29101,7 @@ public struct InlineScript: Metadata, Phrasing, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let reason: Words
     let source: String
 
@@ -28146,6 +29110,7 @@ public struct InlineScript: Metadata, Phrasing, WalkedNode {
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       reason: Words,
       source: String
     ) {
@@ -28153,6 +29118,7 @@ public struct InlineScript: Metadata, Phrasing, WalkedNode {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.reason = reason
       self.source = source
     }
@@ -28166,9 +29132,7 @@ public struct InlineScript: Metadata, Phrasing, WalkedNode {
       writer.startTag("script")
       renderAttributes(into: &writer)
       writer.markup(">")
-      if rawTextRefusals(source, element: .script).isEmpty {
-        writer.raw(source)
-      }
+      writer.raw(source)
       writer.endTag("script")
     }
 
@@ -28227,6 +29191,9 @@ public struct Search: Flow, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Search", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -28256,7 +29223,8 @@ public struct Search: Flow, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -28402,6 +29370,7 @@ public struct Search: Flow, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -28409,22 +29378,29 @@ public struct Search: Flow, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Flow]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -28498,6 +29474,9 @@ public struct Section: Flow, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Section", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -28527,7 +29506,8 @@ public struct Section: Flow, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -28673,6 +29653,7 @@ public struct Section: Flow, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -28680,22 +29661,29 @@ public struct Section: Flow, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Flow]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -28776,6 +29764,7 @@ public struct Select: Phrasing, WalkedNode {
     aria?.check(into: &found)
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Select", into: &found)
+    let levels = nestedLevels(options) + 1
     let refused = found.list
     storage = Storage(
       autocomplete: autocomplete,
@@ -28811,6 +29800,7 @@ public struct Select: Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
+      levels: levels,
       options: options)
   }
 
@@ -29098,11 +30088,16 @@ public struct Select: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -29116,6 +30111,7 @@ public struct Select: Phrasing, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let options: [any SelectOption]
 
     init(
@@ -29128,6 +30124,7 @@ public struct Select: Phrasing, WalkedNode {
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       options: [any SelectOption]
     ) {
       self.autocomplete = autocomplete
@@ -29139,6 +30136,7 @@ public struct Select: Phrasing, WalkedNode {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.options = options
     }
 
@@ -29213,6 +30211,9 @@ public struct Slot: Phrasing, WalkedNode {
     lang?.check(into: &found)
     title?.check(into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       name: name,
@@ -29243,7 +30244,8 @@ public struct Slot: Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -29412,11 +30414,16 @@ public struct Slot: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -29425,6 +30432,7 @@ public struct Slot: Phrasing, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Phrasing]
 
     init(
@@ -29432,12 +30440,14 @@ public struct Slot: Phrasing, WalkedNode {
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Phrasing]
     ) {
       self.name = name
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -29512,6 +30522,9 @@ public struct Small: Phrasing, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Small", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -29541,7 +30554,8 @@ public struct Small: Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -29720,6 +30734,7 @@ public struct Small: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -29727,22 +30742,29 @@ public struct Small: Phrasing, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -29814,6 +30836,7 @@ public struct ImageSource: Node, WalkedNode {
     }
     lang?.check(into: &found)
     title?.check(into: &found)
+    let levels = 1
     let refused = found.list
     storage = Storage(
       type: type,
@@ -29847,7 +30870,8 @@ public struct ImageSource: Node, WalkedNode {
         dataset: untyped.dataset,
         attributes: untyped.attributes),
       site: site,
-      refused: refused)
+      refused: refused,
+      levels: levels)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -29987,11 +31011,16 @@ public struct ImageSource: Node, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -30004,6 +31033,7 @@ public struct ImageSource: Node, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
 
     init(
       type: String?,
@@ -30013,7 +31043,8 @@ public struct ImageSource: Node, WalkedNode {
       height: Int?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused]
+      refused: [Refused],
+      levels: Int
     ) {
       self.type = type
       self.srcset = srcset
@@ -30023,6 +31054,7 @@ public struct ImageSource: Node, WalkedNode {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -30093,6 +31125,7 @@ public struct MediaSource: Node, WalkedNode {
     }
     lang?.check(into: &found)
     title?.check(into: &found)
+    let levels = 1
     let refused = found.list
     storage = Storage(
       type: type,
@@ -30123,7 +31156,8 @@ public struct MediaSource: Node, WalkedNode {
         dataset: untyped.dataset,
         attributes: untyped.attributes),
       site: site,
-      refused: refused)
+      refused: refused,
+      levels: levels)
   }
 
   @available(*, unavailable, message: "src takes a URLValue, not a String: write URLValue(text) for a URL made at run time")
@@ -30312,11 +31346,16 @@ public struct MediaSource: Node, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -30326,19 +31365,22 @@ public struct MediaSource: Node, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
 
     init(
       type: String?,
       src: URLValue,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused]
+      refused: [Refused],
+      levels: Int
     ) {
       self.type = type
       self.src = src
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -30411,6 +31453,9 @@ public struct Span: Phrasing, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Span", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -30440,7 +31485,8 @@ public struct Span: Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -30619,6 +31665,7 @@ public struct Span: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -30626,22 +31673,29 @@ public struct Span: Phrasing, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -30715,6 +31769,9 @@ public struct Strong: Phrasing, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Strong", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -30744,7 +31801,8 @@ public struct Strong: Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -30923,6 +31981,7 @@ public struct Strong: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -30930,22 +31989,29 @@ public struct Strong: Phrasing, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -31012,7 +32078,8 @@ public struct Style: Metadata, Flow, WalkedNode {
     }
     lang?.check(into: &found)
     title?.check(into: &found)
-    checkRawText(source, element: .style, into: &found)
+    let source = checkedRawText(source, element: .style, into: &found)
+    let levels = 1
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -31042,6 +32109,7 @@ public struct Style: Metadata, Flow, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
+      levels: levels,
       source: source)
   }
 
@@ -31176,6 +32244,7 @@ public struct Style: Metadata, Flow, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -31183,22 +32252,29 @@ public struct Style: Metadata, Flow, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let source: String
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       source: String
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.source = source
     }
 
@@ -31210,9 +32286,7 @@ public struct Style: Metadata, Flow, WalkedNode {
       writer.startTag("style")
       renderAttributes(into: &writer)
       writer.markup(">")
-      if rawTextRefusals(source, element: .style).isEmpty {
-        writer.raw(source)
-      }
+      writer.raw(source)
       writer.endTag("style")
     }
 
@@ -31271,6 +32345,9 @@ public struct Sub: Phrasing, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Sub", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -31300,7 +32377,8 @@ public struct Sub: Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -31479,6 +32557,7 @@ public struct Sub: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -31486,22 +32565,29 @@ public struct Sub: Phrasing, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -31575,6 +32661,9 @@ public struct Summary: Node, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Summary", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -31604,7 +32693,8 @@ public struct Summary: Node, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -31783,6 +32873,7 @@ public struct Summary: Node, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -31790,22 +32881,29 @@ public struct Summary: Node, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any PhrasingOrHeading]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any PhrasingOrHeading]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -31882,6 +32980,9 @@ public struct Sup: Phrasing, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Sup", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -31911,7 +33012,8 @@ public struct Sup: Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -32090,6 +33192,7 @@ public struct Sup: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -32097,22 +33200,29 @@ public struct Sup: Phrasing, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -32189,6 +33299,7 @@ public struct Table: Flow, WalkedNode {
     aria?.check(into: &found)
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Table", into: &found)
+    let levels = max(caption.map { nestedLevels(of: $0) } ?? 0, nestedLevels(colgroups), head.map { nestedLevels(of: $0) } ?? 0, nestedLevels(of: rows), foot.map { nestedLevels(of: $0) } ?? 0) + 1
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -32218,6 +33329,7 @@ public struct Table: Flow, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
+      levels: levels,
       caption: caption,
       colgroups: colgroups,
       head: head,
@@ -32558,6 +33670,7 @@ public struct Table: Flow, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -32565,11 +33678,16 @@ public struct Table: Flow, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let caption: Caption?
     let colgroups: [Colgroup]
     let head: Thead?
@@ -32580,6 +33698,7 @@ public struct Table: Flow, WalkedNode {
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       caption: Caption?,
       colgroups: [Colgroup],
       head: Thead?,
@@ -32589,6 +33708,7 @@ public struct Table: Flow, WalkedNode {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.caption = caption
       self.colgroups = colgroups
       self.head = head
@@ -32673,6 +33793,7 @@ public struct Tbody: Node, WalkedNode {
     aria?.check(into: &found)
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Tbody", into: &found)
+    let levels = nestedLevels(rows) + 1
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -32702,6 +33823,7 @@ public struct Tbody: Node, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
+      levels: levels,
       rows: rows)
   }
 
@@ -32881,6 +34003,7 @@ public struct Tbody: Node, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -32888,22 +34011,29 @@ public struct Tbody: Node, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let rows: [Tr]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       rows: [Tr]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.rows = rows
     }
 
@@ -32982,6 +34112,9 @@ public struct Td: TableCell, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Td", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       colspan: colspan,
@@ -33013,7 +34146,8 @@ public struct Td: TableCell, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -33167,11 +34301,16 @@ public struct Td: TableCell, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -33181,6 +34320,7 @@ public struct Td: TableCell, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Flow]
 
     init(
@@ -33189,6 +34329,7 @@ public struct Td: TableCell, WalkedNode {
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Flow]
     ) {
       self.colspan = colspan
@@ -33196,6 +34337,7 @@ public struct Td: TableCell, WalkedNode {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -33268,6 +34410,9 @@ public struct Template: Metadata, Phrasing, WalkedNode {
     }
     lang?.check(into: &found)
     title?.check(into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       for: `for`,
@@ -33298,7 +34443,8 @@ public struct Template: Metadata, Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -33436,11 +34582,16 @@ public struct Template: Metadata, Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -33449,6 +34600,7 @@ public struct Template: Metadata, Phrasing, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Node]
 
     init(
@@ -33456,12 +34608,14 @@ public struct Template: Metadata, Phrasing, WalkedNode {
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Node]
     ) {
       self.`for` = `for`
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -33547,6 +34701,7 @@ public struct Textarea: Phrasing, WalkedNode {
     aria?.check(into: &found)
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Textarea", into: &found)
+    let levels = 1
     let refused = found.list
     storage = Storage(
       autocomplete: autocomplete,
@@ -33587,6 +34742,7 @@ public struct Textarea: Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
+      levels: levels,
       text: text)
   }
 
@@ -33859,11 +35015,16 @@ public struct Textarea: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -33882,6 +35043,7 @@ public struct Textarea: Phrasing, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let text: String
 
     init(
@@ -33899,6 +35061,7 @@ public struct Textarea: Phrasing, WalkedNode {
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       text: String
     ) {
       self.autocomplete = autocomplete
@@ -33915,6 +35078,7 @@ public struct Textarea: Phrasing, WalkedNode {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.text = text
     }
 
@@ -33996,6 +35160,7 @@ public struct Tfoot: Node, WalkedNode {
     aria?.check(into: &found)
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Tfoot", into: &found)
+    let levels = nestedLevels(rows) + 1
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -34025,6 +35190,7 @@ public struct Tfoot: Node, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
+      levels: levels,
       rows: rows)
   }
 
@@ -34204,6 +35370,7 @@ public struct Tfoot: Node, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -34211,22 +35378,29 @@ public struct Tfoot: Node, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let rows: [Tr]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       rows: [Tr]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.rows = rows
     }
 
@@ -34306,6 +35480,9 @@ public struct Th: TableCell, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Th", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       colspan: colspan,
@@ -34338,7 +35515,8 @@ public struct Th: TableCell, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -34496,11 +35674,16 @@ public struct Th: TableCell, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -34511,6 +35694,7 @@ public struct Th: TableCell, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Flow]
 
     init(
@@ -34520,6 +35704,7 @@ public struct Th: TableCell, WalkedNode {
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Flow]
     ) {
       self.colspan = colspan
@@ -34528,6 +35713,7 @@ public struct Th: TableCell, WalkedNode {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -34606,6 +35792,7 @@ public struct Thead: Node, WalkedNode {
     aria?.check(into: &found)
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Thead", into: &found)
+    let levels = nestedLevels(rows) + 1
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -34635,6 +35822,7 @@ public struct Thead: Node, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
+      levels: levels,
       rows: rows)
   }
 
@@ -34814,6 +36002,7 @@ public struct Thead: Node, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -34821,22 +36010,29 @@ public struct Thead: Node, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let rows: [Tr]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       rows: [Tr]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.rows = rows
     }
 
@@ -34914,6 +36110,9 @@ public struct Time: Phrasing, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Time", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       datetime: datetime,
@@ -34944,7 +36143,8 @@ public struct Time: Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -35128,11 +36328,16 @@ public struct Time: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -35141,6 +36346,7 @@ public struct Time: Phrasing, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Phrasing]
 
     init(
@@ -35148,12 +36354,14 @@ public struct Time: Phrasing, WalkedNode {
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Phrasing]
     ) {
       self.datetime = datetime
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -35227,6 +36435,7 @@ public struct Tr: Node, WalkedNode {
     aria?.check(into: &found)
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Tr", into: &found)
+    let levels = nestedLevels(cells) + 1
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -35256,6 +36465,7 @@ public struct Tr: Node, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
+      levels: levels,
       cells: cells)
   }
 
@@ -35435,6 +36645,7 @@ public struct Tr: Node, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -35442,22 +36653,29 @@ public struct Tr: Node, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let cells: [any TableCell]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       cells: [any TableCell]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.cells = cells
     }
 
@@ -35529,6 +36747,7 @@ public struct Track: Node, WalkedNode {
     }
     lang?.check(into: &found)
     title?.check(into: &found)
+    let levels = 1
     let refused = found.list
     storage = Storage(
       label: label,
@@ -35559,7 +36778,8 @@ public struct Track: Node, WalkedNode {
         dataset: untyped.dataset,
         attributes: untyped.attributes),
       site: site,
-      refused: refused)
+      refused: refused,
+      levels: levels)
   }
 
   @available(*, unavailable, message: "label takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
@@ -35779,11 +36999,16 @@ public struct Track: Node, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -35793,19 +37018,22 @@ public struct Track: Node, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
 
     init(
       label: Words?,
       src: URLValue,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused]
+      refused: [Refused],
+      levels: Int
     ) {
       self.label = label
       self.src = src
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -35878,6 +37106,9 @@ public struct U: Phrasing, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "U", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -35907,7 +37138,8 @@ public struct U: Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -36086,6 +37318,7 @@ public struct U: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -36093,22 +37326,29 @@ public struct U: Phrasing, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -36181,6 +37421,7 @@ public struct Ul: Flow, WalkedNode {
     aria?.check(into: &found)
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Ul", into: &found)
+    let levels = nestedLevels(items) + 1
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -36210,6 +37451,7 @@ public struct Ul: Flow, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
+      levels: levels,
       items: items)
   }
 
@@ -36389,6 +37631,7 @@ public struct Ul: Flow, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -36396,22 +37639,29 @@ public struct Ul: Flow, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let items: [Li]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       items: [Li]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.items = items
     }
 
@@ -36485,6 +37735,9 @@ public struct Var: Phrasing, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Var", into: &found)
     checkWords(children, into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -36514,7 +37767,8 @@ public struct Var: Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      children: children)
+      levels: isTooDeep ? 1 : levels,
+      children: isTooDeep ? [] : children)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -36693,6 +37947,7 @@ public struct Var: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -36700,22 +37955,29 @@ public struct Var: Phrasing, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.children = children
     }
 
@@ -36802,6 +38064,7 @@ public struct Video: Phrasing, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Video", into: &found)
     checkWords(fallback, into: &found)
+    let levels = max(nestedLevels(of: resource), nestedLevels(tracks), nestedLevels(fallback)) + 1
     let refused = found.list
     storage = Storage(
       crossorigin: crossorigin,
@@ -36842,6 +38105,7 @@ public struct Video: Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
+      levels: levels,
       resource: resource,
       tracks: tracks,
       fallback: fallback)
@@ -37169,11 +38433,16 @@ public struct Video: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -37192,6 +38461,7 @@ public struct Video: Phrasing, WalkedNode {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
     let resource: MediaResource
     let tracks: [Track]
     let fallback: [any Phrasing]
@@ -37211,6 +38481,7 @@ public struct Video: Phrasing, WalkedNode {
       global: GlobalAttributes,
       site: CallSite,
       refused: [Refused],
+      levels: Int,
       resource: MediaResource,
       tracks: [Track],
       fallback: [any Phrasing]
@@ -37229,6 +38500,7 @@ public struct Video: Phrasing, WalkedNode {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
       self.resource = resource
       self.tracks = tracks
       self.fallback = fallback
@@ -37320,6 +38592,7 @@ public struct Wbr: Phrasing, WalkedNode {
     aria?.check(into: &found)
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Wbr", into: &found)
+    let levels = 1
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -37348,7 +38621,8 @@ public struct Wbr: Phrasing, WalkedNode {
         dataset: untyped.dataset,
         attributes: untyped.attributes),
       site: site,
-      refused: refused)
+      refused: refused,
+      levels: levels)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -37480,6 +38754,7 @@ public struct Wbr: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -37487,20 +38762,27 @@ public struct Wbr: Phrasing, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused]
+      refused: [Refused],
+      levels: Int
     ) {
       self.global = global
       self.site = site
       self.refused = refused
+      self.levels = levels
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {

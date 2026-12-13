@@ -7,25 +7,25 @@ import TypedHTML
       autocapitalize: .words, autofocus: true, contenteditable: .plaintextOnly, draggable: false,
       enterkeyhint: .send, inert: true, inputmode: .numeric, nonce: "n0", popover: .manual,
       spellcheck: true, translate: false, children: []
-    ).render()
+    ).render().html
       == #"<div autocapitalize="words" autofocus contenteditable="plaintext-only" draggable="false" enterkeyhint="send" inert inputmode="numeric" nonce="n0" popover="manual" spellcheck="true" translate="no"></div>"#
   )
 }
 
 @Test func aKeywordPairOfOnAndOffIsABoolWrittenAsItsKeyword() {
   #expect(
-    Input(autocorrect: false, spellcheck: false).render()
+    Input(autocorrect: false, spellcheck: false).render().html
       == #"<input autocorrect="off" spellcheck="false">"#)
-  #expect(Div(autocorrect: true, children: []).render() == #"<div autocorrect="on"></div>"#)
+  #expect(Div(autocorrect: true, children: []).render().html == #"<div autocorrect="on"></div>"#)
   #expect(
-    Form(autocomplete: false, children: []).render() == #"<form autocomplete="off"></form>"#)
+    Form(autocomplete: false, children: []).render().html == #"<form autocomplete="off"></form>"#)
 }
 
 @Test func aKeywordNoneIsWrittenFromItsNamedCase() {
   #expect(
-    Video(preload: .noPreload, resource: .src("/a.mp4")).render()
+    Video(preload: .noPreload, resource: .src("/a.mp4")).render().html
       == #"<video preload="none" src="/a.mp4"></video>"#)
-  #expect(Input(inputmode: .noInputmode).render() == #"<input inputmode="none">"#)
+  #expect(Input(inputmode: .noInputmode).render().html == #"<input inputmode="none">"#)
 }
 
 @Test func dataAttributesAndUntypedAttributesFollowTheTypedOnes() {
@@ -36,13 +36,14 @@ import TypedHTML
         Attribute(name: "hx-ext", value: "sse"), Attribute(name: "x-cloak", value: nil),
       ],
       children: []
-    ).render()
+    ).render().html
       == #"<div id="row" data-plan="pro &amp; co" hx-ext="sse" x-cloak></div>"#)
 }
 
 @Test func styleGoesThroughAttributesAsNoParameterTypesIt() {
   #expect(
     Span(attributes: [Attribute(name: "style", value: "--progress: 40%")], children: []).render()
+      .html
       == #"<span style="--progress: 40%"></span>"#)
 }
 
@@ -51,9 +52,9 @@ import TypedHTML
   #expect(
     Form(
       action: "/search", attributes: [Attribute(name: "novalidate", value: nil)], children: []
-    ).render() == #"<form action="/search" novalidate></form>"#)
+    ).render().html == #"<form action="/search" novalidate></form>"#)
   #expect(
-    Td(attributes: [Attribute(name: "headers", value: "month")], children: []).render()
+    Td(attributes: [Attribute(name: "headers", value: "month")], children: []).render().html
       == #"<td headers="month"></td>"#)
 }
 
@@ -111,14 +112,14 @@ import TypedHTML
   let line = #line + 1
   let div = Div(attributes: [Attribute(name: "xData", value: nil)], children: [])
   expectRefusal(div, line: line, holding: "write it as \"xdata\"")
-  #expect(div.render() == "<div></div>")
+  #expect(div.render().html == "<div></div>")
 }
 
 @Test func aDataNameWithACapitalIsRefusedAndLeftOut() {
   let line = #line + 1
   let div = Div(dataset: [DataAttribute(name: "userId", value: "7")], children: [])
   expectRefusal(div, line: line, holding: "give the part after data-")
-  #expect(div.render() == "<div></div>")
+  #expect(div.render().html == "<div></div>")
 }
 
 @Test func aDataNameHtmxReadsAsATypedAttributeIsRefused() {
@@ -169,7 +170,7 @@ import TypedHTML
 
 @Test func anUntypedHtmxAttributeGoesThroughAttributes() {
   #expect(
-    Div(attributes: [Attribute(name: "hx-ext", value: "sse")], children: []).render()
+    Div(attributes: [Attribute(name: "hx-ext", value: "sse")], children: []).render().html
       == #"<div hx-ext="sse"></div>"#)
 }
 
@@ -182,10 +183,10 @@ import TypedHTML
 @Test func aLanguageTagIsWrittenAsGivenFromALiteralOrAnInterpolation() {
   let region = "TW"
   #expect(
-    Span(lang: "zh-Hant-\(region)", children: ["你好"]).render()
+    Span(lang: "zh-Hant-\(region)", children: ["你好"]).render().html
       == #"<span lang="zh-Hant-TW">你好</span>"#)
   #expect(
-    Document(lang: "en", head: Head(title: "x"), body: Body()).render()
+    Document(lang: "en", head: Head(title: "x"), body: Body()).render().html
       == #"<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>x</title></head><body></body></html>"#
   )
 }
@@ -193,7 +194,7 @@ import TypedHTML
 @Test func everyWellFormedShapeOfALanguageTagIsTaken() {
   let tags: [LanguageTag] = ["de", "es-419", "sgn-BE-FR", "x-private", "i-klingon", "en-GB-oed"]
   #expect(
-    tags.map { Span(lang: $0, children: []).render() } == [
+    tags.map { Span(lang: $0, children: []).render().html } == [
       #"<span lang="de"></span>"#, #"<span lang="es-419"></span>"#,
       #"<span lang="sgn-BE-FR"></span>"#, #"<span lang="x-private"></span>"#,
       #"<span lang="i-klingon"></span>"#, #"<span lang="en-GB-oed"></span>"#,
@@ -224,7 +225,7 @@ import TypedHTML
     P(id: error, children: ["Required"]),
   ])
   #expect(
-    field.render()
+    field.render().html
       == #"<div><input name="email" id="email" aria-describedby="email-error"><p id="email-error">Required</p></div>"#
   )
   #expect(field.check().isEmpty)
@@ -243,7 +244,7 @@ import TypedHTML
   let line = #line + 1
   let div = Div(id: page.extended(by: " help"))
   expectRefusal(div, line: line, holding: "ID \" help\": an id is one token")
-  #expect(div.render() == #"<div id="email help"></div>"#)
+  #expect(div.render().html == #"<div id="email help"></div>"#)
 }
 
 @Test func aDataNameStartingWithDataIsRefused() {
@@ -265,7 +266,8 @@ import TypedHTML
 
 @Test func aLanguageSubtagOfEightCharactersIsTaken() {
   #expect(
-    Span(lang: "en-x-private1", children: []).render() == #"<span lang="en-x-private1"></span>"#,
+    Span(lang: "en-x-private1", children: []).render().html
+      == #"<span lang="en-x-private1"></span>"#,
     "a subtag holds 1 to 8 characters")
 }
 

@@ -313,7 +313,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     SIGSEGV; under musl (the Static Linux SDK's binary on its own default thread in `alpine:3`) 210 freed in 10 runs of
     10, 215 died in 6 of 10, and past that a run sometimes passed, the overflow landing in memory that was mapped.
     Freeing children in a loop needs a `deinit` that takes them out of a stored `var`, which decision 35 refuses in a
-    class, or a queue of releases outside the node; neither is taken, as real HTML is tens of levels deep.
+    class, or a queue of releases outside the node, a cost on every element of every page; instead each element's
+    init bounds the tree below it (53): it records the levels its children hold, and keeps none of them when they
+    hold 128, so no tree is taller than the cap, a tree from data of any depth included.
 
     **So the render and the check stop at 128 levels**, an element and a part each a level (`nestingLimit`). Real
     pages are far below: ciderui's 74 example fragments nest at most 8 deep (console-table/selected, footer/directory),
@@ -328,8 +330,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     elements and parts: Comments contains itself; give its content a case that holds no Comments`, or `A and B contain
     each other` for two. A part records no line (it is a site's own type), so for a part whose content is itself, with
     no element between, the refusal names the part where a file stands, at line 0. The check's walk counts every
-    element it enters, so an empty element one level past the cap is refused; a site's own node that renders elements
-    the walk cannot see is written whole and refused nothing (36). The count cost
+    element it enters, so an empty element one level past the cap, below a part, is refused; a built tree alone does
+    not reach it, as its inits cut it at the cap (53); a site's own node that renders elements the walk cannot see is
+    written whole and refused nothing (36). The count cost
     nothing measured: 1,000 renders 103.9, 41.5 and 28.3 ms against 105.9, 41.8 and 27.7, 100 checks 71.7, 43.2 and 34.5
     against 74.3, 43.6 and 34.1 (best of two runs of three, alternated).
 
@@ -877,28 +880,38 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     node it makes: an element in its `Storage`, beside its line (31, 32); a value with an init of its own (`Hx`,
     `ARIA`, `HxTrigger`, `HxSwap`, `Attribute`, `DataAttribute`, `Raw`, `ID.extended(by:)`) in itself, and the element
     taking it keeps that; a kit's own rule (44) as `KitRefusal(_:fileID:line:)` in its part's content, kept on the
-    element it stands in. `check()` returns them, each at its own line with the element's path, its rule and fix split
-    at the message's last ": ". The render writes past them: a value as it was given and escaped, which cannot end a
-    tag or an element (an id holding a space, a blank title, `nan` in SVG); and leaves out what could, or would run what was refused: an
-    attribute that `attributes:` or `dataset:` refuses (a name that could end the tag, one a parameter writes or that runs a
-    script, one given twice), a script's or style's source that would end its element (29), and past 31's cap a part's
-    content, which ends a part that contains itself.
+    element it stands in. A refusal is one message, its fix in it (`Refusal.rule`, `fix` empty).
+
+    An init stores only what it can write safely, and the render writes what was stored, checking nothing: a value as
+    it was given and escaped, which cannot end a tag or an element (an id holding a space, a blank title, `nan` in
+    SVG). What could break the markup, or would do what the refusal is there to stop, is not stored: an attribute that
+    `attributes:` or `dataset:` refuses (a name that could end the tag, one a parameter writes or that runs a script,
+    one given twice); a script's or style's source that would end its element (29), stored empty; an htmx timing
+    refused (negative, part of a millisecond, past a browser timer's 24.8 days), whose milliseconds would overflow or
+    wrap; an `HxTrigger` refused whole, as `every 0s` polls with no gap and a custom event's `[` starts a filter htmx
+    runs as script; and an element's children when they hold 128 levels (31's cap), so no tree a page holds is taller,
+    and freeing one, which recurses, fits a 128 KB thread whatever the data (a tree 1,000 deep keeps its top 104
+    levels, the rest cut where each 128 ended). Past the cap the render enters no part's content, which ends a part
+    that contains itself.
+
+    `render()` returns `Rendered`: the HTML, and what the inits of the nodes it wrote refused (and a part past the
+    cap), each at its line, which a site's one response helper logs; the render already visits each element, so this
+    costs no second walk. `check()` returns the same with each element's path, and the page's own rules beside them
+    (33), for a page's test, which renders it from rows of blank and odd text and expects none.
 
     Not taken: a throwing render, a page refused whole (a 500) for one attribute, the larger mistake; a handler a site
     sets once, global state that 13 and 35 refuse, and with no unwinding it could not make an init return; trapping in
     debug builds alone, so a test would run another program than the server and end at the first refusal where
-    `check()` lists them all. The cost: a refusal is silent in a server unless the site calls `check()`, so a page's
-    test renders it from rows of blank and odd text and expects no refusal; a test that calls `render()` alone sees
-    none. `sourceFindings` refuses `fatalError` with the other traps (an unavailable init's body,
+    `check()` lists them all; init refusals reported by `check()` alone, which a server does not call, so a refusal
+    would be silent there. `sourceFindings` refuses `fatalError` with the other traps (an unavailable init's body,
     `fatalError("unavailable")`, aside), and a test applies it to `Sources/TypedHTML` and `Sources/AttributeRules`;
     the tools that run while a site builds (the generator, `typedhtml-lint`, the plugin) may stop a build with it.
     It refuses a force unwrap, `as!` and `try!` there too, each a trap on a value the code did not expect, and so
     does `typedhtml-lint` in every target a site builds pages in: one `!` meeting a `nil` ends the server as a trap
-    did. What no
-    source rule reads, an index out of range or an arithmetic overflow, is bounded where a value from a page reaches
-    one (31's cap, tables.html's clamps on a span), and a test renders and checks a page holding every refusal.
-    `scripts/release-trap.sh` and its target went with the traps they read. Decision 48's `check(named:)` is
-    `named(_:fileID:line:)`, the value carrying its name and line to where an element takes it. Measured against the commit
-    before: `LargePageTests`' largest parts' debug frames 3,344, 2,112 and 1,072 bytes against 3,248, 2,080 and 1,072
-    (each element's `Storage` holds one array more, and its init a local list); no init's parameters changed, so a
-    page's type check is the same work.
+    did. What no source rule reads, an index out of range or an arithmetic overflow, was read by hand at each place a
+    page's value reaches one (the timing above, tables.html's clamps on a span, the cap). `scripts/release-trap.sh`
+    and its target went with the traps they read. Decision 48's `check(named:)` is `named(_:fileID:line:)`, the value
+    carrying its name and line to where an element takes it. Measured (release, `LargePageTests`' interactive, large
+    and structured pages, best of two runs of three, alternated) against the render that returned a `String` and kept
+    no levels: 1,000 renders 100.9, 43.2 and 30.3 ms against 96.6, 39.8 and 27.9; 100 checks 66.8, 37.7 and 30.4
+    against 65.6, 36.9 and 30.8. Debug frames of the largest parts unchanged (3,344, 2,112, 1,072 bytes).

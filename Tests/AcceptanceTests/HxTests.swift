@@ -3,13 +3,13 @@ import TypedHTML
 
 @Test func aRequestWritesItsVerbAndURL() {
   #expect(
-    Button(hx: Hx(request: .delete("/items/7")), children: []).render()
+    Button(hx: Hx(request: .delete("/items/7")), children: []).render().html
       == #"<button hx-delete="/items/7"></button>"#)
 }
 
 @Test func aTargetByIDIsWrittenAsAnEscapedCSSIDSelector() {
   #expect(
-    Div(hx: Hx(request: .get("/a"), target: .id("1st.row")), children: []).render()
+    Div(hx: Hx(request: .get("/a"), target: .id("1st.row")), children: []).render().html
       == ##"<div hx-get="/a" hx-target="#\31 st\.row"></div>"##)
 }
 
@@ -20,7 +20,7 @@ import TypedHTML
         target: .closest("tr"), indicator: [.inherit, .find(".spinner")],
         disabledElt: [.this], include: [.next("form input"), .previousSibling]),
       children: []
-    ).render()
+    ).render().html
       == #"<div hx-target="closest tr" hx-indicator="inherit, find .spinner" hx-disabled-elt="this" hx-include="next form input, previous"></div>"#
   )
 }
@@ -33,7 +33,7 @@ import TypedHTML
           .outerHTML, transition: true, swapDelay: .milliseconds(100), settleDelay: .seconds(1),
           scroll: .bottomOf("#log"), show: .noScroll, focusScroll: false)),
       children: []
-    ).render()
+    ).render().html
       == #"<div hx-swap="outerHTML transition:true swap:100ms settle:1s scroll:#log:bottom show:none focus-scroll:false"></div>"#
   )
 }
@@ -50,7 +50,7 @@ import TypedHTML
           HxTrigger(.keyup, from: .document, queue: .noQueue), .every(.seconds(2)),
           .raw("click[ctrlKey]"),
         ])
-    ).render()
+    ).render().html
       == #"<input name="q" hx-get="/search" hx-trigger="input changed delay:500ms, search-reset from:closest (form main), keyup from:document queue:none, every 2s, click[ctrlKey]">"#
   )
 }
@@ -62,7 +62,7 @@ import TypedHTML
         request: .post("/save"), vals: ["draft": "true", "a\"b": "line\nnext"],
         headers: ["X-CSRF": "t0k"]),
       children: []
-    ).render()
+    ).render().html
       == #"<button hx-post="/save" hx-vals="{&quot;a\&quot;b&quot;:&quot;line\nnext&quot;,&quot;draft&quot;:&quot;true&quot;}" hx-headers="{&quot;X-CSRF&quot;:&quot;t0k&quot;}"></button>"#
   )
 }
@@ -74,14 +74,14 @@ import TypedHTML
         select: "#result", confirm: "Delete it?", pushURL: .url("/done"), boost: false,
         params: .not(["secret", "token"]), sync: HxSync(.closest("form"), strategy: .queueLast)),
       children: []
-    ).render()
+    ).render().html
       == ##"<form hx-select="#result" hx-confirm="Delete it?" hx-push-url="/done" hx-boost="false" hx-params="not secret,token" hx-sync="closest form:queue last"></form>"##
   )
 }
 
 @Test func aBodyBoostsItsLinks() {
   #expect(
-    Body(hx: Hx(pushURL: .true, boost: true), children: []).render()
+    Body(hx: Hx(pushURL: .true, boost: true), children: []).render().html
       == #"<body hx-push-url="true" hx-boost="true"></body>"#)
 }
 
@@ -113,13 +113,30 @@ import TypedHTML
   let line = #line + 1
   let div = Div(hx: Hx(trigger: [HxTrigger(.custom("item saved"))]), children: [])
   expectRefusal(div, line: line, holding: "an event name holds no whitespace")
-  #expect(div.render() == #"<div hx-trigger="item saved"></div>"#)
+  #expect(div.render().html == "<div></div>")
+}
+
+/// Decision 53: a refused trigger is left out, the others written; htmx runs what follows "[" as script.
+@Test func aRefusedTriggerIsLeftOut() {
+  let div = Div(
+    hx: Hx(trigger: [HxTrigger(.custom("x[alert(1)]")), .every(.zero), HxTrigger(.click)]),
+    children: [])
+  #expect(div.render().html == #"<div hx-trigger="click"></div>"#)
+  #expect(div.check().count == 2)
+}
+
+/// A negative duration's milliseconds would overflow; the modifier is left out.
+@Test func aNegativeTimingIsRefusedAndLeftOut() {
+  let line = #line + 1
+  let div = Div(hx: Hx(swap: HxSwap(.innerHTML, swapDelay: .seconds(Int64.min))), children: [])
+  expectRefusal(div, line: line, holding: "give a duration of zero or more")
+  #expect(div.render().html == #"<div hx-swap="innerHTML"></div>"#)
 }
 
 @Test func eachRequestVerbWritesItsOwnAttribute() {
   let requests: [HxRequest] = [.get("/a"), .post("/a"), .put("/a"), .patch("/a"), .delete("/a")]
   #expect(
-    requests.map { Div(hx: Hx(request: $0), children: []).render() } == [
+    requests.map { Div(hx: Hx(request: $0), children: []).render().html } == [
       #"<div hx-get="/a"></div>"#, #"<div hx-post="/a"></div>"#, #"<div hx-put="/a"></div>"#,
       #"<div hx-patch="/a"></div>"#, #"<div hx-delete="/a"></div>"#,
     ], "each verb writes hx-<verb>")
@@ -135,21 +152,21 @@ import TypedHTML
         include: [.closest("form")], params: .noParams, headers: ["X": "y"],
         sync: HxSync(.closest("form"), strategy: .abort)),
       children: []
-    ).render()
+    ).render().html
       == #"<div hx-post="/save" hx-target="closest tr" hx-swap="outerHTML" hx-trigger="submit" hx-select="main" hx-vals="{&quot;a&quot;:&quot;1&quot;}" hx-confirm="Sure?" hx-indicator="find .spinner" hx-push-url="false" hx-boost="false" hx-disabled-elt="this" hx-include="closest form" hx-params="none" hx-headers="{&quot;X&quot;:&quot;y&quot;}" hx-sync="closest form:abort"></div>"#,
     "Hx writes its attributes in its parameters' order, so a page writes the same bytes")
 }
 
 @Test func aTriggerTargetWithASpaceIsParenthesized() {
   #expect(
-    Div(hx: Hx(trigger: [HxTrigger(.click, target: "tr td")]), children: []).render()
+    Div(hx: Hx(trigger: [HxTrigger(.click, target: "tr td")]), children: []).render().html
       == #"<div hx-trigger="click target:(tr td)"></div>"#,
     "htmx reads target: up to a space unless the selector is in parentheses")
 }
 
 @Test func anIDStartingWithADashAndADigitIsEscaped() {
   #expect(
-    Div(hx: Hx(target: .id("-1x")), children: []).render()
+    Div(hx: Hx(target: .id("-1x")), children: []).render().html
       == ##"<div hx-target="#-\31 x"></div>"##, "CSS.escape escapes a digit after a leading dash")
 }
 
@@ -207,7 +224,7 @@ import TypedHTML
 
 @Test func theLongestTimingABrowserTimerWaitsIsWritten() {
   #expect(
-    Div(hx: Hx(trigger: [.every(.milliseconds(2_147_483_647))]), children: []).render()
+    Div(hx: Hx(trigger: [.every(.milliseconds(2_147_483_647))]), children: []).render().html
       == #"<div hx-trigger="every 2147483647ms"></div>"#)
 }
 
@@ -228,20 +245,20 @@ import TypedHTML
       hx: Hx(
         swap: HxSwap(.innerHTML, swapDelay: .zero, settleDelay: .zero),
         trigger: [HxTrigger(.input, delay: .zero, throttle: .zero)]), children: []
-    ).render()
+    ).render().html
       == #"<div hx-swap="innerHTML swap:0s settle:0s" hx-trigger="input delay:0s throttle:0s"></div>"#
   )
 }
 
 @Test func anOutOfBandSwapWritesTrueAStyleOrAStyleAndASelector() {
   #expect(
-    Div(id: "alerts", hx: Hx(swapOOB: .replace), children: []).render()
+    Div(id: "alerts", hx: Hx(swapOOB: .replace), children: []).render().html
       == #"<div id="alerts" hx-swap-oob="true"></div>"#)
   #expect(
-    Div(id: "log", hx: Hx(swapOOB: .byID(.beforeend)), children: []).render()
+    Div(id: "log", hx: Hx(swapOOB: .byID(.beforeend)), children: []).render().html
       == #"<div id="log" hx-swap-oob="beforeend"></div>"#)
   #expect(
-    Div(hx: Hx(swapOOB: .bySelector(.beforeend, "#table tbody")), children: []).render()
+    Div(hx: Hx(swapOOB: .bySelector(.beforeend, "#table tbody")), children: []).render().html
       == #"<div hx-swap-oob="beforeend:#table tbody"></div>"#)
 }
 
@@ -275,10 +292,10 @@ import TypedHTML
     Div(
       hx: Hx(request: .get("/account"), select: "#account", disinherit: .only([.select, .swap])),
       children: []
-    ).render()
+    ).render().html
       == ##"<div hx-get="/account" hx-select="#account" hx-disinherit="hx-select hx-swap"></div>"##)
   #expect(
-    Div(hx: Hx(boost: true, disinherit: .all), children: []).render()
+    Div(hx: Hx(boost: true, disinherit: .all), children: []).render().html
       == #"<div hx-boost="true" hx-disinherit="*"></div>"#)
 }
 
@@ -304,9 +321,9 @@ import TypedHTML
 @Test func anElementWithoutHxTakesAnOutOfBandSwapInAttributes() {
   #expect(
     Circle(r: 35, id: "circle1", attributes: [Attribute(name: "hx-swap-oob", value: "true")])
-      .render() == #"<circle r="35" id="circle1" hx-swap-oob="true"/>"#)
+      .render().html == #"<circle r="35" id="circle1" hx-swap-oob="true"/>"#)
   #expect(
-    Col(attributes: [Attribute(name: "hx-swap-oob", value: "true")]).render()
+    Col(attributes: [Attribute(name: "hx-swap-oob", value: "true")]).render().html
       == #"<col hx-swap-oob="true">"#)
 }
 
@@ -343,7 +360,7 @@ import TypedHTML
           .target, .swap, .select, .vals, .confirm, .indicator, .pushURL, .boost, .disabledElt,
           .include, .params, .headers, .sync,
         ])), children: []
-    ).render()
+    ).render().html
       == #"<div hx-disinherit="hx-target hx-swap hx-select hx-vals hx-confirm hx-indicator hx-push-url hx-boost hx-disabled-elt hx-include hx-params hx-headers hx-sync"></div>"#
   )
 }
@@ -388,7 +405,7 @@ import TypedHTML
   let page = Hx(
     request: .delete("/jobs/7"), target: .closest("tr"), swapOOB: .bySelector(.delete, "tr"))
   #expect(
-    Button(hx: page.confirming("Delete this job?"), children: []).render()
+    Button(hx: page.confirming("Delete this job?"), children: []).render().html
       == #"<button hx-delete="/jobs/7" hx-target="closest tr" hx-confirm="Delete this job?" hx-swap-oob="delete:tr"></button>"#
   )
 }
@@ -418,5 +435,5 @@ import TypedHTML
     ending:
       #"Hx confirm: Words " " are empty or whitespace: words name something, so write them, or leave out the parameter or child they stand in"#
   )
-  #expect(button.render() == #"<button hx-delete="/jobs/7" hx-confirm=" ">Delete</button>"#)
+  #expect(button.render().html == #"<button hx-delete="/jobs/7" hx-confirm=" ">Delete</button>"#)
 }

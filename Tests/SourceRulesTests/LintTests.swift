@@ -615,9 +615,9 @@ func aLiteralTheRenderTakesOrTheRuleCannotReadPasses(expression: String) throws 
       sync: HxSync(.closest("form"), strategy: .abort), swapOOB: .bySelector(.beforeend, "ul"),
       disinherit: .all),
     children: []
-  ).render()
+  ).render().html
   let verbs = [HxRequest.get("/a"), .put("/a"), .patch("/a"), .delete("/a")].map {
-    Div(hx: Hx(request: $0), children: []).render()
+    Div(hx: Hx(request: $0), children: []).render().html
   }
   let written = ([full] + verbs).flatMap { html in
     html.split(separator: " ").compactMap { word in
@@ -646,7 +646,7 @@ func aLiteralTheRenderTakesOrTheRuleCannotReadPasses(expression: String) throws 
         .target, .swap, .select, .vals, .confirm, .indicator, .pushURL, .boost, .disabledElt,
         .include, .params, .headers, .sync,
       ])), children: []
-  ).render()
+  ).render().html
   let names = written.split(separator: "\"")[1].split(separator: " ").map(String.init)
   #expect(names.sorted() == inherited.sorted())
 }

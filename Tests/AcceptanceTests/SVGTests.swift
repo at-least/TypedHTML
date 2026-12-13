@@ -15,7 +15,7 @@ import TypedHTML
       Polygon(points: "12 2 22 22 2 22"), Ellipse(rx: 4, ry: 2),
     ])
   #expect(
-    icon.render()
+    icon.render().html
       == #"<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><circle cx="12" cy="12" r="10"/><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="8" x2="12.5" y2="16"/><polyline points="4 12 12 4 20 12"/><polygon points="12 2 22 22 2 22"/><ellipse rx="4" ry="2"/></svg>"#
   )
 }
@@ -29,7 +29,7 @@ import TypedHTML
         SVGTitle(text: "Close & go"), Defs(children: []),
         G(fill: .url(gradient), children: [Use(href: "/icons.svg#close", width: 16, height: 16)]),
       ])
-  ]).render()
+  ]).render().html
   #expect(
     html
       == #"<span><svg xmlns="http://www.w3.org/2000/svg" role="img"><title>Close &amp; go</title><defs></defs><g fill="url(#fade)"><use href="/icons.svg#close" width="16" height="16"/></g></svg></span>"#
@@ -43,11 +43,11 @@ import TypedHTML
     strokeLinejoin: .round, class: ["inline"], aria: ARIA(hidden: true),
     children: [Circle(cx: 12, cy: 12, r: 10, fill: .currentColor)])
   #expect(
-    icon.render()
+    icon.render().html
       == #"<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" class="inline" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"/></svg>"#
   )
   #expect(
-    SVG(width: .em(1.171), height: .em(0.995)).render()
+    SVG(width: .em(1.171), height: .em(0.995)).render().html
       == #"<svg xmlns="http://www.w3.org/2000/svg" width="1.171em" height="0.995em"></svg>"#)
 }
 
@@ -61,7 +61,7 @@ import TypedHTML
   let line = #line + 1
   let circle = Circle(cx: 12, r: .infinity)
   expectRefusal(circle, line: line, holding: "Circle r inf: give a finite number")
-  #expect(circle.render() == #"<circle cx="12" r="inf"/>"#)
+  #expect(circle.render().html == #"<circle cx="12" r="inf"/>"#)
 }
 
 @Test func anSVGAttributeTypedOnTheElementIsRefused() {
@@ -90,14 +90,14 @@ import TypedHTML
       viewBox: ViewBox(minX: 0, minY: 0, width: 600, height: 140),
       preserveAspectRatio: .noAlignment,
       height: .number(140)
-    ).render()
+    ).render().html
       == #"<svg xmlns="http://www.w3.org/2000/svg" height="140" viewBox="0 0 600 140" preserveAspectRatio="none"></svg>"#
   )
   #expect(
-    SVG(preserveAspectRatio: .align(.xMaxYMid, .slice)).render()
+    SVG(preserveAspectRatio: .align(.xMaxYMid, .slice)).render().html
       == #"<svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMaxYMid slice"></svg>"#)
   #expect(
-    SVG(preserveAspectRatio: .align(.xMinYMin, .meet)).render()
+    SVG(preserveAspectRatio: .align(.xMinYMin, .meet)).render().html
       == #"<svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMinYMin meet"></svg>"#)
 }
 
@@ -112,7 +112,7 @@ import TypedHTML
   let line = #line + 1
   let path = Path(d: "M0 0", attributes: [Attribute(name: "pathLength", value: "1")])
   expectRefusal(path, line: line, holding: "write it as \"pathlength\"")
-  #expect(path.render() == #"<path d="M0 0"/>"#)
+  #expect(path.render().html == #"<path d="M0 0"/>"#)
 }
 
 @Test func aGridLineEndsAtAPercentOfItsBox() {
@@ -123,7 +123,7 @@ import TypedHTML
       Line(x1: .number(0), y1: .percent(50), x2: .percent(100), y2: .percent(50)),
     ])
   #expect(
-    grid.render()
+    grid.render().html
       == #"<svg xmlns="http://www.w3.org/2000/svg" class="grid" aria-hidden="true"><line x1="0" y1="0" x2="100%" y2="0"/><line x1="0" y1="50%" x2="100%" y2="50%"/></svg>"#
   )
 }
@@ -184,7 +184,7 @@ import TypedHTML
     dataset: data, attributes: extra, children: shapes)
   let attributes = #"data-kind="x" opacity="0.5""#
   #expect(
-    svg.render()
+    svg.render().html
       == #"<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="50%" viewBox="-1 0.5 24 24" preserveAspectRatio="xMidYMid meet" id="mark" class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Mark" "#
       + attributes
       + #"><g id="g" class="a" fill="url(#mark)" stroke="red" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter-clip" "#

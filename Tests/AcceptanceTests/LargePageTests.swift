@@ -40,7 +40,7 @@ private func largePart(_ index: Int) -> Section {
 }
 
 @Test func aLargePageWritesEveryElement() {
-  let html = largePage().render()
+  let html = largePage().render().html
   #expect(html.components(separatedBy: "<section").count - 1 == 18)
   #expect(html.components(separatedBy: "<img").count - 1 == 18)
   #expect(html.hasSuffix("</footer></section></main>"))
@@ -107,7 +107,7 @@ private func choiceGroup(_ group: Int) -> Optgroup {
 }
 
 @Test func aStructuredPageWritesEveryRowItemGroupAndOption() {
-  let html = structuredPage().render()
+  let html = structuredPage().render().html
   #expect(html.components(separatedBy: "<tr>").count - 1 == 32)
   #expect(html.components(separatedBy: "<li>").count - 1 == 30)
   #expect(html.components(separatedBy: "<dt>").count - 1 == 20)
@@ -193,7 +193,7 @@ private func productCard(_ index: Int) -> Article {
 }
 
 @Test func anInteractivePageWritesEveryCard() {
-  let html = interactivePage().render()
+  let html = interactivePage().render().html
   #expect(html.components(separatedBy: "<article").count - 1 == 24)
   #expect(html.components(separatedBy: "<svg").count - 1 == 48)
   #expect(html.components(separatedBy: "hx-target=\"#cart\"").count - 1 == 24)

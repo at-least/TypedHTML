@@ -25,7 +25,7 @@ private func refusedPage() -> Document {
     largePage(), structuredPage(), interactivePage(), page, jobsPage(), refusedPage(),
   ]
   for node in pages {
-    #expect(node.render() == node.render())
+    #expect(node.render().html == node.render().html)
   }
 }
 

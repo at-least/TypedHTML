@@ -2,17 +2,17 @@ import Testing
 import TypedHTML
 
 @Test func anUnorderedListWritesItsItemsInOrder() {
-  let html = Ul(items: [Li(children: ["one"]), Li(children: ["two"])]).render()
+  let html = Ul(items: [Li(children: ["one"]), Li(children: ["two"])]).render().html
   #expect(html == "<ul><li>one</li><li>two</li></ul>")
 }
 
 @Test func anOrderedListsTypeIsWrittenAsItsKeyword() {
-  let html = Ol(type: .upperRoman, items: [Li(value: 9, children: [])]).render()
+  let html = Ol(type: .upperRoman, items: [Li(value: 9, children: [])]).render().html
   #expect(html == #"<ol type="I"><li value="9"></li></ol>"#)
 }
 
 @Test func aMenuTakesListItems() {
-  #expect(Menu(items: [Li(children: ["Copy"])]).render() == "<menu><li>Copy</li></menu>")
+  #expect(Menu(items: [Li(children: ["Copy"])]).render().html == "<menu><li>Copy</li></menu>")
 }
 
 @Test func aDescriptionListWritesEachGroupsTermsThenDetails() {
@@ -23,7 +23,7 @@ import TypedHTML
         term: Dt(children: ["Color"]), otherTerms: [Dt(children: ["Colour"])],
         detail: Dd(children: ["Red"]), otherDetails: [Dd(children: ["Blue"])]),
     ])
-  ).render()
+  ).render().html
   #expect(
     html
       == "<dl><dt>Name</dt><dd>Ann</dd><dt>Color</dt><dt>Colour</dt><dd>Red</dd><dd>Blue</dd></dl>")
@@ -38,7 +38,7 @@ import TypedHTML
       DlDiv(
         group: DlGroup(term: Dt(children: ["Color"]), detail: Dd(children: ["Red"]))),
     ])
-  ).render()
+  ).render().html
   #expect(
     html
       == #"<dl><div class="row"><dt>Name</dt><dd>Ann</dd></div><div><dt>Color</dt><dd>Red</dd></div></dl>"#
@@ -62,7 +62,7 @@ import TypedHTML
       ])
     ]),
     foot: Tfoot(rows: [Tr(cells: [Td(colspan: 2, children: ["3"])])])
-  ).render()
+  ).render().html
   #expect(
     html
       == #"<table><caption>Sales</caption><colgroup><col span="2"></colgroup>"#
@@ -72,7 +72,7 @@ import TypedHTML
 }
 
 @Test func aTablesRowsMayStandWithoutATbody() {
-  let html = Table(rows: .rows([Tr(cells: [Td(children: ["a"])])])).render()
+  let html = Table(rows: .rows([Tr(cells: [Td(children: ["a"])])])).render().html
   #expect(html == "<table><tr><td>a</td></tr></table>")
 }
 
@@ -86,7 +86,7 @@ import TypedHTML
       Hr(),
       Option(selected: true, value: "l", text: "Large & up"),
     ]
-  ).render()
+  ).render().html
   #expect(
     html
       == #"<select name="size"><option value="">Choose</option><optgroup label="Small">"#
@@ -96,7 +96,7 @@ import TypedHTML
 
 @Test func aDatalistTakesOptions() {
   let html = Datalist(id: "browsers", options: [Option(text: "Safari"), Option(text: "Firefox")])
-    .render()
+    .render().html
   #expect(
     html == #"<datalist id="browsers"><option>Safari</option><option>Firefox</option></datalist>"#)
 }
@@ -105,14 +105,14 @@ import TypedHTML
   let html = Details(
     open: true, summary: Summary(children: [H2(children: ["More"])]),
     children: [P(children: ["Hidden"])]
-  ).render()
+  ).render().html
   #expect(html == "<details open><summary><h2>More</h2></summary><p>Hidden</p></details>")
 }
 
 @Test func aFieldsetWritesItsLegendFirst() {
   let html = Fieldset(
     legend: Legend(children: ["Address"]), children: [Input(name: "street")]
-  ).render()
+  ).render().html
   #expect(
     html == #"<fieldset><legend>Address</legend><input name="street"></fieldset>"#)
 }
@@ -121,9 +121,9 @@ import TypedHTML
   let image = Img(alt: .text("A cat"), src: "/cat.png")
   let first = Figure(
     caption: .first(Figcaption(children: ["Cat"])), children: [image]
-  ).render()
+  ).render().html
   let last = Figure(caption: .last(Figcaption(children: ["Cat"])), children: [image])
-    .render()
+    .render().html
   #expect(
     first
       == #"<figure><figcaption>Cat</figcaption><img alt="A cat" src="/cat.png"></figure>"#)
@@ -135,7 +135,7 @@ import TypedHTML
   let html = Picture(
     sources: [ImageSource(type: "image/avif", srcset: "/a.avif")],
     img: Img(alt: .decorative, src: "/a.png")
-  ).render()
+  ).render().html
   #expect(
     html
       == #"<picture><source type="image/avif" srcset="/a.avif"><img alt="" src="/a.png"></picture>"#
@@ -153,7 +153,7 @@ import TypedHTML
         ])
     ],
     fallback: [A(href: "/clip.mp4", children: ["Download"])]
-  ).render()
+  ).render().html
   #expect(
     html
       == #"<video controls src="/clip.mp4"><track src="/clip.vtt" kind="captions" srclang="en">"#
@@ -165,7 +165,7 @@ import TypedHTML
     resource: .sources([
       MediaSource(type: "audio/ogg", src: "/a.ogg"), MediaSource(src: "/a.mp3"),
     ])
-  ).render()
+  ).render().html
   #expect(
     html == #"<audio><source type="audio/ogg" src="/a.ogg"><source src="/a.mp3"></audio>"#)
 }
@@ -174,14 +174,14 @@ import TypedHTML
   let html = Ruby(
     base: ["漢"], parentheses: RubyParentheses(open: Rp(text: "("), close: Rp(text: ")")),
     annotation: Rt(children: ["kan"])
-  ).render()
+  ).render().html
   #expect(html == "<ruby>漢<rp>(</rp><rt>kan</rt><rp>)</rp></ruby>")
 }
 
 @Test func anHgroupWritesParagraphsAroundItsHeading() {
   let html = Hgroup(
     heading: H1(children: ["Title"]), after: [P(children: ["Subtitle"])]
-  ).render()
+  ).render().html
   #expect(html == "<hgroup><h1>Title</h1><p>Subtitle</p></hgroup>")
 }
 
@@ -192,7 +192,7 @@ import TypedHTML
       title: "Home & away",
       children: [Meta(name: "viewport", content: "width=device-width")]),
     body: Body(class: ["dark"], children: [P(children: ["Hi"])])
-  ).render()
+  ).render().html
   #expect(
     html
       == #"<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Home &amp; away</title>"#

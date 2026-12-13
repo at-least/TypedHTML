@@ -104,6 +104,7 @@ struct SVGEmitter {
     }
     stored.append((name: "site", type: "CallSite"))
     stored.append((name: "refused", type: "[Refused]"))
+    stored.append((name: "levels", type: "Int"))
 
     var out = "\n/// `<\(element.tag)>`.\(element.note.map { " \($0)" } ?? "")\n"
     let conformance: String
@@ -129,9 +130,16 @@ struct SVGEmitter {
     checks += shared.compactMap { $0.numberCheck(element: name) }
     if element.content == .text { checks.append("text.check(into: &found)") }
     out += checks.map { "    \($0)\n" }.joined()
+    out +=
+      element.content == .children
+      ? "    let levels = nestedLevels(children) + 1\n" + capSource : "    let levels = 1\n"
     out += "    let refused = found.list\n"
     out += "    storage = Storage(\n"
     out += stored.map { field in
+      if field.name == "children" { return "      children: isTooDeep ? [] : children" }
+      if field.name == "levels", element.content == .children {
+        return "      levels: isTooDeep ? 1 : levels"
+      }
       guard field.name == "common" else { return "      \(field.name): \(field.name)" }
       return "      common: SVGCommon(\n"
         + SVGShared.allCases.map { shared in
@@ -151,11 +159,13 @@ struct SVGEmitter {
     }
 
     out += "\n  public func render(into writer: inout HTMLWriter) {\n"
+    out += "    writer.refuse(storage.refused)\n"
     out += "    storage.render(into: &writer)\n"
     out += "  }\n"
     out += "\n  func walk(_ walker: inout PageWalker) {\n"
     out += "    storage.walk(&walker)\n"
     out += "  }\n"
+    out += "\n  var levels: Int {\n    storage.levels\n  }\n"
 
     var renderAttributes = ""
     if case .root = element.placement {

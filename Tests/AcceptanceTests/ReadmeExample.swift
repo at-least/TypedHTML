@@ -24,4 +24,4 @@ let page = Document(
       ]),
   ]))
 
-let html = page.render()
+let html = page.render().html

@@ -9,35 +9,35 @@ import TypedHTML
       type: .button,
       aria: ARIA(controls: [menu], describedby: [hint], expanded: false, haspopup: .menu),
       children: ["Menu"]
-    ).render()
+    ).render().html
       == #"<button type="button" aria-controls="menu" aria-describedby="hint" aria-expanded="false" aria-haspopup="menu">Menu</button>"#
   )
 }
 
 @Test func aRoleIsWrittenAsItsKeyword() {
   #expect(
-    Div(role: .tablist, aria: ARIA(label: "Plans"), children: []).render()
+    Div(role: .tablist, aria: ARIA(label: "Plans"), children: []).render().html
       == #"<div role="tablist" aria-label="Plans"></div>"#)
 }
 
 @Test func aTrueFalseStateWritesOnlyTrue() {
   #expect(
-    Div(aria: ARIA(busy: true, modal: false), children: []).render()
+    Div(aria: ARIA(busy: true, modal: false), children: []).render().html
       == #"<div aria-busy="true"></div>"#)
 }
 
 @Test func aTristateWritesItsKeyword() {
   #expect(
-    Div(role: .checkbox, aria: ARIA(checked: .mixed), children: []).render()
+    Div(role: .checkbox, aria: ARIA(checked: .mixed), children: []).render().html
       == #"<div role="checkbox" aria-checked="mixed"></div>"#)
 }
 
 @Test func theCurrentPageAndALiveRegionAreKeywords() {
   #expect(
-    A(href: "/", aria: ARIA(current: .page), children: ["Home"]).render()
+    A(href: "/", aria: ARIA(current: .page), children: ["Home"]).render().html
       == #"<a href="/" aria-current="page">Home</a>"#)
   #expect(
-    P(aria: ARIA(live: .polite, relevant: [.additions, .text]), children: []).render()
+    P(aria: ARIA(live: .polite, relevant: [.additions, .text]), children: []).render().html
       == #"<p aria-live="polite" aria-relevant="additions text"></p>"#)
 }
 

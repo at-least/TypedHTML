@@ -26,11 +26,35 @@ extension Node {
   }
 }
 
-protocol WalkedNode {
+protocol WalkedNode: Nested {
   func walk(_ walker: inout PageWalker)
 }
 
+/// Decision 53: the levels of elements a built value holds, which each element's init bounds (31), so freeing a tree,
+/// which goes as deep as it does, fits a 128 KB thread. A part is 0: its content is made as the render reaches it.
+protocol Nested {
+  var levels: Int { get }
+}
+
+extension Optional: Nested where Wrapped: Node {}
+extension Array: Nested where Element: Node {}
+
+func nestedLevels(_ values: some Sequence) -> Int {
+  values.reduce(0) { max($0, nestedLevels(of: $1)) }
+}
+
+func nestedLevels(of value: Any) -> Int {
+  (value as? any Nested)?.levels ?? 0
+}
+
+let nestedTooDeep =
+  "nested deeper than \(nestingLimit) elements: build the deep levels as a list of siblings; its children are left out"
+
 extension Optional: WalkedNode where Wrapped: Node {
+  var levels: Int {
+    map { nestedLevels(of: $0) } ?? 0
+  }
+
   func walk(_ walker: inout PageWalker) {
     if case .some(let node) = self {
       walker.visit(node)
@@ -39,6 +63,10 @@ extension Optional: WalkedNode where Wrapped: Node {
 }
 
 extension Array: WalkedNode where Element: Node {
+  var levels: Int {
+    nestedLevels(self)
+  }
+
   func walk(_ walker: inout PageWalker) {
     for node in self {
       walker.visit(node)
@@ -47,12 +75,16 @@ extension Array: WalkedNode where Element: Node {
 }
 
 extension String: WalkedNode {
+  var levels: Int { 0 }
+
   func walk(_ walker: inout PageWalker) {
     walker.text(self)
   }
 }
 
 extension Words: WalkedNode {
+  var levels: Int { 0 }
+
   func walk(_ walker: inout PageWalker) {
     walker.text(text)
   }
@@ -203,7 +235,7 @@ struct PageWalker: ~Copyable {
     let site = open.last?.site
     nestingRefusal = Refusal(
       fileID: site?.fileID.description ?? partNames.last ?? "", line: site?.line ?? 0, path: path,
-      rule: "nested deeper than \(nestingLimit) elements and parts", fix: fix)
+      rule: nestedPastTheCap, fix: fix)
   }
 
   mutating func exit() {

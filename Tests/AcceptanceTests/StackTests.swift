@@ -42,10 +42,10 @@ private func nested(_ depth: Int) -> any Flow {
   let got = try #require(
     onThread(stackSize: muslThreadStack) {
       [largePage(), structuredPage(), interactivePage()].map {
-        [$0.render()] + $0.check().map(\.description)
+        [$0.render().html] + $0.check().map(\.description)
       }
     }, "the thread's result")
-  let want = [largePage(), structuredPage(), interactivePage()].map { [$0.render()] }
+  let want = [largePage(), structuredPage(), interactivePage()].map { [$0.render().html] }
   #expect(got == want)
 }
 
@@ -54,7 +54,7 @@ private func nested(_ depth: Int) -> any Flow {
   let (rendered, refusals) = try #require(
     onThread(stackSize: muslThreadStack) {
       let tree = nested(128)
-      return (tree.render(), tree.check().map(\.description))
+      return (tree.render().html, tree.check().map(\.description))
     }, "the thread's result")
   #expect(
     rendered == String(repeating: "<div>", count: 128) + "leaf"
@@ -62,22 +62,28 @@ private func nested(_ depth: Int) -> any Flow {
   #expect(refusals == [])
 }
 
-/// Its elements were built, so they end: the render writes them whole (decision 53).
-@Test(.timeLimit(.minutes(1))) func aTreeOneLevelPastTheCapIsRefusedAndRenderedWhole() {
+/// The element whose children hold 128 levels keeps none of them (decision 53), so no tree a page holds is taller than
+/// the cap, and freeing it fits the thread.
+@Test(.timeLimit(.minutes(1))) func anElementPastTheCapKeepsNoChildren() {
   let tree = nested(129)
+  #expect(tree.render().html == "<div></div>")
   #expect(
-    tree.render() == String(repeating: "<div>", count: 129) + "leaf"
-      + String(repeating: "</div>", count: 129))
-  let found = tree.check().map(\.description)
-  #expect(found.count == 1, "check() found \(found)")
+    tree.check().map(\.description) == [
+      "AcceptanceTests/StackTests.swift:\(nestedLine): div: nested deeper than 128 elements: build the deep levels as a list of siblings; its children are left out"
+    ])
+}
+
+/// Each element past the cap from the one below is cut, so a tree of any height keeps its top levels.
+@Test(.timeLimit(.minutes(1))) func aTreeOfAnyHeightIsFreedOnMuslsThreadStack() throws {
+  let (rendered, refusals) = try #require(
+    onThread(stackSize: muslThreadStack) {
+      let tree = nested(1_000)
+      return (tree.render().html, tree.check().count)
+    }, "the thread's result")
+  // Cut at the 129th, 257th, … 897th div from the leaf: the 104 above the last are kept.
   #expect(
-    found.first?.hasPrefix(
-      "AcceptanceTests/StackTests.swift:\(nestedLine): div (AcceptanceTests/StackTests.swift:\(nestedLine)) > "
-    ) == true, "check() found \(found)")
-  #expect(
-    found.first?.hasSuffix(
-      ": nested deeper than 128 elements and parts: a page nests tens of elements: build the deep levels as a list of siblings"
-    ) == true, "check() found \(found)")
+    rendered == String(repeating: "<div>", count: 104) + String(repeating: "</div>", count: 104))
+  #expect(refusals == 1)
 }
 
 private struct Comments: FlowPart {
@@ -90,7 +96,7 @@ private struct Comments: FlowPart {
   let page = Main(children: [Comments()])
   // main, then a Comments and a div for each level: the 64th div is level 129, written empty.
   #expect(
-    page.render() == "<main>" + String(repeating: "<div>", count: 63) + "<div></div>"
+    page.render().html == "<main>" + String(repeating: "<div>", count: 63) + "<div></div>"
       + String(repeating: "</div>", count: 63) + "</main>")
   let found = page.check().map(\.description)
   #expect(found.count == 1, "check() found \(found)")
@@ -111,7 +117,7 @@ private struct Replies: FlowPart {
 
 @Test(.timeLimit(.minutes(1))) func aPartWhoseContentIsItselfIsRefusedAtThePart() {
   let part = Replies()
-  #expect(part.render() == "")
+  #expect(part.render().html == "")
   // A part records no line: with no element open, the refusal names the part, at line 0.
   #expect(
     part.check().map(\.description) == [
@@ -133,7 +139,7 @@ private struct Reply: FlowPart {
 
 @Test(.timeLimit(.minutes(1))) func twoPartsThatContainEachOtherAreRefusedNamingBoth() {
   let part = Topic()
-  #expect(part.render().contains("<article><p>Re</p><article></article></article>"))
+  #expect(part.render().html.contains("<article><p>Re</p><article></article></article>"))
   let found = part.check().map(\.description)
   #expect(found.count == 1, "check() found \(found)")
   #expect(
@@ -158,19 +164,20 @@ private struct Opaque: Flow {
 @Test func aDeepTreeTheCheckCannotSeeIsWrittenWhole() {
   let page = Div(children: [Opaque()])
   #expect(
-    page.render() == String(repeating: "<div>", count: 129) + "leaf"
+    page.render().html == String(repeating: "<div>", count: 129) + "leaf"
       + String(repeating: "</div>", count: 129))
   #expect(page.check() == [])
 }
 
-/// The check counts an element as it enters it, the render one whose end tag waits on its children: an empty
-/// element at level 129 is refused by the check alone.
-@Test func anEmptyElementPastTheCapIsRefusedByTheCheckAlone() {
-  var tree: any Flow = Br()
-  for _ in 0..<128 {
-    tree = Div(children: [tree])
+/// The check counts an element as it enters it, a part a level too: an empty element at level 129, below a part, is
+/// refused.
+@Test func anEmptyElementPastTheCapIsRefused() {
+  var inner: any Flow = Br()
+  for _ in 0..<126 {
+    inner = Div(children: [inner])
   }
-  #expect(tree.render().contains("<div><br></div>"))
+  let tree = Div(children: [Shell(inner: inner)])
+  #expect(tree.render().html.contains("<div><br></div>"))
   let found = tree.check().map(\.description)
   #expect(found.count == 1, "check() found \(found)")
   #expect(found.first?.contains("> div (AcceptanceTests/StackTests.swift:") == true, "\(found)")
@@ -186,7 +193,7 @@ private struct Shell: FlowPart {
 }
 
 @Test(.timeLimit(.minutes(1))) func aPartMetTwiceOnADeepPathIsNamedAsContainingItself() {
-  let found = Shell(inner: Shell(inner: nested(130))).check().map(\.description)
+  let found = Shell(inner: Shell(inner: nested(127))).check().map(\.description)
   #expect(found.count == 1, "check() found \(found)")
   #expect(
     found.first?.hasSuffix(

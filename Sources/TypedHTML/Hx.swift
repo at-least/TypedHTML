@@ -200,7 +200,8 @@ public struct Hx: Sendable {
       writer.attribute(HxAttribute.swap.name, swap?.text)
       writer.attribute(
         HxAttribute.trigger.name,
-        trigger.isEmpty ? nil : trigger.map(\.text).joined(separator: ", "))
+        trigger.allSatisfy(\.text.isEmpty)
+          ? nil : trigger.map(\.text).filter { !$0.isEmpty }.joined(separator: ", "))
       writer.namedIDs(HxAttribute.trigger.name, trigger.flatMap(\.ids))
       writer.attribute(HxAttribute.select.name, select?.value)
       writer.attribute(HxAttribute.vals.name, vals.isEmpty ? nil : json(vals))
@@ -394,8 +395,10 @@ public struct HxSwap: Sendable {
     }
     var words = [style.rawValue]
     if let transition { words.append("transition:\(transition)") }
-    if let swapDelay { words.append("swap:" + timing(swapDelay, into: &found)) }
-    if let settleDelay { words.append("settle:" + timing(settleDelay, into: &found)) }
+    if let swapDelay, let delay = timing(swapDelay, into: &found) { words.append("swap:" + delay) }
+    if let settleDelay, let delay = timing(settleDelay, into: &found) {
+      words.append("settle:" + delay)
+    }
     if let ignoreTitle { words.append("ignoreTitle:\(ignoreTitle)") }
     if let scroll { words.append("scroll:" + scroll.text) }
     if let show { words.append("show:" + show.text) }
@@ -467,13 +470,14 @@ public struct HxTrigger: Sendable {
     var words = [event.name]
     if once { words.append("once") }
     if changed { words.append("changed") }
-    if let delay { words.append("delay:" + timing(delay, into: &found)) }
-    if let throttle { words.append("throttle:" + timing(throttle, into: &found)) }
+    if let delay, let text = timing(delay, into: &found) { words.append("delay:" + text) }
+    if let throttle, let text = timing(throttle, into: &found) { words.append("throttle:" + text) }
     if let from { words.append("from:" + from.text) }
     if let target { words.append("target:" + target.modifierText) }
     if consume { words.append("consume") }
     if let queue { words.append("queue:" + queue.rawValue) }
-    text = words.joined(separator: " ")
+    // Decision 53: a refused trigger is left out, as a custom event's "[" would start a filter htmx runs as script.
+    text = found.list.isEmpty ? words.joined(separator: " ") : ""
     if case .element(let selector) = from { ids = selector.ids } else { ids = [] }
     refused = found.list
   }
@@ -492,8 +496,9 @@ public struct HxTrigger: Sendable {
       interval != .zero,
       "HxTrigger.every(\(interval)) polls with no gap between requests: give it an interval of 1 ms or more"
     )
-    let text = "every " + timing(interval, into: &found)
-    return HxTrigger(text: text, refused: found.list)
+    let text = timing(interval, into: &found).map { "every " + $0 }
+    // Decision 53: a refused trigger is left out, as every 0s polls with no gap.
+    return HxTrigger(text: found.list.isEmpty ? text ?? "" : "", refused: found.list)
   }
 
   /// For an event filter (`click[ctrlKey]`) and what the parameters lack (`intersect`'s options).
@@ -732,21 +737,27 @@ public enum HxSyncStrategy: String, Sendable {
   case queueAll = "queue all"
 }
 
-private func timing(_ duration: Duration, into found: inout Refusals) -> String {
+/// Nil when refused (decision 53): the modifier is left out, as the time written would not be the one given.
+private func timing(_ duration: Duration, into found: inout Refusals) -> String? {
   let (seconds, attoseconds) = duration.components
-  found.require(
-    seconds >= 0 && attoseconds >= 0, "htmx timing \(duration): give a duration of zero or more")
-  found.require(
-    attoseconds % 1_000_000_000_000_000 == 0,
-    "htmx timing \(duration): htmx reads whole milliseconds; give a multiple of 1 ms")
+  guard seconds >= 0 && attoseconds >= 0 else {
+    found.refuse("htmx timing \(duration): give a duration of zero or more")
+    return nil
+  }
+  guard attoseconds % 1_000_000_000_000_000 == 0 else {
+    found.refuse("htmx timing \(duration): htmx reads whole milliseconds; give a multiple of 1 ms")
+    return nil
+  }
   // A browser converts a timer's delay to a 32-bit integer of milliseconds, so a longer one wraps and fires at once;
   // the seconds are bounded first, so the milliseconds cannot overflow.
   let milliseconds =
     seconds < 2_147_484 ? seconds * 1000 + attoseconds / 1_000_000_000_000_000 : .max
-  found.require(
-    milliseconds <= 2_147_483_647,
-    "htmx timing \(duration): a browser's timer waits at most 2147483647 ms (about 24.8 days); give a shorter duration"
-  )
+  guard milliseconds <= 2_147_483_647 else {
+    found.refuse(
+      "htmx timing \(duration): a browser's timer waits at most 2147483647 ms (about 24.8 days); give a shorter duration"
+    )
+    return nil
+  }
   if attoseconds == 0 { return "\(seconds)s" }
   return "\(milliseconds)ms"
 }

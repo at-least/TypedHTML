@@ -18,7 +18,7 @@ import TypedHTML
   let id: ID = "two words"
   let div = Div(id: id.named("Field id", fileID: "Pages/Home.swift", line: 12))
   expectRefusal(div, line: 12, holding: #"Field id: ID "two words""#, fileID: "Pages/Home.swift")
-  #expect(div.render() == #"<div id="two words"></div>"#)
+  #expect(div.render().html == #"<div id="two words"></div>"#)
 }
 
 @Test func aClassAKitNamesIsRefusedNamingItsParameter() {

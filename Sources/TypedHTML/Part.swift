@@ -5,7 +5,7 @@ public protocol FlowPart: Flow {
 
 extension FlowPart {
   public func render(into writer: inout HTMLWriter) {
-    writer.part(content)
+    writer.part(content, of: Self.self)
   }
 }
 
@@ -15,7 +15,7 @@ public protocol PhrasingPart: Phrasing {
 
 extension PhrasingPart {
   public func render(into writer: inout HTMLWriter) {
-    writer.part(content)
+    writer.part(content, of: Self.self)
   }
 }
 
@@ -29,10 +29,14 @@ public struct KitRefusal: Phrasing {
     refused = Refused(site: CallSite(fileID: fileID, line: line), message: message)
   }
 
-  public func render(into writer: inout HTMLWriter) {}
+  public func render(into writer: inout HTMLWriter) {
+    writer.refuse([refused])
+  }
 }
 
 extension KitRefusal: WalkedNode {
+  var levels: Int { 0 }
+
   func walk(_ walker: inout PageWalker) {
     walker.refuse(refused)
   }

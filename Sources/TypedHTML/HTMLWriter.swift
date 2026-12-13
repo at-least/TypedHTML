@@ -6,6 +6,8 @@ public struct HTMLWriter: ~Copyable, Sendable {
   private var deferredFrom = 0
   private var depth = 0
   private let root: any Node
+  /// Decision 53: what the inits of the nodes it wrote refused, and a part past the cap.
+  private(set) var refusals: [Refusal] = []
 
   enum Step {
     case node(any Node)
@@ -53,9 +55,25 @@ public struct HTMLWriter: ~Copyable, Sendable {
     stack.append(.node(node))
   }
 
-  /// Decision 53: past the cap a part writes nothing, which ends a part that contains itself; the page check refuses it.
-  mutating func part(_ content: [any Node]) {
-    guard !content.isEmpty, depth < nestingLimit else { return }
+  mutating func refuse(_ refused: [Refused]) {
+    refusals += refused.map(Refusal.init)
+  }
+
+  /// Decision 53: past the cap a part writes nothing, which ends a part that contains itself.
+  mutating func part(_ content: [any Node], of part: Any.Type) {
+    guard !content.isEmpty else { return }
+    guard depth < nestingLimit else {
+      // The page check names the path; one refusal for a part that contains itself.
+      if !refusals.contains(where: { $0.rule == nestedPastTheCap }) {
+        refusals.append(
+          Refusal(
+            fileID: String(describing: part), line: 0, path: "", rule: nestedPastTheCap,
+            fix:
+              "check() names the path; build the deep levels as a list of siblings, and give a part that contains itself a case that holds none of it"
+          ))
+      }
+      return
+    }
     for node in content {
       child(node)
     }
@@ -221,3 +239,5 @@ extension Array {
 
 /// Decision 31.
 let nestingLimit = 128
+
+let nestedPastTheCap = "nested deeper than \(nestingLimit) elements and parts"

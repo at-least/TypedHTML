@@ -5,7 +5,7 @@ import TypedHTML
 
 @Test func wordsAreTextWrittenEscaped() {
   let label: Words = "Save & \("close")"
-  #expect(Button(children: [label]).render() == "<button>Save &amp; close</button>")
+  #expect(Button(children: [label]).render().html == "<button>Save &amp; close</button>")
 }
 
 @Test func wordsInterpolateWordsAsTheirText() {
@@ -13,13 +13,14 @@ import TypedHTML
   let wordmark: Words = "Acme"
   let page: Words = "\(title) - \(wordmark)"
   #expect(
-    Head(title: page).render() == #"<head><meta charset="utf-8"><title>Jobs - Acme</title></head>"#)
+    Head(title: page).render().html
+      == #"<head><meta charset="utf-8"><title>Jobs - Acme</title></head>"#)
 }
 
 // Decision 52.
 @Test func textMadeAtRunTimeIsWordsOrTheWordsThatStandIn() {
   let rows = ["Abbey Road", "", " \n"]
-  let titles = rows.map { Head(title: Words($0) ?? "Untitled").render() }
+  let titles = rows.map { Head(title: Words($0) ?? "Untitled").render().html }
   #expect(
     titles == [
       #"<head><meta charset="utf-8"><title>Abbey Road</title></head>"#,
@@ -32,18 +33,18 @@ import TypedHTML
   let page = 3
   let total = ""
   let label: Words = "Page \(page) of \(Words(total) ?? "many")"
-  #expect(Button(children: [label]).render() == "<button>Page 3 of many</button>")
+  #expect(Button(children: [label]).render().html == "<button>Page 3 of many</button>")
 }
 
 @Test func wordsAreADataAttributesValue() {
   let label: Words = "Status"
-  let html = Td(dataset: [DataAttribute(name: "label", value: label)], children: []).render()
+  let html = Td(dataset: [DataAttribute(name: "label", value: label)], children: []).render().html
   #expect(html == #"<td data-label="Status"></td>"#)
 }
 
 @Test func aDataAttributesLiteralValueMayBeEmpty() {
   #expect(
-    Div(dataset: [DataAttribute(name: "stack", value: "")], children: []).render()
+    Div(dataset: [DataAttribute(name: "stack", value: "")], children: []).render().html
       == #"<div data-stack=""></div>"#)
 }
 
@@ -51,7 +52,7 @@ import TypedHTML
   let html = Img(
     alt: .text("A <cat>"), src: "/cat.png", title: "Tabby",
     aria: ARIA(label: "Cat", roledescription: "photo")
-  ).render()
+  ).render().html
   #expect(
     html
       == #"<img alt="A <cat>" src="/cat.png" title="Tabby" aria-label="Cat" aria-roledescription="photo">"#
@@ -60,12 +61,12 @@ import TypedHTML
 
 @Test func aFormNameIsTheNameAnIDSpells() {
   let email: ID = "email"
-  let html = Input(name: FormName(email), id: email).render()
+  let html = Input(name: FormName(email), id: email).render().html
   #expect(html == #"<input name="email" id="email">"#)
 }
 
 @Test func aFormNameMayHoldWhatAnIDMayNot() {
-  #expect(Input(name: "user[first name]").render() == #"<input name="user[first name]">"#)
+  #expect(Input(name: "user[first name]").render().html == #"<input name="user[first name]">"#)
 }
 
 @Test func emptyWordsInARIAAreRefusedAndRendered() {
@@ -73,7 +74,7 @@ import TypedHTML
   let line = #line + 1
   let button = Button(aria: ARIA(label: label), children: ["Close"])
   expectRefusal(button, line: line, holding: #"Words "" are empty or whitespace"#)
-  #expect(button.render() == #"<button aria-label="">Close</button>"#)
+  #expect(button.render().html == #"<button aria-label="">Close</button>"#)
 }
 
 @Test func aWhitespaceTitleIsRefused() {
@@ -81,7 +82,7 @@ import TypedHTML
   let line = #line + 1
   let div = Div(title: title)
   expectRefusal(div, line: line, holding: "Words \" \\n\" are empty or whitespace")
-  #expect(div.render() == "<div title=\" \n\"></div>")
+  #expect(div.render().html == "<div title=\" \n\"></div>")
 }
 
 @Test func anEmptyAltTextIsRefused() {
@@ -89,7 +90,7 @@ import TypedHTML
   let line = #line + 1
   let img = Img(alt: .text(alt), src: "/cat.png")
   expectRefusal(img, line: line, holding: "are empty or whitespace")
-  #expect(img.render() == #"<img alt="" src="/cat.png">"#)
+  #expect(img.render().html == #"<img alt="" src="/cat.png">"#)
 }
 
 @Test func anEmptyDocumentTitleIsRefused() {
@@ -97,7 +98,7 @@ import TypedHTML
   let line = #line + 1
   let head = Head(title: title)
   expectRefusal(head, line: line, holding: "are empty or whitespace")
-  #expect(head.render() == "<head><meta charset=\"utf-8\"><title></title></head>")
+  #expect(head.render().html == "<head><meta charset=\"utf-8\"><title></title></head>")
 }
 
 @Test func emptyWordsAsAChildAreRefused() {

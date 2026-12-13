@@ -73,6 +73,9 @@ public struct SVG: Phrasing, WalkedNode {
     height?.check("SVG height", into: &found)
     viewBox?.check("SVG viewBox", into: &found)
     checkFinite(strokeWidth, "SVG strokeWidth", into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       viewBox: viewBox,
@@ -91,9 +94,10 @@ public struct SVG: Phrasing, WalkedNode {
         aria: aria,
         dataset: untyped.dataset,
         attributes: untyped.attributes),
-      children: children,
+      children: isTooDeep ? [] : children,
       site: site,
-      refused: refused)
+      refused: refused,
+      levels: isTooDeep ? 1 : levels)
   }
 
   @available(*, unavailable, message: "width takes an SVGLength, not a Double: write .number(x), .em(x) or .percent(x)")
@@ -193,11 +197,16 @@ public struct SVG: Phrasing, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -210,6 +219,7 @@ public struct SVG: Phrasing, WalkedNode {
     let children: [any SVGContent]
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
 
     init(
       viewBox: ViewBox?,
@@ -219,7 +229,8 @@ public struct SVG: Phrasing, WalkedNode {
       common: SVGCommon,
       children: [any SVGContent],
       site: CallSite,
-      refused: [Refused]
+      refused: [Refused],
+      levels: Int
     ) {
       self.viewBox = viewBox
       self.preserveAspectRatio = preserveAspectRatio
@@ -229,6 +240,7 @@ public struct SVG: Phrasing, WalkedNode {
       self.children = children
       self.site = site
       self.refused = refused
+      self.levels = levels
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -290,6 +302,9 @@ public struct G: SVGContent, WalkedNode {
     fill?.check(into: &found)
     stroke?.check(into: &found)
     checkFinite(strokeWidth, "G strokeWidth", into: &found)
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       common: SVGCommon(
@@ -304,9 +319,10 @@ public struct G: SVGContent, WalkedNode {
         aria: nil,
         dataset: untyped.dataset,
         attributes: untyped.attributes),
-      children: children,
+      children: isTooDeep ? [] : children,
       site: site,
-      refused: refused)
+      refused: refused,
+      levels: isTooDeep ? 1 : levels)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -346,11 +362,16 @@ public struct G: SVGContent, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -359,17 +380,20 @@ public struct G: SVGContent, WalkedNode {
     let children: [any SVGContent]
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
 
     init(
       common: SVGCommon,
       children: [any SVGContent],
       site: CallSite,
-      refused: [Refused]
+      refused: [Refused],
+      levels: Int
     ) {
       self.common = common
       self.children = children
       self.site = site
       self.refused = refused
+      self.levels = levels
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -421,6 +445,9 @@ public struct Defs: SVGContent, WalkedNode {
     for value in `class` {
       value.check(into: &found)
     }
+    let levels = nestedLevels(children) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep) }
     let refused = found.list
     storage = Storage(
       common: SVGCommon(
@@ -435,9 +462,10 @@ public struct Defs: SVGContent, WalkedNode {
         aria: nil,
         dataset: untyped.dataset,
         attributes: untyped.attributes),
-      children: children,
+      children: isTooDeep ? [] : children,
       site: site,
-      refused: refused)
+      refused: refused,
+      levels: isTooDeep ? 1 : levels)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -467,11 +495,16 @@ public struct Defs: SVGContent, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -480,17 +513,20 @@ public struct Defs: SVGContent, WalkedNode {
     let children: [any SVGContent]
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
 
     init(
       common: SVGCommon,
       children: [any SVGContent],
       site: CallSite,
-      refused: [Refused]
+      refused: [Refused],
+      levels: Int
     ) {
       self.common = common
       self.children = children
       self.site = site
       self.refused = refused
+      self.levels = levels
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -534,11 +570,13 @@ public struct SVGTitle: SVGContent, WalkedNode {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
     text.check(into: &found)
+    let levels = 1
     let refused = found.list
     storage = Storage(
       text: text,
       site: site,
-      refused: refused)
+      refused: refused,
+      levels: levels)
   }
 
   @available(*, unavailable, message: "text takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
@@ -551,6 +589,7 @@ public struct SVGTitle: SVGContent, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
@@ -558,20 +597,27 @@ public struct SVGTitle: SVGContent, WalkedNode {
     storage.walk(&walker)
   }
 
+  var levels: Int {
+    storage.levels
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let text: Words
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
 
     init(
       text: Words,
       site: CallSite,
-      refused: [Refused]
+      refused: [Refused],
+      levels: Int
     ) {
       self.text = text
       self.site = site
       self.refused = refused
+      self.levels = levels
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -626,6 +672,7 @@ public struct Path: SVGContent, WalkedNode {
     fill?.check(into: &found)
     stroke?.check(into: &found)
     checkFinite(strokeWidth, "Path strokeWidth", into: &found)
+    let levels = 1
     let refused = found.list
     storage = Storage(
       d: d,
@@ -642,7 +689,8 @@ public struct Path: SVGContent, WalkedNode {
         dataset: untyped.dataset,
         attributes: untyped.attributes),
       site: site,
-      refused: refused)
+      refused: refused,
+      levels: levels)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -682,11 +730,16 @@ public struct Path: SVGContent, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -695,17 +748,20 @@ public struct Path: SVGContent, WalkedNode {
     let common: SVGCommon
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
 
     init(
       d: String,
       common: SVGCommon,
       site: CallSite,
-      refused: [Refused]
+      refused: [Refused],
+      levels: Int
     ) {
       self.d = d
       self.common = common
       self.site = site
       self.refused = refused
+      self.levels = levels
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -764,6 +820,7 @@ public struct Circle: SVGContent, WalkedNode {
     checkFinite(cy, "Circle cy", into: &found)
     checkFinite(r, "Circle r", into: &found)
     checkFinite(strokeWidth, "Circle strokeWidth", into: &found)
+    let levels = 1
     let refused = found.list
     storage = Storage(
       cx: cx,
@@ -782,7 +839,8 @@ public struct Circle: SVGContent, WalkedNode {
         dataset: untyped.dataset,
         attributes: untyped.attributes),
       site: site,
-      refused: refused)
+      refused: refused,
+      levels: levels)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -826,11 +884,16 @@ public struct Circle: SVGContent, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -841,6 +904,7 @@ public struct Circle: SVGContent, WalkedNode {
     let common: SVGCommon
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
 
     init(
       cx: Double?,
@@ -848,7 +912,8 @@ public struct Circle: SVGContent, WalkedNode {
       r: Double,
       common: SVGCommon,
       site: CallSite,
-      refused: [Refused]
+      refused: [Refused],
+      levels: Int
     ) {
       self.cx = cx
       self.cy = cy
@@ -856,6 +921,7 @@ public struct Circle: SVGContent, WalkedNode {
       self.common = common
       self.site = site
       self.refused = refused
+      self.levels = levels
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -918,6 +984,7 @@ public struct Ellipse: SVGContent, WalkedNode {
     checkFinite(rx, "Ellipse rx", into: &found)
     checkFinite(ry, "Ellipse ry", into: &found)
     checkFinite(strokeWidth, "Ellipse strokeWidth", into: &found)
+    let levels = 1
     let refused = found.list
     storage = Storage(
       cx: cx,
@@ -937,7 +1004,8 @@ public struct Ellipse: SVGContent, WalkedNode {
         dataset: untyped.dataset,
         attributes: untyped.attributes),
       site: site,
-      refused: refused)
+      refused: refused,
+      levels: levels)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -983,11 +1051,16 @@ public struct Ellipse: SVGContent, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -999,6 +1072,7 @@ public struct Ellipse: SVGContent, WalkedNode {
     let common: SVGCommon
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
 
     init(
       cx: Double?,
@@ -1007,7 +1081,8 @@ public struct Ellipse: SVGContent, WalkedNode {
       ry: Double,
       common: SVGCommon,
       site: CallSite,
-      refused: [Refused]
+      refused: [Refused],
+      levels: Int
     ) {
       self.cx = cx
       self.cy = cy
@@ -1016,6 +1091,7 @@ public struct Ellipse: SVGContent, WalkedNode {
       self.common = common
       self.site = site
       self.refused = refused
+      self.levels = levels
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -1083,6 +1159,7 @@ public struct Rect: SVGContent, WalkedNode {
     checkFinite(rx, "Rect rx", into: &found)
     checkFinite(ry, "Rect ry", into: &found)
     checkFinite(strokeWidth, "Rect strokeWidth", into: &found)
+    let levels = 1
     let refused = found.list
     storage = Storage(
       x: x,
@@ -1104,7 +1181,8 @@ public struct Rect: SVGContent, WalkedNode {
         dataset: untyped.dataset,
         attributes: untyped.attributes),
       site: site,
-      refused: refused)
+      refused: refused,
+      levels: levels)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -1154,11 +1232,16 @@ public struct Rect: SVGContent, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -1172,6 +1255,7 @@ public struct Rect: SVGContent, WalkedNode {
     let common: SVGCommon
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
 
     init(
       x: Double?,
@@ -1182,7 +1266,8 @@ public struct Rect: SVGContent, WalkedNode {
       ry: Double?,
       common: SVGCommon,
       site: CallSite,
-      refused: [Refused]
+      refused: [Refused],
+      levels: Int
     ) {
       self.x = x
       self.y = y
@@ -1193,6 +1278,7 @@ public struct Rect: SVGContent, WalkedNode {
       self.common = common
       self.site = site
       self.refused = refused
+      self.levels = levels
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -1255,6 +1341,7 @@ public struct Line: SVGContent, WalkedNode {
     x2?.check("Line x2", into: &found)
     y2?.check("Line y2", into: &found)
     checkFinite(strokeWidth, "Line strokeWidth", into: &found)
+    let levels = 1
     let refused = found.list
     storage = Storage(
       x1: x1,
@@ -1274,7 +1361,8 @@ public struct Line: SVGContent, WalkedNode {
         dataset: untyped.dataset,
         attributes: untyped.attributes),
       site: site,
-      refused: refused)
+      refused: refused,
+      levels: levels)
   }
 
   @available(*, unavailable, message: "x1 takes an SVGLength, not a Double: write .number(x), .em(x) or .percent(x)")
@@ -1392,11 +1480,16 @@ public struct Line: SVGContent, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -1408,6 +1501,7 @@ public struct Line: SVGContent, WalkedNode {
     let common: SVGCommon
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
 
     init(
       x1: SVGLength?,
@@ -1416,7 +1510,8 @@ public struct Line: SVGContent, WalkedNode {
       y2: SVGLength?,
       common: SVGCommon,
       site: CallSite,
-      refused: [Refused]
+      refused: [Refused],
+      levels: Int
     ) {
       self.x1 = x1
       self.y1 = y1
@@ -1425,6 +1520,7 @@ public struct Line: SVGContent, WalkedNode {
       self.common = common
       self.site = site
       self.refused = refused
+      self.levels = levels
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -1481,6 +1577,7 @@ public struct Polyline: SVGContent, WalkedNode {
     fill?.check(into: &found)
     stroke?.check(into: &found)
     checkFinite(strokeWidth, "Polyline strokeWidth", into: &found)
+    let levels = 1
     let refused = found.list
     storage = Storage(
       points: points,
@@ -1497,7 +1594,8 @@ public struct Polyline: SVGContent, WalkedNode {
         dataset: untyped.dataset,
         attributes: untyped.attributes),
       site: site,
-      refused: refused)
+      refused: refused,
+      levels: levels)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -1537,11 +1635,16 @@ public struct Polyline: SVGContent, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -1550,17 +1653,20 @@ public struct Polyline: SVGContent, WalkedNode {
     let common: SVGCommon
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
 
     init(
       points: String,
       common: SVGCommon,
       site: CallSite,
-      refused: [Refused]
+      refused: [Refused],
+      levels: Int
     ) {
       self.points = points
       self.common = common
       self.site = site
       self.refused = refused
+      self.levels = levels
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -1614,6 +1720,7 @@ public struct Polygon: SVGContent, WalkedNode {
     fill?.check(into: &found)
     stroke?.check(into: &found)
     checkFinite(strokeWidth, "Polygon strokeWidth", into: &found)
+    let levels = 1
     let refused = found.list
     storage = Storage(
       points: points,
@@ -1630,7 +1737,8 @@ public struct Polygon: SVGContent, WalkedNode {
         dataset: untyped.dataset,
         attributes: untyped.attributes),
       site: site,
-      refused: refused)
+      refused: refused,
+      levels: levels)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -1670,11 +1778,16 @@ public struct Polygon: SVGContent, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -1683,17 +1796,20 @@ public struct Polygon: SVGContent, WalkedNode {
     let common: SVGCommon
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
 
     init(
       points: String,
       common: SVGCommon,
       site: CallSite,
-      refused: [Refused]
+      refused: [Refused],
+      levels: Int
     ) {
       self.points = points
       self.common = common
       self.site = site
       self.refused = refused
+      self.levels = levels
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -1755,6 +1871,7 @@ public struct Use: SVGContent, WalkedNode {
     checkFinite(width, "Use width", into: &found)
     checkFinite(height, "Use height", into: &found)
     checkFinite(strokeWidth, "Use strokeWidth", into: &found)
+    let levels = 1
     let refused = found.list
     storage = Storage(
       href: href,
@@ -1775,7 +1892,8 @@ public struct Use: SVGContent, WalkedNode {
         dataset: untyped.dataset,
         attributes: untyped.attributes),
       site: site,
-      refused: refused)
+      refused: refused,
+      levels: levels)
   }
 
   @available(*, unavailable, message: "href takes a URLValue, not a String: write URLValue(text) for a URL made at run time")
@@ -1845,11 +1963,16 @@ public struct Use: SVGContent, WalkedNode {
   }
 
   public func render(into writer: inout HTMLWriter) {
+    writer.refuse(storage.refused)
     storage.render(into: &writer)
   }
 
   func walk(_ walker: inout PageWalker) {
     storage.walk(&walker)
+  }
+
+  var levels: Int {
+    storage.levels
   }
 
   /// Decision 31.
@@ -1862,6 +1985,7 @@ public struct Use: SVGContent, WalkedNode {
     let common: SVGCommon
     let site: CallSite
     let refused: [Refused]
+    let levels: Int
 
     init(
       href: URLValue,
@@ -1871,7 +1995,8 @@ public struct Use: SVGContent, WalkedNode {
       height: Double?,
       common: SVGCommon,
       site: CallSite,
-      refused: [Refused]
+      refused: [Refused],
+      levels: Int
     ) {
       self.href = href
       self.x = x
@@ -1881,6 +2006,7 @@ public struct Use: SVGContent, WalkedNode {
       self.common = common
       self.site = site
       self.refused = refused
+      self.levels = levels
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
