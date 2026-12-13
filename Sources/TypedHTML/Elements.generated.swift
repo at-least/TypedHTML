@@ -4560,7 +4560,7 @@ public struct Button: Phrasing, WalkedNode {
   let storage: Storage
 
   public init(
-    command: String? = nil,
+    command: ButtonCommand? = nil,
     commandfor: ID? = nil,
     disabled: Bool = false,
     form: ID? = nil,
@@ -4605,6 +4605,7 @@ public struct Button: Phrasing, WalkedNode {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Button", into: &found)
+    command?.check(into: &found)
     commandfor?.check(into: &found)
     form?.check(into: &found)
     name?.check(into: &found)
@@ -4671,7 +4672,7 @@ public struct Button: Phrasing, WalkedNode {
 
   @available(*, unavailable, message: "commandfor takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
   public init(
-    command: String? = nil,
+    command: ButtonCommand? = nil,
     commandfor: String,
     disabled: Bool = false,
     form: ID? = nil,
@@ -4718,7 +4719,7 @@ public struct Button: Phrasing, WalkedNode {
 
   @available(*, unavailable, message: "form takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
   public init(
-    command: String? = nil,
+    command: ButtonCommand? = nil,
     commandfor: ID? = nil,
     disabled: Bool = false,
     form: String,
@@ -4765,7 +4766,7 @@ public struct Button: Phrasing, WalkedNode {
 
   @available(*, unavailable, message: "formaction takes a URLValue, not a String: write URLValue(text) for a URL made at run time")
   public init(
-    command: String? = nil,
+    command: ButtonCommand? = nil,
     commandfor: ID? = nil,
     disabled: Bool = false,
     form: ID? = nil,
@@ -4812,7 +4813,7 @@ public struct Button: Phrasing, WalkedNode {
 
   @available(*, unavailable, message: "name takes a FormName, not a String: write FormName(id) for the name an ID spells, or \"\\(text)\"")
   public init(
-    command: String? = nil,
+    command: ButtonCommand? = nil,
     commandfor: ID? = nil,
     disabled: Bool = false,
     form: ID? = nil,
@@ -4859,7 +4860,7 @@ public struct Button: Phrasing, WalkedNode {
 
   @available(*, unavailable, message: "popovertarget takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
   public init(
-    command: String? = nil,
+    command: ButtonCommand? = nil,
     commandfor: ID? = nil,
     disabled: Bool = false,
     form: ID? = nil,
@@ -4906,7 +4907,7 @@ public struct Button: Phrasing, WalkedNode {
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
   public init(
-    command: String? = nil,
+    command: ButtonCommand? = nil,
     commandfor: ID? = nil,
     disabled: Bool = false,
     form: ID? = nil,
@@ -4953,7 +4954,7 @@ public struct Button: Phrasing, WalkedNode {
 
   @available(*, unavailable, message: "class takes [Class], not [String]: write each class as a literal, as [\"card\"]; a class chosen at run time is a switch over literals")
   public init(
-    command: String? = nil,
+    command: ButtonCommand? = nil,
     commandfor: ID? = nil,
     disabled: Bool = false,
     form: ID? = nil,
@@ -5000,7 +5001,7 @@ public struct Button: Phrasing, WalkedNode {
 
   @available(*, unavailable, message: "lang takes a LanguageTag, not a String: write it as a literal, as \"en\", or \"\\(text)\" for a String known to be a language tag")
   public init(
-    command: String? = nil,
+    command: ButtonCommand? = nil,
     commandfor: ID? = nil,
     disabled: Bool = false,
     form: ID? = nil,
@@ -5047,7 +5048,7 @@ public struct Button: Phrasing, WalkedNode {
 
   @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
-    command: String? = nil,
+    command: ButtonCommand? = nil,
     commandfor: ID? = nil,
     disabled: Bool = false,
     form: ID? = nil,
@@ -5104,7 +5105,7 @@ public struct Button: Phrasing, WalkedNode {
 
   @available(*, unavailable, message: "Button takes Phrasing children: put a Flow element beside the Button, or use Span")
   public init(
-    command: String? = nil,
+    command: ButtonCommand? = nil,
     commandfor: ID? = nil,
     disabled: Bool = false,
     form: ID? = nil,
@@ -5164,7 +5165,7 @@ public struct Button: Phrasing, WalkedNode {
 
   /// Decision 31.
   final class Storage: Sendable {
-    let command: String?
+    let command: ButtonCommand?
     let commandfor: ID?
     let disabled: Bool
     let form: ID?
@@ -5185,7 +5186,7 @@ public struct Button: Phrasing, WalkedNode {
     let children: [any Phrasing]
 
     init(
-      command: String?,
+      command: ButtonCommand?,
       commandfor: ID?,
       disabled: Bool,
       form: ID?,
@@ -5227,7 +5228,7 @@ public struct Button: Phrasing, WalkedNode {
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
-      writer.attribute("command", command)
+      writer.attribute("command", command?.value)
       writer.reference("commandfor", commandfor)
       writer.boolean("disabled", disabled)
       writer.reference("form", form)

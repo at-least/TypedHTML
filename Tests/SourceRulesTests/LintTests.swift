@@ -650,3 +650,19 @@ func aLiteralTheRenderTakesOrTheRuleCannotReadPasses(expression: String) throws 
   let names = written.split(separator: "\"")[1].split(separator: " ").map(String.init)
   #expect(names.sorted() == inherited.sorted())
 }
+
+/// Decision 55: a blank literal where an init takes Words, which the init would refuse.
+@Test(arguments: [
+  ("Hx(confirm: \"\")", #"Words "" are empty"#), ("Head(title: \" \")", #"Words " " are empty"#),
+  ("Div(title: \"\", children: [])", #"Words "" are empty"#),
+  ("ARIA(label: \"\")", #"Words "" are empty"#),
+])
+func aBlankWordsLiteralIsRefused(expression: String, holding: String) {
+  let found = literalRefusals(expression)
+  #expect(found.count == 1 && found[0].contains(holding), "\(found)")
+}
+
+@Test(arguments: ["Hx(confirm: \"Delete?\")", "Input(value: \"\")", "Div(children: [\"\"])"])
+func aWrittenWordsLiteralOrAnotherBlankStringPasses(expression: String) {
+  #expect(literalRefusals(expression) == [])
+}

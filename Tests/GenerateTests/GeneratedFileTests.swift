@@ -178,7 +178,7 @@ func anSVGTableTheEmitterWouldWriteWrongStopsIt(element: SVGElement, want: Strin
     "\"anonymous\"; \"use-credentials\"; the empty string",
     .keyword(["anonymous", "use-credentials"])
   ),
-  ("\"close\"; \"show-modal\"; a custom command keyword", .text),
+  ("\"close\"; \"show-modal\"; a custom command keyword", .command(["close", "show-modal"])),
   ("Valid floating-point number*", .text),
   ("\"true\"; \"false\"; the empty string", .keywordPair(on: "true", off: "false")),
   ("\"on\"; \"off\"", .keywordPair(on: "on", off: "off")),

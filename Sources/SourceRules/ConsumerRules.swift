@@ -111,6 +111,12 @@ private func literalRefusal(at index: Int, in tokens: [Token], open: [OpenBracke
   let next = tokens[index + 1].text
   let isArgument =
     previous == ":" && ["(", ","].contains(tokens[index - 3].text) && [",", ")"].contains(next)
+  // Decision 55: a blank literal where an init takes Words, which the init would refuse.
+  if isArgument, top.label == nil, let callee = top.callee,
+    wordsParameters[callee]?.contains(tokens[index - 2].text) == true
+  {
+    return wordsRefusal(text)
+  }
   switch tokens[index - 2].text {
   case "id" where isArgument && top.label == nil && elementTypeNames.contains(top.callee ?? ""):
     return idRefusal(text)

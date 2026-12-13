@@ -329,7 +329,7 @@ public struct Words: Phrasing, Hashable, ExpressibleByStringInterpolation {
   }
 
   var isBlank: Bool {
-    text.utf8.allSatisfy(isASCIIWhitespace)
+    wordsRefusal(text) != nil
   }
 
   /// Decision 48: this value, refused where an element takes it under `name` (a kit's part and parameter, as
@@ -341,11 +341,7 @@ public struct Words: Phrasing, Hashable, ExpressibleByStringInterpolation {
   }
 
   func check(into found: inout Refusals) {
-    found.require(
-      !isBlank,
-      "Words \(text.debugDescription) are empty or whitespace: words name something, so write them, or leave out the parameter or child they stand in",
-      at: origin?.site
-    )
+    if let refusal = wordsRefusal(text) { found.refuse(refusal, at: origin?.site) }
     found.require(
       !holdsBlankWords,
       "Words \(text.debugDescription) hold Words that are empty or whitespace: write those words, or leave them out of the interpolation",

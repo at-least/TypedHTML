@@ -67,12 +67,22 @@ func generate(_ inputs: Inputs) throws -> Generation {
     throw SpecError(
       description: "Sources/generate/Additions.swift: " + problems.joined(separator: "; "))
   }
+  for row in spec.attributeRows {
+    if case .command(let keywords) = row.kind, keywords != buttonCommandKeywords {
+      throw SpecError(
+        description:
+          "the command keywords are now \(keywords): give Sources/TypedHTML/ButtonCommand.swift each, then buttonCommandKeywords in Sources/generate/Spec.swift"
+      )
+    }
+  }
   let emitter = try Emitter(spec: spec)
   let aria = try ARIAEmitter(page: inputs.waiARIA)
   let svg = try SVGEmitter(elements: svgElements)
+  let elementsSource = try emitter.source
+  let wordsSources = inputs.librarySources + [elementsSource, aria.source, svg.source]
   let files = [
     GeneratedFile(
-      path: elementsGeneratedPath, source: try emitter.source,
+      path: elementsGeneratedPath, source: elementsSource,
       report: "wrote \(elementsGeneratedPath): \(spec.elements.count) elements"),
     GeneratedFile(
       path: ariaGeneratedPath, source: aria.source,
@@ -91,7 +101,8 @@ func generate(_ inputs: Inputs) throws -> Generation {
     GeneratedFile(
       path: elementNamesPath,
       source: try elementNamesSource(
-        librarySources: inputs.librarySources, emitter: emitter, svg: svg),
+        librarySources: inputs.librarySources, emitter: emitter, svg: svg)
+        + wordsParametersSource(wordsSources),
       report: "wrote \(elementNamesPath)"),
     GeneratedFile(
       path: attributeNamesPath,
@@ -202,3 +213,44 @@ func nodeProtocolNames(in sources: [String]) throws -> [String] {
 let packageRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
   .deletingLastPathComponent()
   .deletingLastPathComponent().path
+
+/// Decision 55: each public type's init parameters that take `Words`, read from the library's text (an unavailable
+/// init takes a `String` there), so `typedhtml-lint` refuses a blank literal given to one, as the init would.
+func wordsParametersSource(_ sources: [String]) -> String {
+  var labels: [String: Set<String>] = [:]
+  for source in sources {
+    var type: String?
+    var inInit = false
+    for line in source.split(separator: "\n") {
+      let trimmed = line.drop { $0 == " " }
+      for keyword in ["public struct ", "public enum ", "extension "]
+      where trimmed.hasPrefix(keyword) {
+        type = String(trimmed.dropFirst(keyword.count).prefix { $0.isLetter || $0.isNumber })
+      }
+      if trimmed.hasPrefix("public init(") { inInit = true }
+      guard inInit, let type else { continue }
+      if trimmed.hasPrefix(")") || trimmed.hasSuffix("{") && !trimmed.hasPrefix("public init(") {
+        inInit = false
+        continue
+      }
+      for parameter in trimmed.dropFirst(trimmed.hasPrefix("public init(") ? 12 : 0).split(
+        separator: ",")
+      {
+        let parts = parameter.split(separator: ":", maxSplits: 1).map {
+          $0.trimmingCharacters(in: .whitespaces)
+        }
+        guard parts.count == 2,
+          parts[1] == "Words" || parts[1].hasPrefix("Words?") || parts[1].hasPrefix("Words =")
+        else { continue }
+        labels[type, default: []].insert(
+          parts[0].split(separator: " ").first.map(String.init) ?? parts[0])
+      }
+    }
+  }
+  var out = "\n/// Each type's init labels that take `Words` (decision 55).\n"
+  out += "package let wordsParameters: [String: Set<String>] = [\n"
+  for (type, names) in labels.sorted(by: { $0.key < $1.key }) {
+    out += "  \"\(type)\": [" + names.sorted().map { "\"\($0)\"" }.joined(separator: ", ") + "],\n"
+  }
+  return out + "]\n"
+}

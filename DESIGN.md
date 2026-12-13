@@ -927,3 +927,18 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     says why in prose, citing its decision, not a summary line). No compiler setting refuses a force unwrap, `as!` or
     `try!`: `sourceFindings` and `typedhtml-lint` do (53). A site's target is required to build with warnings as
     errors alone (46); these settings are its own to take.
+
+55. **A button's command is typed, and a blank literal where Words are taken is refused as it is written.** `command`
+    (38's addition, for ciderui's dialog) was a `String`, so any text compiled, and ciderui kept its own enum to
+    hold the button to HTML's list. It is `ButtonCommand`: form-elements.html's six keywords and `.custom`, which the
+    init refuses unless it begins with "--" and holds no whitespace (a keyword HTML adds later cannot mean it). The
+    generator stops when the index's keywords are no longer the enum's (`buttonCommandKeywords`). `commandfor` was an
+    `ID` already, held to the page by the check (33). A blank literal given where an init takes `Words` (`Hx(confirm:
+    "")`, `Head(title: " ")`) compiled, as a literal makes `Words`, and only the init refused it: `hx-confirm=""`
+    asks nothing, so the request went unasked. The generator reads each public type's init parameters that take
+    `Words` from the library's text (`wordsParameters`, beside the lint's element names), and `typedhtml-lint`
+    refuses a blank literal there with the init's words (`wordsRefusal`, in `AttributeRules`, which both read).
+
+    Not taken from the same round: refusing `href=""`, which is valid HTML (the current document), where a kit's own
+    rule is its `KitRefusal` (53); and saying once, for a kit's own init, that a `String` is not `Words`: Swift names
+    the fix only through an unavailable overload of each init, and the lint reads no types, so a kit writes its own.

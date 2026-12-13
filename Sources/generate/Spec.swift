@@ -19,6 +19,8 @@ enum ValueKind: Equatable {
   case keywords([String])
   /// Decision 7.
   case alt
+  /// Decision 55: the button's command keywords, or a custom command beginning with "--" (`ButtonCommand`).
+  case command([String])
 }
 
 struct AttributeRow {
@@ -341,6 +343,9 @@ struct Spec {
       {
         !$0.isEmpty && $0 != "the empty string"
       }
+      if items.last == "a custom command keyword" {
+        return .command(items.dropLast().map { String($0.dropFirst().dropLast()) })
+      }
       guard items.allSatisfy({ $0.hasPrefix("\"") && $0.hasSuffix("\"") && $0.count > 2 }) else {
         return .text
       }
@@ -475,3 +480,8 @@ func elementTableRows(in page: String) throws -> [[Cell]] {
   }
   return rows
 }
+
+/// Decision 55: the keywords `ButtonCommand`'s cases write, in the index's order.
+let buttonCommandKeywords = [
+  "toggle-popover", "show-popover", "hide-popover", "close", "request-close", "show-modal",
+]

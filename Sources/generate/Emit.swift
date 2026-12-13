@@ -110,6 +110,7 @@ struct Emitter {
     case .keyword(let keywords): enumName(keywords)
     case .keywords(let keywords): "[\(enumName(keywords))]"
     case .alt: "Alt"
+    case .command: "ButtonCommand"
     }
   }
 
@@ -157,6 +158,8 @@ struct Emitter {
       return "writer.attribute(\(name), \(value)\(attribute.isRequired ? "" : "?").value)"
     case .words:
       return "writer.attribute(\(name), \(value)\(attribute.isRequired ? "" : "?").text)"
+    case .command:
+      return "writer.attribute(\(name), \(value)\(attribute.isRequired ? "" : "?").value)"
     case .keyword: return "writer.keyword(\(name), \(value))"
     case .keywords: return "writer.keywords(\(name), \(value))"
     case .alt: return "writer.attribute(\(name), \(value).value)"
@@ -533,7 +536,7 @@ struct Emitter {
     let name = identifier(lowerCamel(attribute.name))
     switch attribute.kind {
     case .alt: return "\(name).check(into: &found)"
-    case .id, .languageTag, .words, .formName:
+    case .id, .languageTag, .words, .formName, .command:
       return attribute.isRequired
         ? "\(name).check(into: &found)" : "\(name)?.check(into: &found)"
     case .ids, .classes: return "for value in \(name) {\n      value.check(into: &found)\n    }"

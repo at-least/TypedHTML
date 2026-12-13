@@ -116,3 +116,30 @@ import TypedHTML
   expectRefusal(div, line: line, holding: "an id is one token")
   #expect(div.render().html == #"<div id=""></div>"#)
 }
+
+/// Decision 55.
+@Test func aButtonWritesItsCommandAndTheElementItCommands() {
+  let page = Div(children: [
+    Button(command: .showModal, commandfor: "settings", children: ["Settings"]),
+    Button(command: .custom("--save-draft"), commandfor: "settings", children: ["Save"]),
+    Dialog(id: "settings", children: ["…"]),
+  ])
+  #expect(
+    page.render().html
+      == #"<div><button command="show-modal" commandfor="settings">Settings</button><button command="--save-draft" commandfor="settings">Save</button><dialog id="settings">…</dialog></div>"#
+  )
+  #expect(page.check() == [])
+}
+
+@Test func aCustomCommandWithoutItsDashesIsRefused() {
+  let line = #line + 1
+  let button = Button(command: .custom("save"), commandfor: "settings", children: ["Save"])
+  expectRefusal(button, line: line, holding: #"a custom command begins with "--""#)
+}
+
+@Test func aCommandforNamingNoElementIsRefused() {
+  let page = Document(
+    lang: "en", head: Head(title: "Settings"),
+    body: Body(children: [Button(command: .showModal, commandfor: "gone", children: ["Open"])]))
+  #expect(page.check().contains { $0.description.contains("gone") })
+}

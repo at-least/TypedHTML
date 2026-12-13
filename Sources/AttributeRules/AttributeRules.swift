@@ -5,6 +5,13 @@ private func isOneToken(_ text: String) -> Bool {
   !text.isEmpty && !text.utf8.contains(where: isASCIIWhitespace)
 }
 
+/// Decision 10: the refusal of Words that are empty or whitespace, the init's and the lint's for a literal (55).
+package func wordsRefusal(_ text: String) -> String? {
+  text.utf8.allSatisfy(isASCIIWhitespace)
+    ? "Words \(text.debugDescription) are empty or whitespace: words name something, so write them, or leave out the parameter or child they stand in"
+    : nil
+}
+
 package func idRefusal(_ value: String) -> String? {
   isOneToken(value)
     ? nil
