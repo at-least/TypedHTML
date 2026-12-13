@@ -108,9 +108,10 @@ name the site declares itself (its own `Node` or `Attribute`) is its own, unless
 `typedhtml-lint.txt` beside the package's `Package.swift` takes `--exclude <path>=<reason>`, a line per file left out.
 `swift run typedhtml-lint --counts <path>...` prints each body's count. The plugin also refuses a target that does not
 build with warnings as errors (`swiftSettings: [.treatAllWarnings(as: .error)]`), as some refusals (`Words` written into
-a `String`, `ID(stringLiteral: text)`) are only warnings, and a target of the package's manifest that does not declare
-the plugin, so a target building pages cannot skip these rules by leaving it out; a target that builds no page (a
-generator, a tool's tests) is named in `typedhtml-lint.txt` as `--unlinted <target>: <reason>`. That check is made by
+a `String`, `ID(stringLiteral: text)`) are only warnings, and a target of the package's manifest whose dependencies
+reach TypedHTML (directly or through a kit) that does not declare the plugin, so a target building pages cannot skip
+these rules by leaving it out; such a target that builds no page (a generator, a tool's tests) is named in
+`typedhtml-lint.txt` as `--unlinted <target>: <reason>`, and a target that does not reach TypedHTML needs no line. That check is made by
 the build of the first target applying the plugin (a test target only when no other does), so it holds once one target
 does.
 
