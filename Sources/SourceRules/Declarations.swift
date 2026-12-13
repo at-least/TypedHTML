@@ -96,3 +96,22 @@ func forced(at index: Int, in tokens: [Token]) -> String? {
   guard isPostfix else { return nil }
   return ["as", "try"].contains(before.text) ? "\(before.text)!" : "a force unwrap (!)"
 }
+
+/// Decision 56: the unsafe construct the token at `index` names: the `unsafe` marker or attribute (and
+/// `nonisolated(unsafe)`), an `Unsafe…` pointer type, or `unsafeBitCast` and the other `unsafe…` functions. Strict
+/// memory safety lets each through once marked; a page has no pointer to handle, so the rules refuse it.
+func unsafeUse(at index: Int, in tokens: [Token]) -> String? {
+  let token = tokens[index]
+  guard token.kind == .word else { return nil }
+  if token.text == "unsafe" {
+    let isExemption =
+      index >= 2 && tokens[index - 1].text == "(" && tokens[index - 2].text == "nonisolated"
+    return isExemption ? "nonisolated(unsafe)" : "unsafe"
+  }
+  let isPointerType =
+    token.text.hasPrefix("Unsafe") && token.text.dropFirst(6).first?.isUppercase == true
+  return isPointerType || unsafeFunctions.contains(token.text) ? token.text : nil
+}
+
+/// The standard library's functions that skip a check the types make, by name.
+private let unsafeFunctions: Set<String> = ["unsafeBitCast", "unsafeDowncast", "unsafeAddress"]

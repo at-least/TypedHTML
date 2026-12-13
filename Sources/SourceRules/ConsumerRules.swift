@@ -2,8 +2,21 @@ internal import AttributeRules
 
 func consumerFindings(_ tokens: [Token], declared: Set<String>) -> [Finding] {
   conformanceFindings(tokens, declared: declared) + literalFindings(tokens, declared: declared)
-    + forcedFindings(tokens)
+    + forcedFindings(tokens) + unsafeFindings(tokens)
 }
+
+/// Decision 56: a page handles no pointer; a file that must (a byte buffer of the server's) is listed in
+/// typedhtml-lint.txt with its reason.
+private func unsafeFindings(_ tokens: [Token]) -> [Finding] {
+  tokens.indices.compactMap { index in
+    unsafeUse(at: index, in: tokens).map {
+      Finding(line: tokens[index].line, text: "\($0): \(unsafeFix)")
+    }
+  }
+}
+
+let unsafeFix =
+  "a page handles no pointer, and strict memory safety only asks that one be marked: use the safe API (an Array, a String's utf8, a Span), or exclude a file that must, as --exclude <path>=<reason> in typedhtml-lint.txt (TypedHTML's decision 56)"
 
 /// Decision 53: a site's server ends with the process, and every request it holds with it.
 private func forcedFindings(_ tokens: [Token]) -> [Finding] {

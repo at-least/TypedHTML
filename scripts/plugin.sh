@@ -58,6 +58,7 @@ want=(
   "$fixture/Sources/Site/Badge.swift:16: error: DataAttribute name \"Wide\": give the part after data-, in lowercase ASCII letters, digits, \"-\", \"_\" or \".\""
   "$fixture/Sources/Site/Badge.swift:17: error: Div's attributes give title, which TypedHTML decides for Div: pass it as title:"
   "$fixture/Sources/Site/Badge.swift:24: error: a force unwrap (!): it ends the server's process on a value it did not expect, and every request with it: unwrap with if let or ?? (Words(text) ?? \"what shows when it is blank\"), cast with as?, and catch a throw (TypedHTML's decision 53)"
+  "$fixture/Sources/Site/Badge.swift:29: error: unsafe: a page handles no pointer, and strict memory safety only asks that one be marked: use the safe API (an Array, a String's utf8, a Span), or exclude a file that must, as --exclude <path>=<reason> in typedhtml-lint.txt (TypedHTML's decision 56)"
   "$fixture/Sources/Settled/Settled.swift:5: error: Class \"two words\": a Class is one class name; write each as its own value, as in [\"card\", \"wide\"]"
   "$fixture/Package.swift:9: error: target Kit builds without the TypedHTMLLint plugin: add .plugin(name: \"TypedHTMLLint\", package: \"TypedHTML\") to its plugins:, or name it in typedhtml-lint.txt as --unlinted Kit: <why it builds no page>"
   "$fixture/Package.swift:11: error: target Site must build with warnings as errors (swiftSettings: [.treatAllWarnings(as: .error)]): some of TypedHTML's refusals (a Words in a String interpolation) are only warnings"
@@ -91,4 +92,4 @@ for pass in "${passes[@]}"; do
     exit 1
   }
 done
-echo "plugin: the fixture's build failed on Page.swift's and Cut.swift's bodies, Shapes.swift's siblings, Badge.swift's node, literals and force unwrap, Site's settings, and Kit without the plugin"
+echo "plugin: the fixture's build failed on Page.swift's and Cut.swift's bodies, Shapes.swift's siblings, Badge.swift's node, literals, force unwrap and unsafe, Site's settings, and Kit without the plugin"

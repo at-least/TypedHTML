@@ -23,3 +23,8 @@ func albumTitle(_ name: String) -> Head {
   // swift-format-ignore: NeverForceUnwrap
   Head(title: Words(name)!)
 }
+
+// Decision 56: a page handles no pointer.
+func byteCount(_ text: StaticString) -> Int {
+  text.withUTF8Buffer { unsafe $0.count }
+}

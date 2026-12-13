@@ -81,3 +81,24 @@ import Testing
       "6: a force unwrap (!): " + fix,
     ])
 }
+
+/// Decision 56: the library's one unsafe line is the writer's copy of a StaticString's bytes.
+@Test func anUnsafeConstructIsRefusedButTheWritersCopy() {
+  let source = """
+    func f(value: StaticString, p: UnsafePointer<UInt8>) {
+      value.withUTF8Buffer { unsafe bytes.append(contentsOf: $0) }
+      let n = unsafe p.pointee
+      nonisolated(unsafe) var shared = 0
+      let i = unsafeBitCast(n, to: Int8.self)
+      let unsafeLooking = "unsafe"
+    }
+    """
+  let fix =
+    "a render handles no pointer: use the safe API (an Array, a String's utf8, a Span), as the library's one unsafe line, the writer's copy of a StaticString, is the only one (TypedHTML's decision 56)"
+  #expect(
+    sourceFindings(lex(source)).map(\.description).sorted()
+      == [
+        "1: UnsafePointer: " + fix, "3: unsafe: " + fix, "5: unsafeBitCast: " + fix,
+        "4: nonisolated(unsafe): make the value a let of a Sendable type, which needs no exemption",
+      ].sorted())
+}

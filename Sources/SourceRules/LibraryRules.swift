@@ -110,6 +110,18 @@ public func sourceFindings(_ tokens: [Token], allowedImports: Set<String> = []) 
           fix:
             "the library uses \(allowed.joined(separator: ", ")) alone, so a render reads nothing but the node (TypedHTML's decision 13)"
         ))
+    // The writer's one copy of a StaticString's bytes, the binary's, alive for the closure (decision 56). An
+    // exemption from the concurrency check is refused below, as shared state.
+    case _
+    where unsafeUse(at: index, in: tokens).map { $0 != "nonisolated(unsafe)" } == true
+      && !(token.text == "unsafe" && index >= 2 && tokens[index - 1].text == "{"
+        && tokens[index - 2].text == "withUTF8Buffer"):
+      findings.append(
+        SourceFinding(
+          line: token.line, problem: unsafeUse(at: index, in: tokens) ?? "",
+          fix:
+            "a render handles no pointer: use the safe API (an Array, a String's utf8, a Span), as the library's one unsafe line, the writer's copy of a StaticString, is the only one (TypedHTML's decision 56)"
+        ))
     case _ where forced(at: index, in: tokens) != nil:
       let what = forced(at: index, in: tokens) ?? ""
       findings.append(

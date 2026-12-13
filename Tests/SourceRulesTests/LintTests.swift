@@ -670,3 +670,15 @@ func aBlankWordsLiteralIsRefused(expression: String, holding: String) {
 func aWrittenWordsLiteralOrAnotherBlankStringPasses(expression: String) {
   #expect(literalRefusals(expression) == [])
 }
+
+/// Decision 56: a page handles no pointer.
+@Test(arguments: [
+  ("unsafe p.pointee", "unsafe"), ("UnsafeRawPointer(bitPattern: 1)", "UnsafeRawPointer"),
+  ("unsafeBitCast(1, to: Int.self)", "unsafeBitCast"),
+])
+func anUnsafeConstructIsRefusedInASite(expression: String, what: String) {
+  #expect(
+    literalRefusals(expression) == [
+      "Page.swift:2: error: \(what): a page handles no pointer, and strict memory safety only asks that one be marked: use the safe API (an Array, a String's utf8, a Span), or exclude a file that must, as --exclude <path>=<reason> in typedhtml-lint.txt (TypedHTML's decision 56)"
+    ])
+}
