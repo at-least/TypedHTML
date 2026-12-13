@@ -92,3 +92,13 @@ private struct Sidebar: FlowPart {
     ])
   #expect(Div(children: [KitRefusal(refusing: Alt.decorative)]).check() == [])
 }
+
+@Test func anHxWrittenIntoNoElementIsRefusedByKitRefusal() {
+  let hx = Hx(target: .inherit, fileID: "Kit/Options.swift", line: 11)
+  let page = Div(children: [KitRefusal(refusing: hx, fileID: "Kit/Options.swift", line: 11)])
+  #expect(
+    page.check().map(\.withValue) == [
+      "Kit/Options.swift:11: div: Hx: .inherit names what an ancestor's list names, so it stands only in include, indicator or disabledElt"
+    ])
+  #expect(Div(children: [KitRefusal(refusing: Hx(request: .get("/items")))]).check() == [])
+}

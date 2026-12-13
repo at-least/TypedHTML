@@ -50,8 +50,8 @@ func theLibraryBreaksNoSourceRule(target: String, allowedImports: Set<String>) t
   }
   #expect(
     declared == [
-      "Token", "Kind", "kind", "text", "line", "lex", "SourceFinding", "problem", "fix", "init",
-      "description", "sourceFindings",
+      "Token", "Kind", "kind", "text", "line", "rawHashes", "lex", "SourceFinding", "problem",
+      "fix", "init", "description", "sourceFindings",
     ])
 }
 

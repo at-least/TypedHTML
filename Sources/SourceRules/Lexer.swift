@@ -13,6 +13,15 @@ public struct Token: Equatable, Sendable {
   public let kind: Kind
   public let text: String
   public let line: Int
+  /// The `#` count around a `.string` or `.regex` literal; 0 for normal literals and code tokens.
+  public let rawHashes: Int
+
+  init(kind: Kind, text: String, line: Int, rawHashes: Int = 0) {
+    self.kind = kind
+    self.text = text
+    self.line = line
+    self.rawHashes = rawHashes
+  }
 
   var isCode: Bool { kind == .word || kind == .symbol }
 }
@@ -178,7 +187,7 @@ private struct Lexer: ~Copyable {
     tokens.append(
       Token(
         kind: .regex, text: String(decoding: bytes[contentStart..<close], as: UTF8.self),
-        line: startLine))
+        line: startLine, rawHashes: hashes))
   }
 
   private mutating func skipBlockComment() {
@@ -236,7 +245,7 @@ private struct Lexer: ~Copyable {
     tokens.append(
       Token(
         kind: .string, text: String(decoding: bytes[contentStart..<contentEnd], as: UTF8.self),
-        line: startLine))
+        line: startLine, rawHashes: hashes))
     tokens += inner
   }
 

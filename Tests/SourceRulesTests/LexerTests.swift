@@ -73,6 +73,13 @@ func aStringIsOneTokenOfItsText(source: String, want: [String]) {
   #expect(string.map(\.line) == [1])
 }
 
+@Test func aRawLiteralRecordsItsHashCount() {
+  let tokens = lex(###"let a = "x"; let b = #"y"#; let c = ##"z"##; let r = #/w/#"###)
+  #expect(tokens.filter { $0.kind == .string }.map(\.rawHashes) == [0, 1, 2])
+  #expect(tokens.filter { $0.kind == .regex }.map(\.rawHashes) == [1])
+  #expect(tokens.filter { $0.kind == .word }.allSatisfy { $0.rawHashes == 0 })
+}
+
 /// A regex literal's backtick, quote, comment opener or escaped slash is its text: none starts a raw identifier, a
 /// string or a comment, or closes the literal.
 @Test func aRegexLiteralHidesWhatWouldStartAStringOrAComment() {
