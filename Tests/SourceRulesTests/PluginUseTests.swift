@@ -226,17 +226,37 @@ private let manifest = """
   )
   """
 
-private func run(_ target: String, config: String = "", manifest: String = manifest) throws
-  -> LintResult
-{
+/// `using` nil: every target the manifest names reaches TypedHTML.
+private func run(
+  _ target: String, config: String = "", manifest: String = manifest, using: Set<String>? = nil
+) throws -> LintResult {
+  let targets = manifestTargets(manifest)
   let parsed = try LintConfig(
-    config, file: "/p/typedhtml-lint.txt", pathKind: { _ in .file },
-    targets: manifestTargets(manifest))
+    config, file: "/p/typedhtml-lint.txt", pathKind: { _ in .file }, targets: targets)
   return lint(
     [(path: "/p/Sources/\(target)/Page.swift", text: "func page() {}\n")], partSources: [],
     printsCounts: false,
     target: LintTarget(
-      name: target, manifest: (path: "/p/Package.swift", text: manifest), config: parsed))
+      name: target, manifest: (path: "/p/Package.swift", text: manifest), config: parsed,
+      usingTypedHTML: using ?? Set(targets.compactMap(\.name))))
+}
+
+/// Decision 59: a target whose dependencies do not reach TypedHTML builds no page, so it needs no line.
+@Test func aTargetNotReachingTypedHTMLIsNotJudged() throws {
+  #expect(
+    try run("Site", using: ["Site", "SiteTests", "Kit"]).findings == [refusal("Kit", line: 6)])
+}
+
+/// Decision 59: a line for such a target is refused, so a target that comes to depend on TypedHTML has none and is
+/// judged.
+@Test func anUnlintedLineForATargetNotReachingTypedHTMLIsRefused() throws {
+  let result = try run(
+    "Site", config: "--unlinted Kit: reads files\n--unlinted Tool: writes no page\n",
+    using: ["Site", "SiteTests", "Kit"])
+  #expect(
+    result.findings == [
+      "/p/typedhtml-lint.txt:2: error: --unlinted Tool: Tool's dependencies do not reach TypedHTML, so it builds no page and is not judged; delete this line"
+    ])
 }
 
 private func refusal(_ target: String, line: Int) -> String {

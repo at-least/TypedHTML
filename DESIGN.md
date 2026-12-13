@@ -764,7 +764,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     ordered). Not read: a `Package@swift-<version>.swift` SwiftPM would choose over `Package.swift`. The manifest is an
     input of the build command, so an edit to it runs the check again.
 
-47. **Every target of a consumer's manifest applies the lint plugin, or is named as building no page.** Decision 40's
+47. **Every target of a consumer's manifest applies the lint plugin, or is named as building no page.** (Decision 59: every target whose dependencies reach TypedHTML.) Decision 40's
     rules run on a target only when its manifest declares the plugin on it, so a target building pages skipped them by
     leaving the plugin out, with nothing said. So
     `typedhtml-lint`, given `--manifest` and `--target`, reads each `.target(`, `.executableTarget(` and `.testTarget(`
@@ -968,3 +968,11 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `String` given is refused naming that (fixture `hx-trigger-filter-from-string`). A filter that is blank or holds
     "]" is refused, as htmx reads the filter to its first "]", and the trigger is left out (53). `raw` stays for what
     is untyped.
+
+59. **Only a target whose dependencies reach TypedHTML is judged by decision 47.** A package of about 80 targets
+    needed 69 `--unlinted` lines for targets that never import TypedHTML (lab's totality), and a target named
+    `--unlinted` that later came to depend on TypedHTML went unseen. The plugin passes `--uses-typedhtml <target>` for
+    each target of the package whose `recursiveTargetDependencies` hold TypedHTML, through a kit's product too;
+    the reporting run refuses only those without the plugin or a line, and refuses an `--unlinted` line naming a
+    target outside them at its line ("delete this line"), so the list holds only targets that reach TypedHTML and
+    build no page, and a target that comes to reach it has no line and is refused.

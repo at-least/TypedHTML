@@ -14,8 +14,13 @@ struct TypedHTMLLint: BuildToolPlugin {
     }
     let manifest = context.package.directoryURL.appending(path: "Package.swift")
     let config = context.package.directoryURL.appending(path: "typedhtml-lint.txt")
+    // Decision 59: the targets whose dependencies reach TypedHTML, through a kit's product too, are the ones judged.
+    let using = context.package.targets.compactMap(\.sourceModule).filter {
+      $0.recursiveTargetDependencies.contains { $0.name == "TypedHTML" }
+    }
     let arguments =
       ["--manifest", manifest.path, "--target", target.name]
+      + using.flatMap { ["--uses-typedhtml", $0.name] }
       + dependencies.flatMap { ["--parts-from", $0.directoryURL.path] }
     // An input that is not there fails the build ("Build input file cannot be found").
     let inputs =

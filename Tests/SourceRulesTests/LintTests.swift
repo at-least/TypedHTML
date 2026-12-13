@@ -114,7 +114,8 @@ private func site(config: LintConfig = .empty) -> LintTarget {
   let manifest =
     "let package = Package(name: \"site\", targets: [.target(name: \"Site\", swiftSettings: [.treatAllWarnings(as: .error)])])\n"
   return LintTarget(
-    name: "Site", manifest: (path: "/p/Package.swift", text: manifest), config: config)
+    name: "Site", manifest: (path: "/p/Package.swift", text: manifest), config: config,
+    usingTypedHTML: ["Site"])
 }
 
 private func brs(_ count: Int) -> String {

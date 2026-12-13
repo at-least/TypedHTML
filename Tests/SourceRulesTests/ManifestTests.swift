@@ -133,7 +133,8 @@ func aLoopOverSomeTargetsDoesNotCount(loop: String) {
 
 @Test func lintRefusesTheTargetAtTheManifestsLine() {
   let target = LintTarget(
-    name: "Site", manifest: (path: "/p/Package.swift", text: manifest("")), config: .empty)
+    name: "Site", manifest: (path: "/p/Package.swift", text: manifest("")), config: .empty,
+    usingTypedHTML: ["Site"])
   let result = lint(
     [(path: "/p/Sources/Site/Page.swift", text: "func page() {}\n")], partSources: [],
     printsCounts: false, target: target)
@@ -151,7 +152,7 @@ func aLoopOverSomeTargetsDoesNotCount(loop: String) {
       manifest: (
         path: "/p/Package.swift",
         text: manifest("").replacingOccurrences(of: "name: \"Site\"", with: "name: siteName")
-      ), config: .empty))
+      ), config: .empty, usingTypedHTML: ["Site"]))
   #expect(
     unread.output == [
       "typedhtml-lint: 1 files, largest body none, limit 100; target Site's settings not read: /p/Package.swift declares it other than as .target(name: \"Site\", …)"

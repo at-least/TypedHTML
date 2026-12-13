@@ -48,7 +48,9 @@ func run(_ arguments: [String]) throws -> Int32 {
       config = try LintConfig(
         file.text, file: file.path, pathKind: pathKind, targets: manifestTargets(manifest.text))
     }
-    return LintTarget(name: target.name, manifest: manifest, config: config)
+    return LintTarget(
+      name: target.name, manifest: manifest, config: config,
+      usingTypedHTML: arguments.usingTypedHTML)
   }
   let result = lint(
     files, partSources: partSources, printsCounts: arguments.printsCounts, target: target)

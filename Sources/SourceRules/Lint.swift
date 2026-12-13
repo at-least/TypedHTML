@@ -21,6 +21,8 @@ package struct LintArguments: Sendable {
   package let printsCounts: Bool
   package let partsFrom: [String]
   package let target: (name: String, manifestPath: String)?
+  /// Decision 59: the plugin names each target of the package whose dependencies reach TypedHTML.
+  package let usingTypedHTML: Set<String>
 
   package init(_ arguments: [String]) throws(LintUsageError) {
     var paths: [String] = []
@@ -28,6 +30,7 @@ package struct LintArguments: Sendable {
     var partsFrom: [String] = []
     var manifest: String?
     var target: String?
+    var usingTypedHTML: Set<String> = []
     var remaining = arguments[...]
     while let argument = remaining.popFirst() {
       if argument == "--counts" {
@@ -47,6 +50,7 @@ package struct LintArguments: Sendable {
       switch argument {
       case "--parts-from": partsFrom.append(value)
       case "--manifest": manifest = value
+      case "--uses-typedhtml": usingTypedHTML.insert(value)
       default: target = value
       }
     }
@@ -59,6 +63,7 @@ package struct LintArguments: Sendable {
     self.paths = paths
     self.printsCounts = printsCounts
     self.partsFrom = partsFrom
+    self.usingTypedHTML = usingTypedHTML
   }
 }
 
@@ -66,6 +71,7 @@ private let optionValues = [
   "--parts-from": "the path of a file or folder whose parts and type names count",
   "--manifest": "the path of the package's Package.swift",
   "--target": "the name of the target the files are",
+  "--uses-typedhtml": "the name of a target whose dependencies reach TypedHTML",
 ]
 
 let usageLine =
@@ -89,11 +95,17 @@ package struct LintConfig: Equatable, Sendable {
   }
 
   package let excluded: [String: String]
-  package let unlinted: [String: String]
+  package let unlinted: [String: Unlinted]
+
+  package struct Unlinted: Equatable, Sendable {
+    package let reason: String
+    /// Its line in typedhtml-lint.txt, where a line naming a target that is not judged is refused (decision 59).
+    package let line: Int
+  }
 
   package static let empty = LintConfig(excluded: [:], unlinted: [:])
 
-  init(excluded: [String: String], unlinted: [String: String]) {
+  init(excluded: [String: String], unlinted: [String: Unlinted]) {
     self.excluded = excluded
     self.unlinted = unlinted
   }
@@ -103,7 +115,7 @@ package struct LintConfig: Equatable, Sendable {
   ) throws(LintUsageError) {
     let folder = file.lastIndex(of: "/").map { String(file[...$0]) } ?? ""
     var excluded: [String: String] = [:]
-    var unlinted: [String: String] = [:]
+    var unlinted: [String: Unlinted] = [:]
     for (index, line) in text.split(separator: "\n", omittingEmptySubsequences: false).enumerated()
     where !line.allSatisfy(\.isWhitespace) {
       let place = "\(file):\(index + 1)"
@@ -114,7 +126,7 @@ package struct LintConfig: Equatable, Sendable {
       }
       if words[0] == "--unlinted" {
         let (name, reason) = try unlintedLine(words[1], place: place, targets: targets)
-        unlinted[name] = reason
+        unlinted[name] = Unlinted(reason: reason, line: index + 1)
         continue
       }
       guard let equals = words[1].firstIndex(of: "="),
@@ -185,11 +197,17 @@ package struct LintTarget: Sendable {
   package let name: String
   package let manifest: (path: String, text: String)
   package let config: LintConfig
+  /// Decision 59: the targets judged, those whose dependencies reach TypedHTML, as the plugin reads them.
+  package let usingTypedHTML: Set<String>
 
-  package init(name: String, manifest: (path: String, text: String), config: LintConfig) {
+  package init(
+    name: String, manifest: (path: String, text: String), config: LintConfig,
+    usingTypedHTML: Set<String>
+  ) {
     self.name = name
     self.manifest = manifest
     self.config = config
+    self.usingTypedHTML = usingTypedHTML
   }
 }
 
@@ -222,10 +240,12 @@ package func lint(
     let targets = manifestTargets(manifest.text)
     let applying = targets.filter { $0.lint == .applied && $0.name != nil }
     if (applying.first { $0.kind != .test } ?? applying.first)?.name == target.name {
+      // Decision 59: a target whose dependencies do not reach TypedHTML builds no page, and is not judged.
       for other in targets where other.lint != .applied {
+        if let name = other.name, !target.usingTypedHTML.contains(name) { continue }
         let name = other.name ?? "\(manifest.path):\(other.line)"
-        if let reason = other.name.flatMap({ target.config.unlinted[$0] }) {
-          unlinted.append("\(name): \(reason)")
+        if let line = other.name.flatMap({ target.config.unlinted[$0] }) {
+          unlinted.append("\(name): \(line.reason)")
         } else if case .unread(let why) = other.lint {
           notJudged.append("\(name): \(why)")
         } else {
@@ -233,6 +253,13 @@ package func lint(
             "\(manifest.path):\(other.line): error: target \(name) builds without the TypedHTMLLint plugin: add .plugin(name: \"TypedHTMLLint\", package: \"TypedHTML\") to its plugins:, or name it in typedhtml-lint.txt as --unlinted \(name): <why it builds no page>"
           )
         }
+      }
+      let config = configPath(manifest: manifest.path)
+      for (name, line) in target.config.unlinted.sorted(by: { $0.value.line < $1.value.line })
+      where !target.usingTypedHTML.contains(name) && targets.contains(where: { $0.name == name }) {
+        findings.append(
+          "\(config):\(line.line): error: --unlinted \(name): \(name)'s dependencies do not reach TypedHTML, so it builds no page and is not judged; delete this line"
+        )
       }
     }
     switch warningsAsErrors(manifest: manifest.text, target: target.name) {
