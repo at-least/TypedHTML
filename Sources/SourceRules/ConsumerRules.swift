@@ -79,8 +79,9 @@ private func literalFindings(_ tokens: [Token], declared: Set<String>) -> [Findi
   var open: [OpenBracket] = []
   for (index, token) in tokens.enumerated() {
     guard token.isCode else {
-      if token.kind == .string, let text = literalRefusal(at: index, in: tokens, open: open) {
-        found.append(Finding(line: token.line, text: text))
+      if token.kind == .string, let refusal = literalRefusal(at: index, in: tokens, open: open) {
+        // Decision 61: a literal is the code's own, so the lint quotes it, as a test's check() reads it.
+        found.append(Finding(line: token.line, text: refusal.withValue))
       }
       continue
     }
@@ -115,7 +116,9 @@ private func isListItem(call index: Int, in tokens: [Token]) -> Bool {
   return before >= 0 && ["[", ","].contains(tokens[before].text)
 }
 
-private func literalRefusal(at index: Int, in tokens: [Token], open: [OpenBracket]) -> String? {
+private func literalRefusal(
+  at index: Int, in tokens: [Token], open: [OpenBracket]
+) -> RefusalText? {
   let text = tokens[index].text
   guard !text.contains("\\"), !text.contains("\n"), index >= 3, index + 1 < tokens.count,
     let top = open.last

@@ -45,7 +45,7 @@ import TypedHTML
         ])
       ])
     ]))
-  let lines = page.check().map(\.description)
+  let lines = page.check().map(\.withValue)
   #expect(
     lines == [
       "Pages/Jobs.swift:42: body > main > form > button > a: interactive content inside <button>: move the <a> out of the <button>"

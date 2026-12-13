@@ -141,5 +141,5 @@ import TypedHTML
   let page = Document(
     lang: "en", head: Head(title: "Settings"),
     body: Body(children: [Button(command: .showModal, commandfor: "gone", children: ["Open"])]))
-  #expect(page.check().contains { $0.description.contains("gone") })
+  #expect(page.check().contains { $0.withValue.contains("gone") })
 }

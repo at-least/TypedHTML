@@ -1,8 +1,10 @@
+internal import AttributeRules
+
 /// Decision 32: where a value or an element was written, which a refusal names.
 struct CallSite: Sendable, CustomStringConvertible {
   let fileID: StaticString
   let line: UInt
-  /// Decision 48: the name a kit gives a value, written before the message.
+  /// Decision 48: the name a kit gives a value, written before the refusal's subject.
   let naming: String?
 
   init(fileID: StaticString, line: UInt, naming: String? = nil) {
@@ -15,15 +17,16 @@ struct CallSite: Sendable, CustomStringConvertible {
     "\(fileID):\(line)"
   }
 
-  func named(_ message: String) -> String {
-    naming.map { "\($0): \(message)" } ?? message
+  func named(_ text: RefusalText) -> RefusalText {
+    naming.map { text.named($0) } ?? text
   }
 }
 
 /// Decision 53: what an init refused, kept in the node it made, which `check()` returns and the render writes past.
+/// Decision 61: its text in parts, the value a page's data gave apart from the words.
 struct Refused: Sendable {
   let site: CallSite
-  let message: String
+  let text: RefusalText
 }
 
 /// Decision 53: the refusals of one init, gathered while it checks its values. Noncopyable, so what it gathers has
@@ -37,15 +40,37 @@ struct Refusals: ~Copyable {
   }
 
   /// `origin` is where a kit named the value (48), which the refusal names in place of this init's line.
+  /// Decision 61: the subject, the value and the rest of the rule apart, the words `Wording`, so they cannot take
+  /// the value.
   mutating func require(
-    _ condition: Bool, _ message: @autoclosure () -> String, at origin: CallSite? = nil
+    _ condition: Bool, _ subject: @autoclosure () -> Wording,
+    _ value: @autoclosure () -> RefusedValue, _ rest: @autoclosure () -> Wording,
+    at origin: CallSite? = nil
   ) {
-    if !condition { refuse(message(), at: origin) }
+    if !condition { refuse(RefusalText(subject(), value(), rest()), at: origin) }
   }
 
-  mutating func refuse(_ message: String, at origin: CallSite? = nil) {
+  /// A refusal naming no value.
+  mutating func require(
+    _ condition: Bool, _ rule: @autoclosure () -> Wording, at origin: CallSite? = nil
+  ) {
+    if !condition { refuse(RefusalText(rule()), at: origin) }
+  }
+
+  mutating func refuse(
+    _ subject: Wording, _ value: RefusedValue, _ rest: Wording, at origin: CallSite? = nil
+  ) {
+    refuse(RefusalText(subject, value, rest), at: origin)
+  }
+
+  /// A refusal naming no value.
+  mutating func refuse(_ rule: Wording, at origin: CallSite? = nil) {
+    refuse(RefusalText(rule), at: origin)
+  }
+
+  mutating func refuse(_ text: RefusalText, at origin: CallSite? = nil) {
     let site = origin ?? site
-    list.append(Refused(site: site, message: site.named(message)))
+    list.append(Refused(site: site, text: site.named(text)))
   }
 
   mutating func add(_ refused: [Refused]) {

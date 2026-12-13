@@ -78,9 +78,10 @@ public struct Hx: Sendable {
   ) -> Hx {
     var found = Refusals(CallSite(fileID: fileID, line: line))
     question.check(into: &found)
-    if let asked = storage.confirm {
+    if storage.confirm != nil {
       found.refuse(
-        "Hx confirming(\(question.text.debugDescription)): this Hx already asks \(asked.debugDescription): give the question once, and leave confirm: out of the Hx"
+        "Hx confirming", .argument(question.text),
+        ": this Hx already asks a question: give the question once, and leave confirm: out of the Hx"
       )
     }
     return Hx(storage: storage.confirming(question.text, refused: found.list))
@@ -101,7 +102,7 @@ public struct Hx: Sendable {
       return
     }
     found.refuse(
-      "\(element)'s hx gives swapOOB: \(spelling) with no id: htmx swaps it for the element of the same id, and swaps nothing without one: give \(element) its id:, or name the element to swap with .bySelector"
+      "\(element)'s hx gives swapOOB: \(code: spelling) with no id: htmx swaps it for the element of the same id, and swaps nothing without one: give \(element) its id:, or name the element to swap with .bySelector"
     )
   }
 
@@ -274,21 +275,18 @@ public struct CSSSelector: Hashable, Sendable, ExpressibleByStringInterpolation 
 
   func check(into found: inout Refusals) {
     found.require(
-      !value.allSatisfy(\.isWhitespace), "CSSSelector \"\(value)\": give the selector, as in \"tr\""
-    )
+      !value.allSatisfy(\.isWhitespace), "CSSSelector", .quoted(value),
+      ": give the selector, as in \"tr\"")
   }
 
   public init(stringInterpolation: DefaultStringInterpolation) {
     value = String(stringInterpolation: stringInterpolation)
   }
 
-  /// The id of a selector that is `#id` alone: an element an `ID` names (decision 6).
-  var loneID: Substring? {
-    let id = value.dropFirst()
-    let isOneID =
-      value.hasPrefix("#") && !value.contains(where: \.isWhitespace)
-      && id.utf8.allSatisfy { $0 >= 0x80 || isCSSNameByte($0) }
-    return isOneID ? id : nil
+  /// A selector that is `#id` alone: an element an `ID` names (decision 6).
+  var namesOneID: Bool {
+    value.hasPrefix("#") && !value.contains(where: \.isWhitespace)
+      && value.utf8.dropFirst().allSatisfy { $0 >= 0x80 || isCSSNameByte($0) }
   }
 
   /// As a trigger modifier's value, parenthesized where it holds whitespace (hx-trigger.html: "from:(form input) or
@@ -352,14 +350,17 @@ public enum HxSelector: Hashable, Sendable {
   private func checkCSS(_ selector: CSSSelector, into found: inout Refusals) {
     selector.check(into: &found)
     let words = selector.value.split(whereSeparator: \.isWhitespace)
-    if let first = words.first, let fix = htmxKeywords[String(first)] {
+    // The keyword is the table's key, which the selector's first word equals.
+    if let first = words.first, let index = htmxKeywords.index(forKey: String(first)) {
+      let (keyword, fix) = htmxKeywords[index]
       found.refuse(
-        "HxSelector.css(\"\(selector.value)\") starts with htmx's keyword \(first): use \(fix)")
+        "HxSelector.css", .argument(selector.value),
+        " starts with htmx's keyword \(code: keyword): use \(code: fix)")
     }
-    if let id = selector.loneID {
+    if selector.namesOneID {
       found.refuse(
-        "HxSelector.css(\"\(selector.value)\") names one id: use .id(\"\(id)\"), the ID the element's id takes"
-      )
+        "HxSelector.css", .argument(selector.value),
+        " names one id: use .id with that id, the ID the element's id takes")
     }
   }
 }
@@ -472,7 +473,8 @@ public struct HxTrigger: Sendable {
     if let filterText {
       found.require(
         !filterText.allSatisfy(\.isWhitespace) && !filterText.contains("]"),
-        "HxTrigger filter \(filterText.debugDescription): htmx reads the filter to its first \"]\": give a condition holding none, such as \"this.value!==''\""
+        // Decision 58: the filter is a StaticString, the code's own, so the words quote it.
+        "HxTrigger filter \(code: filterText.debugDescription): htmx reads the filter to its first \"]\": give a condition holding none, such as \"this.value!==''\""
       )
     }
     if case .element(let selector) = from { selector.check(into: &found) }
@@ -525,9 +527,8 @@ public struct HxTrigger: Sendable {
   ) -> HxTrigger {
     var found = Refusals(CallSite(fileID: fileID, line: line))
     found.require(
-      interval != .zero,
-      "HxTrigger.every(\(interval)) polls with no gap between requests: give it an interval of 1 ms or more"
-    )
+      interval != .zero, "HxTrigger.every", .bareArgument("\(interval)"),
+      " polls with no gap between requests: give it an interval of 1 ms or more")
     let text = timing(interval, into: &found).map { "every " + $0 }
     // Decision 53: a refused trigger is left out, as every 0s polls with no gap.
     return HxTrigger(text: found.list.isEmpty ? text ?? "" : "", refused: found.list)
@@ -580,8 +581,8 @@ public enum HxEvent: Sendable {
     guard case .custom(let name) = self else { return }
     found.require(
       !name.isEmpty && !name.contains(where: { $0.isWhitespace || $0 == "," || $0 == "[" }),
-      "HxEvent.custom(\"\(name)\"): an event name holds no whitespace, comma or \"[\"; a filter is HxTrigger.raw"
-    )
+      "HxEvent.custom", .argument(name),
+      ": an event name holds no whitespace, comma or \"[\"; a filter is HxTrigger.raw")
   }
 }
 
@@ -680,10 +681,12 @@ public enum HxSwapOOB: Sendable {
       found.refuse("Hx swapOOB: .byID(.outerHTML) is htmx's true: write .replace")
     case .bySelector(let style, let selector):
       selector.check(into: &found)
-      if let id = selector.loneID {
+      if selector.namesOneID {
+        let spelling = style == .outerHTML ? ".replace" : ".byID(.\(style))"
         found.refuse(
-          "Hx swapOOB: .bySelector(.\(style), \"\(selector.value)\") names one id: give this element id: \"\(id)\", the ID that element's id takes, and write "
-            + (style == .outerHTML ? ".replace" : ".byID(.\(style))"))
+          "Hx swapOOB: .bySelector(.\(code: "\(style)"), _:)'s selector", .escaped(selector.value),
+          " names one id: give this element that id as its id:, the ID that element's id takes, and write \(code: spelling)"
+        )
       }
     case .replace, .byID: break
     }
@@ -773,11 +776,13 @@ public enum HxSyncStrategy: String, Sendable {
 private func timing(_ duration: Duration, into found: inout Refusals) -> String? {
   let (seconds, attoseconds) = duration.components
   guard seconds >= 0 && attoseconds >= 0 else {
-    found.refuse("htmx timing \(duration): give a duration of zero or more")
+    found.refuse("htmx timing", .bare("\(duration)"), ": give a duration of zero or more")
     return nil
   }
   guard attoseconds % 1_000_000_000_000_000 == 0 else {
-    found.refuse("htmx timing \(duration): htmx reads whole milliseconds; give a multiple of 1 ms")
+    found.refuse(
+      "htmx timing", .bare("\(duration)"),
+      ": htmx reads whole milliseconds; give a multiple of 1 ms")
     return nil
   }
   // A browser converts a timer's delay to a 32-bit integer of milliseconds, so a longer one wraps and fires at once;
@@ -786,8 +791,8 @@ private func timing(_ duration: Duration, into found: inout Refusals) -> String?
     seconds < 2_147_484 ? seconds * 1000 + attoseconds / 1_000_000_000_000_000 : .max
   guard milliseconds <= 2_147_483_647 else {
     found.refuse(
-      "htmx timing \(duration): a browser's timer waits at most 2147483647 ms (about 24.8 days); give a shorter duration"
-    )
+      "htmx timing", .bare("\(duration)"),
+      ": a browser's timer waits at most 2147483647 ms (about 24.8 days); give a shorter duration")
     return nil
   }
   if attoseconds == 0 { return "\(seconds)s" }

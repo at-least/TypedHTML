@@ -47,7 +47,7 @@ private struct Pill: PhrasingPart {
       Field(id: "email", label: "email", help: "Twice."),
     ]))
   #expect(
-    page.check().map(\.description) == [
+    page.check().map(\.withValue) == [
       "Kit/Field.swift:8: body > input:nth-of-type(2): id \"email\" written twice: give each element an id of its own, or build it from what makes the element unique",
       "Kit/Field.swift:9: body > p:nth-of-type(2): id \"email-help\" written twice: give each element an id of its own, or build it from what makes the element unique",
     ])

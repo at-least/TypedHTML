@@ -42,7 +42,7 @@ private func nested(_ depth: Int) -> any Flow {
   let got = try #require(
     onThread(stackSize: muslThreadStack) {
       [largePage(), structuredPage(), interactivePage()].map {
-        [$0.render().html] + $0.check().map(\.description)
+        [$0.render().html] + $0.check().map(\.withValue)
       }
     }, "the thread's result")
   let want = [largePage(), structuredPage(), interactivePage()].map { [$0.render().html] }
@@ -54,7 +54,7 @@ private func nested(_ depth: Int) -> any Flow {
   let (rendered, refusals) = try #require(
     onThread(stackSize: muslThreadStack) {
       let tree = nested(128)
-      return (tree.render().html, tree.check().map(\.description))
+      return (tree.render().html, tree.check().map(\.withValue))
     }, "the thread's result")
   #expect(
     rendered == String(repeating: "<div>", count: 128) + "leaf"
@@ -68,7 +68,7 @@ private func nested(_ depth: Int) -> any Flow {
   let tree = nested(129)
   #expect(tree.render().html == "<div></div>")
   #expect(
-    tree.check().map(\.description) == [
+    tree.check().map(\.withValue) == [
       "AcceptanceTests/StackTests.swift:\(nestedLine): div: nested deeper than 128 elements: build the deep levels as a list of siblings; its children are left out"
     ])
 }
@@ -98,7 +98,7 @@ private struct Comments: FlowPart {
   #expect(
     page.render().html == "<main>" + String(repeating: "<div>", count: 63) + "<div></div>"
       + String(repeating: "</div>", count: 63) + "</main>")
-  let found = page.check().map(\.description)
+  let found = page.check().map(\.withValue)
   #expect(found.count == 1, "check() found \(found)")
   #expect(
     found.first?.contains("main (AcceptanceTests/StackTests.swift:") == true,
@@ -120,7 +120,7 @@ private struct Replies: FlowPart {
   #expect(part.render().html == "")
   // A part records no line: with no element open, the refusal names the part, at line 0.
   #expect(
-    part.check().map(\.description) == [
+    part.check().map(\.withValue) == [
       "Replies:0: Replies > Replies > Replies > … > Replies > Replies > Replies > Replies: nested deeper than 128 elements and parts: Replies contains itself; give its content a case that holds no Replies"
     ])
 }
@@ -140,7 +140,7 @@ private struct Reply: FlowPart {
 @Test(.timeLimit(.minutes(1))) func twoPartsThatContainEachOtherAreRefusedNamingBoth() {
   let part = Topic()
   #expect(part.render().html.contains("<article><p>Re</p><article></article></article>"))
-  let found = part.check().map(\.description)
+  let found = part.check().map(\.withValue)
   #expect(found.count == 1, "check() found \(found)")
   #expect(
     found.first?.hasSuffix(
@@ -178,7 +178,7 @@ private struct Opaque: Flow {
   }
   let tree = Div(children: [Shell(inner: inner)])
   #expect(tree.render().html.contains("<div><br></div>"))
-  let found = tree.check().map(\.description)
+  let found = tree.check().map(\.withValue)
   #expect(found.count == 1, "check() found \(found)")
   #expect(found.first?.contains("> div (AcceptanceTests/StackTests.swift:") == true, "\(found)")
   #expect(found.first?.contains("> br (AcceptanceTests/StackTests.swift:") == true, "\(found)")
@@ -193,7 +193,7 @@ private struct Shell: FlowPart {
 }
 
 @Test(.timeLimit(.minutes(1))) func aPartMetTwiceOnADeepPathIsNamedAsContainingItself() {
-  let found = Shell(inner: Shell(inner: nested(127))).check().map(\.description)
+  let found = Shell(inner: Shell(inner: nested(127))).check().map(\.withValue)
   #expect(found.count == 1, "check() found \(found)")
   #expect(
     found.first?.hasSuffix(

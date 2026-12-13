@@ -88,7 +88,8 @@ import TypedHTML
 @Test func aCSSSelectorThatIsOneIDIsRefused() {
   let line = #line + 1
   let div = Div(hx: Hx(target: .css("#list")), children: [])
-  expectRefusal(div, line: line, holding: "use .id(\"list\")")
+  expectRefusal(
+    div, line: line, holding: ##"HxSelector.css("#list") names one id: use .id with that id"##)
 }
 
 @Test func aCSSSelectorStartingWithAnHtmxKeywordIsRefused() {
@@ -339,7 +340,7 @@ import TypedHTML
   expectRefusal(
     div, line: line,
     ending:
-      ##"Hx swapOOB: .bySelector(.noSwap, "#log") names one id: give this element id: "log", the ID that element's id takes, and write .byID(.noSwap)"##
+      ##"Hx swapOOB: .bySelector(.noSwap, _:)'s selector "#log" names one id: give this element that id as its id:, the ID that element's id takes, and write .byID(.noSwap)"##
   )
 }
 
@@ -416,7 +417,7 @@ import TypedHTML
   expectRefusal(
     button, line: line,
     ending:
-      #"Hx confirming("Delete this job?"): this Hx already asks "Sure?": give the question once, and leave confirm: out of the Hx"#
+      #"Hx confirming("Delete this job?"): this Hx already asks a question: give the question once, and leave confirm: out of the Hx"#
   )
 }
 

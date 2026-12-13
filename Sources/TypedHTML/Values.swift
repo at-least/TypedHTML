@@ -209,7 +209,8 @@ public struct LanguageTag: Hashable, Sendable, ExpressibleByStringInterpolation 
         && first.allSatisfy(isASCIILetter)
         && (first.count >= 2
           || ["x", "i", "X", "I"].contains(String(decoding: first, as: UTF8.self))),
-      #"LanguageTag "\#(value)": a language tag is BCP 47's: subtags of 1 to 8 ASCII letters or digits joined by "-", the first of letters, such as "en" or "zh-Hant-TW""#,
+      "LanguageTag", .quoted(value),
+      #": a language tag is BCP 47's: subtags of 1 to 8 ASCII letters or digits joined by "-", the first of letters, such as "en" or "zh-Hant-TW""#,
       at: origin?.site
     )
   }
@@ -329,7 +330,7 @@ public struct Words: Phrasing, Hashable, ExpressibleByStringInterpolation {
   }
 
   var isBlank: Bool {
-    wordsRefusal(text) != nil
+    AttributeRules.isBlank(text)
   }
 
   /// Decision 48: this value, refused where an element takes it under `name` (a kit's part and parameter, as
@@ -344,7 +345,8 @@ public struct Words: Phrasing, Hashable, ExpressibleByStringInterpolation {
     if let refusal = wordsRefusal(text) { found.refuse(refusal, at: origin?.site) }
     found.require(
       !holdsBlankWords,
-      "Words \(text.debugDescription) hold Words that are empty or whitespace: write those words, or leave them out of the interpolation",
+      "Words", .escaped(text),
+      " hold Words that are empty or whitespace: write those words, or leave them out of the interpolation",
       at: origin?.site
     )
   }
@@ -429,7 +431,8 @@ public struct FormName: Hashable, Sendable, ExpressibleByStringInterpolation {
   func check(into found: inout Refusals) {
     found.require(
       !value.isEmpty && value != "isindex",
-      "FormName \(value.debugDescription): a form control's name is not empty and not isindex; write the name its form submits, such as \"email\"",
+      "FormName", .escaped(value),
+      ": a form control's name is not empty and not isindex; write the name its form submits, such as \"email\"",
       at: origin?.site
     )
   }

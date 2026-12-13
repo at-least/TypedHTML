@@ -4,7 +4,7 @@ import Testing
 // Decision 33.
 
 private func lines(_ node: any Node) -> [String] {
-  node.check().map(\.description)
+  node.check().map(\.withValue)
 }
 
 private func document(head: [any Metadata] = [], _ body: [any Flow]) -> Document {
@@ -94,7 +94,7 @@ private func document(head: [any Metadata] = [], _ body: [any Flow]) -> Document
     for: "email", children: [Input(id: "name", fileID: "Pages/Jobs.swift", line: 42)])
   #expect(
     lines(page) == [
-      "Pages/Jobs.swift:42: label > input#name: <input> inside a <label> for \"email\": move the <input> out of the label, or point the label's for: at it"
+      "Pages/Jobs.swift:42: label > input#name: <input> inside a <label> for another element \"email\": move the <input> out of the label, or point the label's for: at it"
     ])
 }
 
@@ -318,7 +318,7 @@ private func document(head: [any Metadata] = [], _ body: [any Flow]) -> Document
   ])
   #expect(
     lines(page) == [
-      "Pages/Jobs.swift:42: body > a:nth-of-type(3): href \"#pricing\" names an id no element has: give the element it means id \"pricing\", or link elsewhere"
+      "Pages/Jobs.swift:42: body > a:nth-of-type(3): href \"#pricing\" names an id no element has: give the element it means the id it names, percent-decoded, or link elsewhere"
     ])
 }
 
@@ -748,7 +748,7 @@ func jobsPage() -> Document {
   #expect(
     lines(page) == [
       "Pages/Jobs.swift:42: body > img: <img> without src or srcset: give it src: or srcset:",
-      "Pages/Jobs.swift:41: body > a: href \"#nowhere\" names an id no element has: give the element it means id \"nowhere\", or link elsewhere",
+      "Pages/Jobs.swift:41: body > a: href \"#nowhere\" names an id no element has: give the element it means the id it names, percent-decoded, or link elsewhere",
     ])
 }
 

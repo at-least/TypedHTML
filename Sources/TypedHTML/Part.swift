@@ -1,3 +1,5 @@
+internal import AttributeRules
+
 /// A list even for one element, so a part chooses its elements at run time (decision 9).
 public protocol FlowPart: Flow {
   var content: [any Flow] { get }
@@ -21,7 +23,8 @@ extension PhrasingPart {
 
 /// Decision 53: a kit's own rule refused (44), standing in its part's content where the refusal is about. It writes
 /// nothing; `check()` returns it on the element it stands in, at `fileID` and `line` (the site's, which the part
-/// passes on). `message` is "<what is wrong>: <the fix>", as each of TypedHTML's.
+/// passes on). `message` is "<what is wrong>: <the fix>", as each of TypedHTML's, and holds no value a page's data
+/// gave, as a server logs it (decision 61); `init(_:value:rule:)` takes such a value apart.
 ///
 /// `init(refusing:)` refuses what the value's own init or `named(_:fileID:line:)` would where an element takes it,
 /// for a value a part takes and writes into no element (a label used only some of the time): a value is otherwise
@@ -30,7 +33,24 @@ public struct KitRefusal: Phrasing {
   let refused: [Refused]
 
   public init(_ message: String, fileID: StaticString = #fileID, line: UInt = #line) {
-    refused = [Refused(site: CallSite(fileID: fileID, line: line), message: message)]
+    refused = [
+      Refused(site: CallSite(fileID: fileID, line: line), text: RefusalText(Wording(code: message)))
+    ]
+  }
+
+  /// Decision 61: a refusal naming a value a page's data gave, apart from the words, as TypedHTML's own: `subject`
+  /// is what was refused and `rule` "<what is wrong>: <the fix>", which the library writes after it with ": ". So
+  /// `KitRefusal("Card title", value: title, rule: "longer than a card shows: shorten it")` is `Card title: longer
+  /// than …` in `description` and `Card title "…": longer than …` in `withValue`, and `Refusal.value` is `title`.
+  public init(
+    _ subject: String, value: String, rule: String, fileID: StaticString = #fileID,
+    line: UInt = #line
+  ) {
+    refused = [
+      Refused(
+        site: CallSite(fileID: fileID, line: line),
+        text: RefusalText(Wording(code: subject), .escaped(value), ": \(code: rule)"))
+    ]
   }
 
   public init(refusing value: Words, fileID: StaticString = #fileID, line: UInt = #line) {

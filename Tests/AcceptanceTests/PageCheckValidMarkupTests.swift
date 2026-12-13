@@ -4,7 +4,7 @@ import Testing
 // Decision 36, beside the refusals that still hold.
 
 private func lines(_ node: any Node) -> [String] {
-  node.check().map(\.description)
+  node.check().map(\.withValue)
 }
 
 private func document(_ body: [any Flow]) -> Document {

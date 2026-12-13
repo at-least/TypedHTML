@@ -47,7 +47,7 @@ private func page(_ blank: Words, _ slug: String, _ number: Double) -> Document 
   #expect(html.hasPrefix("<!DOCTYPE html>"))
   #expect(html.hasSuffix("</body></html>"))
   #expect(!html.contains("on click") && !html.contains("onclick") && !html.contains("data-Wide"))
-  let found = refused.check().map(\.description)
+  let found = refused.check().map(\.withValue)
   for text in [
     "LanguageTag \"not a tag\"", "Words \"\" are empty or whitespace", "ID \"album-a b\"",
     "Class \"two words\"", "Hx confirm: Words \"\"", "Hx params: .only([])",
@@ -57,12 +57,13 @@ private func page(_ blank: Words, _ slug: String, _ number: Double) -> Document 
   ] {
     #expect(found.contains { $0.contains(text) }, "no refusal holding \(text) in \(found)")
   }
-  // The render returns each init's refusal, at its line, which a site logs; the check returns them with their paths.
+  // The render returns each init's refusal, at its line, which a site logs, the value left out (decision 61); the
+  // check returns them with their paths.
   let logged = rendered.refusals.map(\.description)
   for text in [
-    "Words \"\" are empty or whitespace", "ID \"album-a b\"", "Hx confirm: Words \"\"",
-    "Pages/Home.swift:7: Card title: Words \"\"", "Card: a card holds one heading",
-    "Rect height inf",
+    "Words are empty or whitespace", "ID: an id is one token", "Hx confirm: Words are empty",
+    "Pages/Home.swift:7: Card title: Words are empty", "Card: a card holds one heading",
+    "Rect height: give a finite number",
     "Thread:0: nested deeper than 128 elements and parts",
   ] {
     #expect(logged.contains { $0.contains(text) }, "no refusal holding \(text) in \(logged)")
@@ -80,6 +81,6 @@ private func page(_ blank: Words, _ slug: String, _ number: Double) -> Document 
   // The Div, then a Thread and its div a level each: 65 divs to the cap.
   let html = Div(children: [Thread()]).render().html
   #expect(html == String(repeating: "<div>", count: 65) + String(repeating: "</div>", count: 65))
-  let found = Div(children: [Thread()]).check().map(\.description)
+  let found = Div(children: [Thread()]).check().map(\.withValue)
   #expect(found.count == 1 && found[0].contains("Thread contains itself"), "check() found \(found)")
 }

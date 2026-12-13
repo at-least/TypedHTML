@@ -49,7 +49,21 @@ enum AllowedARIA: Sendable {
   case forRole(namingProhibited: Bool, applicableRole: String?, extra: Set<String>)
 }
 
-typealias Broken = (rule: String, fix: String)
+/// Decision 61: a rule broken, its value apart from its words, and the fix.
+struct Broken {
+  let text: RefusalText
+  let fix: Wording
+
+  init(_ rule: Wording, fix: Wording) {
+    text = RefusalText(rule)
+    self.fix = fix
+  }
+
+  init(_ subject: Wording, _ value: RefusedValue, _ rest: Wording, fix: Wording) {
+    text = RefusalText(subject, value, rest)
+    self.fix = fix
+  }
+}
 
 func pageRules(_ visit: Visit, page: inout PageState, isDocument: Bool) -> [Broken] {
   var broken = descendantRules(visit)
@@ -60,10 +74,9 @@ func pageRules(_ visit: Visit, page: inout PageState, isDocument: Bool) -> [Brok
   // dom.html, "The id attribute": "must be unique amongst all the IDs in the element's tree".
   for id in visit.element.ids where !page.ids.insert(id).inserted {
     broken.append(
-      (
-        "id \"\(id)\" written twice",
-        "give each element an id of its own, or build it from what makes the element unique"
-      ))
+      Broken(
+        "id", .quoted(id), " written twice",
+        fix: "give each element an id of its own, or build it from what makes the element unique"))
   }
   return broken
 }
@@ -144,10 +157,9 @@ private func descendantRules(_ visit: Visit) -> [Broken] {
           descendantRuleTable[$0].ancestors.contains(ancestor.name)
         })
       broken.append(
-        (
-          "\(what) inside <\(ancestor.name)>",
-          "move the <\(element.name)> out of the <\(ancestor.name)>"
-        ))
+        Broken(
+          "\(code: what) inside <\(code: ancestor.name)>",
+          fix: "move the <\(code: element.name)> out of the <\(code: ancestor.name)>"))
       break
     }
   }
@@ -164,20 +176,18 @@ private func labelRules(_ visit: Visit) -> [Broken] {
   if let target = label["for"] {
     guard element["id"] != target else { return [] }
     return [
-      (
-        "<\(element.name)> inside a <label> for \"\(target)\"",
-        "move the <\(element.name)> out of the label, or point the label's for: at it"
-      )
+      Broken(
+        "<\(code: element.name)> inside a <label> for another element", .quoted(target), "",
+        fix: "move the <\(code: element.name)> out of the label, or point the label's for: at it")
     ]
   }
   guard label.descendants.first(where: isLabelable) !== element else {
     return []
   }
   return [
-    (
-      "a second labelable <\(element.name)> inside one <label>",
-      "move the <\(element.name)> out of the label: a label labels one control"
-    )
+    Broken(
+      "a second labelable <\(code: element.name)> inside one <label>",
+      fix: "move the <\(code: element.name)> out of the label: a label labels one control")
   ]
 }
 
@@ -202,15 +212,17 @@ private func mainRules(_ visit: Visit, page: inout PageState, isDocument: Bool) 
       && !(ancestor.name == "form" && !named(ancestor))
   }) {
     broken.append(
-      (
-        "<main> inside <\(wrong.name)>",
-        "a main stands only in body, div or an unnamed form: move it out of the <\(wrong.name)>"
+      Broken(
+        "<main> inside <\(code: wrong.name)>",
+        fix:
+          "a main stands only in body, div or an unnamed form: move it out of the <\(code: wrong.name)>"
       ))
   }
   if isDocument && !visit.element.has("hidden") {
     page.visibleMains += 1
     if page.visibleMains == 2 {
-      broken.append(("a second visible <main>", "keep one main, or give the others hidden: true"))
+      broken.append(
+        Broken("a second visible <main>", fix: "keep one main, or give the others hidden: true"))
     }
   }
   return broken
@@ -224,7 +236,7 @@ private func structureRules(_ visit: Visit, page: inout PageState) -> [Broken] {
   case "img":
     // embedded-content.html, the img element.
     if !element.has("src") && !element.has("srcset") {
-      broken.append(("<img> without src or srcset", "give it src: or srcset:"))
+      broken.append(Broken("<img> without src or srcset", fix: "give it src: or srcset:"))
     }
   case "picture":
     broken += sourceRules(element)
@@ -235,10 +247,9 @@ private func structureRules(_ visit: Visit, page: inout PageState) -> [Broken] {
     // state", which is also its missing value default.
     if (element["kind"] ?? "subtitles") == "subtitles" && !element.has("srclang") {
       broken.append(
-        (
+        Broken(
           "<track> of kind subtitles without srclang",
-          "give it attributes: [Attribute(name: \"srclang\", value: \"en\")]"
-        ))
+          fix: "give it attributes: [Attribute(name: \"srclang\", value: \"en\")]"))
     }
   case "th":
     broken += scopeRules(visit)
@@ -246,7 +257,7 @@ private func structureRules(_ visit: Visit, page: inout PageState) -> [Broken] {
     // semantics.html, the base element.
     page.bases += 1
     if page.bases == 2 {
-      broken.append(("a second <base>", "keep one base element"))
+      broken.append(Broken("a second <base>", fix: "keep one base element"))
     }
   default:
     break
@@ -268,10 +279,9 @@ private func sourceRules(_ picture: CheckedElement) -> [Broken] {
     guard (trimmed.isEmpty || Array(trimmed.reversed()) == Array("all".utf8)) && !source.has("type")
     else { continue }
     broken.append(
-      (
+      Broken(
         "<source> \(index + 1) is followed by another source but has no media or type, so the ones after it are never chosen",
-        "give it type:, or attributes: [Attribute(name: \"media\", value: …)]"
-      ))
+        fix: "give it type:, or attributes: [Attribute(name: \"media\", value: …)]"))
   }
   return broken
 }
@@ -287,10 +297,9 @@ private func defaultTrackRules(_ media: CheckedElement) -> [Broken] {
     if !seen.insert(group).inserted {
       let kinds = group == "subtitles" ? "subtitles or captions" : group
       broken.append(
-        (
-          "a second default <track> of kind \(kinds) in one <\(media.name)>",
-          "mark one of them default"
-        ))
+        Broken(
+          "a second default <track> of kind \(code: kinds) in one <\(code: media.name)>",
+          fix: "mark one of them default"))
     }
   }
   return broken
@@ -304,10 +313,9 @@ private func scopeRules(_ visit: Visit) -> [Broken] {
     let group = visit.ancestorsNearestFirst.dropFirst().first
     guard let group, ["thead", "tbody", "tfoot"].contains(group.name) else {
       return [
-        (
+        Broken(
           "<th scope=rowgroup> outside a row group",
-          "put its row in a Tbody, Thead or Tfoot, or give it scope: .row"
-        )
+          fix: "put its row in a Tbody, Thead or Tfoot, or give it scope: .row")
       ]
     }
     return []
@@ -321,10 +329,9 @@ private func scopeRules(_ visit: Visit) -> [Broken] {
     }
     guard column >= grouped else { return [] }
     return [
-      (
+      Broken(
         "<th scope=colgroup> outside a column group",
-        "give the table a Colgroup over its column, or give it scope: .col"
-      )
+        fix: "give the table a Colgroup over its column, or give it scope: .col")
     ]
   default:
     return []
@@ -396,9 +403,9 @@ private func ariaRules(_ visit: Visit) -> [Broken] {
   var broken: [Broken] = []
   if element["aria-hidden"] == "true" && (element.name == "body" || isFocusable(visit)) {
     broken.append(
-      (
-        "aria-hidden=\"true\" on \(element.name == "body" ? tag : "a focusable \(tag)")",
-        element.name == "body"
+      Broken(
+        "aria-hidden=\"true\" on \(code: element.name == "body" ? tag : "a focusable \(tag)")",
+        fix: element.name == "body"
           ? "drop it: the whole page would be hidden"
           : "drop it, or take the element out of the focus order"
       ))
@@ -408,13 +415,17 @@ private func ariaRules(_ visit: Visit) -> [Broken] {
   if let role {
     switch row.roles {
     case .noRole:
-      broken.append(("role=\(role) on \(tag)", "ARIA in HTML allows \(tag) no role: drop role:"))
+      broken.append(
+        Broken(
+          "role=\(code: role) on \(code: tag)",
+          fix: "ARIA in HTML allows \(code: tag) no role: drop role:"))
     case .only(let allowed)
     where !allowed.contains(role) && !(role == "presentation" && allowed.contains("none")):
       broken.append(
-        (
-          "role=\(role) on \(tag)",
-          "ARIA in HTML allows \(tag) only \(allowed.sorted().joined(separator: ", ")): use one, or another element"
+        Broken(
+          "role=\(code: role) on \(code: tag)",
+          fix:
+            "ARIA in HTML allows \(code: tag) only \(code: allowed.sorted().joined(separator: ", ")): use one, or another element"
         ))
     default:
       break
@@ -424,11 +435,16 @@ private func ariaRules(_ visit: Visit) -> [Broken] {
   case .noAttributes:
     for name in aria {
       broken.append(
-        ("\(name) on \(tag)", "ARIA in HTML allows \(tag) no aria-* attribute: drop it"))
+        Broken(
+          "\(code: name) on \(code: tag)",
+          fix: "ARIA in HTML allows \(code: tag) no aria-* attribute: drop it"))
     }
   case .onlyHidden:
     for name in aria where name != "aria-hidden" {
-      broken.append(("\(name) on \(tag)", "ARIA in HTML allows \(tag) only aria-hidden: drop it"))
+      broken.append(
+        Broken(
+          "\(code: name) on \(code: tag)",
+          fix: "ARIA in HTML allows \(code: tag) only aria-hidden: drop it"))
     }
   case .forRole(let namingProhibited, let applicableRole, let extra):
     let judged = role ?? applicableRole ?? row.implicitRole
@@ -437,31 +453,35 @@ private func ariaRules(_ visit: Visit) -> [Broken] {
       if let judged, let table {
         if table.prohibited.contains(name) {
           broken.append(
-            (
-              "\(name) on \(tag) of role \(judged)",
-              "WAI-ARIA prohibits it on role \(judged): drop it, or give the element a role that takes it"
+            Broken(
+              "\(code: name) on \(code: tag) of role \(code: judged)",
+              fix:
+                "WAI-ARIA prohibits it on role \(code: judged): drop it, or give the element a role that takes it"
             ))
         } else if !table.supported.contains(name) {
           broken.append(
-            (
-              "\(name) on \(tag) of role \(judged)",
-              "role \(judged) does not support it: drop it, or give the element a role that does"
+            Broken(
+              "\(code: name) on \(code: tag) of role \(code: judged)",
+              fix:
+                "role \(code: judged) does not support it: drop it, or give the element a role that does"
             ))
         }
       } else if !ariaGlobalAttributes.contains(name) {
         broken.append(
-          (
-            "\(name) on \(tag), which has no role",
-            "only global aria-* attributes stand here: drop it, or give the element a role that takes it"
+          Broken(
+            "\(code: name) on \(code: tag), which has no role",
+            fix:
+              "only global aria-* attributes stand here: drop it, or give the element a role that takes it"
           ))
       }
       if role == nil && namingProhibited && (name == "aria-label" || name == "aria-labelledby")
         && !(table?.prohibited.contains(name) ?? false)
       {
         broken.append(
-          (
-            "\(name) on \(tag)",
-            "ARIA in HTML prohibits naming \(tag): put the text in its content, or use an element that is named"
+          Broken(
+            "\(code: name) on \(code: tag)",
+            fix:
+              "ARIA in HTML prohibits naming \(code: tag): put the text in its content, or use an element that is named"
           ))
       }
     }
@@ -527,9 +547,9 @@ private func nameRules(_ visit: Visit, page: borrowing PageState) -> [Broken] {
     return []
   }
   return [
-    (
-      "<\(isLink ? "a href" : "button")> with no accessible name",
-      "give it text, an Img of alt text, an SVG with an SVGTitle, or aria: ARIA(label: …)"
+    Broken(
+      "<\(code: isLink ? "a href" : "button")> with no accessible name",
+      fix: "give it text, an Img of alt text, an SVG with an SVGTitle, or aria: ARIA(label: …)"
     )
   ]
 }
@@ -586,10 +606,10 @@ func referenceRule(_ visit: Visit, ids: Set<String>) -> [Broken] {
   var broken: [Broken] = []
   for reference in visit.element.attributes.references where !ids.contains(reference.id.value) {
     broken.append(
-      (
-        "\(reference.attribute) names id \"\(reference.id.value)\", which no element has",
-        "give the element it means that id, or drop the reference"
-      ))
+      Broken(
+        "\(code: reference.attribute) names id", .quoted(reference.id.value),
+        ", which no element has",
+        fix: "give the element it means that id, or drop the reference"))
   }
   if let href = visit.element["href"], href.hasPrefix("#") {
     let fragment = String(href.dropFirst())
@@ -599,10 +619,9 @@ func referenceRule(_ visit: Visit, ids: Set<String>) -> [Broken] {
         && String(decoding: decoded.utf8.map(asciiLowercased), as: UTF8.self) != "top"
     else { return broken }
     broken.append(
-      (
-        "href \"\(href)\" names an id no element has",
-        "give the element it means id \"\(decoded)\", or link elsewhere"
-      ))
+      Broken(
+        "href", .quoted(href), " names an id no element has",
+        fix: "give the element it means the id it names, percent-decoded, or link elsewhere"))
   }
   return broken
 }

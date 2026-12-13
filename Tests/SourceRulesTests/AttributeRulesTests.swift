@@ -6,13 +6,13 @@ private let unparsable =
 
 @Test(arguments: ["", "a\u{7F}", "a=b", "a<b", "a b"])
 func anAttributeNameTheParserCannotReadIsRefused(name: String) {
-  #expect(attributeNameRefusal(name) == "Attribute name \"\(name)\": \(unparsable)")
+  #expect(attributeNameRefusal(name)?.withValue == "Attribute name \"\(name)\": \(unparsable)")
 }
 
 @Test(arguments: [("Z", "z"), ("pathLength", "pathlength")])
 func anAttributeNameWithACapitalIsRefusedNamingItsLowercase(name: String, lowercase: String) {
   #expect(
-    attributeNameRefusal(name)
+    attributeNameRefusal(name)?.withValue
       == "Attribute name \"\(name)\": the HTML parser lowers a name (and gives SVG's its capitals back): write it as \"\(lowercase)\""
   )
 }
@@ -25,7 +25,7 @@ func aDataAttributeNameOfLowercaseDigitsAndPunctuationIsTaken(name: String) {
 @Test(arguments: ["", "data-plan", "Plan", "a b"])
 func anyOtherDataAttributeNameIsRefused(name: String) {
   #expect(
-    dataAttributeNameRefusal(name)
+    dataAttributeNameRefusal(name)?.withValue
       == "DataAttribute name \"\(name)\": give the part after data-, in lowercase ASCII letters, digits, \"-\", \"_\" or \".\""
   )
 }
@@ -35,7 +35,7 @@ func anyOtherDataAttributeNameIsRefused(name: String) {
 func anIDHoldingWhitespaceIsRefused(space: String) {
   let id = "a\(space)b"
   #expect(
-    idRefusal(id)
+    idRefusal(id)?.withValue
       == "ID \"\(id)\": an id is one token, not empty and without whitespace; write it as one word such as \"email-field\""
   )
 }
@@ -48,7 +48,7 @@ func anIDHoldingWhitespaceIsRefused(space: String) {
 /// An element not read (a site's part) is taken to take `hx:`.
 @Test func anElementNotReadTakesHx() {
   #expect(
-    attributeRefusal("onclick", element: nil)
+    attributeRefusal("onclick", element: nil)?.withValue
       == "an element's attributes give onclick, an event handler, which runs inline script: use htmx (hx:) or a Script file"
   )
 }

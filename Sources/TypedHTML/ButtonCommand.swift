@@ -1,3 +1,5 @@
+internal import AttributeRules
+
 /// Decision 55: a button's command, form-elements.html's keywords or a custom command, which begins with "--" so no
 /// keyword HTML adds later can mean it.
 public enum ButtonCommand: Hashable, Sendable {
@@ -26,7 +28,7 @@ public enum ButtonCommand: Hashable, Sendable {
     guard case .custom(let name) = self else { return }
     found.require(
       name.hasPrefix("--") && name.count > 2 && !name.contains(where: \.isWhitespace),
-      "ButtonCommand.custom(\(name.debugDescription)): a custom command begins with \"--\", as in \"--save-draft\", and holds no whitespace"
-    )
+      "ButtonCommand.custom", .argument(name),
+      ": a custom command begins with \"--\", as in \"--save-draft\", and holds no whitespace")
   }
 }

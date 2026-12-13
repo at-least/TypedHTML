@@ -802,8 +802,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     element takes it (32), at the line a part passes on: the site's call of the part. A part taking several values of
     one type (five `Words`) left the site's agent a refusal it could not place. `Words`, `ID`, `Class`, `FormName`,
     `LanguageTag` and `Alt` each have `named(_:fileID:line:)`, the value carrying the name the kit gives and the line
-    it passes (53), so the element taking it refuses it at that line, its message after the name (`GlobalNav
-    skipLabel: Words "" are empty or whitespace: …`). It is the same check under a name, not a second rule: the text
+    it passes (53), so the element taking it refuses it at that line, its rule after the name (`GlobalNav
+    skipLabel: Words are empty or whitespace: …`, the value apart, 61). It is the same check under a name, not a second rule: the text
     and the rule stay in one place. Equality and hashing read the value alone. Not taken: a public `isBlank` and the like, with which each kit would
     write the rule's text again.
 49. **An out-of-band swap and what descendants do not inherit are `Hx`'s.** `hx-swap-oob` and `hx-disinherit` went
@@ -815,7 +815,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     naming both fixes; the init, not `Hx`'s, as only it sees the id, and not the page check, which a fragment's test
     may never call. Not an argument of the element's beside `id:`: the attribute is htmx's, and every other of htmx's
     is in `hx:`. A selector that is one `#id` is the second spelling of that id on the element, in text where an `ID`
-    stands (6), so `.bySelector` is refused on it naming the id and `.replace` or `.byID`. `disinherit:` is `.all` (`*`) or
+    stands (6), so `.bySelector` is refused on it naming `.replace` or `.byID`. `disinherit:` is `.all` (`*`) or
     `.only([HxInherited])`, the attributes `Hx` writes whose pinned page says "is inherited", so a name is never
     misspelled; `.only([])` is refused. No verb is among them, though hx-disinherit.html's own example names `hx-get`: no
     page of a verb is pinned, and no pinned page says a verb is inherited. An inherited attribute `Hx` does not write
@@ -876,13 +876,13 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     reached the traps: 52's blank row, an id built from a slug holding a space, a number not finite, a tree from a
     database nested past 31's cap. A server restarted on the same request stayed down, and Swift has no recovery as
     Go's `net/http` has for a handler's panic. The library is there to keep a page from being wrong, not to make a
-    mistake that slips through larger. So an init records what it refuses (`Refused`: its line and message) in the
+    mistake that slips through larger. So an init records what it refuses (`Refused`: its line and text) in the
     node it makes: an element in its `Storage`, beside its line (31, 32); a value with an init of its own (`Hx`,
     `ARIA`, `HxTrigger`, `HxSwap`, `Attribute`, `DataAttribute`, `Raw`, `ID.extended(by:)`) in itself, and the element
     taking it keeps that; a kit's own rule (44) as `KitRefusal(_:fileID:line:)` in its part's content, kept on the
     element it stands in. A value is refused where an element takes it, so a value a part takes and writes into no
     element (a label used only in one layout) was never refused: `KitRefusal(refusing:)` refuses it where the part
-    stands, as the element would (ciderui's sidebar label and empty option group). A refusal is one message, its fix in it (`Refusal.rule`, `fix` empty).
+    stands, as the element would (ciderui's sidebar label and empty option group). A refusal is one rule, its fix in it (`Refusal.rule`, `fix` empty), and the value it names apart (61).
 
     An init stores only what it can write safely, and the render writes what was stored, checking nothing: a value as
     it was given and escaped, which cannot end a tag or an element (an id holding a space, a blank title, `nan` in
@@ -987,3 +987,22 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     depends on <id>, whose kit is checked by its <P> plugin: add .plugin(name: "<P>", package: "<id>") to its
     plugins:`. A target named `--unlinted` builds no page and is exempt; one the reader cannot follow is listed as not
     judged. `Tests/PluginKit` is a kit for the fixture.
+
+61. **A refusal's logged text holds no value from the page.** `Rendered.refusals` are logged in production (53, the
+    README's `log.error("\(refusal)")`), but a refusal quoted the value it refused (`Words "…" are empty`, `ID "two
+    words"`, `HxEvent.custom("…")`, an htmx timing, an SVG number, a page rule's `href "#…"`), and a value may be a
+    person's name, email or phone from a database row; a consumer cut each message at its first quote, which a
+    rewording breaks silently (lab's totality). `Refusal` holds the value apart: `rule` and `description` hold none,
+    `value` holds it exactly as given (nil when the refusal names none), and `withValue` writes it in place, for a
+    test and `check()`'s output that a person reads. `description`'s path names an element by its place alone
+    (`:nth-of-type(n)`), as an id may be data (`album-\(slug)`); `path` and `withValue` keep the `#id`. Inside, a
+    refusal is given as a subject, a value and the rest of its rule (`found.require(…, "FormName", .escaped(value),
+    ": a form control's name …")`), and the words are `Wording`, which takes a literal, a `StaticString`, a number or
+    a `String` marked `code:`, so a value cannot reach them by accident; `AttributeRules`' texts return the parts too
+    (`RefusalText`), and `typedhtml-lint` writes `withValue`, quoting the literal as it did. A kit's own refusal takes
+    its value apart with `KitRefusal(_:value:rule:)`; its `KitRefusal(_:)` message and the name `named(_:)` gives are
+    the kit's `String`s, which the type cannot judge. What stays in the words is the code's own: an attribute's or a
+    data attribute's name (a `StaticString`; `attributeRefusal`'s and `datasetRefusal`'s texts are built from it as
+    one `code:` string), an htmx filter (58), the sequence a script's source may not hold, an element's or a part's
+    name, a role, a keyword. A text quotes the value once: confirming an `Hx` that asks says that it asks, and a
+    lone-id selector's fix and the href rule's say "that id".

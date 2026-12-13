@@ -4,12 +4,48 @@ public struct Refusal: Equatable, Sendable, CustomStringConvertible {
   public let fileID: String
   public let line: UInt
   /// Element names from the fragment's root, with `#id` or `:nth-of-type(n)` where a name alone would not say which.
+  /// Decision 61: an id may be a page's data (`album-\(slug)`), so `description` writes the path with
+  /// `:nth-of-type(n)` alone, and `withValue` writes this one.
   public let path: String
-  /// An init's refusal (decision 53) is one message, its fix in it, and `fix` is empty.
+  /// An init's refusal (decision 53) is one rule, its fix in it, and `fix` is empty. Decision 61: it holds no value
+  /// a page's data gave (`Words are empty or whitespace: …`, `ID: an id is one token, …`); `value` holds that.
   public let rule: String
   public let fix: String
+  /// Decision 61: the value refused, exactly as given (a blank name, an id holding a space, `nan`), or nil when the
+  /// refusal names none. Data may have given it (a person's name, email or phone), so a log leaves it out.
+  public let value: String?
+  /// The rule with the value written in its place.
+  let ruleWithValue: String
+  /// The path with no id in it.
+  let pathWithoutIDs: String
 
+  init(
+    fileID: String, line: UInt, path: String, pathWithoutIDs: String, text: RefusalText,
+    fix: String
+  ) {
+    self.fileID = fileID
+    self.line = line
+    self.path = path
+    self.pathWithoutIDs = pathWithoutIDs
+    rule = text.withoutValue
+    self.fix = fix
+    value = text.value?.value
+    ruleWithValue = text.withValue
+  }
+
+  /// `fileID:line: path: rule: fix`, which holds no value a page's data gave (decision 61): what a server logs.
   public var description: String {
+    text(pathWithoutIDs, rule)
+  }
+
+  /// Decision 61: `description` with the value quoted in its place in the rule (`Words "" are empty or
+  /// whitespace: …`) and the ids in the path, for a test and `check()`'s output that a person reads; not for a log, as the value may be a
+  /// person's name, email or phone.
+  public var withValue: String {
+    text(path, ruleWithValue)
+  }
+
+  private func text(_ path: String, _ rule: String) -> String {
     [fileID + ":\(line)", path, rule, fix].filter { !$0.isEmpty }.joined(separator: ": ")
   }
 }
@@ -47,7 +83,7 @@ func nestedLevels(of value: Any) -> Int {
   (value as? any Nested)?.levels ?? 0
 }
 
-let nestedTooDeep =
+let nestedTooDeep: Wording =
   "nested deeper than \(nestingLimit) elements: build the deep levels as a list of siblings; its children are left out"
 
 extension Optional: WalkedNode where Wrapped: Node {
@@ -235,7 +271,7 @@ struct PageWalker: ~Copyable {
     let site = open.last?.site
     nestingRefusal = Refusal(
       fileID: site?.fileID.description ?? partNames.last ?? "", line: site?.line ?? 0, path: path,
-      rule: nestedPastTheCap, fix: fix)
+      pathWithoutIDs: path, text: RefusalText(nestedPastTheCap), fix: fix)
   }
 
   mutating func exit() {
@@ -426,7 +462,7 @@ private func checkFragment(
   var ancestors: [CheckedElement] = []
   var ruledAncestors: [CheckedElement] = []
   var ruledDepths: [Int] = []
-  var segments: [String] = []
+  var segments: [PathSegment] = []
   for entry in entries {
     ancestors.removeLast(ancestors.count - entry.depth)
     while let depth = ruledDepths.last, depth >= entry.depth {
@@ -436,7 +472,8 @@ private func checkFragment(
     segments.removeLast(segments.count - entry.depth)
     segments.append(
       isDocument && entry.depth == 0
-        ? "html" : pathSegment(entry.element, siblings: entry.siblings, idCounts: idCounts))
+        ? PathSegment(withID: "html", withoutID: "html")
+        : pathSegment(entry.element, siblings: entry.siblings, idCounts: idCounts))
     do {
       // A document's path starts at head or body: every path would start with html.
       let visit = Visit(
@@ -464,24 +501,24 @@ extension Refusal {
   init(_ visit: Visit, _ broken: Broken) {
     self.init(
       fileID: visit.element.site.fileID.description, line: visit.element.site.line,
-      path: visit.path,
-      rule: broken.rule, fix: broken.fix)
+      path: visit.path, pathWithoutIDs: visit.pathWithoutIDs, text: broken.text,
+      fix: broken.fix.text)
   }
 
   /// At the line of the value's init or of the kit that named it (48), which may not be the element's.
   init(_ visit: Visit, _ refused: Refused) {
-    self.init(refused, path: visit.path)
+    self.init(refused, path: visit.path, pathWithoutIDs: visit.pathWithoutIDs)
   }
 
   /// A kit's refusal standing in no element: its path is empty.
   init(_ refused: Refused) {
-    self.init(refused, path: "")
+    self.init(refused, path: "", pathWithoutIDs: "")
   }
 
-  private init(_ refused: Refused, path: String) {
+  private init(_ refused: Refused, path: String, pathWithoutIDs: String) {
     self.init(
       fileID: refused.site.fileID.description, line: refused.site.line, path: path,
-      rule: refused.message, fix: "")
+      pathWithoutIDs: pathWithoutIDs, text: refused.text, fix: "")
   }
 }
 
@@ -491,14 +528,18 @@ struct Visit {
   let ancestors: [CheckedElement]
   /// Those named in `ruledAncestorNames`, nearest last.
   let ruledAncestors: [CheckedElement]
-  let segments: ArraySlice<String>
+  let segments: ArraySlice<PathSegment>
 
   var ancestorsNearestFirst: ReversedCollection<[CheckedElement]> {
     ancestors.reversed()
   }
 
   var path: String {
-    segments.joined(separator: " > ")
+    segments.map(\.withID).joined(separator: " > ")
+  }
+
+  var pathWithoutIDs: String {
+    segments.map(\.withoutID).joined(separator: " > ")
   }
 }
 
@@ -512,17 +553,26 @@ struct PageState: ~Copyable {
   var bases = 0
 }
 
+/// Decision 61: `withoutID` names the element by its place alone, as its id may be a page's data.
+struct PathSegment {
+  let withID: String
+  let withoutID: String
+}
+
 private func pathSegment(
   _ element: CheckedElement, siblings: [CheckedElement], idCounts: [String: Int]
-) -> String {
-  if let id = element["id"], idCounts[id] == 1 {
-    return element.name + "#" + id
-  }
+) -> PathSegment {
   let same = siblings.filter { $0.name == element.name }
-  guard same.count > 1, let index = same.firstIndex(where: { $0 === element }) else {
-    return element.name
+  let placed =
+    same.count > 1
+    ? same.firstIndex(where: { $0 === element }).map { index in
+      element.name + ":nth-of-type(\(index + 1))"
+    } : nil
+  let withoutID = placed ?? element.name
+  guard let id = element["id"], idCounts[id] == 1 else {
+    return PathSegment(withID: withoutID, withoutID: withoutID)
   }
-  return element.name + ":nth-of-type(\(index + 1))"
+  return PathSegment(withID: element.name + "#" + id, withoutID: withoutID)
 }
 
 let nestingFix = "a page nests tens of elements: build the deep levels as a list of siblings"

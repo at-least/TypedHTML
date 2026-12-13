@@ -6,9 +6,12 @@ private func isOneToken(_ text: String) -> Bool {
 }
 
 /// Decision 10: the refusal of Words that are empty or whitespace, the init's and the lint's for a literal (55).
-package func wordsRefusal(_ text: String) -> String? {
+package func wordsRefusal(_ text: String) -> RefusalText? {
   isBlank(text)
-    ? "Words \(text.debugDescription) are empty or whitespace: words name something, so write them, or leave out the parameter or child they stand in"
+    ? RefusalText(
+      "Words", .escaped(text),
+      " are empty or whitespace: words name something, so write them, or leave out the parameter or child they stand in"
+    )
     : nil
 }
 
@@ -21,33 +24,43 @@ package func isBlank(_ text: String) -> Bool {
   }
 }
 
-package func idRefusal(_ value: String) -> String? {
+package func idRefusal(_ value: String) -> RefusalText? {
   isOneToken(value)
     ? nil
-    : "ID \"\(value)\": an id is one token, not empty and without whitespace; write it as one word such as \"email-field\""
+    : RefusalText(
+      "ID", .quoted(value),
+      ": an id is one token, not empty and without whitespace; write it as one word such as \"email-field\""
+    )
 }
 
-package func classRefusal(_ name: String) -> String? {
+package func classRefusal(_ name: String) -> RefusalText? {
   isOneToken(name)
     ? nil
-    : "Class \"\(name)\": a Class is one class name; write each as its own value, as in [\"card\", \"wide\"]"
+    : RefusalText(
+      "Class", .quoted(name),
+      ": a Class is one class name; write each as its own value, as in [\"card\", \"wide\"]")
 }
 
-package func attributeNameRefusal(_ name: String) -> String? {
+/// Decision 61: an attribute's name is a `StaticString`, written in the code, never a page's data, so its refusal
+/// names it in the rule (`code:`) and holds no value.
+package func attributeNameRefusal(_ name: String) -> RefusalText? {
   if name.isEmpty
     || name.utf8.contains(where: { $0 <= 0x20 || $0 == 0x7F || forbiddenInName.contains($0) })
   {
-    return
-      "Attribute name \"\(name)\": a name holds no space, quote, \">\", \"/\" or \"=\"; write it as the parser reads it"
+    return RefusalText(
+      "Attribute name \"\(code: name)\": a name holds no space, quote, \">\", \"/\" or \"=\"; write it as the parser reads it"
+    )
   }
   if name.utf8.contains(where: isASCIIUpper) {
-    return
-      "Attribute name \"\(name)\": the HTML parser lowers a name (and gives SVG's its capitals back): write it as \"\(name.lowercased())\""
+    return RefusalText(
+      "Attribute name \"\(code: name)\": the HTML parser lowers a name (and gives SVG's its capitals back): write it as \"\(code: name.lowercased())\""
+    )
   }
   return nil
 }
 
-package func dataAttributeNameRefusal(_ name: String) -> String? {
+/// Decision 61: a `StaticString`, as `attributeNameRefusal`'s.
+package func dataAttributeNameRefusal(_ name: String) -> RefusalText? {
   let taken =
     !name.isEmpty && !name.hasPrefix("data-")
     && name.utf8.allSatisfy {
@@ -55,12 +68,19 @@ package func dataAttributeNameRefusal(_ name: String) -> String? {
     }
   return taken
     ? nil
-    : "DataAttribute name \"\(name)\": give the part after data-, in lowercase ASCII letters, digits, \"-\", \"_\" or \".\""
+    : RefusalText(
+      "DataAttribute name \"\(code: name)\": give the part after data-, in lowercase ASCII letters, digits, \"-\", \"_\" or \".\""
+    )
 }
 
 /// A name given twice is the element's refusal alone, as only it sees the list. `element` is a type name; with none, or one with
-/// no row (a site's own part), only what every element refuses.
-package func attributeRefusal(_ name: String, element: String?) -> String? {
+/// no row (a site's own part), only what every element refuses. Decision 61: `name` is a `StaticString`, as
+/// `attributeNameRefusal`'s.
+package func attributeRefusal(_ name: String, element: String?) -> RefusalText? {
+  attributeRule(name, element: element).map { RefusalText(Wording(code: $0)) }
+}
+
+private func attributeRule(_ name: String, element: String?) -> String? {
   let read = element.flatMap { element in
     typedAttributes[element].map { (element: element, row: $0) }
   }
@@ -101,8 +121,13 @@ package func attributeRefusal(_ name: String, element: String?) -> String? {
   return nil
 }
 
-/// `name` is the part after `data-`. A name given twice is the element's refusal alone.
-package func datasetRefusal(_ name: String, element: String) -> String? {
+/// `name` is the part after `data-`. A name given twice is the element's refusal alone. Decision 61: a
+/// `StaticString`, as `attributeNameRefusal`'s.
+package func datasetRefusal(_ name: String, element: String) -> RefusalText? {
+  datasetRule(name, element: element).map { RefusalText(Wording(code: $0)) }
+}
+
+private func datasetRule(_ name: String, element: String) -> String? {
   let read = "\(element)'s dataset gives data-\(name), which htmx reads as \(name)"
   if name.hasPrefix("hx-on") {
     return "\(read), an event handler, which runs inline script: \(hxOnFix(name))"

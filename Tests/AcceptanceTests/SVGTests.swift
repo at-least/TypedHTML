@@ -206,7 +206,7 @@ import TypedHTML
       + attributes
       + ##"/><use href="#p" x="1" y="2" width="3" height="4" id="u" class="j" fill="none" stroke="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" "##
       + attributes + #"/></svg>"#)
-  #expect(Div(children: [svg]).check().map(\.description) == [])
+  #expect(Div(children: [svg]).check().map(\.withValue) == [])
 }
 
 /// The refusals' order: the attributes, then the id, classes and paints, then each number in the order it is written,
@@ -229,18 +229,18 @@ import TypedHTML
     found == [
       [
         "SVG's attributes give fill, which TypedHTML decides for SVG: pass it as fill:",
-        "ID \"two words\": \(id)", "SVG width inf: give a finite number",
-        "SVG viewBox minX nan: give a finite number", "SVG strokeWidth nan: give a finite number",
+        "ID: \(id)", "SVG width: give a finite number",
+        "SVG viewBox minX: give a finite number", "SVG strokeWidth: give a finite number",
       ],
       [
-        "SVG height nan: give a finite number", "SVG viewBox minY nan: give a finite number",
-        "SVG strokeWidth nan: give a finite number",
+        "SVG height: give a finite number", "SVG viewBox minY: give a finite number",
+        "SVG strokeWidth: give a finite number",
       ],
       [
-        "ID \"a b\": \(id)", "Rect ry nan: give a finite number",
-        "Rect strokeWidth nan: give a finite number",
+        "ID: \(id)", "Rect ry: give a finite number",
+        "Rect strokeWidth: give a finite number",
       ],
-      ["Use height nan: give a finite number", "Use strokeWidth nan: give a finite number"],
+      ["Use height: give a finite number", "Use strokeWidth: give a finite number"],
     ])
 }
 

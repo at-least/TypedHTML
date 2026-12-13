@@ -1,3 +1,5 @@
+internal import AttributeRules
+
 /// Decision 12. It renders a tree as a loop over its own stack, so nesting depth costs heap, not the thread's stack
 /// (decision 31).
 public struct HTMLWriter: ~Copyable, Sendable {
@@ -64,10 +66,11 @@ public struct HTMLWriter: ~Copyable, Sendable {
     guard !content.isEmpty else { return }
     guard depth < nestingLimit else {
       // The page check names the path; one refusal for a part that contains itself.
-      if !refusals.contains(where: { $0.rule == nestedPastTheCap }) {
+      if !refusals.contains(where: { $0.rule == nestedPastTheCap.text }) {
         refusals.append(
           Refusal(
-            fileID: String(describing: part), line: 0, path: "", rule: nestedPastTheCap,
+            fileID: String(describing: part), line: 0, path: "", pathWithoutIDs: "",
+            text: RefusalText(nestedPastTheCap),
             fix:
               "check() names the path; build the deep levels as a list of siblings, and give a part that contains itself a case that holds none of it"
           ))
@@ -241,4 +244,4 @@ extension Array {
 /// Decision 31.
 let nestingLimit = 128
 
-let nestedPastTheCap = "nested deeper than \(nestingLimit) elements and parts"
+let nestedPastTheCap: Wording = "nested deeper than \(nestingLimit) elements and parts"

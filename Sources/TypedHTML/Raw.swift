@@ -57,10 +57,13 @@ func checkedRawText(_ text: String, element: RawTextElement, into found: inout R
 }
 
 /// What would end the element and write what follows as markup.
-func rawTextRefusals(_ text: String, element: RawTextElement) -> [String] {
+/// Decision 61: a refusal names what the source holds by the library's own text, never the source.
+func rawTextRefusals(_ text: String, element: RawTextElement) -> [Wording] {
   switch element {
   case .script:
-    ["<!--", "<script", "</script"].filter { text.containsIgnoringASCIICase($0) }.map {
+    (["<!--", "<script", "</script"] as [StaticString]).filter {
+      text.containsIgnoringASCIICase($0.description)
+    }.map {
       "InlineScript source holds \"\($0)\", which ends or changes the script element: write its \"<\" as \\x3C in a string (\\u003C in JSON)"
     }
   case .style:

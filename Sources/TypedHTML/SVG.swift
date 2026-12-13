@@ -1,3 +1,5 @@
+internal import AttributeRules
+
 // Decision 30. Path data and point lists are `String`: grammars of their own.
 
 public protocol SVGContent: Node {}
@@ -58,11 +60,11 @@ public struct ViewBox: Hashable, Sendable {
     [minX, minY, width, height].map(svgNumber).joined(separator: " ")
   }
 
-  func check(_ name: @autoclosure () -> String, into found: inout Refusals) {
-    checkFinite(minX, name() + " minX", into: &found)
-    checkFinite(minY, name() + " minY", into: &found)
-    checkFinite(width, name() + " width", into: &found)
-    checkFinite(height, name() + " height", into: &found)
+  func check(_ name: @autoclosure () -> Wording, into found: inout Refusals) {
+    checkFinite(minX, "\(name()) minX", into: &found)
+    checkFinite(minY, "\(name()) minY", into: &found)
+    checkFinite(width, "\(name()) width", into: &found)
+    checkFinite(height, "\(name()) height", into: &found)
   }
 }
 
@@ -86,7 +88,7 @@ public enum SVGLength: Hashable, Sendable {
     }
   }
 
-  func check(_ name: @autoclosure () -> String, into found: inout Refusals) {
+  func check(_ name: @autoclosure () -> Wording, into found: inout Refusals) {
     checkFinite(amount, name(), into: &found)
   }
 }
@@ -116,9 +118,9 @@ public enum SVGMeetOrSlice: String, Hashable, Sendable {
 }
 
 /// `name` is `<element> <parameter>` (decision 32).
-func checkFinite(_ value: Double?, _ name: @autoclosure () -> String, into found: inout Refusals) {
+func checkFinite(_ value: Double?, _ name: @autoclosure () -> Wording, into found: inout Refusals) {
   if let value {
-    found.require(value.isFinite, "\(name()) \(value): give a finite number")
+    found.require(value.isFinite, name(), .bare("\(value)"), ": give a finite number")
   }
 }
 

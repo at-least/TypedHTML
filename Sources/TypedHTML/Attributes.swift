@@ -10,7 +10,7 @@ public struct Attribute: Sendable {
     name: StaticString, value: String?, fileID: StaticString = #fileID, line: UInt = #line
   ) {
     refused = attributeNameRefusal(name.description).map {
-      Refused(site: CallSite(fileID: fileID, line: line), message: $0)
+      Refused(site: CallSite(fileID: fileID, line: line), text: $0)
     }
     self.name = name
     self.value = value
@@ -95,7 +95,8 @@ func checkUntyped(
     var refusals = Refusals(found.site)
     if let refused = attribute.refused { refusals.add([refused]) }
     refusals.require(
-      names.insert(name).inserted, "\(element)'s attributes give \(name) twice: give it once")
+      names.insert(name).inserted,
+      "\(element)'s attributes give \(code: name) twice: give it once")
     if let refusal = attributeRefusal(name, element: element.description) {
       refusals.refuse(refusal)
     }
@@ -108,8 +109,8 @@ func checkUntyped(
     let name = attribute.name.description
     var refusals = Refusals(found.site)
     refusals.require(
-      dataNames.insert(name).inserted, "\(element)'s dataset gives data-\(name) twice: give it once"
-    )
+      dataNames.insert(name).inserted,
+      "\(element)'s dataset gives data-\(code: name) twice: give it once")
     if let refusal = datasetRefusal(name, element: element.description) {
       refusals.refuse(refusal)
     }

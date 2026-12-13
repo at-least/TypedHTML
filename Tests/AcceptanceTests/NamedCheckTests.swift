@@ -75,7 +75,7 @@ private struct Sidebar: FlowPart {
   let page = Sidebar(openLabel: blank, isInContent: false)
   #expect(page.render().html == "<div></div>")
   #expect(
-    page.check().map(\.description) == [
+    page.check().map(\.withValue) == [
       #"Kit/Sidebar.swift:9: div: Sidebar openLabel: Words "" are empty or whitespace: words name something, so write them, or leave out the parameter or child they stand in"#
     ])
   #expect(page.render().refusals.count == 1)
