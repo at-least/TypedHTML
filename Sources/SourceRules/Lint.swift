@@ -23,6 +23,10 @@ package struct LintArguments: Sendable {
   package let target: (name: String, manifestPath: String)?
   /// Decision 59: the plugin names each target of the package whose dependencies reach TypedHTML.
   package let usingTypedHTML: Set<String>
+  /// Decision 60: each kit's package id and the path of its typedhtml-kit.txt.
+  package let kits: [String: String]
+  /// Decision 60: each target and the id of a kit's package its dependencies reach.
+  package let reaches: [(target: String, package: String)]
 
   package init(_ arguments: [String]) throws(LintUsageError) {
     var paths: [String] = []
@@ -31,6 +35,8 @@ package struct LintArguments: Sendable {
     var manifest: String?
     var target: String?
     var usingTypedHTML: Set<String> = []
+    var kits: [String: String] = [:]
+    var reaches: [(target: String, package: String)] = []
     var remaining = arguments[...]
     while let argument = remaining.popFirst() {
       if argument == "--counts" {
@@ -51,6 +57,12 @@ package struct LintArguments: Sendable {
       case "--parts-from": partsFrom.append(value)
       case "--manifest": manifest = value
       case "--uses-typedhtml": usingTypedHTML.insert(value)
+      case "--kit", "--reaches":
+        guard let equals = value.firstIndex(of: "=") else {
+          throw .commandLine("\(argument) takes \(takes)")
+        }
+        let (left, right) = (String(value[..<equals]), String(value[value.index(after: equals)...]))
+        if argument == "--kit" { kits[left] = right } else { reaches.append((left, right)) }
       default: target = value
       }
     }
@@ -64,6 +76,8 @@ package struct LintArguments: Sendable {
     self.printsCounts = printsCounts
     self.partsFrom = partsFrom
     self.usingTypedHTML = usingTypedHTML
+    self.kits = kits
+    self.reaches = reaches
   }
 }
 
@@ -72,6 +86,8 @@ private let optionValues = [
   "--manifest": "the path of the package's Package.swift",
   "--target": "the name of the target the files are",
   "--uses-typedhtml": "the name of a target whose dependencies reach TypedHTML",
+  "--kit": "<package id>=<path of its typedhtml-kit.txt>",
+  "--reaches": "<target>=<package id of a kit its dependencies reach>",
 ]
 
 let usageLine =
@@ -80,6 +96,22 @@ let usageLine =
 package struct LintResult: Equatable, Sendable {
   package let output: [String]
   package let findings: [String]
+}
+
+/// Decision 60: the plugins a kit's `typedhtml-kit.txt` names, one `--plugin <name>` a line.
+package func kitPlugins(_ text: String, file: String) throws(LintUsageError) -> [String] {
+  var plugins: [String] = []
+  for (index, line) in text.split(separator: "\n", omittingEmptySubsequences: false).enumerated()
+  where !line.allSatisfy(\.isWhitespace) {
+    let words = line.split(separator: " ")
+    guard words.count == 2, words[0] == "--plugin" else {
+      throw .configLine(
+        place: "\(file):\(index + 1)",
+        "a kit's typedhtml-kit.txt takes --plugin <name>, the name of the kit's lint plugin")
+    }
+    plugins.append(String(words[1]))
+  }
+  return plugins
 }
 
 package func configPath(manifest: String) -> String {
@@ -199,15 +231,30 @@ package struct LintTarget: Sendable {
   package let config: LintConfig
   /// Decision 59: the targets judged, those whose dependencies reach TypedHTML, as the plugin reads them.
   package let usingTypedHTML: Set<String>
+  /// Decision 60: each target whose dependencies reach a kit, the kit's package id, and a plugin it declares.
+  package let kitPlugins: [KitPlugin]
+
+  package struct KitPlugin: Equatable, Sendable {
+    package let target: String
+    package let package: String
+    package let plugin: String
+
+    package init(target: String, package: String, plugin: String) {
+      self.target = target
+      self.package = package
+      self.plugin = plugin
+    }
+  }
 
   package init(
     name: String, manifest: (path: String, text: String), config: LintConfig,
-    usingTypedHTML: Set<String>
+    usingTypedHTML: Set<String>, kitPlugins: [KitPlugin] = []
   ) {
     self.name = name
     self.manifest = manifest
     self.config = config
     self.usingTypedHTML = usingTypedHTML
+    self.kitPlugins = kitPlugins
   }
 }
 
@@ -251,6 +298,22 @@ package func lint(
         } else {
           findings.append(
             "\(manifest.path):\(other.line): error: target \(name) builds without the TypedHTMLLint plugin: add .plugin(name: \"TypedHTMLLint\", package: \"TypedHTML\") to its plugins:, or name it in typedhtml-lint.txt as --unlinted \(name): <why it builds no page>"
+          )
+        }
+      }
+      // Decision 60: a target building with a kit applies the kit's own plugin, as it applies this one.
+      for need in target.kitPlugins where target.config.unlinted[need.target] == nil {
+        guard
+          let other = manifestTargets(manifest.text, plugin: need.plugin).first(where: {
+            $0.name == need.target
+          })
+        else { continue }
+        switch other.lint {
+        case .applied: break
+        case .unread(let why): notJudged.append("\(need.target) for \(need.plugin): \(why)")
+        case .omitted:
+          findings.append(
+            "\(manifest.path):\(other.line): error: target \(need.target) depends on \(need.package), whose kit is checked by its \(need.plugin) plugin: add .plugin(name: \"\(need.plugin)\", package: \"\(need.package)\") to its plugins:"
           )
         }
       }

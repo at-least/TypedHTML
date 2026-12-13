@@ -4,18 +4,27 @@ import PackageDescription
 let package = Package(
   name: "plugin-fixture",
   platforms: [.macOS(.v13)],
-  dependencies: [.package(name: "TypedHTML", path: "../..")],
+  dependencies: [.package(name: "TypedHTML", path: "../.."), .package(path: "../PluginKit")],
   targets: [
     .target(name: "Kit", dependencies: [.product(name: "TypedHTML", package: "TypedHTML")]),
     .target(
       name: "Site",
-      dependencies: ["Kit", .product(name: "TypedHTML", package: "TypedHTML")],
+      dependencies: [
+        "Kit", .product(name: "TypedHTML", package: "TypedHTML"),
+        .product(name: "Cards", package: "PluginKit"),
+      ],
       plugins: [.plugin(name: "TypedHTMLLint", package: "TypedHTML")]),
     .target(
       name: "Settled",
-      dependencies: [.product(name: "TypedHTML", package: "TypedHTML")],
+      dependencies: [
+        .product(name: "TypedHTML", package: "TypedHTML"),
+        .product(name: "Cards", package: "PluginKit"),
+      ],
       swiftSettings: [.treatAllWarnings(as: .error)],
-      plugins: [.plugin(name: "TypedHTMLLint", package: "TypedHTML")]),
+      plugins: [
+        .plugin(name: "TypedHTMLLint", package: "TypedHTML"),
+        .plugin(name: "CardLint", package: "PluginKit"),
+      ]),
     .executableTarget(name: "Tool"),
     .executableTarget(
       name: "Generate", dependencies: [.product(name: "TypedHTML", package: "TypedHTML")]),

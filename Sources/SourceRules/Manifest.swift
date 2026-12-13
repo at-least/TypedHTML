@@ -171,16 +171,21 @@ package struct ManifestTarget: Equatable, Sendable {
   package let lint: Lint
 }
 
-private let lintPluginText = ".plugin(name:\"TypedHTMLLint\""
+/// The text a `plugins:` list holds, spaces left out, where it applies the plugin of this name.
+private func pluginText(_ plugin: String) -> String { ".plugin(name:\"\(plugin)\"" }
 private let callKinds: [String: ManifestTarget.Kind] = [
   "target": .regular, "executableTarget": .executable, "testTarget": .test,
 ]
 
 /// Each `.target(`, `.executableTarget(` and `.testTarget(`, in manifest order; the others (`.plugin(`, `.macro(`,
-/// `.binaryTarget(`, `.systemLibrary(`) build no page.
-package func manifestTargets(_ manifest: String) -> [ManifestTarget] {
+/// `.binaryTarget(`, `.systemLibrary(`) build no page. `lint` is whether each applies `plugin`: TypedHTMLLint, or a
+/// kit's own (decision 60).
+package func manifestTargets(_ manifest: String, plugin: String = "TypedHTMLLint")
+  -> [ManifestTarget]
+{
+  let lintPluginText = pluginText(plugin)
   let tokens = lex(manifest)
-  let loops = pluginLoops(tokens)
+  let loops = pluginLoops(tokens, lintPluginText: lintPluginText)
   var found: [ManifestTarget] = []
   var conditionDepth = 0
   for index in tokens.indices.dropFirst().dropLast() {
@@ -243,7 +248,9 @@ private func literal(_ read: (text: String, unread: Bool)) -> String? {
 /// and kind: `.applied`, `.unread` when the reader cannot follow the loop, or `nil` when its `where` leaves the target
 /// out. A loop is followed when its `where` compares `<t>.type` or `<t>.name` with `==` or `!=`, joined by `&&`, and
 /// its body assigns `<t>.plugins =` under no condition.
-private func pluginLoops(_ tokens: [Token]) -> [(String?, ManifestTarget.Kind) -> ManifestTarget
+private func pluginLoops(_ tokens: [Token], lintPluginText: String) -> [(
+  String?, ManifestTarget.Kind
+) -> ManifestTarget
   .Lint?]
 {
   var loops: [(String?, ManifestTarget.Kind) -> ManifestTarget.Lint?] = []

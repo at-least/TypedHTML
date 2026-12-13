@@ -48,9 +48,19 @@ func run(_ arguments: [String]) throws -> Int32 {
       config = try LintConfig(
         file.text, file: file.path, pathKind: pathKind, targets: manifestTargets(manifest.text))
     }
+    var plugins: [String: [String]] = [:]
+    for (package, path) in arguments.kits {
+      let file = try read(path)
+      plugins[package] = try kitPlugins(file.text, file: file.path)
+    }
+    let kitPlugins = arguments.reaches.flatMap { reach in
+      (plugins[reach.package] ?? []).map {
+        LintTarget.KitPlugin(target: reach.target, package: reach.package, plugin: $0)
+      }
+    }
     return LintTarget(
       name: target.name, manifest: manifest, config: config,
-      usingTypedHTML: arguments.usingTypedHTML)
+      usingTypedHTML: arguments.usingTypedHTML, kitPlugins: kitPlugins)
   }
   let result = lint(
     files, partSources: partSources, printsCounts: arguments.printsCounts, target: target)

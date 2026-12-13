@@ -5,6 +5,7 @@
 # beside its manifest; decision 46: on a target its manifest builds without warnings as errors, and not on one built
 # with them; decision 47: on a target without the plugin, once a build, and not on one typedhtml-lint.txt names --unlinted;
 # decision 59: only on a target whose dependencies reach TypedHTML, and on an --unlinted line naming one that does not.
+# Decision 60: on a target reaching a kit (Tests/PluginKit, whose typedhtml-kit.txt names CardLint) without its plugin.
 # The tool itself builds without TypedHTML, and refuses a file it reads that is missing or a folder at its path.
 set -euo pipefail
 cd -P "$(dirname "$0")/.."
@@ -63,6 +64,7 @@ want=(
   "$fixture/Sources/Settled/Settled.swift:5: error: Class \"two words\": a Class is one class name; write each as its own value, as in [\"card\", \"wide\"]"
   "$fixture/Package.swift:9: error: target Kit builds without the TypedHTMLLint plugin: add .plugin(name: \"TypedHTMLLint\", package: \"TypedHTML\") to its plugins:, or name it in typedhtml-lint.txt as --unlinted Kit: <why it builds no page>"
   "$fixture/typedhtml-lint.txt:2: error: --unlinted Tool: Tool's dependencies do not reach TypedHTML, so it builds no page and is not judged; delete this line"
+  "$fixture/Package.swift:11: error: target Site depends on pluginkit, whose kit is checked by its CardLint plugin: add .plugin(name: \"CardLint\", package: \"pluginkit\") to its plugins:"
   "$fixture/Package.swift:11: error: target Site must build with warnings as errors (swiftSettings: [.treatAllWarnings(as: .error)]): some of TypedHTML's refusals (a Words in a String interpolation) are only warnings"
 )
 for line in "${want[@]}"; do
@@ -86,6 +88,7 @@ passes=(
   "AtLimit.swift:its body is at the limit"
   "Own.swift:its Node is the site's own protocol"
   "target Settled must build:Settled builds with warnings as errors"
+  "target Settled depends:Settled applies PluginKit's CardLint"
   "target Generate:Generate reaches TypedHTML and is named --unlinted in typedhtml-lint.txt"
   "target Tool:Tool's dependencies do not reach TypedHTML"
 )
@@ -95,4 +98,4 @@ for pass in "${passes[@]}"; do
     exit 1
   }
 done
-echo "plugin: the fixture's build failed on Page.swift's and Cut.swift's bodies, Shapes.swift's siblings, Badge.swift's node, literals, force unwrap and unsafe, Site's settings, Kit without the plugin, and Tool's needless --unlinted line"
+echo "plugin: the fixture's build failed on Page.swift's and Cut.swift's bodies, Shapes.swift's siblings, Badge.swift's node, literals, force unwrap and unsafe, Site's settings, Kit without the plugin, Site without PluginKit's CardLint, and Tool's needless --unlinted line"

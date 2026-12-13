@@ -368,3 +368,59 @@ func anUnlintedLineIsRefusedAtItsPlace(text: String, refusal: String) {
     try run("Site", config: "--unlinted Tool: writes no page\n", manifest: text)
   }
 }
+
+private func runWithKit(config: String = "") throws -> LintResult {
+  let text = """
+    let lint: [Target.PluginUsage] = [\(lintPlugin)]; let strict: [SwiftSetting] = [.treatAllWarnings(as: .error)]
+    let package = Package(
+      name: "site",
+      targets: [
+        .target(name: "Site", swiftSettings: strict, plugins: lint),
+        .target(name: "Console", plugins: [\(lintPlugin), .plugin(name: "CiderLint", package: "ciderui")]),
+        .executableTarget(name: "Seed"),
+      ]
+    )
+    """
+  let targets = manifestTargets(text)
+  let needs = ["Site", "Console", "Seed"].map {
+    LintTarget.KitPlugin(target: $0, package: "ciderui", plugin: "CiderLint")
+  }
+  return lint(
+    [(path: "/p/Sources/Site/Page.swift", text: "func page() {}\n")], partSources: [],
+    printsCounts: false,
+    target: LintTarget(
+      name: "Site", manifest: (path: "/p/Package.swift", text: text),
+      config: try LintConfig(
+        config, file: "/p/typedhtml-lint.txt", pathKind: { _ in .file }, targets: targets),
+      usingTypedHTML: ["Site", "Console", "Seed"], kitPlugins: needs))
+}
+
+/// Decision 60: a target reaching a kit applies the plugin the kit's typedhtml-kit.txt names, unless it is unlinted.
+@Test func aTargetReachingAKitWithoutItsPluginIsRefused() throws {
+  let refusal = { (target: String, line: Int) in
+    "/p/Package.swift:\(line): error: target \(target) depends on ciderui, whose kit is checked by its CiderLint plugin: add .plugin(name: \"CiderLint\", package: \"ciderui\") to its plugins:"
+  }
+  #expect(
+    try runWithKit().findings == [
+      "/p/Package.swift:7: error: target Seed builds without the TypedHTMLLint plugin: add \(lintPlugin) to its plugins:, or name it in typedhtml-lint.txt as --unlinted Seed: <why it builds no page>",
+      refusal("Site", 5), refusal("Seed", 7),
+    ])
+  #expect(
+    try runWithKit(config: "--unlinted Seed: seeds a database\n").findings == [refusal("Site", 5)])
+}
+
+@Test(arguments: [
+  ("--plugin CiderLint\n\n--plugin Other\n", ["CiderLint", "Other"]),
+  ("", []),
+])
+func aKitFileNamesItsPlugins(text: String, plugins: [String]) throws {
+  #expect(try kitPlugins(text, file: "/k/typedhtml-kit.txt") == plugins)
+}
+
+@Test func aKitFileLineOfAnotherKindIsRefusedAtItsPlace() {
+  #expect(
+    throws: LintUsageError.configLine(
+      place: "/k/typedhtml-kit.txt:2",
+      "a kit's typedhtml-kit.txt takes --plugin <name>, the name of the kit's lint plugin")
+  ) { try kitPlugins("--plugin CiderLint\n--plugins CiderLint\n", file: "/k/typedhtml-kit.txt") }
+}

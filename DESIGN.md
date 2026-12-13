@@ -976,3 +976,14 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     the reporting run refuses only those without the plugin or a line, and refuses an `--unlinted` line naming a
     target outside them at its line ("delete this line"), so the list holds only targets that reach TypedHTML and
     build no page, and a target that comes to reach it has no line and is refused.
+
+60. **A target building with a kit applies the kit's own lint plugin.** A kit's plugin (ciderui's CiderLint) runs only
+    on a target that applies it, so a target building pages with the kit and leaving it out went unseen (lab's
+    totality, for ciderui). Decision 47's check is the one every page target already runs, so it carries the kit's
+    too. A kit declares its plugin in `typedhtml-kit.txt` at its package root, `--plugin <name>` a line; the plugin
+    reads that file in each package the consumer depends on, and passes `--kit <package id>=<path>` and
+    `--reaches <target>=<package id>` for each target whose dependencies reach one of the kit's targets. The
+    reporting run refuses such a target that does not apply the kit's plugin, at its `name:` line: `target <T>
+    depends on <id>, whose kit is checked by its <P> plugin: add .plugin(name: "<P>", package: "<id>") to its
+    plugins:`. A target named `--unlinted` builds no page and is exempt; one the reader cannot follow is listed as not
+    judged. `Tests/PluginKit` is a kit for the fixture.

@@ -18,13 +18,26 @@ struct TypedHTMLLint: BuildToolPlugin {
     let using = context.package.targets.compactMap(\.sourceModule).filter {
       $0.recursiveTargetDependencies.contains { $0.name == "TypedHTML" }
     }
+    // Decision 60: a package depended on that holds typedhtml-kit.txt is a kit with its own lint plugin.
+    let kits = context.package.dependencies.map(\.package).compactMap { kit in
+      let file = kit.directoryURL.appending(path: "typedhtml-kit.txt")
+      return FileManager.default.fileExists(atPath: file.path) ? (package: kit, file: file) : nil
+    }
+    let reaches = context.package.targets.compactMap(\.sourceModule).flatMap { module in
+      kits.filter { kit in
+        let ids = Set(kit.package.targets.map(\.id))
+        return module.recursiveTargetDependencies.contains { ids.contains($0.id) }
+      }.flatMap { ["--reaches", "\(module.name)=\($0.package.id)"] }
+    }
     let arguments =
       ["--manifest", manifest.path, "--target", target.name]
       + using.flatMap { ["--uses-typedhtml", $0.name] }
+      + kits.flatMap { ["--kit", "\($0.package.id)=\($0.file.path)"] } + reaches
       + dependencies.flatMap { ["--parts-from", $0.directoryURL.path] }
     // An input that is not there fails the build ("Build input file cannot be found").
     let inputs =
-      sources + [manifest] + (FileManager.default.fileExists(atPath: config.path) ? [config] : [])
+      sources + [manifest] + kits.map(\.file)
+      + (FileManager.default.fileExists(atPath: config.path) ? [config] : [])
       + dependencies.flatMap { $0.sourceFiles(withSuffix: "swift").map(\.url) }
     return [
       .buildCommand(

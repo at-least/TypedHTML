@@ -111,7 +111,9 @@ build with warnings as errors (`swiftSettings: [.treatAllWarnings(as: .error)]`)
 a `String`, `ID(stringLiteral: text)`) are only warnings, and a target of the package's manifest whose dependencies
 reach TypedHTML (directly or through a kit) that does not declare the plugin, so a target building pages cannot skip
 these rules by leaving it out; such a target that builds no page (a generator, a tool's tests) is named in
-`typedhtml-lint.txt` as `--unlinted <target>: <reason>`, and a target that does not reach TypedHTML needs no line. That check is made by
+`typedhtml-lint.txt` as `--unlinted <target>: <reason>`, and a target that does not reach TypedHTML needs no line. A kit with a lint plugin of its own declares it in a
+`typedhtml-kit.txt` at its package root (`--plugin <name>`), and a target whose dependencies reach the kit is refused
+until it applies that plugin too. That check is made by
 the build of the first target applying the plugin (a test target only when no other does), so it holds once one target
 does.
 
