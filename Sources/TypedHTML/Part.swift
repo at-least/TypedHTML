@@ -22,15 +22,45 @@ extension PhrasingPart {
 /// Decision 53: a kit's own rule refused (44), standing in its part's content where the refusal is about. It writes
 /// nothing; `check()` returns it on the element it stands in, at `fileID` and `line` (the site's, which the part
 /// passes on). `message` is "<what is wrong>: <the fix>", as each of TypedHTML's.
+///
+/// `init(refusing:)` refuses what the value's own init or `named(_:fileID:line:)` would where an element takes it,
+/// for a value a part takes and writes into no element (a label used only some of the time): a value is otherwise
+/// refused only where an element takes it. A value with nothing to refuse makes one that refuses nothing.
 public struct KitRefusal: Phrasing {
-  let refused: Refused
+  let refused: [Refused]
 
   public init(_ message: String, fileID: StaticString = #fileID, line: UInt = #line) {
-    refused = Refused(site: CallSite(fileID: fileID, line: line), message: message)
+    refused = [Refused(site: CallSite(fileID: fileID, line: line), message: message)]
+  }
+
+  public init(refusing value: Words, fileID: StaticString = #fileID, line: UInt = #line) {
+    self.init(fileID: fileID, line: line) { value.check(into: &$0) }
+  }
+
+  public init(refusing value: ID, fileID: StaticString = #fileID, line: UInt = #line) {
+    self.init(fileID: fileID, line: line) { value.check(into: &$0) }
+  }
+
+  public init(refusing value: Class, fileID: StaticString = #fileID, line: UInt = #line) {
+    self.init(fileID: fileID, line: line) { value.check(into: &$0) }
+  }
+
+  public init(refusing value: FormName, fileID: StaticString = #fileID, line: UInt = #line) {
+    self.init(fileID: fileID, line: line) { value.check(into: &$0) }
+  }
+
+  public init(refusing value: LanguageTag, fileID: StaticString = #fileID, line: UInt = #line) {
+    self.init(fileID: fileID, line: line) { value.check(into: &$0) }
+  }
+
+  private init(fileID: StaticString, line: UInt, check: (inout Refusals) -> Void) {
+    var found = Refusals(CallSite(fileID: fileID, line: line))
+    check(&found)
+    refused = found.list
   }
 
   public func render(into writer: inout HTMLWriter) {
-    writer.refuse([refused])
+    writer.refuse(refused)
   }
 }
 
@@ -38,6 +68,8 @@ extension KitRefusal: WalkedNode {
   var levels: Int { 0 }
 
   func walk(_ walker: inout PageWalker) {
-    walker.refuse(refused)
+    for each in refused {
+      walker.refuse(each)
+    }
   }
 }

@@ -199,6 +199,7 @@ package let wordsParameters: [String: Set<String>] = [
   "Ins": ["title"],
   "InsBlock": ["title"],
   "Kbd": ["title"],
+  "KitRefusal": ["refusing"],
   "Label": ["title"],
   "Legend": ["title"],
   "Li": ["title"],

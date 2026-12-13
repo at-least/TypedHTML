@@ -880,7 +880,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     node it makes: an element in its `Storage`, beside its line (31, 32); a value with an init of its own (`Hx`,
     `ARIA`, `HxTrigger`, `HxSwap`, `Attribute`, `DataAttribute`, `Raw`, `ID.extended(by:)`) in itself, and the element
     taking it keeps that; a kit's own rule (44) as `KitRefusal(_:fileID:line:)` in its part's content, kept on the
-    element it stands in. A refusal is one message, its fix in it (`Refusal.rule`, `fix` empty).
+    element it stands in. A value is refused where an element takes it, so a value a part takes and writes into no
+    element (a label used only in one layout) was never refused: `KitRefusal(refusing:)` refuses it where the part
+    stands, as the element would (ciderui's sidebar label and empty option group). A refusal is one message, its fix in it (`Refusal.rule`, `fix` empty).
 
     An init stores only what it can write safely, and the render writes what was stored, checking nothing: a value as
     it was given and escaped, which cannot end a tag or an element (an id holding a space, a blank title, `nan` in
