@@ -81,6 +81,24 @@ public struct KitRefusal: Phrasing {
     self.init(fileID: fileID, line: line) { value.check(into: &$0) }
   }
 
+  public init(refusing value: ARIA, fileID: StaticString = #fileID, line: UInt = #line) {
+    self.init(fileID: fileID, line: line) { value.check(into: &$0) }
+  }
+
+  public init(refusing value: ButtonCommand, fileID: StaticString = #fileID, line: UInt = #line) {
+    self.init(fileID: fileID, line: line) { value.check(into: &$0) }
+  }
+
+  public init(refusing value: Attribute, fileID: StaticString = #fileID, line: UInt = #line) {
+    self.init(fileID: fileID, line: line) {
+      if let refused = value.refused { $0.add([refused]) }
+    }
+  }
+
+  public init(refusing value: DataAttribute, fileID: StaticString = #fileID, line: UInt = #line) {
+    self.init(fileID: fileID, line: line) { $0.add(value.refused) }
+  }
+
   private init(fileID: StaticString, line: UInt, check: (inout Refusals) -> Void) {
     var found = Refusals(CallSite(fileID: fileID, line: line))
     check(&found)

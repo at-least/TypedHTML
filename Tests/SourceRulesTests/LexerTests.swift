@@ -80,6 +80,19 @@ func aStringIsOneTokenOfItsText(source: String, want: [String]) {
   #expect(tokens.filter { $0.kind == .word }.allSatisfy { $0.rawHashes == 0 })
 }
 
+@Test func literalSegmentsDecodesEscapesAndSplitsInterpolationsAndLines() throws {
+  let normal = try #require(lex(#""x\t\u{200B} \(f("(")) y""#).first { $0.kind == .string })
+  #expect(normal.literalSegments().map { "\($0.line):\($0.text)" } == ["1:x\t\u{200B} ", "1: y"])
+  let raw = try #require(lex(###"#"a \b \#t \#("c") d"#"###).first { $0.kind == .string })
+  #expect(raw.literalSegments().map { "\($0.line):\($0.text)" } == ["1:a \\b \t ", "1: d"])
+  let multiline = try #require(
+    lex("\"\"\"\n  \\(f(\n  1)) end\n  \"\"\"").first { $0.kind == .string })
+  #expect(
+    multiline.literalSegments().map { "\($0.line):\($0.text)" } == [
+      "1:", "2:  ", "3: end", "4:  ",
+    ])
+}
+
 /// A regex literal's backtick, quote, comment opener or escaped slash is its text: none starts a raw identifier, a
 /// string or a comment, or closes the literal.
 @Test func aRegexLiteralHidesWhatWouldStartAStringOrAComment() {

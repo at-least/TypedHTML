@@ -50,9 +50,29 @@ func theLibraryBreaksNoSourceRule(target: String, allowedImports: Set<String>) t
   }
   #expect(
     declared == [
-      "Token", "Kind", "kind", "text", "line", "rawHashes", "lex", "SourceFinding", "problem",
-      "fix", "init", "description", "sourceFindings",
+      "Token", "Kind", "kind", "text", "line", "rawHashes", "literalSegments", "lex",
+      "SourceFinding", "problem", "fix", "init", "description", "sourceFindings",
     ])
+}
+
+@Test func everyElementValueTypeWithRefusalsHasAKitRefusalInit() throws {
+  let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+    .deletingLastPathComponent().deletingLastPathComponent()
+  let part = try String(
+    contentsOf: root.appending(path: "Sources/TypedHTML/Part.swift"), encoding: .utf8)
+  let tokens = lex(part)
+  var refusedTypes: Set<String> = []
+  for index in tokens.indices.dropLast(5)
+  where tokens[index].text == "init" && tokens[index + 1].text == "("
+    && tokens[index + 2].text == "refusing" && tokens[index + 4].text == ":"
+  {
+    refusedTypes.insert(tokens[index + 5].text)
+  }
+  let want: Set<String> = [
+    "Words", "ID", "Class", "FormName", "LanguageTag", "Alt", "Hx", "ARIA", "ButtonCommand",
+    "Attribute", "DataAttribute",
+  ]
+  #expect(refusedTypes == want, "missing or unexpected KitRefusal(refusing:) inits")
 }
 
 private func problems(_ source: String) -> [String] {

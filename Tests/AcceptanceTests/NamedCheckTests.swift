@@ -102,3 +102,25 @@ private struct Sidebar: FlowPart {
     ])
   #expect(Div(children: [KitRefusal(refusing: Hx(request: .get("/items")))]).check() == [])
 }
+
+@Test func ariaCommandAndAttributesWrittenIntoNoElementAreRefusedByKitRefusal() {
+  let aria = ARIA(label: "", fileID: "Kit/Part.swift", line: 5)
+  let command = ButtonCommand.custom("bad")
+  let attribute = Attribute(name: "Bad", value: nil, fileID: "Kit/Part.swift", line: 7)
+  let data = DataAttribute(name: "Bad", value: "x", fileID: "Kit/Part.swift", line: 8)
+  let page = Div(children: [
+    KitRefusal(refusing: aria),
+    KitRefusal(refusing: command, fileID: "Kit/Part.swift", line: 6),
+    KitRefusal(refusing: attribute),
+    KitRefusal(refusing: data),
+  ])
+  let checked = page.check()
+  #expect(checked.count == 4, "\(checked.map(\.withValue))")
+  let clean = Div(children: [
+    KitRefusal(refusing: ARIA(label: "Menu")),
+    KitRefusal(refusing: ButtonCommand.showModal),
+    KitRefusal(refusing: Attribute(name: "hx-ext", value: "sse")),
+    KitRefusal(refusing: DataAttribute(name: "job", value: "1")),
+  ])
+  #expect(clean.check() == [])
+}

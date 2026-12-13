@@ -550,13 +550,11 @@ func aForcedUnwrapCastOrTryIsRefused(expression: String, what: String) {
   "Div(id: \"\\(prefix)-x\")",
   "Div(id: \"main \" + suffix)",
   "Div(id: flag ? id : \"\")",
-  "Div(id: \"a\\\\ b\")",
   "Div(id: \"\"\"\n    a b\n    \"\"\")",
   "Kit.Div(id: \"a b\")",
   "Div(class: [prefix + \" wide\"])",
   "Card(class: [\"a b\"])",
   "Div(attributes: base + [Attribute(name: \"title\", value: \"x\")])",
-  "Div(class: [\"a\\tb\"])",
   "Card(id: \"\")",
   "Div(attributes: [Attribute(name: \"hx-ext\", value: \"sse\"), Attribute(name: \"x-cloak\", value: nil)])",
   "Path(attributes: [Attribute(name: \"tabindex\", value: \"0\")])",
@@ -724,6 +722,11 @@ func aDatasetItemHtmxReadsIsRefused(expression: String, want: String) {
   ("TypedHTML.Alt.text(\"\")", #"Words "" are empty"#),
   ("HxTrigger(.input, filter: \"\")", #"HxTrigger filter "": htmx reads the filter"#),
   ("HxTrigger(.input, filter: \"a]b\")", #"HxTrigger filter "a]b": htmx reads the filter"#),
+  ("HxTrigger(.input, filter: #\"a\\b]c\"#)", #"HxTrigger filter "a\\b]c": htmx reads the filter"#),
+  ("Head(title: \"\\t\")", #"Words "\t" are empty"#),
+  ("Alt.text(\"\\u{200B}\")", "are empty or whitespace"),
+  ("Div(id: \"a\\\\ b\")", #"ID "a\ b": an id is one token"#),
+  ("Div(class: [\"a\\tb\"])", "Class \"a\tb\": a Class is one class name"),
 ])
 func anInvalidValueLiteralIsRefusedAtBuildTime(expression: String, holding: String) {
   let found = literalRefusals(expression)

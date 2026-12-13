@@ -137,10 +137,7 @@ private func isAltTextCall(
 private func literalRefusal(
   at index: Int, in tokens: [Token], open: [OpenBracket], declared: Set<String>
 ) -> RefusalText? {
-  let token = tokens[index]
-  let text = token.text
-  let escape = "\\" + String(repeating: "#", count: token.rawHashes)
-  guard !text.contains(escape), !text.contains("\n"), index >= 3, index + 1 < tokens.count,
+  guard let text = tokens[index].unescapedString(), index >= 3, index + 1 < tokens.count,
     let top = open.last
   else { return nil }
   let previous = tokens[index - 1].text
