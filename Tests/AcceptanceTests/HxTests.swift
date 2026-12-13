@@ -437,3 +437,23 @@ import TypedHTML
   )
   #expect(button.render().html == #"<button hx-delete="/jobs/7" hx-confirm=" ">Delete</button>"#)
 }
+
+/// Decision 58: an event filter is typed beside its modifiers, raw left for what is untyped.
+@Test func aTriggersFilterIsWrittenAfterItsEvent() {
+  let input = Input(
+    name: "quantity",
+    hx: Hx(trigger: [
+      HxTrigger(.input, filter: "this.value!==''", changed: true, delay: .milliseconds(500))
+    ]))
+  #expect(
+    input.render().html
+      == #"<input name="quantity" hx-trigger="input[this.value!==''] changed delay:500ms">"#)
+  #expect(input.check() == [])
+}
+
+@Test func aFilterHoldingABracketIsRefusedAndTheTriggerLeftOut() {
+  let line = #line + 1
+  let div = Div(hx: Hx(trigger: [HxTrigger(.click, filter: "keys[0]")]), children: [])
+  expectRefusal(div, line: line, holding: #"htmx reads the filter to its first "]""#)
+  #expect(div.render().html == "<div></div>")
+}

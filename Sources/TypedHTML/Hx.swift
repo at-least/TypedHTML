@@ -450,8 +450,11 @@ public struct HxTrigger: Sendable {
   /// Decision 53.
   let refused: [Refused]
 
+  /// Decision 58: `filter` is htmx's event filter (`input[this.value!=='']`), JavaScript htmx runs on each event, so it
+  /// is a literal: no text from a page's data can reach it.
   public init(
     _ event: HxEvent,
+    filter: StaticString? = nil,
     once: Bool = false,
     changed: Bool = false,
     delay: Duration? = nil,
@@ -465,9 +468,16 @@ public struct HxTrigger: Sendable {
   ) {
     var found = Refusals(CallSite(fileID: fileID, line: line))
     event.check(into: &found)
+    let filterText = filter.map(\.description)
+    if let filterText {
+      found.require(
+        !filterText.allSatisfy(\.isWhitespace) && !filterText.contains("]"),
+        "HxTrigger filter \(filterText.debugDescription): htmx reads the filter to its first \"]\": give a condition holding none, such as \"this.value!==''\""
+      )
+    }
     if case .element(let selector) = from { selector.check(into: &found) }
     target?.check(into: &found)
-    var words = [event.name]
+    var words = [event.name + (filterText.map { "[" + $0 + "]" } ?? "")]
     if once { words.append("once") }
     if changed { words.append("changed") }
     if let delay, let text = timing(delay, into: &found) { words.append("delay:" + text) }
@@ -480,6 +490,28 @@ public struct HxTrigger: Sendable {
     text = found.list.isEmpty ? words.joined(separator: " ") : ""
     if case .element(let selector) = from { ids = selector.ids } else { ids = [] }
     refused = found.list
+  }
+
+  @available(
+    *, unavailable,
+    message:
+      "filter takes a literal, as htmx runs it as script: write the condition in the source, and give what varies to the page as data (hx-vals, an attribute)"
+  )
+  public init(
+    _ event: HxEvent,
+    filter: String,
+    once: Bool = false,
+    changed: Bool = false,
+    delay: Duration? = nil,
+    throttle: Duration? = nil,
+    from: HxTriggerSource? = nil,
+    target: CSSSelector? = nil,
+    consume: Bool = false,
+    queue: HxQueue? = nil,
+    fileID: StaticString = #fileID,
+    line: UInt = #line
+  ) {
+    fatalError("unavailable")
   }
 
   private init(text: String, refused: [Refused]) {

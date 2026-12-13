@@ -8,7 +8,7 @@ says what to write, or when the change is plain from it alone: wrap a value in a
 argument, take a label it names, write the type it names as the given one is written. `init(…)` stands for the label
 list the compiler prints before an unavailable init's message.
 
-Named the fix: 27 of 135 before, 128 of 135 now; of the prototype's 8 (the first 8 rows), 2 before and 7 now. Those left
+Named the fix: 27 of 136 before, 129 of 136 now; of the prototype's 8 (the first 8 rows), 2 before and 7 now. Those left
 cannot be improved, each for the reason in its row. A new mistake gets a fixture and a row here, and these counts
 change with it (`scripts/compile-fail.sh` refuses a fixture with no row, and counts that are not the table's).
 
@@ -54,6 +54,7 @@ change with it (`scripts/compile-fail.sh` refuses a fixture with no row, and cou
 | html-element | `let page = Html(lang: "en", children: [])` | cannot find 'Html' in scope | the html element is Document(lang:head:body:), which writes it | no → yes |
 | html-element-with-head-and-body | `let page = Html(lang: "en", head: Head(title: "Home"), body: Body(children: []))` | cannot find 'Html' in scope | the html element is Document(lang:head:body:), which writes it | no → yes |
 | hx-confirm-from-string | `let question = "Delete it?" / let hx = Hx(request: .delete("/jobs/1"), confirm: question)` | cannot convert value of type 'String' to expected argument type 'Words' | confirm takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? "what shows when it is blank" | no → yes |
+| hx-trigger-filter-from-string | `let condition = "this.value!==''" / let trigger = HxTrigger(.input, filter: condition, changed: true)` | cannot convert value of type 'String' to expected argument type 'StaticString' | filter takes a literal, as htmx runs it as script: write the condition in the source, and give what varies to the page as data (hx-vals, an attribute) | no → yes |
 | hx-disinherit-from-array | `let account = Div(hx: Hx(disinherit: [.select, .swap]), children: [])` | cannot convert value of type '[Any]' to expected argument type 'HxDisinherit' | an HxDisinherit is .all for "*" or .only([.select, .swap]) for the attributes named | no → yes |
 | hx-disinherit-from-string | `let account = Div(hx: Hx(disinherit: "hx-select hx-swap"), children: [])` | cannot convert value of type 'String' to expected argument type 'HxDisinherit' | an HxDisinherit is .all for "*" or .only([.select, .swap]) for the attributes named | no → yes |
 | hx-event-from-string | `let trigger = HxTrigger("click")` | cannot convert value of type 'String' to expected argument type 'HxEvent' | an HxEvent is a case, as .click, or .custom("…") for an event of a site's own | no → yes |

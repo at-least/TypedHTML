@@ -961,3 +961,10 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     (draws nothing: U+200B, U+FEFF, a joiner, a variation selector). `isBlank` in `AttributeRules` is the one test,
     read by `Words(_:)`, the init's refusal and `typedhtml-lint`'s refusal of a literal. An id and a class stay
     judged by HTML's whitespace, which is ASCII's: the parser splits a token there and nowhere else.
+
+58. **An htmx event filter is typed, and a literal.** `input[this.value!==''] changed delay:500ms` needed
+    `HxTrigger.raw`, losing the typed modifiers beside it. `HxTrigger(_:filter:…)` takes the filter as a
+    `StaticString`: htmx runs it as JavaScript on each event, so no text from a page's data may reach it, and a
+    `String` given is refused naming that (fixture `hx-trigger-filter-from-string`). A filter that is blank or holds
+    "]" is refused, as htmx reads the filter to its first "]", and the trigger is left out (53). `raw` stays for what
+    is untyped.
