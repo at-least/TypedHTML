@@ -21,11 +21,11 @@ func swiftFiles(under path: String) throws -> [String] {
 }
 
 func pathKind(_ path: String) -> LintConfig.PathKind {
-  var isDirectory: ObjCBool = false
-  guard FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory) else {
+  // fileExists(atPath:isDirectory:) takes a pointer, which strict memory safety refuses unmarked (decision 54).
+  guard let attributes = try? FileManager.default.attributesOfItem(atPath: path) else {
     return .missing
   }
-  return isDirectory.boolValue ? .folder : .file
+  return attributes[.type] as? FileAttributeType == .typeDirectory ? .folder : .file
 }
 
 func read(_ path: String) throws -> (path: String, text: String) {

@@ -212,7 +212,7 @@ func anAttributesValueColumnGivesItsKind(value: String, want: ValueKind) {
   let foundationTypes: [String: Any.Type] = ["data": Data.self, "progress": Progress.self]
   #expect(Set(foundationTypes.keys) == suffixedNames)
   #if canImport(ObjectiveC)
-    let enumTypes: [String: Any.Type] = ["Method": Method.self]
+    let enumTypes: [String: Any.Type] = ["Method": unsafe Method.self]
     #expect(Set(enumTypes.keys) == foundationEnumNames)
   #endif
 }

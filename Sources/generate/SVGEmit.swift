@@ -242,7 +242,6 @@ extension SVGValue {
     case .url: "URLValue"
     }
   }
-
 }
 
 extension SVGParameter {

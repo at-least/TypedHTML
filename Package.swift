@@ -1,7 +1,13 @@
 // swift-tools-version: 6.2
 import PackageDescription
 
-let strict: [SwiftSetting] = [.treatAllWarnings(as: .error)]
+// Decision 54: every check the compiler has that no target needs to be without.
+let strict: [SwiftSetting] = [
+  .treatAllWarnings(as: .error), .enableUpcomingFeature("ExistentialAny"),
+  .enableUpcomingFeature("MemberImportVisibility"),
+  .enableUpcomingFeature("InternalImportsByDefault"),
+  .strictMemorySafety(),
+]
 // Decision 35: the compiler requires each public type of the library to say whether it is Sendable.
 let library = strict + [.treatWarning("ExplicitSendable", as: .error)]
 // Decision 40's backstop: an expression whose type check takes over 500 ms is an error. Time varies with the machine's

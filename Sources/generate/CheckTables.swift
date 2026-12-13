@@ -83,8 +83,8 @@ struct HTMLARIARow {
 extension CheckTablesEmitter {
   init(indices: String, waiARIA: String, htmlARIARows: [HTMLARIATableRow]) throws {
     var categories: [String: (elements: [String], exceptions: [String])] = [:]
-    for row in try tableRows(captioned: "List of element content categories", in: indices) {
-      guard row.count == 3 else { continue }
+    for row in try tableRows(captioned: "List of element content categories", in: indices)
+    where row.count == 3 {
       categories[row[0].text] = (row[1].items, row[2].items)
     }
     func category(_ name: String) throws -> [String] {

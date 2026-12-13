@@ -1,3 +1,5 @@
+import Foundation
+
 /// Decision 45.
 struct RefusedInit {
   let parameters: [String]

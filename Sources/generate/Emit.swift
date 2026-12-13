@@ -1,3 +1,5 @@
+import Foundation
+
 struct Emitter {
   let spec: Spec
   let enumNames: [[String]: String]

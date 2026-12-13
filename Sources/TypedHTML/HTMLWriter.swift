@@ -106,7 +106,8 @@ public struct HTMLWriter: ~Copyable, Sendable {
 
   mutating func markup(_ value: StaticString) {
     guard !isDeferring else { return stack.append(.markup(value)) }
-    value.withUTF8Buffer { bytes.append(contentsOf: $0) }
+    // A StaticString's bytes are the binary's, alive for the call.
+    value.withUTF8Buffer { unsafe bytes.append(contentsOf: $0) }
   }
 
   /// Unescaped: `Raw`'s markup (decision 10), and a raw text element's source, whose init refused what would end

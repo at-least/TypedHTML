@@ -915,3 +915,15 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     and structured pages, best of two runs of three, alternated) against the render that returned a `String` and kept
     no levels: 1,000 renders 100.9, 43.2 and 30.3 ms against 96.6, 39.8 and 27.9; 100 checks 66.8, 37.7 and 30.4
     against 65.6, 36.9 and 30.8. Debug frames of the largest parts unchanged (3,344, 2,112, 1,072 bytes).
+
+54. **Every target builds with each check the compiler has.** Warnings are errors (46), and `Package.swift`'s
+    `strict` adds `ExistentialAny`, `MemberImportVisibility`, `InternalImportsByDefault` and `.strictMemorySafety()`:
+    an existential written as one, an import a file uses written in that file, and each unsafe construct marked
+    `unsafe` where it stands, so a reader finds them by search. They found three places: the writer's copy of a
+    `StaticString`'s bytes (marked, its buffer the binary's), the lint's `fileExists(atPath:isDirectory:)`, whose
+    pointer argument is gone for `attributesOfItem`, and the generator's and two tests' Foundation calls without the
+    import. swift-format runs every rule but two: `AllPublicDeclarationsHaveDocumentation` (159 public declarations,
+    most an init whose parameters say what it takes) and `BeginDocumentationCommentWithOneLineSummary` (a comment here
+    says why in prose, citing its decision, not a summary line). No compiler setting refuses a force unwrap, `as!` or
+    `try!`: `sourceFindings` and `typedhtml-lint` do (53). A site's target is required to build with warnings as
+    errors alone (46); these settings are its own to take.
