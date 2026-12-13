@@ -47,6 +47,10 @@ private struct OpenBracket {
   let label: String?
 }
 
+/// Decision 52: `Words(text)` is nil when the text is blank, and `!` ends the process there.
+let wordsUnwrapRefusal =
+  #"Words(text)! ends the process when the text is blank: write Words(text) ?? "what shows when it is blank""#
+
 /// A literal in a place of no form read here passes, as the page check lets pass what it cannot read (decision 36).
 private func literalFindings(_ tokens: [Token], declared: Set<String>) -> [Finding] {
   var found: [Finding] = []
@@ -68,7 +72,10 @@ private func literalFindings(_ tokens: [Token], declared: Set<String>) -> [Findi
         index >= 2 && tokens[index - 1].text == ":" ? tokens[index - 2].text : nil
       open.append(OpenBracket(index: index, callee: nil, label: label))
     case ")", "]":
-      _ = open.popLast()
+      let closed = open.popLast()
+      if closed?.callee == "Words", index + 1 < tokens.count, tokens[index + 1].text == "!" {
+        found.append(Finding(line: token.line, text: wordsUnwrapRefusal))
+      }
     default:
       break
     }

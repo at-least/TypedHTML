@@ -1,4 +1,4 @@
-// error: title takes Words, not a String: pass along the Words the text was made as, or write "\(text)" for a String known never to be empty
+// error: title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? "what shows when it is blank"
 import TypedHTML
 
 let name = "Settings"

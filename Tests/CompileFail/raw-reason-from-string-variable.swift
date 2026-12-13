@@ -1,4 +1,4 @@
-// error: reason takes Words, not a String: pass along the Words the text was made as, or write "\(text)" for a String known never to be empty
+// error: reason takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? "what shows when it is blank"
 @_spi(Raw) import TypedHTML
 
 let why = "a vendor's widget"

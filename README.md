@@ -51,7 +51,9 @@ does not type is written through `attributes:`, which refuses what it does type,
 which a file sees only with `@_spi(Raw) import TypedHTML`.
 
 Text that names something is `Words` (an `aria-label`, a `title`, an image's alt text, the page's title, a kit's
-label), never empty: `ARIA(label: "")` traps naming its line. Words join into Words, `"\(title) - \(site)"`, and
+label), never empty: `ARIA(label: "")` traps naming its line. Text made at run time becomes Words by `Words(text)`,
+which is `nil` when the text is blank, so the page says what stands in: `Head(title: Words(album.name) ?? "Untitled")`.
+Words join into Words, `"\(title) - \(site)"` or `"Page \(number)"`, and
 are a `data-*` value, `DataAttribute(name: "label", value: label)`. A form control's `name` is a `FormName`, from a
 literal or from its id, `Input(name: FormName(email), id: email)`. A kit checks a value it was given under its own name,
 `label.check(named: "Card label", fileID: fileID, line: line)`, so a trap names which parameter was wrong. A kit's

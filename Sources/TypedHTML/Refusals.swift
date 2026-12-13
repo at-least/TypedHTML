@@ -35,8 +35,7 @@ extension Alt: ExpressibleByStringLiteral {
 extension Alt {
   @available(
     *, unavailable,
-    message:
-      "Alt.text takes Words, not a String: write .text(\"\\(text)\") for a String known never to be empty"
+    message: "Alt.text takes Words, not a String: write .text(Words(text) ?? \"what it shows\")"
   )
   public static func text(_ text: String) -> Alt {
     fatalError("unavailable")
@@ -333,7 +332,7 @@ extension Hx {
   @available(
     *, unavailable,
     message:
-      "confirm takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty"
+      "confirm takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\""
   )
   public init(
     request: HxRequest? = nil,

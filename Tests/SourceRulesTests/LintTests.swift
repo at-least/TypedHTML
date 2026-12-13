@@ -527,7 +527,19 @@ func anAttributeItemTheElementTypesIsRefused(expression: String, want: String) {
   #expect(literalRefusals(expression) == ["Page.swift:2: error: " + want])
 }
 
+/// Decision 52.
+@Test(arguments: ["Words(row.name)!", "Head(title: Words(name)!)", "TypedHTML.Words(name)!"])
+func wordsForceUnwrappedIsRefused(expression: String) {
+  #expect(
+    literalRefusals(expression) == [
+      #"Page.swift:2: error: Words(text)! ends the process when the text is blank: write Words(text) ?? "what shows when it is blank""#
+    ])
+}
+
 @Test(arguments: [
+  "Words(name) ?? \"Untitled\"",
+  "Words(name)?.check(named: \"x\")",
+  "Words(name) != nil",
   "Div(id: \"\\(prefix)-x\")",
   "Div(id: \"main \" + suffix)",
   "Div(id: flag ? id : \"\")",

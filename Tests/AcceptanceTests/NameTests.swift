@@ -16,6 +16,25 @@ import TypedHTML
     Head(title: page).render() == #"<head><meta charset="utf-8"><title>Jobs - Acme</title></head>"#)
 }
 
+// Decision 52.
+@Test func textMadeAtRunTimeIsWordsOrTheWordsThatStandIn() {
+  let rows = ["Abbey Road", "", " \n"]
+  let titles = rows.map { Head(title: Words($0) ?? "Untitled").render() }
+  #expect(
+    titles == [
+      #"<head><meta charset="utf-8"><title>Abbey Road</title></head>"#,
+      #"<head><meta charset="utf-8"><title>Untitled</title></head>"#,
+      #"<head><meta charset="utf-8"><title>Untitled</title></head>"#,
+    ])
+}
+
+@Test func wordsInterpolateANumber() {
+  let page = 3
+  let total = ""
+  let label: Words = "Page \(page) of \(Words(total) ?? "many")"
+  #expect(Button(children: [label]).render() == "<button>Page 3 of many</button>")
+}
+
 @Test func wordsAreADataAttributesValue() {
   let label: Words = "Status"
   let html = Td(dataset: [DataAttribute(name: "label", value: label)], children: []).render()

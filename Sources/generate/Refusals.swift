@@ -46,7 +46,7 @@ private func valueMessage(label: String, type: String) -> (given: String, messag
   case "Words":
     (
       "String",
-      #"\#(label) takes Words, not a String: pass along the Words the text was made as, or write "\(text)" for a String known never to be empty"#
+      #"\#(label) takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? "what shows when it is blank""#
     )
   case "LanguageTag":
     (

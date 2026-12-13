@@ -1,5 +1,5 @@
-// error: Words are a literal: write "\(text)" for a String known never to be empty
+// error: value of optional type 'Words?' must be unwrapped to a value of type 'Words'
 import TypedHTML
 
-let label = "Close"
-let aria = ARIA(label: Words(label))
+let name = "Settings"
+let head = Head(title: Words(name))

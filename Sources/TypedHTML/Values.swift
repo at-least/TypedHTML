@@ -162,7 +162,8 @@ public struct Words: Phrasing, Hashable, ExpressibleByStringInterpolation {
   /// Decision 50.
   @available(
     *, deprecated,
-    message: "Words are a literal: write \"\\(text)\" for a String known never to be empty"
+    message:
+      "Words made at run time are Words(text), nil when it is blank: write Words(text) ?? \"what shows when it is blank\""
   )
   public init(stringLiteral text: some StringProtocol) {
     self.text = String(text)
@@ -174,11 +175,10 @@ public struct Words: Phrasing, Hashable, ExpressibleByStringInterpolation {
     holdsBlankWords = stringInterpolation.holdsBlankWords
   }
 
-  @available(
-    *, unavailable,
-    message: "Words are a literal: write \"\\(text)\" for a String known never to be empty"
-  )
-  public init(_ text: String) {
+  /// Decision 52: text made at run time, `nil` when it is empty or ASCII whitespace, so the caller says what stands
+  /// in for it (`Words(row.name) ?? "Untitled"`).
+  public init?(_ text: String) {
+    guard !text.utf8.allSatisfy(isASCIIWhitespace) else { return nil }
     self.text = text
     holdsBlankWords = false
   }
@@ -215,10 +215,25 @@ public struct Words: Phrasing, Hashable, ExpressibleByStringInterpolation {
     @available(*, unavailable, message: "a URLValue is no words: write the words its link shows")
     public mutating func appendInterpolation(_ url: URLValue) {}
 
-    public mutating func appendInterpolation<Value: CustomStringConvertible>(_ value: Value) {
-      self = StringInterpolation(
-        text: text + value.description, holdsBlankWords: holdsBlankWords)
+    /// Decision 52: a number is never blank.
+    public mutating func appendInterpolation(_ number: some BinaryInteger) {
+      self = StringInterpolation(text: text + number.description, holdsBlankWords: holdsBlankWords)
     }
+
+    /// Decision 52.
+    @available(
+      *, unavailable,
+      message: "a String may be blank: interpolate Words(text) ?? \"what shows when it is blank\""
+    )
+    public mutating func appendInterpolation(_ text: some StringProtocol) {}
+
+    /// Decision 52.
+    @available(
+      *, unavailable,
+      message:
+        "a value's description may be blank: interpolate Words(String(describing: value)) ?? \"what shows when it is blank\""
+    )
+    public mutating func appendInterpolation(_ value: some CustomStringConvertible) {}
   }
 
   public func render(into writer: inout HTMLWriter) {

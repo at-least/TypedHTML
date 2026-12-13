@@ -519,7 +519,7 @@ public struct SVGTitle: SVGContent, WalkedNode {
       site: site)
   }
 
-  @available(*, unavailable, message: "text takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "text takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     text: String,
     fileID: StaticString = #fileID,

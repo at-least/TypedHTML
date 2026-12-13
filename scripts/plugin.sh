@@ -6,7 +6,7 @@
 # decision 47: on a target without the plugin, once a build, and not on one typedhtml-lint.txt names --unlinted.
 # The tool itself builds without TypedHTML, and refuses a file it reads that is missing or a folder at its path.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd -P "$(dirname "$0")/.."
 fixture="Tests/PluginFixture"
 # Decision 40: the tool the plugin builds for the host shares the name rules through AttributeRules, not TypedHTML.
 # A fresh path, so a module left by an earlier build is not read as this one.

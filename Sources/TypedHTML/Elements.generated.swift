@@ -556,7 +556,7 @@ public struct A: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     href: URLValue? = nil,
     target: String? = nil,
@@ -957,7 +957,7 @@ public struct ABlock: Flow, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     href: URLValue? = nil,
     target: String? = nil,
@@ -1250,7 +1250,7 @@ public struct Abbr: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -1546,7 +1546,7 @@ public struct Address: Flow, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -1871,7 +1871,7 @@ public struct Area: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     alt: String? = nil,
     href: URLValue? = nil,
@@ -2145,7 +2145,7 @@ public struct Article: Flow, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -2408,7 +2408,7 @@ public struct Aside: Flow, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -2716,7 +2716,7 @@ public struct Audio: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     crossorigin: Crossorigin? = nil,
     preload: Preload? = nil,
@@ -3102,7 +3102,7 @@ public struct B: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -3420,7 +3420,7 @@ public struct Base: Metadata, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     href: URLValue? = nil,
     target: String? = nil,
@@ -3710,7 +3710,7 @@ public struct Blockquote: Flow, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     cite: URLValue? = nil,
     id: ID? = nil,
@@ -3974,7 +3974,7 @@ public struct Body: Node, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -4233,7 +4233,7 @@ public struct Br: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -4786,7 +4786,7 @@ public struct Button: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     command: String? = nil,
     commandfor: ID? = nil,
@@ -5176,7 +5176,7 @@ public struct Canvas: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     width: Int? = nil,
     height: Int? = nil,
@@ -5480,7 +5480,7 @@ public struct Caption: Node, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -5745,7 +5745,7 @@ public struct Cite: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -6041,7 +6041,7 @@ public struct Code: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -6318,7 +6318,7 @@ public struct Col: Node, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -6548,7 +6548,7 @@ public struct Colgroup: Node, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -6846,7 +6846,7 @@ public struct DataElement: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     value: String? = nil,
     id: ID? = nil,
@@ -7134,7 +7134,7 @@ public struct Datalist: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -7420,7 +7420,7 @@ public struct Dd: Node, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -7730,7 +7730,7 @@ public struct Del: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     cite: URLValue? = nil,
     datetime: String? = nil,
@@ -8083,7 +8083,7 @@ public struct DelBlock: Flow, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     cite: URLValue? = nil,
     datetime: String? = nil,
@@ -8367,7 +8367,7 @@ public struct Details: Flow, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     name: String? = nil,
     open: Bool = false,
@@ -8704,7 +8704,7 @@ public struct Dfn: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -9005,7 +9005,7 @@ public struct Dialog: Flow, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     open: Bool = false,
     id: ID? = nil,
@@ -9273,7 +9273,7 @@ public struct Div: Flow, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -9536,7 +9536,7 @@ public struct DlDiv: Node, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -9831,7 +9831,7 @@ public struct Dl: Flow, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -10124,7 +10124,7 @@ public struct Dt: Node, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -10390,7 +10390,7 @@ public struct Em: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -10736,7 +10736,7 @@ public struct Embed: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     src: URLValue? = nil,
     type: String? = nil,
@@ -11096,7 +11096,7 @@ public struct Fieldset: Flow, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     disabled: Bool = false,
     form: ID? = nil,
@@ -11407,7 +11407,7 @@ public struct Figcaption: Node, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -11678,7 +11678,7 @@ public struct Figure: Flow, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -11939,7 +11939,7 @@ public struct Footer: Flow, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -12277,7 +12277,7 @@ public struct Form: Flow, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     action: URLValue? = nil,
     autocomplete: Bool? = nil,
@@ -12575,7 +12575,7 @@ public struct H1: Flow, Heading, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -12871,7 +12871,7 @@ public struct H2: Flow, Heading, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -13167,7 +13167,7 @@ public struct H3: Flow, Heading, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -13463,7 +13463,7 @@ public struct H4: Flow, Heading, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -13759,7 +13759,7 @@ public struct H5: Flow, Heading, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -14055,7 +14055,7 @@ public struct H6: Flow, Heading, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -14338,7 +14338,7 @@ public struct Head: Node, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -14631,7 +14631,7 @@ public struct Header: Flow, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -14903,7 +14903,7 @@ public struct Hgroup: Flow, PhrasingOrHeading, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -15303,7 +15303,7 @@ public struct Hr: Flow, SelectOption, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -15907,7 +15907,7 @@ public struct I: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -16265,7 +16265,7 @@ public struct Iframe: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     src: URLValue? = nil,
     name: String? = nil,
@@ -16627,7 +16627,7 @@ public struct Img: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     alt: Alt,
     src: URLValue? = nil,
@@ -16925,7 +16925,7 @@ public struct Input: Phrasing, WalkedNode {
       site: site)
   }
 
-  @available(*, unavailable, message: "alt takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "alt takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     accept: String? = nil,
     alt: String,
@@ -17545,7 +17545,7 @@ public struct Input: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     accept: String? = nil,
     alt: Words? = nil,
@@ -17984,7 +17984,7 @@ public struct Ins: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     cite: URLValue? = nil,
     datetime: String? = nil,
@@ -18337,7 +18337,7 @@ public struct InsBlock: Flow, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     cite: URLValue? = nil,
     datetime: String? = nil,
@@ -18610,7 +18610,7 @@ public struct Kbd: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -18946,7 +18946,7 @@ public struct Label: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     for: ID? = nil,
     id: ID? = nil,
@@ -19244,7 +19244,7 @@ public struct Legend: Node, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -19546,7 +19546,7 @@ public struct Li: Node, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     value: Int? = nil,
     id: ID? = nil,
@@ -19881,7 +19881,7 @@ public struct Link: Metadata, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     href: URLValue? = nil,
     crossorigin: Crossorigin? = nil,
@@ -20163,7 +20163,7 @@ public struct Main: Flow, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -20425,7 +20425,7 @@ public struct Mark: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -20720,7 +20720,7 @@ public struct Menu: Flow, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -21012,7 +21012,7 @@ public struct Meta: Metadata, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     name: String? = nil,
     httpEquiv: HttpEquiv? = nil,
@@ -21279,7 +21279,7 @@ public struct Meter: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     value: String,
     min: String? = nil,
@@ -21591,7 +21591,7 @@ public struct Nav: Flow, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -21841,7 +21841,7 @@ public struct Noscript: Flow, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -22165,7 +22165,7 @@ public struct Object: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     type: String? = nil,
     name: String? = nil,
@@ -22495,7 +22495,7 @@ public struct Ol: Flow, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     type: OlType? = nil,
     id: ID? = nil,
@@ -22701,7 +22701,7 @@ public struct Optgroup: SelectOption, WalkedNode {
       options: options)
   }
 
-  @available(*, unavailable, message: "label takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "label takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     disabled: Bool = false,
     label: String,
@@ -22837,7 +22837,7 @@ public struct Optgroup: SelectOption, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     disabled: Bool = false,
     label: Words,
@@ -23189,7 +23189,7 @@ public struct Option: SelectOption, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     disabled: Bool = false,
     selected: Bool = false,
@@ -23595,7 +23595,7 @@ public struct Output: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     for: [ID] = [],
     form: ID? = nil,
@@ -23909,7 +23909,7 @@ public struct P: Flow, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -24205,7 +24205,7 @@ public struct Picture: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -24561,7 +24561,7 @@ public struct Pre: Flow, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -24863,7 +24863,7 @@ public struct ProgressElement: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     value: String? = nil,
     max: String? = nil,
@@ -25208,7 +25208,7 @@ public struct Q: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     cite: URLValue? = nil,
     id: ID? = nil,
@@ -25509,7 +25509,7 @@ public struct Rp: Node, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -25773,7 +25773,7 @@ public struct Rt: Node, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -26082,7 +26082,7 @@ public struct Ruby: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -26418,7 +26418,7 @@ public struct S: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -26714,7 +26714,7 @@ public struct Samp: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -27062,7 +27062,7 @@ public struct Script: Metadata, Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     src: URLValue,
     type: String? = nil,
@@ -27374,7 +27374,7 @@ public struct InlineScript: Metadata, Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     type: String? = nil,
     id: ID? = nil,
@@ -27406,7 +27406,7 @@ public struct InlineScript: Metadata, Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "reason takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "reason takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     type: String? = nil,
     id: ID? = nil,
@@ -27693,7 +27693,7 @@ public struct Search: Flow, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -27956,7 +27956,7 @@ public struct Section: Flow, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -28328,7 +28328,7 @@ public struct Select: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     autocomplete: String? = nil,
     disabled: Bool = false,
@@ -28652,7 +28652,7 @@ public struct Slot: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     name: String? = nil,
     id: ID? = nil,
@@ -28948,7 +28948,7 @@ public struct Small: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -29251,7 +29251,7 @@ public struct ImageSource: Node, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     type: String? = nil,
     srcset: String,
@@ -29543,7 +29543,7 @@ public struct MediaSource: Node, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     type: String? = nil,
     src: URLValue,
@@ -29827,7 +29827,7 @@ public struct Span: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -30123,7 +30123,7 @@ public struct Strong: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -30406,7 +30406,7 @@ public struct Style: Metadata, Flow, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -30663,7 +30663,7 @@ public struct Sub: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -30959,7 +30959,7 @@ public struct Summary: Node, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -31258,7 +31258,7 @@ public struct Sup: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -31573,7 +31573,7 @@ public struct Table: Flow, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -32033,7 +32033,7 @@ public struct Tbody: Node, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -32342,7 +32342,7 @@ public struct Td: TableCell, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     colspan: Int? = nil,
     rowspan: Int? = nil,
@@ -32609,7 +32609,7 @@ public struct Template: Metadata, Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     for: String? = nil,
     id: ID? = nil,
@@ -33012,7 +33012,7 @@ public struct Textarea: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     autocomplete: String? = nil,
     cols: Int? = nil,
@@ -33326,7 +33326,7 @@ public struct Tfoot: Node, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -33640,7 +33640,7 @@ public struct Th: TableCell, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     colspan: Int? = nil,
     rowspan: Int? = nil,
@@ -33920,7 +33920,7 @@ public struct Thead: Node, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -34224,7 +34224,7 @@ public struct Time: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     datetime: String? = nil,
     id: ID? = nil,
@@ -34525,7 +34525,7 @@ public struct Tr: Node, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -34723,7 +34723,7 @@ public struct Track: Node, WalkedNode {
       site: site)
   }
 
-  @available(*, unavailable, message: "label takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "label takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     label: String,
     src: URLValue,
@@ -34878,7 +34878,7 @@ public struct Track: Node, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     label: Words? = nil,
     src: URLValue,
@@ -35162,7 +35162,7 @@ public struct U: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -35457,7 +35457,7 @@ public struct Ul: Flow, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -35753,7 +35753,7 @@ public struct Var: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -36160,7 +36160,7 @@ public struct Video: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     crossorigin: Crossorigin? = nil,
     poster: URLValue? = nil,
@@ -36568,7 +36568,7 @@ public struct Wbr: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty")
+  @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
   public init(
     id: ID? = nil,
     class: [Class] = [],

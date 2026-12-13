@@ -19,7 +19,7 @@ public struct Raw: Phrasing, WalkedNode {
   @available(
     *, unavailable,
     message:
-      "reason takes Words, not a String: pass along the Words the text was made as, or write \"\\(text)\" for a String known never to be empty"
+      "reason takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\""
   )
   public init(reason: String, html: String, fileID: StaticString = #fileID, line: UInt = #line) {
     fatalError("unavailable")

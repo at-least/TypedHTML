@@ -627,7 +627,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     inside an existential's inline buffer).
 
 42. **Text a name requires is `Words`; a link or button with no name is refused.** `Words` is text that names or
-    stands for something: made from a literal, interpolated or not, as `ID` is, and trapping where an element or
+    stands for something: made from a literal, interpolated or not, as `ID` is, or from text made at run time by
+    `Words(text)`, `nil` when it is blank (52), and trapping where an element or
     `ARIA` takes it, naming that line (32), when it is empty or ASCII whitespace alone. It is the type of each
     parameter whose specification gives the text no meaning empty: `ARIA(label:)` (accname-1.2.html skips an
     aria-label that is empty "when trimmed of whitespace") and `roledescription:` (wai-aria-1.2.html: not exposed
@@ -643,8 +644,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `aria-valuetext`, `value`, `placeholder`). Not checked: `Words` standing bare in a part's content, outside any
     element, as no init takes it there and a part has no line; the page check below catches its usual harm.
 
-    Words join into Words: `Words`' interpolation takes `Words` and any `CustomStringConvertible` (a `String`, a
-    number), so `"\(title) - \(wordmark)"` is `Words`, and `Words` inside it that are empty or whitespace trap where
+    Words join into Words: `Words`' interpolation takes `Words` and integers (52), so `"\(title) - \(wordmark)"`
+    is `Words`, and `Words` inside it that are empty or whitespace trap where
     the whole is taken, as they would alone, though the rest has text (`" - Acme"`). An `ID`, a `URLValue` or an
     optional does not interpolate, as it would write its debug form. `DataAttribute(name:value:)` takes `Words` too,
     trapping at its line on empty words; a literal stays a `String`, which may be empty (`data-stack=""`). `Words` in
@@ -856,3 +857,19 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     general copy with any parameter changed: one need, one attribute (38). `Hx(confirm:)` takes `Words` too: htmx
     asks nothing for `""`, so a question that is empty or whitespace traps at the `Hx`'s line as "Hx confirm: Words
     …", and a `String` given is refused naming the spelling (45).
+52. **Text made at run time becomes `Words` by `Words(text)`, which is `nil` when it is blank.** `Words`' interpolation
+    took any `CustomStringConvertible`, and every refusal of a `String` where `Words` are taken advised `"\(text)"` "for
+    a String known never to be empty", which nothing let the writer know: `Head(title: "\(album.name)")` compiled,
+    passed every test whose rows had names, and trapped (32) on a row whose name was blank, ending the process and
+    every request in it; a server restarted by systemd met the same row again and stayed down past its start limit.
+    The compiler now makes the caller say what a blank stands for where the text enters: `Words(_: String) -> Words?`
+    (`Head(title: Words(album.name) ?? "Untitled")`), and the interpolation takes `Words` and `some BinaryInteger`,
+    whose text is never blank; a `String` (any `StringProtocol`) and any other `CustomStringConvertible` interpolated
+    are unavailable, naming `Words(text) ?? "…"` (fixtures `words-interpolating-a-string`, `-a-value`). Each refusal
+    of a `String` where `Words` are taken names the same spelling. A `Words?` parameter (`ARIA(label:)`, `title:`)
+    takes `Words(text)` as it is, a blank leaving the attribute out, which is what the trap's message advised.
+    `typedhtml-lint` refuses `Words(…)!`, the one spelling that would bring the trap back. A literal stays `Words` as
+    before, a blank literal still a refusal, as it is the writer's and every run of its line meets it. Not taken:
+    `Words(text, ifBlank:)`, a second init beside the failable one, which `??` already is; the same for `ID`,
+    `FormName`, `LanguageTag` and `CSSSelector`, whose bad text has no stand-in that is not a second id or name: what
+    a refusal of those does at run time is decision 53's.

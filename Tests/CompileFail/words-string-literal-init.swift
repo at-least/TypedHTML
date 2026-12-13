@@ -1,4 +1,4 @@
-// error: Words are a literal: write "\(text)" for a String known never to be empty
+// error: 'init(stringLiteral:)' is deprecated: Words made at run time are Words(text), nil when it is blank: write Words(text) ?? "what shows when it is blank"
 import TypedHTML
 
 let label = "Close"
