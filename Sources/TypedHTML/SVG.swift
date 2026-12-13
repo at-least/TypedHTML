@@ -22,8 +22,8 @@ public enum Paint: Hashable, Sendable {
     if case .url(let id) = self { [id] } else { [] }
   }
 
-  func check(at site: CallSite) {
-    if case .url(let id) = self { id.check(at: site) }
+  func check(into found: inout Refusals) {
+    if case .url(let id) = self { id.check(into: &found) }
   }
 }
 
@@ -58,11 +58,11 @@ public struct ViewBox: Hashable, Sendable {
     [minX, minY, width, height].map(svgNumber).joined(separator: " ")
   }
 
-  func check(_ name: @autoclosure () -> String, at site: CallSite) {
-    checkFinite(minX, name() + " minX", at: site)
-    checkFinite(minY, name() + " minY", at: site)
-    checkFinite(width, name() + " width", at: site)
-    checkFinite(height, name() + " height", at: site)
+  func check(_ name: @autoclosure () -> String, into found: inout Refusals) {
+    checkFinite(minX, name() + " minX", into: &found)
+    checkFinite(minY, name() + " minY", into: &found)
+    checkFinite(width, name() + " width", into: &found)
+    checkFinite(height, name() + " height", into: &found)
   }
 }
 
@@ -86,8 +86,8 @@ public enum SVGLength: Hashable, Sendable {
     }
   }
 
-  func check(_ name: @autoclosure () -> String, at site: CallSite) {
-    checkFinite(amount, name(), at: site)
+  func check(_ name: @autoclosure () -> String, into found: inout Refusals) {
+    checkFinite(amount, name(), into: &found)
   }
 }
 
@@ -116,16 +116,15 @@ public enum SVGMeetOrSlice: String, Hashable, Sendable {
 }
 
 /// `name` is `<element> <parameter>` (decision 32).
-func checkFinite(_ value: Double?, _ name: @autoclosure () -> String, at site: CallSite) {
+func checkFinite(_ value: Double?, _ name: @autoclosure () -> String, into found: inout Refusals) {
   if let value {
-    site.require(value.isFinite, "\(name()) \(value): give a finite number")
+    found.require(value.isFinite, "\(name()) \(value): give a finite number")
   }
 }
 
 /// Swift's shortest round-trip form is in SVG's number grammar. The element's init refuses a value not finite at its
-/// caller's line (decision 32); this trap is a backstop.
+/// caller's line (decision 53), and it is written as Swift spells it ("nan", "inf"), which a browser ignores.
 func svgNumber(_ value: Double) -> String {
-  if !value.isFinite { fatalError("SVG number \(value): give a finite number") }
   if value == value.rounded() && abs(value) < 1e15 {
     return String(Int64(value))
   }

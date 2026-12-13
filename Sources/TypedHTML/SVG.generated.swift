@@ -60,17 +60,20 @@ public struct SVG: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "SVG", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "SVG", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    fill?.check(at: site)
-    stroke?.check(at: site)
-    width?.check("SVG width", at: site)
-    height?.check("SVG height", at: site)
-    viewBox?.check("SVG viewBox", at: site)
-    checkFinite(strokeWidth, "SVG strokeWidth", at: site)
+    fill?.check(into: &found)
+    stroke?.check(into: &found)
+    aria?.check(into: &found)
+    width?.check("SVG width", into: &found)
+    height?.check("SVG height", into: &found)
+    viewBox?.check("SVG viewBox", into: &found)
+    checkFinite(strokeWidth, "SVG strokeWidth", into: &found)
+    let refused = found.list
     storage = Storage(
       viewBox: viewBox,
       preserveAspectRatio: preserveAspectRatio,
@@ -86,10 +89,11 @@ public struct SVG: Phrasing, WalkedNode {
         class: `class`,
         role: role,
         aria: aria,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       children: children,
-      site: site)
+      site: site,
+      refused: refused)
   }
 
   @available(*, unavailable, message: "width takes an SVGLength, not a Double: write .number(x), .em(x) or .percent(x)")
@@ -205,6 +209,7 @@ public struct SVG: Phrasing, WalkedNode {
     let common: SVGCommon
     let children: [any SVGContent]
     let site: CallSite
+    let refused: [Refused]
 
     init(
       viewBox: ViewBox?,
@@ -213,7 +218,8 @@ public struct SVG: Phrasing, WalkedNode {
       height: SVGLength?,
       common: SVGCommon,
       children: [any SVGContent],
-      site: CallSite
+      site: CallSite,
+      refused: [Refused]
     ) {
       self.viewBox = viewBox
       self.preserveAspectRatio = preserveAspectRatio
@@ -222,6 +228,7 @@ public struct SVG: Phrasing, WalkedNode {
       self.common = common
       self.children = children
       self.site = site
+      self.refused = refused
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -240,13 +247,13 @@ public struct SVG: Phrasing, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("svg", at: site)
+      writer.endTag("svg")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("svg", attributes, at: site)
+      walker.enter("svg", attributes, at: site, refused: refused)
       for child in children {
         walker.visit(child)
       }
@@ -274,14 +281,16 @@ public struct G: SVGContent, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "G", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "G", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    fill?.check(at: site)
-    stroke?.check(at: site)
-    checkFinite(strokeWidth, "G strokeWidth", at: site)
+    fill?.check(into: &found)
+    stroke?.check(into: &found)
+    checkFinite(strokeWidth, "G strokeWidth", into: &found)
+    let refused = found.list
     storage = Storage(
       common: SVGCommon(
         fill: fill,
@@ -293,10 +302,11 @@ public struct G: SVGContent, WalkedNode {
         class: `class`,
         role: nil,
         aria: nil,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       children: children,
-      site: site)
+      site: site,
+      refused: refused)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -348,15 +358,18 @@ public struct G: SVGContent, WalkedNode {
     let common: SVGCommon
     let children: [any SVGContent]
     let site: CallSite
+    let refused: [Refused]
 
     init(
       common: SVGCommon,
       children: [any SVGContent],
-      site: CallSite
+      site: CallSite,
+      refused: [Refused]
     ) {
       self.common = common
       self.children = children
       self.site = site
+      self.refused = refused
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -370,13 +383,13 @@ public struct G: SVGContent, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("g", at: site)
+      writer.endTag("g")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("g", attributes, at: site)
+      walker.enter("g", attributes, at: site, refused: refused)
       for child in children {
         walker.visit(child)
       }
@@ -402,11 +415,13 @@ public struct Defs: SVGContent, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Defs", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Defs", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
+    let refused = found.list
     storage = Storage(
       common: SVGCommon(
         fill: nil,
@@ -418,10 +433,11 @@ public struct Defs: SVGContent, WalkedNode {
         class: `class`,
         role: nil,
         aria: nil,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       children: children,
-      site: site)
+      site: site,
+      refused: refused)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -463,15 +479,18 @@ public struct Defs: SVGContent, WalkedNode {
     let common: SVGCommon
     let children: [any SVGContent]
     let site: CallSite
+    let refused: [Refused]
 
     init(
       common: SVGCommon,
       children: [any SVGContent],
-      site: CallSite
+      site: CallSite,
+      refused: [Refused]
     ) {
       self.common = common
       self.children = children
       self.site = site
+      self.refused = refused
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -485,13 +504,13 @@ public struct Defs: SVGContent, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("defs", at: site)
+      writer.endTag("defs")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("defs", attributes, at: site)
+      walker.enter("defs", attributes, at: site, refused: refused)
       for child in children {
         walker.visit(child)
       }
@@ -513,10 +532,13 @@ public struct SVGTitle: SVGContent, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    text.check(at: site)
+    var found = Refusals(site)
+    text.check(into: &found)
+    let refused = found.list
     storage = Storage(
       text: text,
-      site: site)
+      site: site,
+      refused: refused)
   }
 
   @available(*, unavailable, message: "text takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
@@ -540,13 +562,16 @@ public struct SVGTitle: SVGContent, WalkedNode {
   final class Storage: Sendable {
     let text: Words
     let site: CallSite
+    let refused: [Refused]
 
     init(
       text: Words,
-      site: CallSite
+      site: CallSite,
+      refused: [Refused]
     ) {
       self.text = text
       self.site = site
+      self.refused = refused
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -557,13 +582,13 @@ public struct SVGTitle: SVGContent, WalkedNode {
       renderAttributes(into: &writer)
       writer.markup(">")
       writer.text(text.text)
-      writer.endTag("title", at: site)
+      writer.endTag("title")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("title", attributes, at: site)
+      walker.enter("title", attributes, at: site, refused: refused)
       walker.text(text.text)
       walker.exit()
     }
@@ -592,14 +617,16 @@ public struct Path: SVGContent, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Path", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Path", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    fill?.check(at: site)
-    stroke?.check(at: site)
-    checkFinite(strokeWidth, "Path strokeWidth", at: site)
+    fill?.check(into: &found)
+    stroke?.check(into: &found)
+    checkFinite(strokeWidth, "Path strokeWidth", into: &found)
+    let refused = found.list
     storage = Storage(
       d: d,
       common: SVGCommon(
@@ -612,9 +639,10 @@ public struct Path: SVGContent, WalkedNode {
         class: `class`,
         role: nil,
         aria: nil,
-        dataset: dataset,
-        attributes: attributes),
-      site: site)
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
+      site: site,
+      refused: refused)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -666,15 +694,18 @@ public struct Path: SVGContent, WalkedNode {
     let d: String
     let common: SVGCommon
     let site: CallSite
+    let refused: [Refused]
 
     init(
       d: String,
       common: SVGCommon,
-      site: CallSite
+      site: CallSite,
+      refused: [Refused]
     ) {
       self.d = d
       self.common = common
       self.site = site
+      self.refused = refused
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -691,7 +722,7 @@ public struct Path: SVGContent, WalkedNode {
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("path", attributes, at: site)
+      walker.enter("path", attributes, at: site, refused: refused)
       walker.exit()
     }
   }
@@ -721,17 +752,19 @@ public struct Circle: SVGContent, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Circle", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Circle", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    fill?.check(at: site)
-    stroke?.check(at: site)
-    checkFinite(cx, "Circle cx", at: site)
-    checkFinite(cy, "Circle cy", at: site)
-    checkFinite(r, "Circle r", at: site)
-    checkFinite(strokeWidth, "Circle strokeWidth", at: site)
+    fill?.check(into: &found)
+    stroke?.check(into: &found)
+    checkFinite(cx, "Circle cx", into: &found)
+    checkFinite(cy, "Circle cy", into: &found)
+    checkFinite(r, "Circle r", into: &found)
+    checkFinite(strokeWidth, "Circle strokeWidth", into: &found)
+    let refused = found.list
     storage = Storage(
       cx: cx,
       cy: cy,
@@ -746,9 +779,10 @@ public struct Circle: SVGContent, WalkedNode {
         class: `class`,
         role: nil,
         aria: nil,
-        dataset: dataset,
-        attributes: attributes),
-      site: site)
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
+      site: site,
+      refused: refused)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -806,19 +840,22 @@ public struct Circle: SVGContent, WalkedNode {
     let r: Double
     let common: SVGCommon
     let site: CallSite
+    let refused: [Refused]
 
     init(
       cx: Double?,
       cy: Double?,
       r: Double,
       common: SVGCommon,
-      site: CallSite
+      site: CallSite,
+      refused: [Refused]
     ) {
       self.cx = cx
       self.cy = cy
       self.r = r
       self.common = common
       self.site = site
+      self.refused = refused
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -837,7 +874,7 @@ public struct Circle: SVGContent, WalkedNode {
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("circle", attributes, at: site)
+      walker.enter("circle", attributes, at: site, refused: refused)
       walker.exit()
     }
   }
@@ -868,18 +905,20 @@ public struct Ellipse: SVGContent, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Ellipse", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Ellipse", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    fill?.check(at: site)
-    stroke?.check(at: site)
-    checkFinite(cx, "Ellipse cx", at: site)
-    checkFinite(cy, "Ellipse cy", at: site)
-    checkFinite(rx, "Ellipse rx", at: site)
-    checkFinite(ry, "Ellipse ry", at: site)
-    checkFinite(strokeWidth, "Ellipse strokeWidth", at: site)
+    fill?.check(into: &found)
+    stroke?.check(into: &found)
+    checkFinite(cx, "Ellipse cx", into: &found)
+    checkFinite(cy, "Ellipse cy", into: &found)
+    checkFinite(rx, "Ellipse rx", into: &found)
+    checkFinite(ry, "Ellipse ry", into: &found)
+    checkFinite(strokeWidth, "Ellipse strokeWidth", into: &found)
+    let refused = found.list
     storage = Storage(
       cx: cx,
       cy: cy,
@@ -895,9 +934,10 @@ public struct Ellipse: SVGContent, WalkedNode {
         class: `class`,
         role: nil,
         aria: nil,
-        dataset: dataset,
-        attributes: attributes),
-      site: site)
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
+      site: site,
+      refused: refused)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -958,6 +998,7 @@ public struct Ellipse: SVGContent, WalkedNode {
     let ry: Double
     let common: SVGCommon
     let site: CallSite
+    let refused: [Refused]
 
     init(
       cx: Double?,
@@ -965,7 +1006,8 @@ public struct Ellipse: SVGContent, WalkedNode {
       rx: Double,
       ry: Double,
       common: SVGCommon,
-      site: CallSite
+      site: CallSite,
+      refused: [Refused]
     ) {
       self.cx = cx
       self.cy = cy
@@ -973,6 +1015,7 @@ public struct Ellipse: SVGContent, WalkedNode {
       self.ry = ry
       self.common = common
       self.site = site
+      self.refused = refused
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -992,7 +1035,7 @@ public struct Ellipse: SVGContent, WalkedNode {
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("ellipse", attributes, at: site)
+      walker.enter("ellipse", attributes, at: site, refused: refused)
       walker.exit()
     }
   }
@@ -1025,20 +1068,22 @@ public struct Rect: SVGContent, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Rect", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Rect", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    fill?.check(at: site)
-    stroke?.check(at: site)
-    checkFinite(x, "Rect x", at: site)
-    checkFinite(y, "Rect y", at: site)
-    checkFinite(width, "Rect width", at: site)
-    checkFinite(height, "Rect height", at: site)
-    checkFinite(rx, "Rect rx", at: site)
-    checkFinite(ry, "Rect ry", at: site)
-    checkFinite(strokeWidth, "Rect strokeWidth", at: site)
+    fill?.check(into: &found)
+    stroke?.check(into: &found)
+    checkFinite(x, "Rect x", into: &found)
+    checkFinite(y, "Rect y", into: &found)
+    checkFinite(width, "Rect width", into: &found)
+    checkFinite(height, "Rect height", into: &found)
+    checkFinite(rx, "Rect rx", into: &found)
+    checkFinite(ry, "Rect ry", into: &found)
+    checkFinite(strokeWidth, "Rect strokeWidth", into: &found)
+    let refused = found.list
     storage = Storage(
       x: x,
       y: y,
@@ -1056,9 +1101,10 @@ public struct Rect: SVGContent, WalkedNode {
         class: `class`,
         role: nil,
         aria: nil,
-        dataset: dataset,
-        attributes: attributes),
-      site: site)
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
+      site: site,
+      refused: refused)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -1125,6 +1171,7 @@ public struct Rect: SVGContent, WalkedNode {
     let ry: Double?
     let common: SVGCommon
     let site: CallSite
+    let refused: [Refused]
 
     init(
       x: Double?,
@@ -1134,7 +1181,8 @@ public struct Rect: SVGContent, WalkedNode {
       rx: Double?,
       ry: Double?,
       common: SVGCommon,
-      site: CallSite
+      site: CallSite,
+      refused: [Refused]
     ) {
       self.x = x
       self.y = y
@@ -1144,6 +1192,7 @@ public struct Rect: SVGContent, WalkedNode {
       self.ry = ry
       self.common = common
       self.site = site
+      self.refused = refused
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -1165,7 +1214,7 @@ public struct Rect: SVGContent, WalkedNode {
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("rect", attributes, at: site)
+      walker.enter("rect", attributes, at: site, refused: refused)
       walker.exit()
     }
   }
@@ -1194,17 +1243,19 @@ public struct Line: SVGContent, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Line", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Line", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    stroke?.check(at: site)
-    x1?.check("Line x1", at: site)
-    y1?.check("Line y1", at: site)
-    x2?.check("Line x2", at: site)
-    y2?.check("Line y2", at: site)
-    checkFinite(strokeWidth, "Line strokeWidth", at: site)
+    stroke?.check(into: &found)
+    x1?.check("Line x1", into: &found)
+    y1?.check("Line y1", into: &found)
+    x2?.check("Line x2", into: &found)
+    y2?.check("Line y2", into: &found)
+    checkFinite(strokeWidth, "Line strokeWidth", into: &found)
+    let refused = found.list
     storage = Storage(
       x1: x1,
       y1: y1,
@@ -1220,9 +1271,10 @@ public struct Line: SVGContent, WalkedNode {
         class: `class`,
         role: nil,
         aria: nil,
-        dataset: dataset,
-        attributes: attributes),
-      site: site)
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
+      site: site,
+      refused: refused)
   }
 
   @available(*, unavailable, message: "x1 takes an SVGLength, not a Double: write .number(x), .em(x) or .percent(x)")
@@ -1355,6 +1407,7 @@ public struct Line: SVGContent, WalkedNode {
     let y2: SVGLength?
     let common: SVGCommon
     let site: CallSite
+    let refused: [Refused]
 
     init(
       x1: SVGLength?,
@@ -1362,7 +1415,8 @@ public struct Line: SVGContent, WalkedNode {
       x2: SVGLength?,
       y2: SVGLength?,
       common: SVGCommon,
-      site: CallSite
+      site: CallSite,
+      refused: [Refused]
     ) {
       self.x1 = x1
       self.y1 = y1
@@ -1370,6 +1424,7 @@ public struct Line: SVGContent, WalkedNode {
       self.y2 = y2
       self.common = common
       self.site = site
+      self.refused = refused
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -1389,7 +1444,7 @@ public struct Line: SVGContent, WalkedNode {
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("line", attributes, at: site)
+      walker.enter("line", attributes, at: site, refused: refused)
       walker.exit()
     }
   }
@@ -1417,14 +1472,16 @@ public struct Polyline: SVGContent, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Polyline", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Polyline", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    fill?.check(at: site)
-    stroke?.check(at: site)
-    checkFinite(strokeWidth, "Polyline strokeWidth", at: site)
+    fill?.check(into: &found)
+    stroke?.check(into: &found)
+    checkFinite(strokeWidth, "Polyline strokeWidth", into: &found)
+    let refused = found.list
     storage = Storage(
       points: points,
       common: SVGCommon(
@@ -1437,9 +1494,10 @@ public struct Polyline: SVGContent, WalkedNode {
         class: `class`,
         role: nil,
         aria: nil,
-        dataset: dataset,
-        attributes: attributes),
-      site: site)
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
+      site: site,
+      refused: refused)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -1491,15 +1549,18 @@ public struct Polyline: SVGContent, WalkedNode {
     let points: String
     let common: SVGCommon
     let site: CallSite
+    let refused: [Refused]
 
     init(
       points: String,
       common: SVGCommon,
-      site: CallSite
+      site: CallSite,
+      refused: [Refused]
     ) {
       self.points = points
       self.common = common
       self.site = site
+      self.refused = refused
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -1516,7 +1577,7 @@ public struct Polyline: SVGContent, WalkedNode {
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("polyline", attributes, at: site)
+      walker.enter("polyline", attributes, at: site, refused: refused)
       walker.exit()
     }
   }
@@ -1544,14 +1605,16 @@ public struct Polygon: SVGContent, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Polygon", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Polygon", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    fill?.check(at: site)
-    stroke?.check(at: site)
-    checkFinite(strokeWidth, "Polygon strokeWidth", at: site)
+    fill?.check(into: &found)
+    stroke?.check(into: &found)
+    checkFinite(strokeWidth, "Polygon strokeWidth", into: &found)
+    let refused = found.list
     storage = Storage(
       points: points,
       common: SVGCommon(
@@ -1564,9 +1627,10 @@ public struct Polygon: SVGContent, WalkedNode {
         class: `class`,
         role: nil,
         aria: nil,
-        dataset: dataset,
-        attributes: attributes),
-      site: site)
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
+      site: site,
+      refused: refused)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -1618,15 +1682,18 @@ public struct Polygon: SVGContent, WalkedNode {
     let points: String
     let common: SVGCommon
     let site: CallSite
+    let refused: [Refused]
 
     init(
       points: String,
       common: SVGCommon,
-      site: CallSite
+      site: CallSite,
+      refused: [Refused]
     ) {
       self.points = points
       self.common = common
       self.site = site
+      self.refused = refused
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -1643,7 +1710,7 @@ public struct Polygon: SVGContent, WalkedNode {
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("polygon", attributes, at: site)
+      walker.enter("polygon", attributes, at: site, refused: refused)
       walker.exit()
     }
   }
@@ -1675,18 +1742,20 @@ public struct Use: SVGContent, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Use", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Use", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    fill?.check(at: site)
-    stroke?.check(at: site)
-    checkFinite(x, "Use x", at: site)
-    checkFinite(y, "Use y", at: site)
-    checkFinite(width, "Use width", at: site)
-    checkFinite(height, "Use height", at: site)
-    checkFinite(strokeWidth, "Use strokeWidth", at: site)
+    fill?.check(into: &found)
+    stroke?.check(into: &found)
+    checkFinite(x, "Use x", into: &found)
+    checkFinite(y, "Use y", into: &found)
+    checkFinite(width, "Use width", into: &found)
+    checkFinite(height, "Use height", into: &found)
+    checkFinite(strokeWidth, "Use strokeWidth", into: &found)
+    let refused = found.list
     storage = Storage(
       href: href,
       x: x,
@@ -1703,9 +1772,10 @@ public struct Use: SVGContent, WalkedNode {
         class: `class`,
         role: nil,
         aria: nil,
-        dataset: dataset,
-        attributes: attributes),
-      site: site)
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
+      site: site,
+      refused: refused)
   }
 
   @available(*, unavailable, message: "href takes a URLValue, not a String: write URLValue(text) for a URL made at run time")
@@ -1791,6 +1861,7 @@ public struct Use: SVGContent, WalkedNode {
     let height: Double?
     let common: SVGCommon
     let site: CallSite
+    let refused: [Refused]
 
     init(
       href: URLValue,
@@ -1799,7 +1870,8 @@ public struct Use: SVGContent, WalkedNode {
       width: Double?,
       height: Double?,
       common: SVGCommon,
-      site: CallSite
+      site: CallSite,
+      refused: [Refused]
     ) {
       self.href = href
       self.x = x
@@ -1808,6 +1880,7 @@ public struct Use: SVGContent, WalkedNode {
       self.height = height
       self.common = common
       self.site = site
+      self.refused = refused
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -1828,7 +1901,7 @@ public struct Use: SVGContent, WalkedNode {
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("use", attributes, at: site)
+      walker.enter("use", attributes, at: site, refused: refused)
       walker.exit()
     }
   }

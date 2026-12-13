@@ -46,78 +46,48 @@ import Testing
       == "<body><noscript><p>Turn on JavaScript</p></noscript></body>")
 }
 
-@Test func aRawWithAnEmptyReasonTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Raw(reason: " ", html: "<x-badge></x-badge>")
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("AcceptanceTests/RawTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(stderr.contains("Words \" \" are empty or whitespace"), "stderr: \(stderr)")
+@Test func aRawWithAnEmptyReasonIsRefused() {
+  let line = #line + 1
+  let p = P(children: [Raw(reason: " ", html: "<x-badge></x-badge>")])
+  expectRefusal(p, line: line, holding: "Words \" \" are empty or whitespace")
 }
 
-@Test func anInlineScriptWithAnEmptyReasonTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = InlineScript(reason: "", source: "let s = 1")
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("AcceptanceTests/RawTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(stderr.contains("Words \"\" are empty or whitespace"), "stderr: \(stderr)")
+@Test func anInlineScriptWithAnEmptyReasonIsRefused() {
+  let line = #line + 1
+  let script = InlineScript(reason: "", source: "let s = 1")
+  expectRefusal(script, line: line, holding: "Words \"\" are empty or whitespace")
 }
 
-@Test func anInlineScriptGivenScriptsOwnAttributeTrapsNamingScript() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = InlineScript(
-      attributes: [Attribute(name: "src", value: "/app.js")], reason: "test", source: "")
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("AcceptanceTests/RawTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(
-    stderr.contains(
-      "InlineScript's attributes give src, which TypedHTML decides for InlineScript: only Script takes it, as Script(src:)\n"
-    ), "stderr: \(stderr)")
+@Test func anInlineScriptGivenScriptsOwnAttributeIsRefusedNamingScript() {
+  let line = #line + 1
+  let script = InlineScript(
+    attributes: [Attribute(name: "src", value: "/app.js")], reason: "test", source: "")
+  expectRefusal(
+    script, line: line,
+    ending:
+      "InlineScript's attributes give src, which TypedHTML decides for InlineScript: only Script takes it, as Script(src:)"
+  )
+  // Written, src would load a script in place of the source.
+  #expect(script.render() == "<script></script>")
 }
 
-@Test func anInlineScriptHoldingAnEndTagInAnyCaseTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = InlineScript(reason: "test", source: "let s = '</SCRIPT>'")
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("AcceptanceTests/RawTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(stderr.contains("holds \"</script\""), "stderr: \(stderr)")
+/// Decision 53: a source that would end the element is not written.
+@Test func anInlineScriptHoldingAnEndTagInAnyCaseIsRefusedAndNotWritten() {
+  let line = #line + 1
+  let script = InlineScript(reason: "test", source: "let s = '</SCRIPT><p>x'")
+  expectRefusal(script, line: line, holding: "holds \"</script\"")
+  #expect(script.render() == "<script></script>")
 }
 
-@Test func anInlineScriptHoldingACommentOpenerTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = InlineScript(reason: "test", source: "let s = '<!--'")
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("AcceptanceTests/RawTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(stderr.contains("holds \"<!--\""), "stderr: \(stderr)")
+@Test func anInlineScriptHoldingACommentOpenerIsRefused() {
+  let line = #line + 1
+  let script = InlineScript(reason: "test", source: "let s = '<!--'")
+  expectRefusal(script, line: line, holding: "holds \"<!--\"")
 }
 
-@Test func aStyleHoldingItsEndTagTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Style(source: "a::after { content: '</Style>' }")
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("AcceptanceTests/RawTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(stderr.contains("holds \"</style\""), "stderr: \(stderr)")
+@Test func aStyleHoldingItsEndTagIsRefusedAndNotWritten() {
+  let line = #line + 1
+  let style = Style(source: "a::after { content: '</Style>' }")
+  expectRefusal(style, line: line, holding: "holds \"</style\"")
+  #expect(style.render() == "<style></style>")
 }

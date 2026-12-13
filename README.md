@@ -51,13 +51,15 @@ does not type is written through `attributes:`, which refuses what it does type,
 which a file sees only with `@_spi(Raw) import TypedHTML`.
 
 Text that names something is `Words` (an `aria-label`, a `title`, an image's alt text, the page's title, a kit's
-label), never empty: `ARIA(label: "")` traps naming its line. Text made at run time becomes Words by `Words(text)`,
+label), never empty: `ARIA(label: "")` is refused at its line. Text made at run time becomes Words by `Words(text)`,
 which is `nil` when the text is blank, so the page says what stands in: `Head(title: Words(album.name) ?? "Untitled")`.
 Words join into Words, `"\(title) - \(site)"` or `"Page \(number)"`, and
 are a `data-*` value, `DataAttribute(name: "label", value: label)`. A form control's `name` is a `FormName`, from a
-literal or from its id, `Input(name: FormName(email), id: email)`. A kit checks a value it was given under its own name,
-`label.check(named: "Card label", fileID: fileID, line: line)`, so a trap names which parameter was wrong. A kit's
-part that holds a request's question adds it to the page's `Hx` with `hx.confirming(question)`.
+literal or from its id, `Input(name: FormName(email), id: email)`. A kit names a value it was given,
+`label.named("Card label", fileID: fileID, line: line)`, so a refusal names which parameter was wrong and the site's
+line, and refuses what its own rules refuse with `KitRefusal("Tabs: two tabs link to /jobs: give each its own page",
+fileID: fileID, line: line)` in its part's content. A kit's part that holds a request's question adds it to the page's
+`Hx` with `hx.confirming(question)`.
 
 A component is a part: a type conforming to `FlowPart` or `PhrasingPart` whose `content` is the list of nodes it
 writes, one element or siblings of different ones (a field's label, input and help line), each chosen at run time.
@@ -71,7 +73,13 @@ Pages/Jobs.swift:42: body > main > form > button > a: interactive content inside
 
 It judges content models a type cannot hold (an `a` in a `button`), ids written twice and references to an id no
 element has, the roles and `aria-*` ARIA in HTML allows, and a link or button with no accessible name; for this page
-it returns `[]`. A trap names its caller's line the same way.
+it returns `[]`. It returns too, at their lines, what an element's init refused: words that are empty, an id that is
+not one token, an attribute name the syntax refuses.
+
+A mistake never stops the server: `render()` writes the page as well as it can, each value as it was given and
+escaped, leaving out only what could break the markup or run what was refused (an attribute `attributes:` refuses, a
+script's source that would end its element, a part's content past 128 levels). So a refusal is silent in a server: a page's test renders it
+from rows of blank and odd text, as data can hold, and expects `check()` to return `[]`.
 
 A page built in one function body costs a debug stack frame and a type check that grow with it, so a page is written
 as parts, each its own function. The `TypedHTMLLint` build plugin, declared on a target
@@ -86,7 +94,7 @@ It refuses three or more siblings of one shape too, which one part mapped over a
 with the first part it finds in the target or the modules it depends on, `(see <file>:<line>)`. It refuses a type or
 protocol of the site's own declared `Flow`, `Phrasing`, `TableCell` or another of TypedHTML's node protocols directly,
 whose content the page check cannot see (a `FlowPart`, `PhrasingPart` or a function returning the elements gives it),
-and a literal the first render would trap on: an element's `id:` or `class:` item empty or holding whitespace, an
+and a literal `check()` would refuse: an element's `id:` or `class:` item empty or holding whitespace, an
 `Attribute` name TypedHTML refuses (`aria-label`, `hx-get`, `onclick`), a `DataAttribute` name written with `data-`. A
 name the site declares itself (its own `Node` or `Attribute`) is its own, unless written `TypedHTML.<name>`. A
 `typedhtml-lint.txt` beside the package's `Package.swift` takes `--exclude <path>=<reason>`, a line per file left out.

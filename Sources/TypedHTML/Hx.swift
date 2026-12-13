@@ -5,7 +5,7 @@ internal import AttributeRules
 public struct Hx: Sendable {
   let storage: Storage
 
-  /// Traps on a selector htmx would read otherwise: `.inherit` in `target` or `sync`, `.this` among several
+  /// Refuses a selector htmx would read otherwise: `.inherit` in `target` or `sync`, `.this` among several
   /// `disabledElt` (hx-disabled-elt.html: "except for this"), a `.css` that is one id or starts with htmx's keyword.
   public init(
     request: HxRequest? = nil,
@@ -28,22 +28,27 @@ public struct Hx: Sendable {
     fileID: StaticString = #fileID,
     line: UInt = #line
   ) {
-    let site = CallSite(fileID: fileID, line: line)
-    site.require(
+    var found = Refusals(CallSite(fileID: fileID, line: line))
+    found.require(
       target != .inherit && sync?.element != .inherit,
       "Hx: .inherit names what an ancestor's list names, so it stands only in include, indicator or disabledElt"
     )
-    site.require(
+    found.require(
       disabledElt.count < 2 || !disabledElt.contains(.this),
       "Hx disabledElt: htmx takes .this alone, not in a list: give it alone or name the element")
     for selector in [target, sync?.element].compactMap({ $0 }) + indicator + disabledElt + include {
-      selector.check(at: site)
+      selector.check(into: &found)
     }
-    select?.check(at: site)
-    params?.check(at: site)
-    swapOOB?.check(at: site)
-    confirm?.check(at: CallSite(fileID: fileID, line: line, naming: "Hx confirm"))
-    disinherit?.check(at: site)
+    select?.check(into: &found)
+    params?.check(into: &found)
+    swapOOB?.check(into: &found)
+    if let confirm {
+      var asked = Refusals(CallSite(fileID: fileID, line: line, naming: "Hx confirm"))
+      confirm.check(into: &asked)
+      found.add(asked.list)
+    }
+    found.add((swap.map { [$0] } ?? []).flatMap(\.refused) + trigger.flatMap(\.refused))
+    disinherit?.check(into: &found)
     storage = Storage(
       request: request,
       target: target,
@@ -61,35 +66,41 @@ public struct Hx: Sendable {
       headers: headers,
       sync: sync,
       swapOOB: swapOOB,
-      disinherit: disinherit)
+      disinherit: disinherit,
+      refused: found.list)
   }
 
-  /// Decision 51: this `Hx` asking `question` before its request, for a kit's part that holds the question. Traps
-  /// at `fileID` and `line` (the site's, which the part passes on) on words that are empty or whitespace, and on an
-  /// `Hx` that already asks.
+  /// Decision 51: this `Hx` asking `question` before its request, for a kit's part that holds the question. Refuses
+  /// at `fileID` and `line` (the site's, which the part passes on) words that are empty or whitespace, and an `Hx`
+  /// that already asks, whose question this one replaces (53).
   public func confirming(
     _ question: Words, fileID: StaticString = #fileID, line: UInt = #line
   ) -> Hx {
-    let site = CallSite(fileID: fileID, line: line)
-    question.check(at: site)
+    var found = Refusals(CallSite(fileID: fileID, line: line))
+    question.check(into: &found)
     if let asked = storage.confirm {
-      site.fail(
+      found.refuse(
         "Hx confirming(\(question.text.debugDescription)): this Hx already asks \(asked.debugDescription): give the question once, and leave confirm: out of the Hx"
       )
     }
-    return Hx(storage: storage.confirming(question.text))
+    return Hx(storage: storage.confirming(question.text, refused: found.list))
   }
 
   private init(storage: Storage) {
     self.storage = storage
   }
 
+  /// Decision 53: what this `Hx`'s init and its values refused, which the element taking it keeps.
+  func check(into found: inout Refusals) {
+    found.add(storage.refused)
+  }
+
   /// Decision 49: an element swapped out of band by its own id has one. `element` is the type's name.
-  func checkSwapOOB(id: ID?, element: StaticString, at site: CallSite) {
+  func checkSwapOOB(id: ID?, element: StaticString, into found: inout Refusals) {
     guard id == nil, let swapOOB = storage.swapOOB, let spelling = swapOOB.spellingByOwnID else {
       return
     }
-    site.fail(
+    found.refuse(
       "\(element)'s hx gives swapOOB: \(spelling) with no id: htmx swaps it for the element of the same id, and swaps nothing without one: give \(element) its id:, or name the element to swap with .bySelector"
     )
   }
@@ -117,6 +128,8 @@ public struct Hx: Sendable {
     let sync: HxSync?
     let swapOOB: HxSwapOOB?
     let disinherit: HxDisinherit?
+    /// Decision 53.
+    let refused: [Refused]
 
     init(
       request: HxRequest?,
@@ -135,7 +148,8 @@ public struct Hx: Sendable {
       headers: [String: String],
       sync: HxSync?,
       swapOOB: HxSwapOOB?,
-      disinherit: HxDisinherit?
+      disinherit: HxDisinherit?,
+      refused: [Refused]
     ) {
       self.request = request
       self.target = target
@@ -154,9 +168,10 @@ public struct Hx: Sendable {
       self.sync = sync
       self.swapOOB = swapOOB
       self.disinherit = disinherit
+      self.refused = refused
     }
 
-    func confirming(_ question: String) -> Storage {
+    func confirming(_ question: String, refused: [Refused]) -> Storage {
       Storage(
         request: request,
         target: target,
@@ -174,7 +189,8 @@ public struct Hx: Sendable {
         headers: headers,
         sync: sync,
         swapOOB: swapOOB,
-        disinherit: disinherit)
+        disinherit: disinherit,
+        refused: self.refused + refused)
     }
 
     func render<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -255,8 +271,8 @@ public struct CSSSelector: Hashable, Sendable, ExpressibleByStringInterpolation 
     value = String(text)
   }
 
-  func check(at site: CallSite) {
-    site.require(
+  func check(into found: inout Refusals) {
+    found.require(
       !value.allSatisfy(\.isWhitespace), "CSSSelector \"\(value)\": give the selector, as in \"tr\""
     )
   }
@@ -321,26 +337,26 @@ public enum HxSelector: Hashable, Sendable {
     }
   }
 
-  func check(at site: CallSite) {
+  func check(into found: inout Refusals) {
     switch self {
-    case .id(let id): id.check(at: site)
+    case .id(let id): id.check(into: &found)
     case .closest(let selector), .find(let selector), .next(let selector),
       .previous(let selector):
-      selector.check(at: site)
-    case .css(let selector): checkCSS(selector, at: site)
+      selector.check(into: &found)
+    case .css(let selector): checkCSS(selector, into: &found)
     case .this, .nextSibling, .previousSibling, .inherit: break
     }
   }
 
-  private func checkCSS(_ selector: CSSSelector, at site: CallSite) {
-    selector.check(at: site)
+  private func checkCSS(_ selector: CSSSelector, into found: inout Refusals) {
+    selector.check(into: &found)
     let words = selector.value.split(whereSeparator: \.isWhitespace)
     if let first = words.first, let fix = htmxKeywords[String(first)] {
-      site.fail(
+      found.refuse(
         "HxSelector.css(\"\(selector.value)\") starts with htmx's keyword \(first): use \(fix)")
     }
     if let id = selector.loneID {
-      site.fail(
+      found.refuse(
         "HxSelector.css(\"\(selector.value)\") names one id: use .id(\"\(id)\"), the ID the element's id takes"
       )
     }
@@ -354,6 +370,8 @@ private let htmxKeywords: [String: String] = [
 
 public struct HxSwap: Sendable {
   let text: String
+  /// Decision 53.
+  let refused: [Refused]
 
   public init(
     _ style: HxSwapStyle,
@@ -367,22 +385,23 @@ public struct HxSwap: Sendable {
     fileID: StaticString = #fileID,
     line: UInt = #line
   ) {
-    let site = CallSite(fileID: fileID, line: line)
+    var found = Refusals(CallSite(fileID: fileID, line: line))
     for place in [scroll, show] {
       switch place {
-      case .topOf(let selector), .bottomOf(let selector): selector.check(at: site)
+      case .topOf(let selector), .bottomOf(let selector): selector.check(into: &found)
       default: break
       }
     }
     var words = [style.rawValue]
     if let transition { words.append("transition:\(transition)") }
-    if let swapDelay { words.append("swap:" + timing(swapDelay, at: site)) }
-    if let settleDelay { words.append("settle:" + timing(settleDelay, at: site)) }
+    if let swapDelay { words.append("swap:" + timing(swapDelay, into: &found)) }
+    if let settleDelay { words.append("settle:" + timing(settleDelay, into: &found)) }
     if let ignoreTitle { words.append("ignoreTitle:\(ignoreTitle)") }
     if let scroll { words.append("scroll:" + scroll.text) }
     if let show { words.append("show:" + show.text) }
     if let focusScroll { words.append("focus-scroll:\(focusScroll)") }
     text = words.joined(separator: " ")
+    refused = found.list
   }
 }
 
@@ -425,6 +444,8 @@ public enum HxScroll: Sendable {
 public struct HxTrigger: Sendable {
   let text: String
   let ids: [ID]
+  /// Decision 53.
+  let refused: [Refused]
 
   public init(
     _ event: HxEvent,
@@ -439,42 +460,45 @@ public struct HxTrigger: Sendable {
     fileID: StaticString = #fileID,
     line: UInt = #line
   ) {
-    let site = CallSite(fileID: fileID, line: line)
-    event.check(at: site)
-    if case .element(let selector) = from { selector.check(at: site) }
-    target?.check(at: site)
+    var found = Refusals(CallSite(fileID: fileID, line: line))
+    event.check(into: &found)
+    if case .element(let selector) = from { selector.check(into: &found) }
+    target?.check(into: &found)
     var words = [event.name]
     if once { words.append("once") }
     if changed { words.append("changed") }
-    if let delay { words.append("delay:" + timing(delay, at: site)) }
-    if let throttle { words.append("throttle:" + timing(throttle, at: site)) }
+    if let delay { words.append("delay:" + timing(delay, into: &found)) }
+    if let throttle { words.append("throttle:" + timing(throttle, into: &found)) }
     if let from { words.append("from:" + from.text) }
     if let target { words.append("target:" + target.modifierText) }
     if consume { words.append("consume") }
     if let queue { words.append("queue:" + queue.rawValue) }
     text = words.joined(separator: " ")
     if case .element(let selector) = from { ids = selector.ids } else { ids = [] }
+    refused = found.list
   }
 
-  private init(text: String) {
+  private init(text: String, refused: [Refused]) {
     self.text = text
     ids = []
+    self.refused = refused
   }
 
   public static func every(
     _ interval: Duration, fileID: StaticString = #fileID, line: UInt = #line
   ) -> HxTrigger {
-    let site = CallSite(fileID: fileID, line: line)
-    site.require(
+    var found = Refusals(CallSite(fileID: fileID, line: line))
+    found.require(
       interval != .zero,
       "HxTrigger.every(\(interval)) polls with no gap between requests: give it an interval of 1 ms or more"
     )
-    return HxTrigger(text: "every " + timing(interval, at: site))
+    let text = "every " + timing(interval, into: &found)
+    return HxTrigger(text: text, refused: found.list)
   }
 
   /// For an event filter (`click[ctrlKey]`) and what the parameters lack (`intersect`'s options).
   public static func raw(_ text: String) -> HxTrigger {
-    HxTrigger(text: text)
+    HxTrigger(text: text, refused: [])
   }
 }
 
@@ -515,9 +539,9 @@ public enum HxEvent: Sendable {
     }
   }
 
-  func check(at site: CallSite) {
+  func check(into found: inout Refusals) {
     guard case .custom(let name) = self else { return }
-    site.require(
+    found.require(
       !name.isEmpty && !name.contains(where: { $0.isWhitespace || $0 == "," || $0 == "[" }),
       "HxEvent.custom(\"\(name)\"): an event name holds no whitespace, comma or \"[\"; a filter is HxTrigger.raw"
     )
@@ -576,12 +600,12 @@ public enum HxParams: Sendable {
     }
   }
 
-  func check(at site: CallSite) {
+  func check(into found: inout Refusals) {
     switch self {
     case .only(let names):
-      site.require(!names.isEmpty, "Hx params: .only([]) includes no parameter: use .noParams")
+      found.require(!names.isEmpty, "Hx params: .only([]) includes no parameter: use .noParams")
     case .not(let names):
-      site.require(!names.isEmpty, "Hx params: .not([]) excludes no parameter: use .all")
+      found.require(!names.isEmpty, "Hx params: .not([]) excludes no parameter: use .all")
     case .all, .noParams: break
     }
   }
@@ -613,14 +637,14 @@ public enum HxSwapOOB: Sendable {
     }
   }
 
-  func check(at site: CallSite) {
+  func check(into found: inout Refusals) {
     switch self {
     case .byID(.outerHTML):
-      site.fail("Hx swapOOB: .byID(.outerHTML) is htmx's true: write .replace")
+      found.refuse("Hx swapOOB: .byID(.outerHTML) is htmx's true: write .replace")
     case .bySelector(let style, let selector):
-      selector.check(at: site)
+      selector.check(into: &found)
       if let id = selector.loneID {
-        site.fail(
+        found.refuse(
           "Hx swapOOB: .bySelector(.\(style), \"\(selector.value)\") names one id: give this element id: \"\(id)\", the ID that element's id takes, and write "
             + (style == .outerHTML ? ".replace" : ".byID(.\(style))"))
       }
@@ -641,9 +665,9 @@ public enum HxDisinherit: Sendable {
     }
   }
 
-  func check(at site: CallSite) {
+  func check(into found: inout Refusals) {
     if case .only(let attributes) = self {
-      site.require(
+      found.require(
         !attributes.isEmpty, "Hx disinherit: .only([]) disinherits nothing: leave disinherit out")
     }
   }
@@ -708,18 +732,18 @@ public enum HxSyncStrategy: String, Sendable {
   case queueAll = "queue all"
 }
 
-private func timing(_ duration: Duration, at site: CallSite) -> String {
+private func timing(_ duration: Duration, into found: inout Refusals) -> String {
   let (seconds, attoseconds) = duration.components
-  site.require(
+  found.require(
     seconds >= 0 && attoseconds >= 0, "htmx timing \(duration): give a duration of zero or more")
-  site.require(
+  found.require(
     attoseconds % 1_000_000_000_000_000 == 0,
     "htmx timing \(duration): htmx reads whole milliseconds; give a multiple of 1 ms")
   // A browser converts a timer's delay to a 32-bit integer of milliseconds, so a longer one wraps and fires at once;
   // the seconds are bounded first, so the milliseconds cannot overflow.
   let milliseconds =
     seconds < 2_147_484 ? seconds * 1000 + attoseconds / 1_000_000_000_000_000 : .max
-  site.require(
+  found.require(
     milliseconds <= 2_147_483_647,
     "htmx timing \(duration): a browser's timer waits at most 2147483647 ms (about 24.8 days); give a shorter duration"
   )

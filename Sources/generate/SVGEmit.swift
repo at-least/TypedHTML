@@ -103,6 +103,7 @@ struct SVGEmitter {
       break
     }
     stored.append((name: "site", type: "CallSite"))
+    stored.append((name: "refused", type: "[Refused]"))
 
     var out = "\n/// `<\(element.tag)>`.\(element.note.map { " \($0)" } ?? "")\n"
     let conformance: String
@@ -117,21 +118,28 @@ struct SVGEmitter {
     out += (parameters + initLocation).map { "    \($0)" }.joined(separator: ",\n")
     out += "\n  ) {\n"
     out += "    let site = CallSite(fileID: fileID, line: line)\n"
+    out += "    var found = Refusals(site)\n"
     if element.shared.contains(.attributes) {
-      out += "    checkUntyped(attributes, dataset: dataset, element: \"\(name)\", at: site)\n"
+      out +=
+        "    let untyped = checkUntyped(attributes, dataset: dataset, element: \"\(name)\", into: &found)\n"
     }
     let shared = SVGShared.renderOrder.filter(element.shared.contains)
     var checks = shared.compactMap(\.tokenCheck)
     checks += rendered.compactMap { $0.numberCheck(element: name) }
     checks += shared.compactMap { $0.numberCheck(element: name) }
-    if element.content == .text { checks.append("text.check(at: site)") }
+    if element.content == .text { checks.append("text.check(into: &found)") }
     out += checks.map { "    \($0)\n" }.joined()
+    out += "    let refused = found.list\n"
     out += "    storage = Storage(\n"
     out += stored.map { field in
       guard field.name == "common" else { return "      \(field.name): \(field.name)" }
       return "      common: SVGCommon(\n"
         + SVGShared.allCases.map { shared in
-          let value = element.shared.contains(shared) ? identifier(shared.rawValue) : shared.absent
+          let value =
+            !element.shared.contains(shared)
+            ? shared.absent
+            : [.dataset, .attributes].contains(shared)
+              ? "untyped.\(shared.rawValue)" : identifier(shared.rawValue)
           return "        \(shared.rawValue): \(value)"
         }.joined(separator: ",\n") + ")"
     }.joined(separator: ",\n")
@@ -162,17 +170,17 @@ struct SVGEmitter {
     render += "    renderAttributes(into: &writer)\n"
     var walk = "    var attributes = ElementAttributes()\n"
     walk += "    renderAttributes(into: &attributes)\n"
-    walk += "    walker.enter(\"\(element.tag)\", attributes, at: site)\n"
+    walk += "    walker.enter(\"\(element.tag)\", attributes, at: site, refused: refused)\n"
     switch element.content {
     case .children:
       render += "    writer.markup(\">\")\n"
       render += "    for child in children {\n      writer.child(child)\n    }\n"
-      render += "    writer.endTag(\"\(element.tag)\", at: site)\n"
+      render += "    writer.endTag(\"\(element.tag)\")\n"
       walk += "    for child in children {\n      walker.visit(child)\n    }\n"
     case .text:
       render += "    writer.markup(\">\")\n"
       render += "    writer.text(text.text)\n"
-      render += "    writer.endTag(\"\(element.tag)\", at: site)\n"
+      render += "    writer.endTag(\"\(element.tag)\")\n"
       walk += "    walker.text(text.text)\n"
     case .nothing:
       render += "    writer.markup(\"/>\")\n"
@@ -236,8 +244,9 @@ extension SVGParameter {
   func numberCheck(element: String) -> String? {
     let name = swiftLiteral("\(element) \(label)")
     switch type {
-    case .number: return "checkFinite(\(label), \(name), at: site)"
-    case .length, .viewBox: return "\(label)\(isRequired ? "" : "?").check(\(name), at: site)"
+    case .number: return "checkFinite(\(label), \(name), into: &found)"
+    case .length, .viewBox:
+      return "\(label)\(isRequired ? "" : "?").check(\(name), into: &found)"
     case .preserveAspectRatio, .text, .url: return nil
     }
   }
@@ -317,14 +326,16 @@ extension SVGShared {
   /// A literal's init cannot take the caller's line, so the element's checks it (decision 32).
   var tokenCheck: String? {
     switch self {
-    case .fill, .stroke: "\(rawValue)?.check(at: site)"
-    case .id: "id?.check(at: site)"
-    case .class: "for value in `class` {\n      value.check(at: site)\n    }"
+    case .fill, .stroke: "\(rawValue)?.check(into: &found)"
+    case .id: "id?.check(into: &found)"
+    case .aria: "aria?.check(into: &found)"
+    case .class: "for value in `class` {\n      value.check(into: &found)\n    }"
     default: nil
     }
   }
 
   func numberCheck(element: String) -> String? {
-    self == .strokeWidth ? "checkFinite(strokeWidth, \"\(element) strokeWidth\", at: site)" : nil
+    self == .strokeWidth
+      ? "checkFinite(strokeWidth, \"\(element) strokeWidth\", into: &found)" : nil
   }
 }

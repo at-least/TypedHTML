@@ -101,30 +101,17 @@ import TypedHTML
   #expect(Meter(value: "0.5", children: []).render() == #"<meter value="0.5"></meter>"#)
 }
 
-@Test func aClassHoldingASpaceTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    let classes: [Class] = ["card wide"]
-    _ = Div(class: classes).render()
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("a Class is one class name"), "stderr: \(stderr)")
-  #expect(
-    stderr.contains("AcceptanceTests/ElementTests.swift:\(expectLine): "), "stderr: \(stderr)")
+@Test func aClassHoldingASpaceIsRefused() {
+  let classes: [Class] = ["card wide"]
+  let line = #line + 1
+  let div = Div(class: classes)
+  expectRefusal(div, line: line, holding: "a Class is one class name")
 }
 
-@Test func anEmptyIDTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    let id: ID = ""
-    _ = Div(id: id).render()
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("an id is one token"), "stderr: \(stderr)")
-  #expect(
-    stderr.contains("AcceptanceTests/ElementTests.swift:\(expectLine): "), "stderr: \(stderr)")
+@Test func anEmptyIDIsRefused() {
+  let id: ID = ""
+  let line = #line + 1
+  let div = Div(id: id)
+  expectRefusal(div, line: line, holding: "an id is one token")
+  #expect(div.render() == #"<div id=""></div>"#)
 }

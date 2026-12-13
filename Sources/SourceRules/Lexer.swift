@@ -245,7 +245,7 @@ private struct Lexer: ~Copyable {
   }
 }
 
-private let keywordsBeforeAnExpression: Set<String> = [
+let keywordsBeforeAnExpression: Set<String> = [
   "return", "case", "in", "where", "if", "guard", "while", "else", "try", "await", "throw", "yield",
 ]
 

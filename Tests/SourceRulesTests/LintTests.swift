@@ -392,7 +392,7 @@ private func literalRefusals(_ expression: String) -> [String] {
     #"Class "": a Class is one class name; write each as its own value, as in ["card", "wide"]"#
   ),
 ])
-func anIDOrClassLiteralTheRenderWouldTrapOnIsRefused(expression: String, want: String) {
+func anIDOrClassLiteralTheCheckRefusesIsRefusedByTheLint(expression: String, want: String) {
   #expect(literalRefusals(expression) == ["Page.swift:2: error: " + want])
 }
 
@@ -411,7 +411,7 @@ func anIDOrClassLiteralTheRenderWouldTrapOnIsRefused(expression: String, want: S
     #"DataAttribute name "data-plan": give the part after data-, in lowercase ASCII letters, digits, "-", "_" or ".""#
   ),
 ])
-func anAttributeNameLiteralTheRenderWouldTrapOnIsRefused(expression: String, want: String) {
+func anAttributeNameLiteralTheCheckRefusesIsRefusedByTheLint(expression: String, want: String) {
   #expect(literalRefusals(expression) == ["Page.swift:2: error: " + want])
 }
 
@@ -562,7 +562,7 @@ func aLiteralTheRenderTakesOrTheRuleCannotReadPasses(expression: String) throws 
   #expect(consumerLint("func page() {\n  _ = \(expression)\n}\n") == [])
 }
 
-/// TypedHTML's own sources and tests declare nodes and write trapping literals on purpose, and the gate's run of them
+/// TypedHTML's own sources and tests declare nodes and write refused literals on purpose, and the gate's run of them
 /// gives no target.
 @Test func theConsumerRulesApplyOnlyInARunGivenATarget() throws {
   let source =
@@ -580,25 +580,25 @@ func aLiteralTheRenderTakesOrTheRuleCannotReadPasses(expression: String) throws 
   #expect(Set(nodeProtocolFixes.keys) == nodeProtocolNames)
 }
 
-/// The lint's refusal of a literal and the library's trap on it are one function's text (`AttributeRules`), so the
-/// build says what the first render would.
-@Test func aLiteralTheLintRefusesTrapsWithTheSameText() async throws {
+/// The lint's refusal of a literal and the library's refusal of it are one function's text (`AttributeRules`), so the
+/// build says what `check()` would.
+@Test func aLiteralTheLintRefusesIsRefusedByTheLibraryWithTheSameText() throws {
   let source =
-    "func page() {\n  _ = Button(attributes: [Attribute(name: \"hx-on:click\", value: \"go()\")], children: [])\n}\n"
+    "func page() {\n  _ = Button(attributes: [Attribute(name: \"hx-on:click\", value: \"go()\")], children: [\"Go\"])\n}\n"
   let found = consumerLint(source)
   #expect(
     found == [
       "Page.swift:2: error: Button's attributes give hx-on:click, an event handler, which runs inline script: use a Script file, which adds the listener: addEventListener(\"click\", …)"
     ])
-  let result = await #expect(processExitsWith: .failure, observing: [\.standardErrorContent]) {
-    _ = Button(attributes: [Attribute(name: "hx-on:click", value: "go()")], children: [])
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
+  let refusals = Button(
+    attributes: [Attribute(name: "hx-on:click", value: "go()")], children: ["Go"]
+  )
+  .check().map { $0.rule }
   let text = try #require(found.first?.split(separator: "error: ", maxSplits: 1).last)
-  #expect(stderr.contains(String(text)), "stderr: \(stderr)")
+  #expect(refusals == [String(text)])
 }
 
-/// The htmx names the library's trap and the lint refuse are the ones `Hx` writes, every field and verb set.
+/// The htmx names the library and the lint refuse are the ones `Hx` writes, every field and verb set.
 @Test func theRefusedHtmxNamesAreTheOnesHxWrites() {
   let full = Div(
     hx: Hx(

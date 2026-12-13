@@ -53,25 +53,14 @@ public struct HTMLWriter: ~Copyable, Sendable {
     stack.append(.node(node))
   }
 
+  /// Decision 53: past the cap a part writes nothing, which ends a part that contains itself; the page check refuses it.
   mutating func part(_ content: [any Node]) {
-    guard !content.isEmpty else { return }
+    guard !content.isEmpty, depth < nestingLimit else { return }
     for node in content {
       child(node)
     }
     stack.append(.partEnd)
-    enterLevel(at: nil)
-  }
-
-  /// `site` is nil for a part, which records none. A node of a site's own that renders elements the walk cannot see
-  /// is the one way the walk finds no refusal.
-  private mutating func enterLevel(at site: CallSite?) {
     depth += 1
-    guard depth > nestingLimit else { return }
-    let refusal =
-      nestingRefusal(in: root)
-      ?? NestingRefusal(
-        message: "nested deeper than \(nestingLimit) elements and parts: \(nestingFix)", site: site)
-    refusal.trap()
   }
 
   mutating func text(_ value: String) {
@@ -116,12 +105,12 @@ extension HTMLWriter {
     markup(name)
   }
 
-  mutating func endTag(_ name: StaticString, at site: CallSite) {
-    guard !isDeferring else {
-      stack.append(.endTag(name))
-      return enterLevel(at: site)
-    }
-    writeEndTag(name)
+  /// An element is written whole: it was built, so it ends. Only a part's content, made as the render reaches it, can
+  /// go on without end (decision 53).
+  mutating func endTag(_ name: StaticString) {
+    guard isDeferring else { return writeEndTag(name) }
+    stack.append(.endTag(name))
+    depth += 1
   }
 
   private mutating func writeEndTag(_ name: StaticString) {
@@ -232,5 +221,3 @@ extension Array {
 
 /// Decision 31.
 let nestingLimit = 128
-
-let nestingFix = "a page nests tens of elements: build the deep levels as a list of siblings"

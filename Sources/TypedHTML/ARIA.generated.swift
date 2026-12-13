@@ -147,27 +147,27 @@ public struct ARIA: Sendable {
     fileID: StaticString = #fileID,
     line: UInt = #line
   ) {
-    let site = CallSite(fileID: fileID, line: line)
-    activedescendant?.check(at: site)
+    var found = Refusals(CallSite(fileID: fileID, line: line))
+    activedescendant?.check(into: &found)
     for value in controls {
-      value.check(at: site)
+      value.check(into: &found)
     }
     for value in describedby {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    details?.check(at: site)
-    errormessage?.check(at: site)
+    details?.check(into: &found)
+    errormessage?.check(into: &found)
     for value in flowto {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    label?.check(at: site)
+    label?.check(into: &found)
     for value in labelledby {
-      value.check(at: site)
+      value.check(into: &found)
     }
     for value in owns {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    roledescription?.check(at: site)
+    roledescription?.check(into: &found)
     storage = Storage(
       activedescendant: activedescendant,
       atomic: atomic,
@@ -214,7 +214,8 @@ public struct ARIA: Sendable {
       valuemax: valuemax,
       valuemin: valuemin,
       valuenow: valuenow,
-      valuetext: valuetext)
+      valuetext: valuetext,
+      refused: found.list)
   }
 
   @available(*, unavailable, message: "activedescendant takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -761,6 +762,11 @@ public struct ARIA: Sendable {
     storage.render(into: &writer)
   }
 
+  /// Decision 53: what this init refused, which the element taking it keeps.
+  func check(into found: inout Refusals) {
+    found.add(storage.refused)
+  }
+
   /// Decision 31.
   final class Storage: Sendable {
     let activedescendant: ID?
@@ -809,6 +815,7 @@ public struct ARIA: Sendable {
     let valuemin: String?
     let valuenow: String?
     let valuetext: String?
+    let refused: [Refused]
 
     init(
       activedescendant: ID?,
@@ -856,7 +863,8 @@ public struct ARIA: Sendable {
       valuemax: String?,
       valuemin: String?,
       valuenow: String?,
-      valuetext: String?
+      valuetext: String?,
+      refused: [Refused]
     ) {
       self.activedescendant = activedescendant
       self.atomic = atomic
@@ -904,6 +912,7 @@ public struct ARIA: Sendable {
       self.valuemin = valuemin
       self.valuenow = valuenow
       self.valuetext = valuetext
+      self.refused = refused
     }
 
     func render<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {

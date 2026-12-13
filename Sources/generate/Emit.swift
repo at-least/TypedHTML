@@ -226,6 +226,7 @@ struct Emitter {
     }
     stored.append((name: "global", type: "GlobalAttributes"))
     stored.append((name: "site", type: "CallSite"))
+    stored.append((name: "refused", type: "[Refused]"))
     var parameters = element.attributes.map { parameter($0) }
     parameters += globals.map { parameter($0) }
     if element.allowance.allowsRole { parameters.append("role: Role? = nil") }
@@ -259,25 +260,29 @@ struct Emitter {
     out += (parameters + initLocation).map { "    \($0)" }.joined(separator: ",\n")
     out += "\n  ) {\n"
     out += "    let site = CallSite(fileID: fileID, line: line)\n"
-    out += "    checkUntyped(attributes, dataset: dataset, element: \"\(typeName)\", at: site)\n"
+    out += "    var found = Refusals(site)\n"
+    out +=
+      "    let untyped = checkUntyped(attributes, dataset: dataset, element: \"\(typeName)\", into: &found)\n"
     for attribute in element.attributes + globals {
       if let check = valueCheck(attribute) { out += "    \(check)\n" }
     }
     if element.allowance.allowsARIA {
-      out += "    hx?.checkSwapOOB(id: id, element: \"\(typeName)\", at: site)\n"
+      out += "    aria?.check(into: &found)\n"
+      out += "    hx?.check(into: &found)\n"
+      out += "    hx?.checkSwapOOB(id: id, element: \"\(typeName)\", into: &found)\n"
     }
     switch content {
     case .children(.flow), .children(.phrasing), .children(.transparent):
-      out += "    checkWords(children, at: site)\n"
+      out += "    checkWords(children, into: &found)\n"
     case .fields(let fields):
       for field in fields {
         let name = identifier(field.label)
         if field.write == .rawText {
-          out += "    checkRawText(\(name), element: .\(element.name), at: site)\n"
+          out += "    checkRawText(\(name), element: .\(element.name), into: &found)\n"
         } else if field.type == "Words" {
-          out += "    \(name).check(at: site)\n"
+          out += "    \(name).check(into: &found)\n"
         } else if textChildTypes.contains(field.type) {
-          out += "    checkWords(\(name), at: site)\n"
+          out += "    checkWords(\(name), into: &found)\n"
         }
       }
     default:
@@ -294,9 +299,10 @@ struct Emitter {
     let shared = [
       "role: \(element.allowance.allowsRole ? "role" : "nil")",
       "aria: \(element.allowance.allowsARIA ? "aria" : "nil")",
-      "hx: \(element.allowance.allowsARIA ? "hx" : "nil")", "dataset: dataset",
-      "attributes: attributes",
+      "hx: \(element.allowance.allowsARIA ? "hx" : "nil")", "dataset: untyped.dataset",
+      "attributes: untyped.attributes",
     ]
+    out += "    let refused = found.list\n"
     out += "    storage = Storage(\n"
     out += stored.map { field in
       let label = field.name.replacingOccurrences(of: "`", with: "")
@@ -368,14 +374,14 @@ struct Emitter {
     case .children(.nothing):
       break
     case .fields(let fields):
-      render += fieldWrites(fields)
+      render += fieldWrites(fields, element: element.name)
     }
     if !voidElements.contains(element.name) {
-      render += "    writer.endTag(\"\(element.name)\", at: site)\n"
+      render += "    writer.endTag(\"\(element.name)\")\n"
     }
     var walk = "    var attributes = ElementAttributes()\n"
     walk += "    renderAttributes(into: &attributes)\n"
-    walk += "    walker.enter(\"\(element.name)\", attributes, at: site)\n"
+    walk += "    walker.enter(\"\(element.name)\", attributes, at: site, refused: refused)\n"
     switch content {
     case .children(.flow), .children(.phrasing), .children(.transparent):
       walk += "    walker.visitAll(children)\n"
@@ -447,7 +453,7 @@ struct Emitter {
     return "\(type) is not flow content: put it in \(list)"
   }
 
-  private func fieldWrites(_ fields: [Field]) -> String {
+  private func fieldWrites(_ fields: [Field], element: String) -> String {
     var out = ""
     var after: String?
     for field in fields {
@@ -465,13 +471,14 @@ struct Emitter {
       case .text:
         out += "    writer.text(\(name))\n"
       case .rawText:
-        out += "    writer.raw(\(name))\n"
+        out +=
+          "    if rawTextRefusals(\(name), element: .\(element)).isEmpty {\n      writer.raw(\(name))\n    }\n"
       case .notWritten:
         break
       case .element(let tag):
         out += "    writer.startTag(\"\(tag)\")\n    writer.markup(\">\")\n"
         out += "    writer.text(\(name)\(field.type == "Words" ? ".text" : ""))\n"
-        out += "    writer.endTag(\"\(tag)\", at: site)\n"
+        out += "    writer.endTag(\"\(tag)\")\n"
       }
       if let pending = after {
         out += pending
@@ -485,10 +492,11 @@ struct Emitter {
   private func valueCheck(_ attribute: Attribute) -> String? {
     let name = identifier(lowerCamel(attribute.name))
     switch attribute.kind {
-    case .alt: return "\(name).check(at: site)"
+    case .alt: return "\(name).check(into: &found)"
     case .id, .languageTag, .words, .formName:
-      return attribute.isRequired ? "\(name).check(at: site)" : "\(name)?.check(at: site)"
-    case .ids, .classes: return "for value in \(name) {\n      value.check(at: site)\n    }"
+      return attribute.isRequired
+        ? "\(name).check(into: &found)" : "\(name)?.check(into: &found)"
+    case .ids, .classes: return "for value in \(name) {\n      value.check(into: &found)\n    }"
     default: return nil
     }
   }
@@ -514,7 +522,7 @@ struct Emitter {
       case .attributesAndContent:
         out += "    \(name).walk(&walker)\n"
       case .element(let tag):
-        out += "    walker.enter(\"\(tag)\", ElementAttributes(), at: site)\n"
+        out += "    walker.enter(\"\(tag)\", ElementAttributes(), at: site, refused: [])\n"
         out +=
           "    walker.text(\(name)\(field.type == "Words" ? ".text" : ""))\n    walker.exit()\n"
       case .text:

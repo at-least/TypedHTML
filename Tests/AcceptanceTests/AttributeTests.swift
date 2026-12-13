@@ -57,209 +57,114 @@ import TypedHTML
       == #"<td headers="month"></td>"#)
 }
 
-// An exit test's trap names its `#expect` line: the macro moves the body into a function of its own (decision 32).
-@Test func anAttributeTheElementTypesTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = A(href: "/", attributes: [Attribute(name: "href", value: "/other")], children: [])
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(
-    stderr.contains("AcceptanceTests/AttributeTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(
-    stderr.contains("A's attributes give href, which TypedHTML decides for A: pass it as href:\n"),
-    "stderr: \(stderr)")
+@Test func anAttributeTheElementTypesIsRefused() {
+  let line = #line + 1
+  let a = A(href: "/", attributes: [Attribute(name: "href", value: "/other")], children: [])
+  expectRefusal(
+    a, line: line,
+    ending:
+      "A's attributes give href, which TypedHTML decides for A: pass it as href:")
 }
 
-@Test func aGlobalAttributeThroughAttributesTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Div(attributes: [Attribute(name: "title", value: "x")], children: [])
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(
-    stderr.contains("AcceptanceTests/AttributeTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(
-    stderr.contains(
-      "Div's attributes give title, which TypedHTML decides for Div: pass it as title:\n"),
-    "stderr: \(stderr)")
+@Test func aGlobalAttributeThroughAttributesIsRefused() {
+  let line = #line + 1
+  let div = Div(attributes: [Attribute(name: "title", value: "x")], children: [])
+  expectRefusal(
+    div, line: line,
+    ending:
+      "Div's attributes give title, which TypedHTML decides for Div: pass it as title:")
 }
 
-@Test func anARIAAttributeThroughAttributesTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Div(attributes: [Attribute(name: "aria-label", value: "x")], children: [])
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(
-    stderr.contains("AcceptanceTests/AttributeTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(stderr.contains("pass it as role: or aria:"), "stderr: \(stderr)")
+@Test func anARIAAttributeThroughAttributesIsRefused() {
+  let line = #line + 1
+  let div = Div(attributes: [Attribute(name: "aria-label", value: "x")], children: [])
+  expectRefusal(div, line: line, holding: "pass it as role: or aria:")
 }
 
-@Test func aTypedHtmxAttributeThroughAttributesTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Div(attributes: [Attribute(name: "hx-get", value: "/x")], children: [])
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(
-    stderr.contains("AcceptanceTests/AttributeTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(stderr.contains("pass it as hx:"), "stderr: \(stderr)")
+@Test func aTypedHtmxAttributeThroughAttributesIsRefused() {
+  let line = #line + 1
+  let div = Div(attributes: [Attribute(name: "hx-get", value: "/x")], children: [])
+  expectRefusal(div, line: line, holding: "pass it as hx:")
 }
 
-@Test func anEventHandlerThroughAttributesTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Button(attributes: [Attribute(name: "onclick", value: "go()")], children: [])
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(
-    stderr.contains("AcceptanceTests/AttributeTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(stderr.contains("an event handler"), "stderr: \(stderr)")
+@Test func anEventHandlerThroughAttributesIsRefused() {
+  let line = #line + 1
+  let button = Button(attributes: [Attribute(name: "onclick", value: "go()")], children: [])
+  expectRefusal(button, line: line, holding: "an event handler")
 }
 
-@Test func aDataAttributeThroughAttributesTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Div(attributes: [Attribute(name: "data-plan", value: "pro")], children: [])
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(
-    stderr.contains("AcceptanceTests/AttributeTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(stderr.contains("pass it as dataset:"), "stderr: \(stderr)")
+@Test func aDataAttributeThroughAttributesIsRefused() {
+  let line = #line + 1
+  let div = Div(attributes: [Attribute(name: "data-plan", value: "pro")], children: [])
+  expectRefusal(div, line: line, holding: "pass it as dataset:")
 }
 
-@Test func anAttributeGivenTwiceTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Div(
-      attributes: [Attribute(name: "x-data", value: "{}"), Attribute(name: "x-data", value: "{}")],
-      children: [])
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(
-    stderr.contains("AcceptanceTests/AttributeTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(stderr.contains("x-data twice"), "stderr: \(stderr)")
+@Test func anAttributeGivenTwiceIsRefused() {
+  let line = #line + 1
+  let div = Div(
+    attributes: [Attribute(name: "x-data", value: "{}"), Attribute(name: "x-data", value: "{}")],
+    children: [])
+  expectRefusal(div, line: line, holding: "x-data twice")
 }
 
-@Test func anAttributeNameWithACapitalTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Attribute(name: "xData", value: nil)
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(
-    stderr.contains("AcceptanceTests/AttributeTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(stderr.contains("write it as \"xdata\""), "stderr: \(stderr)")
+@Test func anAttributeNameWithACapitalIsRefusedAndLeftOut() {
+  let line = #line + 1
+  let div = Div(attributes: [Attribute(name: "xData", value: nil)], children: [])
+  expectRefusal(div, line: line, holding: "write it as \"xdata\"")
+  #expect(div.render() == "<div></div>")
 }
 
-@Test func aDataNameWithACapitalTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = DataAttribute(name: "userId", value: "7")
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(
-    stderr.contains("AcceptanceTests/AttributeTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(stderr.contains("give the part after data-"), "stderr: \(stderr)")
+@Test func aDataNameWithACapitalIsRefusedAndLeftOut() {
+  let line = #line + 1
+  let div = Div(dataset: [DataAttribute(name: "userId", value: "7")], children: [])
+  expectRefusal(div, line: line, holding: "give the part after data-")
+  #expect(div.render() == "<div></div>")
 }
 
-@Test func aDataNameHtmxReadsAsATypedAttributeTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Div(dataset: [DataAttribute(name: "hx-post", value: "/x")], children: [])
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(
-    stderr.contains("AcceptanceTests/AttributeTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(stderr.contains("which htmx reads as hx-post"), "stderr: \(stderr)")
+@Test func aDataNameHtmxReadsAsATypedAttributeIsRefused() {
+  let line = #line + 1
+  let div = Div(dataset: [DataAttribute(name: "hx-post", value: "/x")], children: [])
+  expectRefusal(div, line: line, holding: "which htmx reads as hx-post")
 }
 
-@Test func anHtmxEventHandlerThroughAttributesTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Button(attributes: [Attribute(name: "hx-on:click", value: "go()")], children: [])
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(
-    stderr.contains("AcceptanceTests/AttributeTests.swift:\(expectLine): "), "stderr: \(stderr)")
+@Test func anHtmxEventHandlerThroughAttributesIsRefused() {
+  let line = #line + 1
+  let button = Button(attributes: [Attribute(name: "hx-on:click", value: "go()")], children: [])
   // Hx takes no hx-on*, so the fix is a Script file alone, with the listener it adds.
-  #expect(
-    stderr.contains(
-      "Button's attributes give hx-on:click, an event handler, which runs inline script: use a Script file, which adds the listener: addEventListener(\"click\", …)\n"
-    ),
-    "stderr: \(stderr)")
+  expectRefusal(
+    button, line: line,
+    ending:
+      "Button's attributes give hx-on:click, an event handler, which runs inline script: use a Script file, which adds the listener: addEventListener(\"click\", …)"
+  )
 }
 
-@Test func anAttributeTheElementLeavesOutByADecisionTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Option(attributes: [Attribute(name: "label", value: "x")], text: "x")
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(
-    stderr.contains("AcceptanceTests/AttributeTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(
-    stderr.contains(
-      "Option's attributes give label, which TypedHTML decides for Option: the option's text is its label: give it as text:\n"
-    ), "stderr: \(stderr)")
+@Test func anAttributeTheElementLeavesOutByADecisionIsRefused() {
+  let line = #line + 1
+  let option = Option(attributes: [Attribute(name: "label", value: "x")], text: "x")
+  expectRefusal(
+    option, line: line,
+    ending:
+      "Option's attributes give label, which TypedHTML decides for Option: the option's text is its label: give it as text:"
+  )
 }
 
-@Test func anAttributeWhoseParameterLabelDiffersTrapsNamingTheLabel() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Meta(content: "30", attributes: [Attribute(name: "http-equiv", value: "refresh")])
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(
-    stderr.contains("AcceptanceTests/AttributeTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(
-    stderr.contains(
-      "Meta's attributes give http-equiv, which TypedHTML decides for Meta: pass it as httpEquiv:\n"
-    ),
-    "stderr: \(stderr)")
+@Test func anAttributeWhoseParameterLabelDiffersIsRefusedNamingTheLabel() {
+  let line = #line + 1
+  let meta = Meta(content: "30", attributes: [Attribute(name: "http-equiv", value: "refresh")])
+  expectRefusal(
+    meta, line: line,
+    ending:
+      "Meta's attributes give http-equiv, which TypedHTML decides for Meta: pass it as httpEquiv:")
 }
 
-@Test func aGlobalAttributeTheTypeLeavesOutTrapsNamingWhereItGoes() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Head(attributes: [Attribute(name: "title", value: "x")], title: "Home", children: [])
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(
-    stderr.contains("AcceptanceTests/AttributeTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(
-    stderr.contains(
-      "Head's attributes give title, which TypedHTML decides for Head: it would read as the page's title: give that as Head(title:)\n"
-    ), "stderr: \(stderr)")
+@Test func aGlobalAttributeTheTypeLeavesOutIsRefusedNamingWhereItGoes() {
+  let line = #line + 1
+  let head = Head(attributes: [Attribute(name: "title", value: "x")], title: "Home", children: [])
+  expectRefusal(
+    head, line: line,
+    ending:
+      "Head's attributes give title, which TypedHTML decides for Head: it would read as the page's title: give that as Head(title:)"
+  )
 }
 
 @Test func anUntypedHtmxAttributeGoesThroughAttributes() {
@@ -295,33 +200,20 @@ import TypedHTML
     ])
 }
 
-@Test func anEmptyLanguageTagTrapsAtTheDocument() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Document(lang: "", head: Head(title: "x"), body: Body())
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(
-    stderr.contains("AcceptanceTests/AttributeTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(
-    stderr.contains(
+@Test func anEmptyLanguageTagIsRefusedAtTheDocument() {
+  let line = #line + 1
+  let document = Document(lang: "", head: Head(title: "x"), body: Body())
+  expectRefusal(
+    document, line: line,
+    holding:
       #"LanguageTag "": a language tag is BCP 47's: subtags of 1 to 8 ASCII letters or digits joined by "-", the first of letters, such as "en" or "zh-Hant-TW""#
-    ), "stderr: \(stderr)")
+  )
 }
 
-@Test func aMalformedLanguageTagTrapsAtTheElement() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = P(lang: "en_US", children: [])
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(
-    stderr.contains("AcceptanceTests/AttributeTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(stderr.contains(#"LanguageTag "en_US": a language tag is BCP 47's"#), "stderr: \(stderr)")
+@Test func aMalformedLanguageTagIsRefusedAtTheElement() {
+  let line = #line + 1
+  let p = P(lang: "en_US", children: [])
+  expectRefusal(p, line: line, holding: #"LanguageTag "en_US": a language tag is BCP 47's"#)
 }
 
 @Test func aKitExtendsThePagesIDWithoutReadingIt() {
@@ -339,63 +231,36 @@ import TypedHTML
   #expect(email.extended(by: "-option-\(2)") == "email-option-2")
 }
 
-@Test func anIDExtendedFromAnEmptyIDTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    let page: ID = ""
-    _ = page.extended(by: "-help")
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(
-    stderr.contains("AcceptanceTests/AttributeTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(stderr.contains("ID \"\": an id is one token"), "stderr: \(stderr)")
+@Test func anIDExtendedFromAnEmptyIDIsRefused() {
+  let page: ID = ""
+  let line = #line + 1
+  let div = Div(id: page.extended(by: "-help"))
+  expectRefusal(div, line: line, holding: "ID \"\": an id is one token")
 }
 
-@Test func anIDExtendedByASuffixWithASpaceTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    let page: ID = "email"
-    _ = page.extended(by: " help")
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(
-    stderr.contains("AcceptanceTests/AttributeTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(stderr.contains("ID \" help\": an id is one token"), "stderr: \(stderr)")
+@Test func anIDExtendedByASuffixWithASpaceIsRefused() {
+  let page: ID = "email"
+  let line = #line + 1
+  let div = Div(id: page.extended(by: " help"))
+  expectRefusal(div, line: line, holding: "ID \" help\": an id is one token")
+  #expect(div.render() == #"<div id="email help"></div>"#)
 }
 
-@Test func aDataNameStartingWithDataTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = DataAttribute(name: "data-id", value: "7")
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(
-    stderr.contains("AcceptanceTests/AttributeTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(stderr.contains("give the part after data-"), "stderr: \(stderr)")
+@Test func aDataNameStartingWithDataIsRefused() {
+  let line = #line + 1
+  let div = Div(dataset: [DataAttribute(name: "data-id", value: "7")], children: [])
+  expectRefusal(div, line: line, holding: "give the part after data-")
 }
 
-@Test func aDataNameHtmxReadsAsAnEventHandlerTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Div(dataset: [DataAttribute(name: "hx-on-click", value: "x")], children: [])
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(
-    stderr.contains("AcceptanceTests/AttributeTests.swift:\(expectLine): "), "stderr: \(stderr)")
+@Test func aDataNameHtmxReadsAsAnEventHandlerIsRefused() {
+  let line = #line + 1
+  let div = Div(dataset: [DataAttribute(name: "hx-on-click", value: "x")], children: [])
   // Hx takes no hx-on*, so the fix is a Script file, not hx:.
-  #expect(
-    stderr.contains(
-      "Div's dataset gives data-hx-on-click, which htmx reads as hx-on-click, an event handler, which runs inline script: use a Script file, which adds the listener: addEventListener(\"click\", …)\n"
-    ),
-    "stderr: \(stderr)")
+  expectRefusal(
+    div, line: line,
+    ending:
+      "Div's dataset gives data-hx-on-click, which htmx reads as hx-on-click, an event handler, which runs inline script: use a Script file, which adds the listener: addEventListener(\"click\", …)"
+  )
 }
 
 @Test func aLanguageSubtagOfEightCharactersIsTaken() {
@@ -404,17 +269,13 @@ import TypedHTML
     "a subtag holds 1 to 8 characters")
 }
 
-/// An element ARIA in HTML allows no aria-* takes no `hx:` either, so an htmx name's trap does not send the caller
-/// to it.
-@Test func anHtmxNameOnAnElementWithoutHxTrapsWithoutNamingHx() async {
-  let expectLine = #line + 1
-  let result = await #expect(processExitsWith: .failure, observing: [\.standardErrorContent]) {
-    _ = Col(attributes: [Attribute(name: "hx-get", value: "/x")])
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(
-    stderr.contains("AcceptanceTests/AttributeTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(
-    stderr.contains("Col's attributes give hx-get, but Col takes no htmx attributes\n"),
-    "stderr: \(stderr)")
+/// An element ARIA in HTML allows no aria-* takes no `hx:` either, so an htmx name's refusal does not send the
+/// caller to it.
+@Test func anHtmxNameOnAnElementWithoutHxIsRefusedWithoutNamingHx() {
+  let line = #line + 1
+  let col = Col(attributes: [Attribute(name: "hx-get", value: "/x")])
+  expectRefusal(
+    col, line: line,
+    ending:
+      "Col's attributes give hx-get, but Col takes no htmx attributes")
 }

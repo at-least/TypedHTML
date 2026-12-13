@@ -4,10 +4,26 @@ internal import AttributeRules
 /// (decision 32).
 public struct ID: Hashable, Sendable, ExpressibleByStringInterpolation {
   let value: String
+  /// Decision 53: equality and hashing read `value` alone.
+  let origin: Origin?
+
+  init(value: String, origin: Origin?) {
+    self.value = value
+    self.origin = origin
+  }
+
+  public static func == (left: ID, right: ID) -> Bool {
+    left.value == right.value
+  }
+
+  public func hash(into hasher: inout Hasher) {
+    hasher.combine(value)
+  }
 
   @_disfavoredOverload
   public init(stringLiteral value: String) {
     self.value = value
+    origin = nil
   }
 
   /// Decision 50.
@@ -17,6 +33,7 @@ public struct ID: Hashable, Sendable, ExpressibleByStringInterpolation {
   )
   public init(_ text: String) {
     value = text
+    origin = nil
   }
 
   /// Decision 50.
@@ -26,40 +43,62 @@ public struct ID: Hashable, Sendable, ExpressibleByStringInterpolation {
   )
   public init(stringLiteral text: some StringProtocol) {
     value = String(text)
+    origin = nil
   }
 
   /// Decision 39. Both parts are checked: an empty page id would make the suffix alone an id.
   public func extended(by suffix: ID, fileID: StaticString = #fileID, line: UInt = #line) -> ID {
-    let site = CallSite(fileID: fileID, line: line)
-    check(at: site)
-    suffix.check(at: site)
-    return "\(value + suffix.value)"
+    var found = Refusals(CallSite(fileID: fileID, line: line))
+    check(into: &found)
+    suffix.check(into: &found)
+    return ID(value: value + suffix.value, origin: Origin(site: nil, refused: found.list))
   }
 
-  /// Decision 48: traps as an element taking it does, the message after `name` (a kit's part and parameter, as
-  /// "GlobalNav skipLabel"), at `fileID` and `line` (the site's, which the part passes on).
-  public func check(named name: String, fileID: StaticString = #fileID, line: UInt = #line) {
-    check(at: CallSite(fileID: fileID, line: line, naming: name))
+  /// Decision 48: this value, refused where an element takes it under `name` (a kit's part and parameter, as
+  /// "GlobalNav skipLabel") at `fileID` and `line` (the site's, which the part passes on).
+  public func named(_ name: String, fileID: StaticString = #fileID, line: UInt = #line) -> ID {
+    ID(
+      value: value,
+      origin: Origin(
+        site: CallSite(fileID: fileID, line: line, naming: name), refused: origin?.refused ?? []))
   }
 
-  func check(at site: CallSite) {
+  func check(into found: inout Refusals) {
+    found.add(origin?.refused ?? [])
     if let refusal = idRefusal(value) {
-      site.fail(refusal)
+      found.refuse(refusal, at: origin?.site)
     }
   }
 
   public init(stringInterpolation: DefaultStringInterpolation) {
     value = String(stringInterpolation: stringInterpolation)
+    origin = nil
   }
 }
 
 /// `name` is public, unlike `ID`'s value, so a kit can refuse a page's class in its own namespace (decision 39).
 public struct Class: Hashable, Sendable, ExpressibleByStringLiteral {
   public let name: String
+  /// Decision 53: equality and hashing read `name` alone.
+  let origin: Origin?
+
+  init(name: String, origin: Origin?) {
+    self.name = name
+    self.origin = origin
+  }
+
+  public static func == (left: Class, right: Class) -> Bool {
+    left.name == right.name
+  }
+
+  public func hash(into hasher: inout Hasher) {
+    hasher.combine(name)
+  }
 
   @_disfavoredOverload
   public init(stringLiteral name: String) {
     self.name = name
+    origin = nil
   }
 
   /// Decision 50.
@@ -70,6 +109,7 @@ public struct Class: Hashable, Sendable, ExpressibleByStringLiteral {
   )
   public init(_ text: String) {
     name = text
+    origin = nil
   }
 
   /// Decision 50.
@@ -80,17 +120,20 @@ public struct Class: Hashable, Sendable, ExpressibleByStringLiteral {
   )
   public init(stringLiteral text: some StringProtocol) {
     name = String(text)
+    origin = nil
   }
 
-  /// Decision 48: traps as an element taking it does, the message after `name` (a kit's part and parameter, as
-  /// "GlobalNav skipLabel"), at `fileID` and `line` (the site's, which the part passes on).
-  public func check(named name: String, fileID: StaticString = #fileID, line: UInt = #line) {
-    check(at: CallSite(fileID: fileID, line: line, naming: name))
+  /// Decision 48: this value, refused where an element takes it under `name` (a kit's part and parameter, as
+  /// "GlobalNav skipLabel") at `fileID` and `line` (the site's, which the part passes on).
+  public func named(_ name: String, fileID: StaticString = #fileID, line: UInt = #line) -> Class {
+    Class(
+      name: self.name,
+      origin: Origin(site: CallSite(fileID: fileID, line: line, naming: name), refused: []))
   }
 
-  func check(at site: CallSite) {
+  func check(into found: inout Refusals) {
     if let refusal = classRefusal(name) {
-      site.fail(refusal)
+      found.refuse(refusal, at: origin?.site)
     }
   }
 }
@@ -98,10 +141,26 @@ public struct Class: Hashable, Sendable, ExpressibleByStringLiteral {
 /// Decision 19.
 public struct LanguageTag: Hashable, Sendable, ExpressibleByStringInterpolation {
   let value: String
+  /// Decision 53: equality and hashing read `value` alone.
+  let origin: Origin?
+
+  init(value: String, origin: Origin?) {
+    self.value = value
+    self.origin = origin
+  }
+
+  public static func == (left: LanguageTag, right: LanguageTag) -> Bool {
+    left.value == right.value
+  }
+
+  public func hash(into hasher: inout Hasher) {
+    hasher.combine(value)
+  }
 
   @_disfavoredOverload
   public init(stringLiteral value: String) {
     self.value = value
+    origin = nil
   }
 
   /// Decision 50.
@@ -112,6 +171,7 @@ public struct LanguageTag: Hashable, Sendable, ExpressibleByStringInterpolation 
   )
   public init(_ text: String) {
     value = text
+    origin = nil
   }
 
   /// Decision 50.
@@ -122,28 +182,35 @@ public struct LanguageTag: Hashable, Sendable, ExpressibleByStringInterpolation 
   )
   public init(stringLiteral text: some StringProtocol) {
     value = String(text)
+    origin = nil
   }
 
   public init(stringInterpolation: DefaultStringInterpolation) {
     value = String(stringInterpolation: stringInterpolation)
+    origin = nil
   }
 
   /// RFC 5646's well-formed syntax, not its registry; `x` and `i` begin a private-use or grandfathered tag.
-  /// Decision 48: traps as an element taking it does, the message after `name` (a kit's part and parameter, as
-  /// "GlobalNav skipLabel"), at `fileID` and `line` (the site's, which the part passes on).
-  public func check(named name: String, fileID: StaticString = #fileID, line: UInt = #line) {
-    check(at: CallSite(fileID: fileID, line: line, naming: name))
+  /// Decision 48: this value, refused where an element takes it under `name` (a kit's part and parameter, as
+  /// "GlobalNav skipLabel") at `fileID` and `line` (the site's, which the part passes on).
+  public func named(_ name: String, fileID: StaticString = #fileID, line: UInt = #line)
+    -> LanguageTag
+  {
+    LanguageTag(
+      value: value,
+      origin: Origin(site: CallSite(fileID: fileID, line: line, naming: name), refused: []))
   }
 
-  func check(at site: CallSite) {
+  func check(into found: inout Refusals) {
     let subtags = value.utf8.split(separator: 0x2D, omittingEmptySubsequences: false)
     let first = subtags[0]
-    site.require(
+    found.require(
       subtags.allSatisfy { (1...8).contains($0.count) && $0.allSatisfy(isASCIIAlphanumeric) }
         && first.allSatisfy(isASCIILetter)
         && (first.count >= 2
           || ["x", "i", "X", "I"].contains(String(decoding: first, as: UTF8.self))),
-      #"LanguageTag "\#(value)": a language tag is BCP 47's: subtags of 1 to 8 ASCII letters or digits joined by "-", the first of letters, such as "en" or "zh-Hant-TW""#
+      #"LanguageTag "\#(value)": a language tag is BCP 47's: subtags of 1 to 8 ASCII letters or digits joined by "-", the first of letters, such as "en" or "zh-Hant-TW""#,
+      at: origin?.site
     )
   }
 }
@@ -152,11 +219,29 @@ public struct LanguageTag: Hashable, Sendable, ExpressibleByStringInterpolation 
 public struct Words: Phrasing, Hashable, ExpressibleByStringInterpolation {
   let text: String
   let holdsBlankWords: Bool
+  /// Decision 53: equality and hashing read `text` and `holdsBlankWords` alone.
+  let origin: Origin?
+
+  init(text: String, holdsBlankWords: Bool, origin: Origin?) {
+    self.text = text
+    self.holdsBlankWords = holdsBlankWords
+    self.origin = origin
+  }
+
+  public static func == (left: Words, right: Words) -> Bool {
+    left.text == right.text && left.holdsBlankWords == right.holdsBlankWords
+  }
+
+  public func hash(into hasher: inout Hasher) {
+    hasher.combine(text)
+    hasher.combine(holdsBlankWords)
+  }
 
   @_disfavoredOverload
   public init(stringLiteral text: String) {
     self.text = text
     holdsBlankWords = false
+    origin = nil
   }
 
   /// Decision 50.
@@ -168,11 +253,13 @@ public struct Words: Phrasing, Hashable, ExpressibleByStringInterpolation {
   public init(stringLiteral text: some StringProtocol) {
     self.text = String(text)
     holdsBlankWords = false
+    origin = nil
   }
 
   public init(stringInterpolation: StringInterpolation) {
     text = stringInterpolation.text
     holdsBlankWords = stringInterpolation.holdsBlankWords
+    origin = nil
   }
 
   /// Decision 52: text made at run time, `nil` when it is empty or ASCII whitespace, so the caller says what stands
@@ -181,6 +268,7 @@ public struct Words: Phrasing, Hashable, ExpressibleByStringInterpolation {
     guard !text.utf8.allSatisfy(isASCIIWhitespace) else { return nil }
     self.text = text
     holdsBlankWords = false
+    origin = nil
   }
 
   public struct StringInterpolation: StringInterpolationProtocol, Sendable {
@@ -244,20 +332,24 @@ public struct Words: Phrasing, Hashable, ExpressibleByStringInterpolation {
     text.utf8.allSatisfy(isASCIIWhitespace)
   }
 
-  /// Decision 48: traps as an element taking it does, the message after `name` (a kit's part and parameter, as
-  /// "GlobalNav skipLabel"), at `fileID` and `line` (the site's, which the part passes on).
-  public func check(named name: String, fileID: StaticString = #fileID, line: UInt = #line) {
-    check(at: CallSite(fileID: fileID, line: line, naming: name))
+  /// Decision 48: this value, refused where an element takes it under `name` (a kit's part and parameter, as
+  /// "GlobalNav skipLabel") at `fileID` and `line` (the site's, which the part passes on).
+  public func named(_ name: String, fileID: StaticString = #fileID, line: UInt = #line) -> Words {
+    Words(
+      text: text, holdsBlankWords: holdsBlankWords,
+      origin: Origin(site: CallSite(fileID: fileID, line: line, naming: name), refused: []))
   }
 
-  func check(at site: CallSite) {
-    site.require(
+  func check(into found: inout Refusals) {
+    found.require(
       !isBlank,
-      "Words \(text.debugDescription) are empty or whitespace: words name something, so write them, or leave out the parameter or child they stand in"
+      "Words \(text.debugDescription) are empty or whitespace: words name something, so write them, or leave out the parameter or child they stand in",
+      at: origin?.site
     )
-    site.require(
+    found.require(
       !holdsBlankWords,
-      "Words \(text.debugDescription) hold Words that are empty or whitespace: write those words, or leave them out of the interpolation"
+      "Words \(text.debugDescription) hold Words that are empty or whitespace: write those words, or leave them out of the interpolation",
+      at: origin?.site
     )
   }
 }
@@ -276,10 +368,26 @@ extension DefaultStringInterpolation {
 /// Decision 43; form-control-infrastructure.html refuses `isindex`.
 public struct FormName: Hashable, Sendable, ExpressibleByStringInterpolation {
   let value: String
+  /// Decision 53: equality and hashing read `value` alone.
+  let origin: Origin?
+
+  init(value: String, origin: Origin?) {
+    self.value = value
+    self.origin = origin
+  }
+
+  public static func == (left: FormName, right: FormName) -> Bool {
+    left.value == right.value
+  }
+
+  public func hash(into hasher: inout Hasher) {
+    hasher.combine(value)
+  }
 
   @_disfavoredOverload
   public init(stringLiteral value: String) {
     self.value = value
+    origin = nil
   }
 
   /// Decision 50.
@@ -290,14 +398,17 @@ public struct FormName: Hashable, Sendable, ExpressibleByStringInterpolation {
   )
   public init(stringLiteral text: some StringProtocol) {
     value = String(text)
+    origin = nil
   }
 
   public init(stringInterpolation: DefaultStringInterpolation) {
     value = String(stringInterpolation: stringInterpolation)
+    origin = nil
   }
 
   public init(_ id: ID) {
     value = id.value
+    origin = nil
   }
 
   @available(
@@ -307,18 +418,23 @@ public struct FormName: Hashable, Sendable, ExpressibleByStringInterpolation {
   )
   public init(_ text: String) {
     value = text
+    origin = nil
   }
 
-  /// Decision 48: traps as an element taking it does, the message after `name` (a kit's part and parameter, as
-  /// "GlobalNav skipLabel"), at `fileID` and `line` (the site's, which the part passes on).
-  public func check(named name: String, fileID: StaticString = #fileID, line: UInt = #line) {
-    check(at: CallSite(fileID: fileID, line: line, naming: name))
+  /// Decision 48: this value, refused where an element takes it under `name` (a kit's part and parameter, as
+  /// "GlobalNav skipLabel") at `fileID` and `line` (the site's, which the part passes on).
+  public func named(_ name: String, fileID: StaticString = #fileID, line: UInt = #line) -> FormName
+  {
+    FormName(
+      value: value,
+      origin: Origin(site: CallSite(fileID: fileID, line: line, naming: name), refused: []))
   }
 
-  func check(at site: CallSite) {
-    site.require(
+  func check(into found: inout Refusals) {
+    found.require(
       !value.isEmpty && value != "isindex",
-      "FormName \(value.debugDescription): a form control's name is not empty and not isindex; write the name its form submits, such as \"email\""
+      "FormName \(value.debugDescription): a form control's name is not empty and not isindex; write the name its form submits, such as \"email\"",
+      at: origin?.site
     )
   }
 }
@@ -353,15 +469,18 @@ public enum Alt: Hashable, Sendable {
     }
   }
 
-  /// Decision 48: traps as an element taking it does, the message after `name` (a kit's part and parameter, as
-  /// "GlobalNav skipLabel"), at `fileID` and `line` (the site's, which the part passes on).
-  public func check(named name: String, fileID: StaticString = #fileID, line: UInt = #line) {
-    check(at: CallSite(fileID: fileID, line: line, naming: name))
+  /// Decision 48: this value, refused where an element takes it under `name` (a kit's part and parameter, as
+  /// "GlobalNav skipLabel") at `fileID` and `line` (the site's, which the part passes on).
+  public func named(_ name: String, fileID: StaticString = #fileID, line: UInt = #line) -> Alt {
+    switch self {
+    case .text(let words): .text(words.named(name, fileID: fileID, line: line))
+    case .decorative: .decorative
+    }
   }
 
-  func check(at site: CallSite) {
+  func check(into found: inout Refusals) {
     if case .text(let words) = self {
-      words.check(at: site)
+      words.check(into: &found)
     }
   }
 }

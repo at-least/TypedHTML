@@ -1,84 +1,58 @@
 import Testing
 import TypedHTML
 
-// Decision 48: a kit checks a value under its own parameter's name, at the line it passes on.
+// Decision 48: a kit names a value with its own parameter's name and the line it passes on; the element taking it
+// refuses it there (decision 53).
 
-@Test func blankWordsAKitChecksTrapNamingItsParameter() async {
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    let skipLabel: Words = ""
-    skipLabel.check(named: "GlobalNav skipLabel", fileID: "Pages/Home.swift", line: 12)
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(
-    stderr.contains("Pages/Home.swift:12: ")
-      && stderr.contains("GlobalNav skipLabel: Words \"\" are empty or whitespace: "),
-    "stderr: \(stderr)")
+@Test func blankWordsAKitNamesAreRefusedNamingItsParameter() {
+  let skipLabel: Words = ""
+  let link = A(
+    href: "#main",
+    children: [skipLabel.named("GlobalNav skipLabel", fileID: "Pages/Home.swift", line: 12)])
+  expectRefusal(
+    link, line: 12, holding: #"GlobalNav skipLabel: Words "" are empty or whitespace: "#,
+    fileID: "Pages/Home.swift")
 }
 
-@Test func anIDAKitChecksTrapsNamingItsParameter() async {
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    let id: ID = "two words"
-    id.check(named: "Field id", fileID: "Pages/Home.swift", line: 12)
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(
-    stderr.contains("Pages/Home.swift:12: ") && stderr.contains("Field id: ID \"two words\""),
-    "stderr: \(stderr)")
+@Test func anIDAKitNamesIsRefusedNamingItsParameter() {
+  let id: ID = "two words"
+  let div = Div(id: id.named("Field id", fileID: "Pages/Home.swift", line: 12))
+  expectRefusal(div, line: 12, holding: #"Field id: ID "two words""#, fileID: "Pages/Home.swift")
+  #expect(div.render() == #"<div id="two words"></div>"#)
 }
 
-@Test func aClassAKitChecksTrapsNamingItsParameter() async {
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    let wide: Class = "a b"
-    wide.check(named: "Card class", fileID: "Pages/Home.swift", line: 12)
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(
-    stderr.contains("Pages/Home.swift:12: ") && stderr.contains("Card class: Class \"a b\""),
-    "stderr: \(stderr)")
+@Test func aClassAKitNamesIsRefusedNamingItsParameter() {
+  let wide: Class = "a b"
+  let div = Div(class: [wide.named("Card class", fileID: "Pages/Home.swift", line: 12)])
+  expectRefusal(div, line: 12, holding: #"Card class: Class "a b""#, fileID: "Pages/Home.swift")
 }
 
-@Test func aFormNameAKitChecksTrapsNamingItsParameter() async {
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    let name: FormName = ""
-    name.check(named: "Field name", fileID: "Pages/Home.swift", line: 12)
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(
-    stderr.contains("Pages/Home.swift:12: ") && stderr.contains("Field name: FormName \"\""),
-    "stderr: \(stderr)")
+@Test func aFormNameAKitNamesIsRefusedNamingItsParameter() {
+  let name: FormName = ""
+  let input = Input(name: name.named("Field name", fileID: "Pages/Home.swift", line: 12))
+  expectRefusal(input, line: 12, holding: #"Field name: FormName """#, fileID: "Pages/Home.swift")
 }
 
-@Test func aLanguageTagAKitChecksTrapsNamingItsParameter() async {
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    let language: LanguageTag = "en_US"
-    language.check(named: "Page language", fileID: "Pages/Home.swift", line: 12)
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(
-    stderr.contains("Pages/Home.swift:12: ")
-      && stderr.contains("Page language: LanguageTag \"en_US\""),
-    "stderr: \(stderr)")
+@Test func aLanguageTagAKitNamesIsRefusedNamingItsParameter() {
+  let language: LanguageTag = "en_US"
+  let p = P(
+    lang: language.named("Page language", fileID: "Pages/Home.swift", line: 12), children: [])
+  expectRefusal(
+    p, line: 12, holding: #"Page language: LanguageTag "en_US""#, fileID: "Pages/Home.swift")
 }
 
-@Test func valuesAKitChecksThatHoldPass() {
+@Test func valuesAKitNamesThatHoldAreNotRefused() {
   let words: Words = "Skip to content"
   let id: ID = "main"
   let wide: Class = "wide"
   let name: FormName = "email"
   let language: LanguageTag = "zh-Hant-TW"
-  words.check(named: "GlobalNav skipLabel")
-  id.check(named: "Field id")
-  wide.check(named: "Card class")
-  name.check(named: "Field name")
-  language.check(named: "Page language")
+  let form = Form(
+    id: id.named("Field id"), class: [wide.named("Card class")],
+    lang: language.named("Page language"),
+    children: [
+      Label(children: [words.named("GlobalNav skipLabel")]),
+      Input(name: name.named("Field name")),
+    ])
+  #expect(form.check() == [])
 }

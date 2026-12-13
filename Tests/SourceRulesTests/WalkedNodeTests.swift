@@ -26,7 +26,7 @@ import Testing
   // no element the lint counts, and only these are.
   let walkedNonElements = conformances.filter { $0.value.contains("WalkedNode") }.keys
     .filter { !elementTypeNames.contains($0) }.sorted()
-  #expect(walkedNonElements == ["Array", "Optional", "String", "Words"])
+  #expect(walkedNonElements == ["Array", "KitRefusal", "Optional", "String", "Words"])
 }
 
 private func isUnavailable(_ declaration: Declaration, in tokens: [Token]) -> Bool {

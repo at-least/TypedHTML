@@ -355,15 +355,19 @@ public struct A: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "A", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "A", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "A", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "A", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       href: href,
       target: target,
@@ -394,9 +398,10 @@ public struct A: Phrasing, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -662,6 +667,7 @@ public struct A: Phrasing, WalkedNode {
     let referrerpolicy: String?
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Phrasing]
 
     init(
@@ -673,6 +679,7 @@ public struct A: Phrasing, WalkedNode {
       referrerpolicy: String?,
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Phrasing]
     ) {
       self.href = href
@@ -683,6 +690,7 @@ public struct A: Phrasing, WalkedNode {
       self.referrerpolicy = referrerpolicy
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -703,13 +711,13 @@ public struct A: Phrasing, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("a", at: site)
+      writer.endTag("a")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("a", attributes, at: site)
+      walker.enter("a", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -756,15 +764,19 @@ public struct ABlock: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "ABlock", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "ABlock", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "ABlock", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "ABlock", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       href: href,
       target: target,
@@ -795,9 +807,10 @@ public struct ABlock: Flow, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -1024,6 +1037,7 @@ public struct ABlock: Flow, WalkedNode {
     let referrerpolicy: String?
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Flow]
 
     init(
@@ -1035,6 +1049,7 @@ public struct ABlock: Flow, WalkedNode {
       referrerpolicy: String?,
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Flow]
     ) {
       self.href = href
@@ -1045,6 +1060,7 @@ public struct ABlock: Flow, WalkedNode {
       self.referrerpolicy = referrerpolicy
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -1065,13 +1081,13 @@ public struct ABlock: Flow, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("a", at: site)
+      writer.endTag("a")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("a", attributes, at: site)
+      walker.enter("a", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -1112,15 +1128,19 @@ public struct Abbr: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Abbr", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Abbr", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Abbr", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Abbr", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -1145,9 +1165,10 @@ public struct Abbr: Phrasing, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -1338,15 +1359,18 @@ public struct Abbr: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -1361,13 +1385,13 @@ public struct Abbr: Phrasing, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("abbr", at: site)
+      writer.endTag("abbr")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("abbr", attributes, at: site)
+      walker.enter("abbr", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -1408,15 +1432,19 @@ public struct Address: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Address", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Address", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Address", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Address", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -1441,9 +1469,10 @@ public struct Address: Flow, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -1601,15 +1630,18 @@ public struct Address: Flow, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Flow]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -1624,13 +1656,13 @@ public struct Address: Flow, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("address", at: site)
+      writer.endTag("address")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("address", attributes, at: site)
+      walker.enter("address", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -1676,14 +1708,18 @@ public struct Area: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Area", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Area", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Area", at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Area", into: &found)
+    let refused = found.list
     storage = Storage(
       alt: alt,
       href: href,
@@ -1714,9 +1750,10 @@ public struct Area: Phrasing, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
-      site: site)
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
+      site: site,
+      refused: refused)
   }
 
   @available(*, unavailable, message: "href takes a URLValue, not a String: write URLValue(text) for a URL made at run time")
@@ -1927,6 +1964,7 @@ public struct Area: Phrasing, WalkedNode {
     let referrerpolicy: String?
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
 
     init(
       alt: String?,
@@ -1936,7 +1974,8 @@ public struct Area: Phrasing, WalkedNode {
       rel: String?,
       referrerpolicy: String?,
       global: GlobalAttributes,
-      site: CallSite
+      site: CallSite,
+      refused: [Refused]
     ) {
       self.alt = alt
       self.href = href
@@ -1946,6 +1985,7 @@ public struct Area: Phrasing, WalkedNode {
       self.referrerpolicy = referrerpolicy
       self.global = global
       self.site = site
+      self.refused = refused
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -1967,7 +2007,7 @@ public struct Area: Phrasing, WalkedNode {
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("area", attributes, at: site)
+      walker.enter("area", attributes, at: site, refused: refused)
       walker.exit()
     }
   }
@@ -2007,15 +2047,19 @@ public struct Article: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Article", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Article", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Article", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Article", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -2040,9 +2084,10 @@ public struct Article: Flow, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -2200,15 +2245,18 @@ public struct Article: Flow, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Flow]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -2223,13 +2271,13 @@ public struct Article: Flow, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("article", at: site)
+      writer.endTag("article")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("article", attributes, at: site)
+      walker.enter("article", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -2270,15 +2318,19 @@ public struct Aside: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Aside", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Aside", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Aside", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Aside", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -2303,9 +2355,10 @@ public struct Aside: Flow, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -2463,15 +2516,18 @@ public struct Aside: Flow, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Flow]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -2486,13 +2542,13 @@ public struct Aside: Flow, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("aside", at: site)
+      writer.endTag("aside")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("aside", attributes, at: site)
+      walker.enter("aside", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -2542,15 +2598,19 @@ public struct Audio: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Audio", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Audio", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Audio", at: site)
-    checkWords(fallback, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Audio", into: &found)
+    checkWords(fallback, into: &found)
+    let refused = found.list
     storage = Storage(
       crossorigin: crossorigin,
       preload: preload,
@@ -2582,9 +2642,10 @@ public struct Audio: Phrasing, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       resource: resource,
       tracks: tracks,
       fallback: fallback)
@@ -2860,6 +2921,7 @@ public struct Audio: Phrasing, WalkedNode {
     let controls: Bool
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let resource: MediaResource
     let tracks: [Track]
     let fallback: [any Phrasing]
@@ -2874,6 +2936,7 @@ public struct Audio: Phrasing, WalkedNode {
       controls: Bool,
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       resource: MediaResource,
       tracks: [Track],
       fallback: [any Phrasing]
@@ -2887,6 +2950,7 @@ public struct Audio: Phrasing, WalkedNode {
       self.controls = controls
       self.global = global
       self.site = site
+      self.refused = refused
       self.resource = resource
       self.tracks = tracks
       self.fallback = fallback
@@ -2915,13 +2979,13 @@ public struct Audio: Phrasing, WalkedNode {
       for child in fallback {
         writer.child(child)
       }
-      writer.endTag("audio", at: site)
+      writer.endTag("audio")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("audio", attributes, at: site)
+      walker.enter("audio", attributes, at: site, refused: refused)
       resource.walk(&walker)
       walker.visitAll(tracks)
       walker.visitAll(fallback)
@@ -2964,15 +3028,19 @@ public struct B: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "B", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "B", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "B", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "B", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -2997,9 +3065,10 @@ public struct B: Phrasing, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -3190,15 +3259,18 @@ public struct B: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -3213,13 +3285,13 @@ public struct B: Phrasing, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("b", at: site)
+      writer.endTag("b")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("b", attributes, at: site)
+      walker.enter("b", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -3258,13 +3330,15 @@ public struct Base: Metadata, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Base", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Base", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    let refused = found.list
     storage = Storage(
       href: href,
       target: target,
@@ -3291,9 +3365,10 @@ public struct Base: Metadata, WalkedNode {
         role: nil,
         aria: nil,
         hx: nil,
-        dataset: dataset,
-        attributes: attributes),
-      site: site)
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
+      site: site,
+      refused: refused)
   }
 
   @available(*, unavailable, message: "href takes a URLValue, not a String: write URLValue(text) for a URL made at run time")
@@ -3465,17 +3540,20 @@ public struct Base: Metadata, WalkedNode {
     let target: String?
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
 
     init(
       href: URLValue?,
       target: String?,
       global: GlobalAttributes,
-      site: CallSite
+      site: CallSite,
+      refused: [Refused]
     ) {
       self.href = href
       self.target = target
       self.global = global
       self.site = site
+      self.refused = refused
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -3493,7 +3571,7 @@ public struct Base: Metadata, WalkedNode {
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("base", attributes, at: site)
+      walker.enter("base", attributes, at: site, refused: refused)
       walker.exit()
     }
   }
@@ -3534,15 +3612,19 @@ public struct Blockquote: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Blockquote", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Blockquote", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Blockquote", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Blockquote", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       cite: cite,
       global: GlobalAttributes(
@@ -3568,9 +3650,10 @@ public struct Blockquote: Flow, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -3767,17 +3850,20 @@ public struct Blockquote: Flow, WalkedNode {
     let cite: URLValue?
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Flow]
 
     init(
       cite: URLValue?,
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Flow]
     ) {
       self.cite = cite
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -3793,13 +3879,13 @@ public struct Blockquote: Flow, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("blockquote", at: site)
+      writer.endTag("blockquote")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("blockquote", attributes, at: site)
+      walker.enter("blockquote", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -3839,15 +3925,19 @@ public struct Body: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Body", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Body", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Body", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Body", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -3872,9 +3962,10 @@ public struct Body: Node, WalkedNode {
         role: nil,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -4028,15 +4119,18 @@ public struct Body: Node, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Flow]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -4051,13 +4145,13 @@ public struct Body: Node, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("body", at: site)
+      writer.endTag("body")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("body", attributes, at: site)
+      walker.enter("body", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -4100,14 +4194,18 @@ public struct Br: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Br", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Br", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Br", at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Br", into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -4132,9 +4230,10 @@ public struct Br: Phrasing, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
-      site: site)
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
+      site: site,
+      refused: refused)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -4277,13 +4376,16 @@ public struct Br: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
 
     init(
       global: GlobalAttributes,
-      site: CallSite
+      site: CallSite,
+      refused: [Refused]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -4299,7 +4401,7 @@ public struct Br: Phrasing, WalkedNode {
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("br", attributes, at: site)
+      walker.enter("br", attributes, at: site, refused: refused)
       walker.exit()
     }
   }
@@ -4353,19 +4455,23 @@ public struct Button: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Button", at: site)
-    commandfor?.check(at: site)
-    form?.check(at: site)
-    name?.check(at: site)
-    popovertarget?.check(at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Button", into: &found)
+    commandfor?.check(into: &found)
+    form?.check(into: &found)
+    name?.check(into: &found)
+    popovertarget?.check(into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Button", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Button", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       command: command,
       commandfor: commandfor,
@@ -4404,9 +4510,10 @@ public struct Button: Phrasing, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -4916,6 +5023,7 @@ public struct Button: Phrasing, WalkedNode {
     let value: String?
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Phrasing]
 
     init(
@@ -4935,6 +5043,7 @@ public struct Button: Phrasing, WalkedNode {
       value: String?,
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Phrasing]
     ) {
       self.command = command
@@ -4953,6 +5062,7 @@ public struct Button: Phrasing, WalkedNode {
       self.value = value
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -4981,13 +5091,13 @@ public struct Button: Phrasing, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("button", at: site)
+      writer.endTag("button")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("button", attributes, at: site)
+      walker.enter("button", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -5030,15 +5140,19 @@ public struct Canvas: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Canvas", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Canvas", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Canvas", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Canvas", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       width: width,
       height: height,
@@ -5065,9 +5179,10 @@ public struct Canvas: Phrasing, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -5270,6 +5385,7 @@ public struct Canvas: Phrasing, WalkedNode {
     let height: Int?
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Phrasing]
 
     init(
@@ -5277,12 +5393,14 @@ public struct Canvas: Phrasing, WalkedNode {
       height: Int?,
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Phrasing]
     ) {
       self.width = width
       self.height = height
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -5299,13 +5417,13 @@ public struct Canvas: Phrasing, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("canvas", at: site)
+      writer.endTag("canvas")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("canvas", attributes, at: site)
+      walker.enter("canvas", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -5345,15 +5463,19 @@ public struct Caption: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Caption", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Caption", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Caption", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Caption", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -5378,9 +5500,10 @@ public struct Caption: Node, WalkedNode {
         role: nil,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -5534,15 +5657,18 @@ public struct Caption: Node, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Flow]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -5557,13 +5683,13 @@ public struct Caption: Node, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("caption", at: site)
+      writer.endTag("caption")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("caption", attributes, at: site)
+      walker.enter("caption", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -5607,15 +5733,19 @@ public struct Cite: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Cite", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Cite", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Cite", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Cite", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -5640,9 +5770,10 @@ public struct Cite: Phrasing, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -5833,15 +5964,18 @@ public struct Cite: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -5856,13 +5990,13 @@ public struct Cite: Phrasing, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("cite", at: site)
+      writer.endTag("cite")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("cite", attributes, at: site)
+      walker.enter("cite", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -5903,15 +6037,19 @@ public struct Code: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Code", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Code", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Code", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Code", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -5936,9 +6074,10 @@ public struct Code: Phrasing, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -6129,15 +6268,18 @@ public struct Code: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -6152,13 +6294,13 @@ public struct Code: Phrasing, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("code", at: site)
+      writer.endTag("code")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("code", attributes, at: site)
+      walker.enter("code", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -6195,13 +6337,15 @@ public struct Col: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Col", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Col", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -6226,9 +6370,10 @@ public struct Col: Node, WalkedNode {
         role: nil,
         aria: nil,
         hx: nil,
-        dataset: dataset,
-        attributes: attributes),
-      site: site)
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
+      site: site,
+      refused: refused)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -6359,13 +6504,16 @@ public struct Col: Node, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
 
     init(
       global: GlobalAttributes,
-      site: CallSite
+      site: CallSite,
+      refused: [Refused]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -6381,7 +6529,7 @@ public struct Col: Node, WalkedNode {
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("col", attributes, at: site)
+      walker.enter("col", attributes, at: site, refused: refused)
       walker.exit()
     }
   }
@@ -6421,13 +6569,15 @@ public struct Colgroup: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Colgroup", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Colgroup", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -6452,9 +6602,10 @@ public struct Colgroup: Node, WalkedNode {
         role: nil,
         aria: nil,
         hx: nil,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       cols: cols)
   }
 
@@ -6630,15 +6781,18 @@ public struct Colgroup: Node, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let cols: [Col]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       cols: [Col]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.cols = cols
     }
 
@@ -6653,13 +6807,13 @@ public struct Colgroup: Node, WalkedNode {
       for child in cols {
         writer.child(child)
       }
-      writer.endTag("colgroup", at: site)
+      writer.endTag("colgroup")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("colgroup", attributes, at: site)
+      walker.enter("colgroup", attributes, at: site, refused: refused)
       walker.visitAll(cols)
       walker.exit()
     }
@@ -6704,15 +6858,19 @@ public struct DataElement: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "DataElement", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "DataElement", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "DataElement", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "DataElement", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       value: value,
       global: GlobalAttributes(
@@ -6738,9 +6896,10 @@ public struct DataElement: Phrasing, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -6937,17 +7096,20 @@ public struct DataElement: Phrasing, WalkedNode {
     let value: String?
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Phrasing]
 
     init(
       value: String?,
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Phrasing]
     ) {
       self.value = value
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -6963,13 +7125,13 @@ public struct DataElement: Phrasing, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("data", at: site)
+      writer.endTag("data")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("data", attributes, at: site)
+      walker.enter("data", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -7007,13 +7169,15 @@ public struct Datalist: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Datalist", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Datalist", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -7038,9 +7202,10 @@ public struct Datalist: Phrasing, WalkedNode {
         role: nil,
         aria: nil,
         hx: nil,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       options: options)
   }
 
@@ -7216,15 +7381,18 @@ public struct Datalist: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let options: [Option]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       options: [Option]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.options = options
     }
 
@@ -7239,13 +7407,13 @@ public struct Datalist: Phrasing, WalkedNode {
       for child in options {
         writer.child(child)
       }
-      writer.endTag("datalist", at: site)
+      writer.endTag("datalist")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("datalist", attributes, at: site)
+      walker.enter("datalist", attributes, at: site, refused: refused)
       walker.visitAll(options)
       walker.exit()
     }
@@ -7285,15 +7453,19 @@ public struct Dd: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Dd", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Dd", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Dd", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Dd", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -7318,9 +7490,10 @@ public struct Dd: Node, WalkedNode {
         role: nil,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -7474,15 +7647,18 @@ public struct Dd: Node, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Flow]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -7497,13 +7673,13 @@ public struct Dd: Node, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("dd", at: site)
+      writer.endTag("dd")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("dd", attributes, at: site)
+      walker.enter("dd", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -7549,15 +7725,19 @@ public struct Del: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Del", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Del", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Del", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Del", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       cite: cite,
       datetime: datetime,
@@ -7584,9 +7764,10 @@ public struct Del: Phrasing, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -7824,6 +8005,7 @@ public struct Del: Phrasing, WalkedNode {
     let datetime: String?
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Phrasing]
 
     init(
@@ -7831,12 +8013,14 @@ public struct Del: Phrasing, WalkedNode {
       datetime: String?,
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Phrasing]
     ) {
       self.cite = cite
       self.datetime = datetime
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -7853,13 +8037,13 @@ public struct Del: Phrasing, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("del", at: site)
+      writer.endTag("del")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("del", attributes, at: site)
+      walker.enter("del", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -7902,15 +8086,19 @@ public struct DelBlock: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "DelBlock", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "DelBlock", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "DelBlock", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "DelBlock", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       cite: cite,
       datetime: datetime,
@@ -7937,9 +8125,10 @@ public struct DelBlock: Flow, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -8142,6 +8331,7 @@ public struct DelBlock: Flow, WalkedNode {
     let datetime: String?
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Flow]
 
     init(
@@ -8149,12 +8339,14 @@ public struct DelBlock: Flow, WalkedNode {
       datetime: String?,
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Flow]
     ) {
       self.cite = cite
       self.datetime = datetime
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -8171,13 +8363,13 @@ public struct DelBlock: Flow, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("del", at: site)
+      writer.endTag("del")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("del", attributes, at: site)
+      walker.enter("del", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -8220,15 +8412,19 @@ public struct Details: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Details", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Details", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Details", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Details", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       name: name,
       open: open,
@@ -8255,9 +8451,10 @@ public struct Details: Flow, WalkedNode {
         role: nil,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       summary: summary,
       children: children)
   }
@@ -8485,6 +8682,7 @@ public struct Details: Flow, WalkedNode {
     let open: Bool
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let summary: Summary
     let children: [any Flow]
 
@@ -8493,6 +8691,7 @@ public struct Details: Flow, WalkedNode {
       open: Bool,
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       summary: Summary,
       children: [any Flow]
     ) {
@@ -8500,6 +8699,7 @@ public struct Details: Flow, WalkedNode {
       self.open = open
       self.global = global
       self.site = site
+      self.refused = refused
       self.summary = summary
       self.children = children
     }
@@ -8518,13 +8718,13 @@ public struct Details: Flow, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("details", at: site)
+      writer.endTag("details")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("details", attributes, at: site)
+      walker.enter("details", attributes, at: site, refused: refused)
       walker.visit(summary)
       walker.visitAll(children)
       walker.exit()
@@ -8566,15 +8766,19 @@ public struct Dfn: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Dfn", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Dfn", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Dfn", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Dfn", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -8599,9 +8803,10 @@ public struct Dfn: Phrasing, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -8792,15 +8997,18 @@ public struct Dfn: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -8815,13 +9023,13 @@ public struct Dfn: Phrasing, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("dfn", at: site)
+      writer.endTag("dfn")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("dfn", attributes, at: site)
+      walker.enter("dfn", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -8863,15 +9071,19 @@ public struct Dialog: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Dialog", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Dialog", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Dialog", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Dialog", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       open: open,
       global: GlobalAttributes(
@@ -8897,9 +9109,10 @@ public struct Dialog: Flow, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -9062,17 +9275,20 @@ public struct Dialog: Flow, WalkedNode {
     let open: Bool
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Flow]
 
     init(
       open: Bool,
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Flow]
     ) {
       self.open = open
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -9088,13 +9304,13 @@ public struct Dialog: Flow, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("dialog", at: site)
+      writer.endTag("dialog")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("dialog", attributes, at: site)
+      walker.enter("dialog", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -9135,15 +9351,19 @@ public struct Div: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Div", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Div", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Div", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Div", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -9168,9 +9388,10 @@ public struct Div: Flow, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -9328,15 +9549,18 @@ public struct Div: Flow, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Flow]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -9351,13 +9575,13 @@ public struct Div: Flow, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("div", at: site)
+      writer.endTag("div")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("div", attributes, at: site)
+      walker.enter("div", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -9399,14 +9623,18 @@ public struct DlDiv: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "DlDiv", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "DlDiv", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "DlDiv", at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "DlDiv", into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -9431,9 +9659,10 @@ public struct DlDiv: Node, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       group: group)
   }
 
@@ -9623,15 +9852,18 @@ public struct DlDiv: Node, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let group: DlGroup
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       group: DlGroup
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.group = group
     }
 
@@ -9644,13 +9876,13 @@ public struct DlDiv: Node, WalkedNode {
       renderAttributes(into: &writer)
       writer.markup(">")
       group.render(into: &writer)
-      writer.endTag("div", at: site)
+      writer.endTag("div")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("div", attributes, at: site)
+      walker.enter("div", attributes, at: site, refused: refused)
       group.walk(&walker)
       walker.exit()
     }
@@ -9694,14 +9926,18 @@ public struct Dl: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Dl", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Dl", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Dl", at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Dl", into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -9726,9 +9962,10 @@ public struct Dl: Flow, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       groups: groups)
   }
 
@@ -9918,15 +10155,18 @@ public struct Dl: Flow, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let groups: DlGroups
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       groups: DlGroups
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.groups = groups
     }
 
@@ -9939,13 +10179,13 @@ public struct Dl: Flow, WalkedNode {
       renderAttributes(into: &writer)
       writer.markup(">")
       groups.render(into: &writer)
-      writer.endTag("dl", at: site)
+      writer.endTag("dl")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("dl", attributes, at: site)
+      walker.enter("dl", attributes, at: site, refused: refused)
       groups.walk(&walker)
       walker.exit()
     }
@@ -9986,15 +10226,19 @@ public struct Dt: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Dt", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Dt", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Dt", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Dt", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -10019,9 +10263,10 @@ public struct Dt: Node, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -10179,15 +10424,18 @@ public struct Dt: Node, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Flow]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -10202,13 +10450,13 @@ public struct Dt: Node, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("dt", at: site)
+      writer.endTag("dt")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("dt", attributes, at: site)
+      walker.enter("dt", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -10252,15 +10500,19 @@ public struct Em: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Em", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Em", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Em", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Em", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -10285,9 +10537,10 @@ public struct Em: Phrasing, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -10478,15 +10731,18 @@ public struct Em: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -10501,13 +10757,13 @@ public struct Em: Phrasing, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("em", at: site)
+      writer.endTag("em")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("em", attributes, at: site)
+      walker.enter("em", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -10551,14 +10807,18 @@ public struct Embed: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Embed", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Embed", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Embed", at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Embed", into: &found)
+    let refused = found.list
     storage = Storage(
       src: src,
       type: type,
@@ -10587,9 +10847,10 @@ public struct Embed: Phrasing, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
-      site: site)
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
+      site: site,
+      refused: refused)
   }
 
   @available(*, unavailable, message: "src takes a URLValue, not a String: write URLValue(text) for a URL made at run time")
@@ -10788,6 +11049,7 @@ public struct Embed: Phrasing, WalkedNode {
     let height: Int?
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
 
     init(
       src: URLValue?,
@@ -10795,7 +11057,8 @@ public struct Embed: Phrasing, WalkedNode {
       width: Int?,
       height: Int?,
       global: GlobalAttributes,
-      site: CallSite
+      site: CallSite,
+      refused: [Refused]
     ) {
       self.src = src
       self.type = type
@@ -10803,6 +11066,7 @@ public struct Embed: Phrasing, WalkedNode {
       self.height = height
       self.global = global
       self.site = site
+      self.refused = refused
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -10822,7 +11086,7 @@ public struct Embed: Phrasing, WalkedNode {
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("embed", attributes, at: site)
+      walker.enter("embed", attributes, at: site, refused: refused)
       walker.exit()
     }
   }
@@ -10866,17 +11130,21 @@ public struct Fieldset: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Fieldset", at: site)
-    form?.check(at: site)
-    name?.check(at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Fieldset", into: &found)
+    form?.check(into: &found)
+    name?.check(into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Fieldset", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Fieldset", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       disabled: disabled,
       form: form,
@@ -10904,9 +11172,10 @@ public struct Fieldset: Flow, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       legend: legend,
       children: children)
   }
@@ -11185,6 +11454,7 @@ public struct Fieldset: Flow, WalkedNode {
     let name: FormName?
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let legend: Legend?
     let children: [any Flow]
 
@@ -11194,6 +11464,7 @@ public struct Fieldset: Flow, WalkedNode {
       name: FormName?,
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       legend: Legend?,
       children: [any Flow]
     ) {
@@ -11202,6 +11473,7 @@ public struct Fieldset: Flow, WalkedNode {
       self.name = name
       self.global = global
       self.site = site
+      self.refused = refused
       self.legend = legend
       self.children = children
     }
@@ -11221,13 +11493,13 @@ public struct Fieldset: Flow, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("fieldset", at: site)
+      writer.endTag("fieldset")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("fieldset", attributes, at: site)
+      walker.enter("fieldset", attributes, at: site, refused: refused)
       walker.visit(legend)
       walker.visitAll(children)
       walker.exit()
@@ -11269,15 +11541,19 @@ public struct Figcaption: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Figcaption", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Figcaption", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Figcaption", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Figcaption", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -11302,9 +11578,10 @@ public struct Figcaption: Node, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -11462,15 +11739,18 @@ public struct Figcaption: Node, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Flow]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -11485,13 +11765,13 @@ public struct Figcaption: Node, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("figcaption", at: site)
+      writer.endTag("figcaption")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("figcaption", attributes, at: site)
+      walker.enter("figcaption", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -11536,15 +11816,19 @@ public struct Figure: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Figure", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Figure", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Figure", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Figure", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -11569,9 +11853,10 @@ public struct Figure: Flow, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       caption: caption,
       children: children)
   }
@@ -11724,17 +12009,20 @@ public struct Figure: Flow, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let caption: FigureCaption?
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       caption: FigureCaption?,
       children: [any Flow]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.caption = caption
       self.children = children
     }
@@ -11752,13 +12040,13 @@ public struct Figure: Flow, WalkedNode {
         writer.child(child)
       }
       caption?.renderAfter(into: &writer)
-      writer.endTag("figure", at: site)
+      writer.endTag("figure")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("figure", attributes, at: site)
+      walker.enter("figure", attributes, at: site, refused: refused)
       caption?.walkBefore(&walker)
       walker.visitAll(children)
       caption?.walkAfter(&walker)
@@ -11801,15 +12089,19 @@ public struct Footer: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Footer", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Footer", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Footer", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Footer", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -11834,9 +12126,10 @@ public struct Footer: Flow, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -11994,15 +12287,18 @@ public struct Footer: Flow, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Flow]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -12017,13 +12313,13 @@ public struct Footer: Flow, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("footer", at: site)
+      writer.endTag("footer")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("footer", attributes, at: site)
+      walker.enter("footer", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -12071,15 +12367,19 @@ public struct Form: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Form", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Form", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Form", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Form", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       action: action,
       autocomplete: autocomplete,
@@ -12111,9 +12411,10 @@ public struct Form: Flow, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -12346,6 +12647,7 @@ public struct Form: Flow, WalkedNode {
     let target: String?
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Flow]
 
     init(
@@ -12358,6 +12660,7 @@ public struct Form: Flow, WalkedNode {
       target: String?,
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Flow]
     ) {
       self.action = action
@@ -12369,6 +12672,7 @@ public struct Form: Flow, WalkedNode {
       self.target = target
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -12390,13 +12694,13 @@ public struct Form: Flow, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("form", at: site)
+      writer.endTag("form")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("form", attributes, at: site)
+      walker.enter("form", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -12437,15 +12741,19 @@ public struct H1: Flow, Heading, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "H1", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "H1", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "H1", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "H1", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -12470,9 +12778,10 @@ public struct H1: Flow, Heading, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -12663,15 +12972,18 @@ public struct H1: Flow, Heading, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -12686,13 +12998,13 @@ public struct H1: Flow, Heading, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("h1", at: site)
+      writer.endTag("h1")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("h1", attributes, at: site)
+      walker.enter("h1", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -12733,15 +13045,19 @@ public struct H2: Flow, Heading, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "H2", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "H2", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "H2", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "H2", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -12766,9 +13082,10 @@ public struct H2: Flow, Heading, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -12959,15 +13276,18 @@ public struct H2: Flow, Heading, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -12982,13 +13302,13 @@ public struct H2: Flow, Heading, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("h2", at: site)
+      writer.endTag("h2")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("h2", attributes, at: site)
+      walker.enter("h2", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -13029,15 +13349,19 @@ public struct H3: Flow, Heading, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "H3", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "H3", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "H3", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "H3", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -13062,9 +13386,10 @@ public struct H3: Flow, Heading, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -13255,15 +13580,18 @@ public struct H3: Flow, Heading, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -13278,13 +13606,13 @@ public struct H3: Flow, Heading, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("h3", at: site)
+      writer.endTag("h3")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("h3", attributes, at: site)
+      walker.enter("h3", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -13325,15 +13653,19 @@ public struct H4: Flow, Heading, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "H4", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "H4", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "H4", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "H4", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -13358,9 +13690,10 @@ public struct H4: Flow, Heading, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -13551,15 +13884,18 @@ public struct H4: Flow, Heading, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -13574,13 +13910,13 @@ public struct H4: Flow, Heading, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("h4", at: site)
+      writer.endTag("h4")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("h4", attributes, at: site)
+      walker.enter("h4", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -13621,15 +13957,19 @@ public struct H5: Flow, Heading, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "H5", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "H5", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "H5", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "H5", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -13654,9 +13994,10 @@ public struct H5: Flow, Heading, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -13847,15 +14188,18 @@ public struct H5: Flow, Heading, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -13870,13 +14214,13 @@ public struct H5: Flow, Heading, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("h5", at: site)
+      writer.endTag("h5")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("h5", attributes, at: site)
+      walker.enter("h5", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -13917,15 +14261,19 @@ public struct H6: Flow, Heading, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "H6", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "H6", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "H6", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "H6", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -13950,9 +14298,10 @@ public struct H6: Flow, Heading, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -14143,15 +14492,18 @@ public struct H6: Flow, Heading, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -14166,13 +14518,13 @@ public struct H6: Flow, Heading, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("h6", at: site)
+      writer.endTag("h6")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("h6", attributes, at: site)
+      walker.enter("h6", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -14210,13 +14562,15 @@ public struct Head: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Head", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Head", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title.check(at: site)
+    lang?.check(into: &found)
+    title.check(into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -14241,9 +14595,10 @@ public struct Head: Node, WalkedNode {
         role: nil,
         aria: nil,
         hx: nil,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       title: title,
       children: children)
   }
@@ -14409,17 +14764,20 @@ public struct Head: Node, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let title: Words
     let children: [any Metadata]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       title: Words,
       children: [any Metadata]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.title = title
       self.children = children
     }
@@ -14436,18 +14794,18 @@ public struct Head: Node, WalkedNode {
       writer.startTag("title")
       writer.markup(">")
       writer.text(title.text)
-      writer.endTag("title", at: site)
+      writer.endTag("title")
       for child in children {
         writer.child(child)
       }
-      writer.endTag("head", at: site)
+      writer.endTag("head")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("head", attributes, at: site)
-      walker.enter("title", ElementAttributes(), at: site)
+      walker.enter("head", attributes, at: site, refused: refused)
+      walker.enter("title", ElementAttributes(), at: site, refused: [])
       walker.text(title.text)
       walker.exit()
       walker.visitAll(children)
@@ -14493,15 +14851,19 @@ public struct Header: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Header", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Header", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Header", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Header", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -14526,9 +14888,10 @@ public struct Header: Flow, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -14686,15 +15049,18 @@ public struct Header: Flow, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Flow]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -14709,13 +15075,13 @@ public struct Header: Flow, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("header", at: site)
+      writer.endTag("header")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("header", attributes, at: site)
+      walker.enter("header", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -14758,14 +15124,18 @@ public struct Hgroup: Flow, PhrasingOrHeading, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Hgroup", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Hgroup", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Hgroup", at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Hgroup", into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -14790,9 +15160,10 @@ public struct Hgroup: Flow, PhrasingOrHeading, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       before: before,
       heading: heading,
       after: after)
@@ -15089,6 +15460,7 @@ public struct Hgroup: Flow, PhrasingOrHeading, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let before: [P]
     let heading: any Heading
     let after: [P]
@@ -15096,12 +15468,14 @@ public struct Hgroup: Flow, PhrasingOrHeading, WalkedNode {
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       before: [P],
       heading: any Heading,
       after: [P]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.before = before
       self.heading = heading
       self.after = after
@@ -15122,13 +15496,13 @@ public struct Hgroup: Flow, PhrasingOrHeading, WalkedNode {
       for child in after {
         writer.child(child)
       }
-      writer.endTag("hgroup", at: site)
+      writer.endTag("hgroup")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("hgroup", attributes, at: site)
+      walker.enter("hgroup", attributes, at: site, refused: refused)
       walker.visitAll(before)
       walker.visit(heading)
       walker.visitAll(after)
@@ -15170,14 +15544,18 @@ public struct Hr: Flow, SelectOption, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Hr", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Hr", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Hr", at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Hr", into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -15202,9 +15580,10 @@ public struct Hr: Flow, SelectOption, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
-      site: site)
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
+      site: site,
+      refused: refused)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -15347,13 +15726,16 @@ public struct Hr: Flow, SelectOption, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
 
     init(
       global: GlobalAttributes,
-      site: CallSite
+      site: CallSite,
+      refused: [Refused]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -15369,7 +15751,7 @@ public struct Hr: Flow, SelectOption, WalkedNode {
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("hr", attributes, at: site)
+      walker.enter("hr", attributes, at: site, refused: refused)
       walker.exit()
     }
   }
@@ -15406,12 +15788,14 @@ public struct Document: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Document", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Document", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang.check(at: site)
+    lang.check(into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -15436,9 +15820,10 @@ public struct Document: Node, WalkedNode {
         role: nil,
         aria: nil,
         hx: nil,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       head: head,
       body: body)
   }
@@ -15692,17 +16077,20 @@ public struct Document: Node, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let head: Head
     let body: Body
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       head: Head,
       body: Body
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.head = head
       self.body = body
     }
@@ -15718,13 +16106,13 @@ public struct Document: Node, WalkedNode {
       writer.markup(">")
       head.render(into: &writer)
       body.render(into: &writer)
-      writer.endTag("html", at: site)
+      writer.endTag("html")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("html", attributes, at: site)
+      walker.enter("html", attributes, at: site, refused: refused)
       walker.visit(head)
       walker.visit(body)
       walker.exit()
@@ -15769,15 +16157,19 @@ public struct I: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "I", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "I", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "I", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "I", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -15802,9 +16194,10 @@ public struct I: Phrasing, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -15995,15 +16388,18 @@ public struct I: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -16018,13 +16414,13 @@ public struct I: Phrasing, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("i", at: site)
+      writer.endTag("i")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("i", attributes, at: site)
+      walker.enter("i", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -16070,14 +16466,18 @@ public struct Iframe: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Iframe", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Iframe", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Iframe", at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Iframe", into: &found)
+    let refused = found.list
     storage = Storage(
       src: src,
       name: name,
@@ -16108,9 +16508,10 @@ public struct Iframe: Phrasing, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
-      site: site)
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
+      site: site,
+      refused: refused)
   }
 
   @available(*, unavailable, message: "src takes a URLValue, not a String: write URLValue(text) for a URL made at run time")
@@ -16321,6 +16722,7 @@ public struct Iframe: Phrasing, WalkedNode {
     let loading: Loading?
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
 
     init(
       src: URLValue?,
@@ -16330,7 +16732,8 @@ public struct Iframe: Phrasing, WalkedNode {
       referrerpolicy: String?,
       loading: Loading?,
       global: GlobalAttributes,
-      site: CallSite
+      site: CallSite,
+      refused: [Refused]
     ) {
       self.src = src
       self.name = name
@@ -16340,6 +16743,7 @@ public struct Iframe: Phrasing, WalkedNode {
       self.loading = loading
       self.global = global
       self.site = site
+      self.refused = refused
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -16356,13 +16760,13 @@ public struct Iframe: Phrasing, WalkedNode {
       writer.startTag("iframe")
       renderAttributes(into: &writer)
       writer.markup(">")
-      writer.endTag("iframe", at: site)
+      writer.endTag("iframe")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("iframe", attributes, at: site)
+      walker.enter("iframe", attributes, at: site, refused: refused)
       walker.exit()
     }
   }
@@ -16411,15 +16815,19 @@ public struct Img: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Img", at: site)
-    alt.check(at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Img", into: &found)
+    alt.check(into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Img", at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Img", into: &found)
+    let refused = found.list
     storage = Storage(
       alt: alt,
       src: src,
@@ -16454,9 +16862,10 @@ public struct Img: Phrasing, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
-      site: site)
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
+      site: site,
+      refused: refused)
   }
 
   @available(*, unavailable, message: "src takes a URLValue, not a String: write URLValue(text) for a URL made at run time")
@@ -16732,6 +17141,7 @@ public struct Img: Phrasing, WalkedNode {
     let loading: Loading?
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
 
     init(
       alt: Alt,
@@ -16745,7 +17155,8 @@ public struct Img: Phrasing, WalkedNode {
       referrerpolicy: String?,
       loading: Loading?,
       global: GlobalAttributes,
-      site: CallSite
+      site: CallSite,
+      refused: [Refused]
     ) {
       self.alt = alt
       self.src = src
@@ -16759,6 +17170,7 @@ public struct Img: Phrasing, WalkedNode {
       self.loading = loading
       self.global = global
       self.site = site
+      self.refused = refused
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -16784,7 +17196,7 @@ public struct Img: Phrasing, WalkedNode {
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("img", attributes, at: site)
+      walker.enter("img", attributes, at: site, refused: refused)
       walker.exit()
     }
   }
@@ -16853,19 +17265,23 @@ public struct Input: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Input", at: site)
-    alt?.check(at: site)
-    form?.check(at: site)
-    list?.check(at: site)
-    name?.check(at: site)
-    popovertarget?.check(at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Input", into: &found)
+    alt?.check(into: &found)
+    form?.check(into: &found)
+    list?.check(into: &found)
+    name?.check(into: &found)
+    popovertarget?.check(into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Input", at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Input", into: &found)
+    let refused = found.list
     storage = Storage(
       accept: accept,
       alt: alt,
@@ -16920,9 +17336,10 @@ public struct Input: Phrasing, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
-      site: site)
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
+      site: site,
+      refused: refused)
   }
 
   @available(*, unavailable, message: "alt takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
@@ -17649,6 +18066,7 @@ public struct Input: Phrasing, WalkedNode {
     let width: Int?
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
 
     init(
       accept: String?,
@@ -17682,7 +18100,8 @@ public struct Input: Phrasing, WalkedNode {
       value: String?,
       width: Int?,
       global: GlobalAttributes,
-      site: CallSite
+      site: CallSite,
+      refused: [Refused]
     ) {
       self.accept = accept
       self.alt = alt
@@ -17716,6 +18135,7 @@ public struct Input: Phrasing, WalkedNode {
       self.width = width
       self.global = global
       self.site = site
+      self.refused = refused
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -17761,7 +18181,7 @@ public struct Input: Phrasing, WalkedNode {
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("input", attributes, at: site)
+      walker.enter("input", attributes, at: site, refused: refused)
       walker.exit()
     }
   }
@@ -17803,15 +18223,19 @@ public struct Ins: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Ins", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Ins", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Ins", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Ins", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       cite: cite,
       datetime: datetime,
@@ -17838,9 +18262,10 @@ public struct Ins: Phrasing, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -18078,6 +18503,7 @@ public struct Ins: Phrasing, WalkedNode {
     let datetime: String?
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Phrasing]
 
     init(
@@ -18085,12 +18511,14 @@ public struct Ins: Phrasing, WalkedNode {
       datetime: String?,
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Phrasing]
     ) {
       self.cite = cite
       self.datetime = datetime
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -18107,13 +18535,13 @@ public struct Ins: Phrasing, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("ins", at: site)
+      writer.endTag("ins")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("ins", attributes, at: site)
+      walker.enter("ins", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -18156,15 +18584,19 @@ public struct InsBlock: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "InsBlock", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "InsBlock", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "InsBlock", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "InsBlock", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       cite: cite,
       datetime: datetime,
@@ -18191,9 +18623,10 @@ public struct InsBlock: Flow, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -18396,6 +18829,7 @@ public struct InsBlock: Flow, WalkedNode {
     let datetime: String?
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Flow]
 
     init(
@@ -18403,12 +18837,14 @@ public struct InsBlock: Flow, WalkedNode {
       datetime: String?,
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Flow]
     ) {
       self.cite = cite
       self.datetime = datetime
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -18425,13 +18861,13 @@ public struct InsBlock: Flow, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("ins", at: site)
+      writer.endTag("ins")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("ins", attributes, at: site)
+      walker.enter("ins", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -18472,15 +18908,19 @@ public struct Kbd: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Kbd", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Kbd", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Kbd", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Kbd", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -18505,9 +18945,10 @@ public struct Kbd: Phrasing, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -18698,15 +19139,18 @@ public struct Kbd: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -18721,13 +19165,13 @@ public struct Kbd: Phrasing, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("kbd", at: site)
+      writer.endTag("kbd")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("kbd", attributes, at: site)
+      walker.enter("kbd", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -18769,16 +19213,20 @@ public struct Label: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Label", at: site)
-    `for`?.check(at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Label", into: &found)
+    `for`?.check(into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Label", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Label", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       for: `for`,
       global: GlobalAttributes(
@@ -18804,9 +19252,10 @@ public struct Label: Phrasing, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -19037,17 +19486,20 @@ public struct Label: Phrasing, WalkedNode {
     let `for`: ID?
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Phrasing]
 
     init(
       `for`: ID?,
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Phrasing]
     ) {
       self.`for` = `for`
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -19063,13 +19515,13 @@ public struct Label: Phrasing, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("label", at: site)
+      writer.endTag("label")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("label", attributes, at: site)
+      walker.enter("label", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -19109,15 +19561,19 @@ public struct Legend: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Legend", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Legend", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Legend", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Legend", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -19142,9 +19598,10 @@ public struct Legend: Node, WalkedNode {
         role: nil,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -19330,15 +19787,18 @@ public struct Legend: Node, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any PhrasingOrHeading]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any PhrasingOrHeading]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -19353,13 +19813,13 @@ public struct Legend: Node, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("legend", at: site)
+      writer.endTag("legend")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("legend", attributes, at: site)
+      walker.enter("legend", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -19404,15 +19864,19 @@ public struct Li: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Li", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Li", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Li", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Li", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       value: value,
       global: GlobalAttributes(
@@ -19438,9 +19902,10 @@ public struct Li: Node, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -19603,17 +20068,20 @@ public struct Li: Node, WalkedNode {
     let value: Int?
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Flow]
 
     init(
       value: Int?,
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Flow]
     ) {
       self.value = value
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -19629,13 +20097,13 @@ public struct Li: Node, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("li", at: site)
+      writer.endTag("li")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("li", attributes, at: site)
+      walker.enter("li", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -19684,13 +20152,15 @@ public struct Link: Metadata, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Link", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Link", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    let refused = found.list
     storage = Storage(
       href: href,
       crossorigin: crossorigin,
@@ -19724,9 +20194,10 @@ public struct Link: Metadata, WalkedNode {
         role: nil,
         aria: nil,
         hx: nil,
-        dataset: dataset,
-        attributes: attributes),
-      site: site)
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
+      site: site,
+      refused: refused)
   }
 
   @available(*, unavailable, message: "href takes a URLValue, not a String: write URLValue(text) for a URL made at run time")
@@ -19940,6 +20411,7 @@ public struct Link: Metadata, WalkedNode {
     let disabled: Bool
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
 
     init(
       href: URLValue?,
@@ -19952,7 +20424,8 @@ public struct Link: Metadata, WalkedNode {
       integrity: String?,
       disabled: Bool,
       global: GlobalAttributes,
-      site: CallSite
+      site: CallSite,
+      refused: [Refused]
     ) {
       self.href = href
       self.crossorigin = crossorigin
@@ -19965,6 +20438,7 @@ public struct Link: Metadata, WalkedNode {
       self.disabled = disabled
       self.global = global
       self.site = site
+      self.refused = refused
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -19989,7 +20463,7 @@ public struct Link: Metadata, WalkedNode {
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("link", attributes, at: site)
+      walker.enter("link", attributes, at: site, refused: refused)
       walker.exit()
     }
   }
@@ -20028,15 +20502,19 @@ public struct Main: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Main", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Main", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Main", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Main", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -20061,9 +20539,10 @@ public struct Main: Flow, WalkedNode {
         role: nil,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -20217,15 +20696,18 @@ public struct Main: Flow, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Flow]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -20240,13 +20722,13 @@ public struct Main: Flow, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("main", at: site)
+      writer.endTag("main")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("main", attributes, at: site)
+      walker.enter("main", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -20287,15 +20769,19 @@ public struct Mark: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Mark", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Mark", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Mark", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Mark", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -20320,9 +20806,10 @@ public struct Mark: Phrasing, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -20513,15 +21000,18 @@ public struct Mark: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -20536,13 +21026,13 @@ public struct Mark: Phrasing, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("mark", at: site)
+      writer.endTag("mark")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("mark", attributes, at: site)
+      walker.enter("mark", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -20583,14 +21073,18 @@ public struct Menu: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Menu", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Menu", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Menu", at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Menu", into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -20615,9 +21109,10 @@ public struct Menu: Flow, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       items: items)
   }
 
@@ -20808,15 +21303,18 @@ public struct Menu: Flow, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let items: [Li]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       items: [Li]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.items = items
     }
 
@@ -20831,13 +21329,13 @@ public struct Menu: Flow, WalkedNode {
       for child in items {
         writer.child(child)
       }
-      writer.endTag("menu", at: site)
+      writer.endTag("menu")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("menu", attributes, at: site)
+      walker.enter("menu", attributes, at: site, refused: refused)
       walker.visitAll(items)
       walker.exit()
     }
@@ -20877,13 +21375,15 @@ public struct Meta: Metadata, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Meta", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Meta", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    let refused = found.list
     storage = Storage(
       name: name,
       httpEquiv: httpEquiv,
@@ -20911,9 +21411,10 @@ public struct Meta: Metadata, WalkedNode {
         role: nil,
         aria: nil,
         hx: nil,
-        dataset: dataset,
-        attributes: attributes),
-      site: site)
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
+      site: site,
+      refused: refused)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -21059,19 +21560,22 @@ public struct Meta: Metadata, WalkedNode {
     let content: String?
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
 
     init(
       name: String?,
       httpEquiv: HttpEquiv?,
       content: String?,
       global: GlobalAttributes,
-      site: CallSite
+      site: CallSite,
+      refused: [Refused]
     ) {
       self.name = name
       self.httpEquiv = httpEquiv
       self.content = content
       self.global = global
       self.site = site
+      self.refused = refused
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -21090,7 +21594,7 @@ public struct Meta: Metadata, WalkedNode {
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("meta", attributes, at: site)
+      walker.enter("meta", attributes, at: site, refused: refused)
       walker.exit()
     }
   }
@@ -21132,15 +21636,19 @@ public struct Meter: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Meter", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Meter", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Meter", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Meter", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       value: value,
       min: min,
@@ -21168,9 +21676,10 @@ public struct Meter: Phrasing, WalkedNode {
         role: nil,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -21374,6 +21883,7 @@ public struct Meter: Phrasing, WalkedNode {
     let max: String?
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Phrasing]
 
     init(
@@ -21382,6 +21892,7 @@ public struct Meter: Phrasing, WalkedNode {
       max: String?,
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Phrasing]
     ) {
       self.value = value
@@ -21389,6 +21900,7 @@ public struct Meter: Phrasing, WalkedNode {
       self.max = max
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -21406,13 +21918,13 @@ public struct Meter: Phrasing, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("meter", at: site)
+      writer.endTag("meter")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("meter", attributes, at: site)
+      walker.enter("meter", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -21453,15 +21965,19 @@ public struct Nav: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Nav", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Nav", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Nav", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Nav", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -21486,9 +22002,10 @@ public struct Nav: Flow, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -21646,15 +22163,18 @@ public struct Nav: Flow, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Flow]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -21669,13 +22189,13 @@ public struct Nav: Flow, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("nav", at: site)
+      writer.endTag("nav")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("nav", attributes, at: site)
+      walker.enter("nav", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -21713,14 +22233,16 @@ public struct Noscript: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Noscript", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Noscript", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -21745,9 +22267,10 @@ public struct Noscript: Flow, WalkedNode {
         role: nil,
         aria: nil,
         hx: nil,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -21893,15 +22416,18 @@ public struct Noscript: Flow, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Flow]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -21916,13 +22442,13 @@ public struct Noscript: Flow, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("noscript", at: site)
+      writer.endTag("noscript")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("noscript", attributes, at: site)
+      walker.enter("noscript", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -21968,16 +22494,20 @@ public struct Object: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Object", at: site)
-    form?.check(at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Object", into: &found)
+    form?.check(into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Object", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Object", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       type: type,
       name: name,
@@ -22007,9 +22537,10 @@ public struct Object: Phrasing, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -22268,6 +22799,7 @@ public struct Object: Phrasing, WalkedNode {
     let height: Int?
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Phrasing]
 
     init(
@@ -22278,6 +22810,7 @@ public struct Object: Phrasing, WalkedNode {
       height: Int?,
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Phrasing]
     ) {
       self.type = type
@@ -22287,6 +22820,7 @@ public struct Object: Phrasing, WalkedNode {
       self.height = height
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -22306,13 +22840,13 @@ public struct Object: Phrasing, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("object", at: site)
+      writer.endTag("object")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("object", attributes, at: site)
+      walker.enter("object", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -22354,14 +22888,18 @@ public struct Ol: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Ol", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Ol", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Ol", at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Ol", into: &found)
+    let refused = found.list
     storage = Storage(
       type: type,
       global: GlobalAttributes(
@@ -22387,9 +22925,10 @@ public struct Ol: Flow, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       items: items)
   }
 
@@ -22586,17 +23125,20 @@ public struct Ol: Flow, WalkedNode {
     let type: OlType?
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let items: [Li]
 
     init(
       type: OlType?,
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       items: [Li]
     ) {
       self.type = type
       self.global = global
       self.site = site
+      self.refused = refused
       self.items = items
     }
 
@@ -22612,13 +23154,13 @@ public struct Ol: Flow, WalkedNode {
       for child in items {
         writer.child(child)
       }
-      writer.endTag("ol", at: site)
+      writer.endTag("ol")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("ol", attributes, at: site)
+      walker.enter("ol", attributes, at: site, refused: refused)
       walker.visitAll(items)
       walker.exit()
     }
@@ -22660,15 +23202,19 @@ public struct Optgroup: SelectOption, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Optgroup", at: site)
-    label.check(at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Optgroup", into: &found)
+    label.check(into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Optgroup", at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Optgroup", into: &found)
+    let refused = found.list
     storage = Storage(
       disabled: disabled,
       label: label,
@@ -22695,9 +23241,10 @@ public struct Optgroup: SelectOption, WalkedNode {
         role: nil,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       options: options)
   }
 
@@ -22962,6 +23509,7 @@ public struct Optgroup: SelectOption, WalkedNode {
     let label: Words
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let options: [Option]
 
     init(
@@ -22969,12 +23517,14 @@ public struct Optgroup: SelectOption, WalkedNode {
       label: Words,
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       options: [Option]
     ) {
       self.disabled = disabled
       self.label = label
       self.global = global
       self.site = site
+      self.refused = refused
       self.options = options
     }
 
@@ -22991,13 +23541,13 @@ public struct Optgroup: SelectOption, WalkedNode {
       for child in options {
         writer.child(child)
       }
-      writer.endTag("optgroup", at: site)
+      writer.endTag("optgroup")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("optgroup", attributes, at: site)
+      walker.enter("optgroup", attributes, at: site, refused: refused)
       walker.visitAll(options)
       walker.exit()
     }
@@ -23043,14 +23593,18 @@ public struct Option: SelectOption, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Option", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Option", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Option", at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Option", into: &found)
+    let refused = found.list
     storage = Storage(
       disabled: disabled,
       selected: selected,
@@ -23078,9 +23632,10 @@ public struct Option: SelectOption, WalkedNode {
         role: nil,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       text: text)
   }
 
@@ -23249,6 +23804,7 @@ public struct Option: SelectOption, WalkedNode {
     let value: String?
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let text: String
 
     init(
@@ -23257,6 +23813,7 @@ public struct Option: SelectOption, WalkedNode {
       value: String?,
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       text: String
     ) {
       self.disabled = disabled
@@ -23264,6 +23821,7 @@ public struct Option: SelectOption, WalkedNode {
       self.value = value
       self.global = global
       self.site = site
+      self.refused = refused
       self.text = text
     }
 
@@ -23279,13 +23837,13 @@ public struct Option: SelectOption, WalkedNode {
       renderAttributes(into: &writer)
       writer.markup(">")
       writer.text(text)
-      writer.endTag("option", at: site)
+      writer.endTag("option")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("option", attributes, at: site)
+      walker.enter("option", attributes, at: site, refused: refused)
       walker.text(text)
       walker.exit()
     }
@@ -23332,20 +23890,24 @@ public struct Output: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Output", at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Output", into: &found)
     for value in `for` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    form?.check(at: site)
-    name?.check(at: site)
-    id?.check(at: site)
+    form?.check(into: &found)
+    name?.check(into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Output", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Output", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       for: `for`,
       form: form,
@@ -23373,9 +23935,10 @@ public struct Output: Phrasing, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -23692,6 +24255,7 @@ public struct Output: Phrasing, WalkedNode {
     let name: FormName?
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Phrasing]
 
     init(
@@ -23700,6 +24264,7 @@ public struct Output: Phrasing, WalkedNode {
       name: FormName?,
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Phrasing]
     ) {
       self.`for` = `for`
@@ -23707,6 +24272,7 @@ public struct Output: Phrasing, WalkedNode {
       self.name = name
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -23724,13 +24290,13 @@ public struct Output: Phrasing, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("output", at: site)
+      writer.endTag("output")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("output", attributes, at: site)
+      walker.enter("output", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -23771,15 +24337,19 @@ public struct P: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "P", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "P", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "P", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "P", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -23804,9 +24374,10 @@ public struct P: Flow, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -23997,15 +24568,18 @@ public struct P: Flow, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -24020,13 +24594,13 @@ public struct P: Flow, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("p", at: site)
+      writer.endTag("p")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("p", attributes, at: site)
+      walker.enter("p", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -24067,14 +24641,18 @@ public struct Picture: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Picture", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Picture", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Picture", at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Picture", into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -24099,9 +24677,10 @@ public struct Picture: Phrasing, WalkedNode {
         role: nil,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       sources: sources,
       img: img)
   }
@@ -24348,17 +24927,20 @@ public struct Picture: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let sources: [ImageSource]
     let img: Img
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       sources: [ImageSource],
       img: Img
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.sources = sources
       self.img = img
     }
@@ -24375,13 +24957,13 @@ public struct Picture: Phrasing, WalkedNode {
         writer.child(child)
       }
       img.render(into: &writer)
-      writer.endTag("picture", at: site)
+      writer.endTag("picture")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("picture", attributes, at: site)
+      walker.enter("picture", attributes, at: site, refused: refused)
       walker.visitAll(sources)
       walker.visit(img)
       walker.exit()
@@ -24423,15 +25005,19 @@ public struct Pre: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Pre", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Pre", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Pre", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Pre", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -24456,9 +25042,10 @@ public struct Pre: Flow, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -24649,15 +25236,18 @@ public struct Pre: Flow, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -24672,13 +25262,13 @@ public struct Pre: Flow, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("pre", at: site)
+      writer.endTag("pre")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("pre", attributes, at: site)
+      walker.enter("pre", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -24720,15 +25310,19 @@ public struct ProgressElement: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "ProgressElement", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "ProgressElement", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "ProgressElement", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "ProgressElement", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       value: value,
       max: max,
@@ -24755,9 +25349,10 @@ public struct ProgressElement: Phrasing, WalkedNode {
         role: nil,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -24955,6 +25550,7 @@ public struct ProgressElement: Phrasing, WalkedNode {
     let max: String?
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Phrasing]
 
     init(
@@ -24962,12 +25558,14 @@ public struct ProgressElement: Phrasing, WalkedNode {
       max: String?,
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Phrasing]
     ) {
       self.value = value
       self.max = max
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -24984,13 +25582,13 @@ public struct ProgressElement: Phrasing, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("progress", at: site)
+      writer.endTag("progress")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("progress", attributes, at: site)
+      walker.enter("progress", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -25032,15 +25630,19 @@ public struct Q: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Q", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Q", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Q", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Q", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       cite: cite,
       global: GlobalAttributes(
@@ -25066,9 +25668,10 @@ public struct Q: Phrasing, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -25299,17 +25902,20 @@ public struct Q: Phrasing, WalkedNode {
     let cite: URLValue?
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Phrasing]
 
     init(
       cite: URLValue?,
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Phrasing]
     ) {
       self.cite = cite
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -25325,13 +25931,13 @@ public struct Q: Phrasing, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("q", at: site)
+      writer.endTag("q")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("q", attributes, at: site)
+      walker.enter("q", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -25372,14 +25978,18 @@ public struct Rp: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Rp", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Rp", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Rp", at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Rp", into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -25404,9 +26014,10 @@ public struct Rp: Node, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       text: text)
   }
 
@@ -25564,15 +26175,18 @@ public struct Rp: Node, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let text: String
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       text: String
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.text = text
     }
 
@@ -25585,13 +26199,13 @@ public struct Rp: Node, WalkedNode {
       renderAttributes(into: &writer)
       writer.markup(">")
       writer.text(text)
-      writer.endTag("rp", at: site)
+      writer.endTag("rp")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("rp", attributes, at: site)
+      walker.enter("rp", attributes, at: site, refused: refused)
       walker.text(text)
       walker.exit()
     }
@@ -25635,15 +26249,19 @@ public struct Rt: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Rt", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Rt", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Rt", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Rt", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -25668,9 +26286,10 @@ public struct Rt: Node, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -25861,15 +26480,18 @@ public struct Rt: Node, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -25884,13 +26506,13 @@ public struct Rt: Node, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("rt", at: site)
+      writer.endTag("rt")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("rt", attributes, at: site)
+      walker.enter("rt", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -25936,15 +26558,19 @@ public struct Ruby: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Ruby", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Ruby", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Ruby", at: site)
-    checkWords(base, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Ruby", into: &found)
+    checkWords(base, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -25969,9 +26595,10 @@ public struct Ruby: Phrasing, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       base: base,
       parentheses: parentheses,
       annotation: annotation)
@@ -26198,6 +26825,7 @@ public struct Ruby: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let base: [any Phrasing]
     let parentheses: RubyParentheses?
     let annotation: Rt
@@ -26205,12 +26833,14 @@ public struct Ruby: Phrasing, WalkedNode {
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       base: [any Phrasing],
       parentheses: RubyParentheses?,
       annotation: Rt
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.base = base
       self.parentheses = parentheses
       self.annotation = annotation
@@ -26230,13 +26860,13 @@ public struct Ruby: Phrasing, WalkedNode {
       parentheses?.renderBefore(into: &writer)
       annotation.render(into: &writer)
       parentheses?.renderAfter(into: &writer)
-      writer.endTag("ruby", at: site)
+      writer.endTag("ruby")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("ruby", attributes, at: site)
+      walker.enter("ruby", attributes, at: site, refused: refused)
       walker.visitAll(base)
       parentheses?.walkBefore(&walker)
       walker.visit(annotation)
@@ -26280,15 +26910,19 @@ public struct S: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "S", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "S", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "S", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "S", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -26313,9 +26947,10 @@ public struct S: Phrasing, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -26506,15 +27141,18 @@ public struct S: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -26529,13 +27167,13 @@ public struct S: Phrasing, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("s", at: site)
+      writer.endTag("s")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("s", attributes, at: site)
+      walker.enter("s", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -26576,15 +27214,19 @@ public struct Samp: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Samp", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Samp", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Samp", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Samp", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -26609,9 +27251,10 @@ public struct Samp: Phrasing, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -26802,15 +27445,18 @@ public struct Samp: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -26825,13 +27471,13 @@ public struct Samp: Phrasing, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("samp", at: site)
+      writer.endTag("samp")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("samp", attributes, at: site)
+      walker.enter("samp", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -26875,13 +27521,15 @@ public struct Script: Metadata, Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Script", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Script", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    let refused = found.list
     storage = Storage(
       src: src,
       type: type,
@@ -26913,9 +27561,10 @@ public struct Script: Metadata, Phrasing, WalkedNode {
         role: nil,
         aria: nil,
         hx: nil,
-        dataset: dataset,
-        attributes: attributes),
-      site: site)
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
+      site: site,
+      refused: refused)
   }
 
   @available(*, unavailable, message: "src takes a URLValue, not a String: write URLValue(text) for a URL made at run time")
@@ -27152,6 +27801,7 @@ public struct Script: Metadata, Phrasing, WalkedNode {
     let referrerpolicy: String?
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
 
     init(
       src: URLValue,
@@ -27162,7 +27812,8 @@ public struct Script: Metadata, Phrasing, WalkedNode {
       integrity: String?,
       referrerpolicy: String?,
       global: GlobalAttributes,
-      site: CallSite
+      site: CallSite,
+      refused: [Refused]
     ) {
       self.src = src
       self.type = type
@@ -27173,6 +27824,7 @@ public struct Script: Metadata, Phrasing, WalkedNode {
       self.referrerpolicy = referrerpolicy
       self.global = global
       self.site = site
+      self.refused = refused
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -27190,13 +27842,13 @@ public struct Script: Metadata, Phrasing, WalkedNode {
       writer.startTag("script")
       renderAttributes(into: &writer)
       writer.markup(">")
-      writer.endTag("script", at: site)
+      writer.endTag("script")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("script", attributes, at: site)
+      walker.enter("script", attributes, at: site, refused: refused)
       walker.exit()
     }
   }
@@ -27237,15 +27889,17 @@ public struct InlineScript: Metadata, Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "InlineScript", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "InlineScript", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    reason.check(at: site)
-    checkRawText(source, element: .script, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    reason.check(into: &found)
+    checkRawText(source, element: .script, into: &found)
+    let refused = found.list
     storage = Storage(
       type: type,
       global: GlobalAttributes(
@@ -27271,9 +27925,10 @@ public struct InlineScript: Metadata, Phrasing, WalkedNode {
         role: nil,
         aria: nil,
         hx: nil,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       reason: reason,
       source: source)
   }
@@ -27482,6 +28137,7 @@ public struct InlineScript: Metadata, Phrasing, WalkedNode {
     let type: String?
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let reason: Words
     let source: String
 
@@ -27489,12 +28145,14 @@ public struct InlineScript: Metadata, Phrasing, WalkedNode {
       type: String?,
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       reason: Words,
       source: String
     ) {
       self.type = type
       self.global = global
       self.site = site
+      self.refused = refused
       self.reason = reason
       self.source = source
     }
@@ -27508,14 +28166,16 @@ public struct InlineScript: Metadata, Phrasing, WalkedNode {
       writer.startTag("script")
       renderAttributes(into: &writer)
       writer.markup(">")
-      writer.raw(source)
-      writer.endTag("script", at: site)
+      if rawTextRefusals(source, element: .script).isEmpty {
+        writer.raw(source)
+      }
+      writer.endTag("script")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("script", attributes, at: site)
+      walker.enter("script", attributes, at: site, refused: refused)
       walker.exit()
     }
   }
@@ -27555,15 +28215,19 @@ public struct Search: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Search", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Search", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Search", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Search", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -27588,9 +28252,10 @@ public struct Search: Flow, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -27748,15 +28413,18 @@ public struct Search: Flow, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Flow]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -27771,13 +28439,13 @@ public struct Search: Flow, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("search", at: site)
+      writer.endTag("search")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("search", attributes, at: site)
+      walker.enter("search", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -27818,15 +28486,19 @@ public struct Section: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Section", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Section", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Section", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Section", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -27851,9 +28523,10 @@ public struct Section: Flow, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -28011,15 +28684,18 @@ public struct Section: Flow, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Flow]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -28034,13 +28710,13 @@ public struct Section: Flow, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("section", at: site)
+      writer.endTag("section")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("section", attributes, at: site)
+      walker.enter("section", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -28087,16 +28763,20 @@ public struct Select: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Select", at: site)
-    form?.check(at: site)
-    name?.check(at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Select", into: &found)
+    form?.check(into: &found)
+    name?.check(into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Select", at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Select", into: &found)
+    let refused = found.list
     storage = Storage(
       autocomplete: autocomplete,
       disabled: disabled,
@@ -28127,9 +28807,10 @@ public struct Select: Phrasing, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       options: options)
   }
 
@@ -28434,6 +29115,7 @@ public struct Select: Phrasing, WalkedNode {
     let required: Bool
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let options: [any SelectOption]
 
     init(
@@ -28445,6 +29127,7 @@ public struct Select: Phrasing, WalkedNode {
       required: Bool,
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       options: [any SelectOption]
     ) {
       self.autocomplete = autocomplete
@@ -28455,6 +29138,7 @@ public struct Select: Phrasing, WalkedNode {
       self.required = required
       self.global = global
       self.site = site
+      self.refused = refused
       self.options = options
     }
 
@@ -28475,13 +29159,13 @@ public struct Select: Phrasing, WalkedNode {
       for child in options {
         writer.child(child)
       }
-      writer.endTag("select", at: site)
+      writer.endTag("select")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("select", attributes, at: site)
+      walker.enter("select", attributes, at: site, refused: refused)
       walker.visitAll(options)
       walker.exit()
     }
@@ -28520,14 +29204,16 @@ public struct Slot: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Slot", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Slot", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       name: name,
       global: GlobalAttributes(
@@ -28553,9 +29239,10 @@ public struct Slot: Phrasing, WalkedNode {
         role: nil,
         aria: nil,
         hx: nil,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -28737,17 +29424,20 @@ public struct Slot: Phrasing, WalkedNode {
     let name: String?
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Phrasing]
 
     init(
       name: String?,
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Phrasing]
     ) {
       self.name = name
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -28763,13 +29453,13 @@ public struct Slot: Phrasing, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("slot", at: site)
+      writer.endTag("slot")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("slot", attributes, at: site)
+      walker.enter("slot", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -28810,15 +29500,19 @@ public struct Small: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Small", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Small", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Small", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Small", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -28843,9 +29537,10 @@ public struct Small: Phrasing, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -29036,15 +29731,18 @@ public struct Small: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -29059,13 +29757,13 @@ public struct Small: Phrasing, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("small", at: site)
+      writer.endTag("small")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("small", attributes, at: site)
+      walker.enter("small", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -29108,13 +29806,15 @@ public struct ImageSource: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "ImageSource", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "ImageSource", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    let refused = found.list
     storage = Storage(
       type: type,
       srcset: srcset,
@@ -29144,9 +29844,10 @@ public struct ImageSource: Node, WalkedNode {
         role: nil,
         aria: nil,
         hx: nil,
-        dataset: dataset,
-        attributes: attributes),
-      site: site)
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
+      site: site,
+      refused: refused)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -29302,6 +30003,7 @@ public struct ImageSource: Node, WalkedNode {
     let height: Int?
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
 
     init(
       type: String?,
@@ -29310,7 +30012,8 @@ public struct ImageSource: Node, WalkedNode {
       width: Int?,
       height: Int?,
       global: GlobalAttributes,
-      site: CallSite
+      site: CallSite,
+      refused: [Refused]
     ) {
       self.type = type
       self.srcset = srcset
@@ -29319,6 +30022,7 @@ public struct ImageSource: Node, WalkedNode {
       self.height = height
       self.global = global
       self.site = site
+      self.refused = refused
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -29339,7 +30043,7 @@ public struct ImageSource: Node, WalkedNode {
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("source", attributes, at: site)
+      walker.enter("source", attributes, at: site, refused: refused)
       walker.exit()
     }
   }
@@ -29381,13 +30085,15 @@ public struct MediaSource: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "MediaSource", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "MediaSource", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    let refused = found.list
     storage = Storage(
       type: type,
       src: src,
@@ -29414,9 +30120,10 @@ public struct MediaSource: Node, WalkedNode {
         role: nil,
         aria: nil,
         hx: nil,
-        dataset: dataset,
-        attributes: attributes),
-      site: site)
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
+      site: site,
+      refused: refused)
   }
 
   @available(*, unavailable, message: "src takes a URLValue, not a String: write URLValue(text) for a URL made at run time")
@@ -29618,17 +30325,20 @@ public struct MediaSource: Node, WalkedNode {
     let src: URLValue
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
 
     init(
       type: String?,
       src: URLValue,
       global: GlobalAttributes,
-      site: CallSite
+      site: CallSite,
+      refused: [Refused]
     ) {
       self.type = type
       self.src = src
       self.global = global
       self.site = site
+      self.refused = refused
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -29646,7 +30356,7 @@ public struct MediaSource: Node, WalkedNode {
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("source", attributes, at: site)
+      walker.enter("source", attributes, at: site, refused: refused)
       walker.exit()
     }
   }
@@ -29689,15 +30399,19 @@ public struct Span: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Span", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Span", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Span", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Span", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -29722,9 +30436,10 @@ public struct Span: Phrasing, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -29915,15 +30630,18 @@ public struct Span: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -29938,13 +30656,13 @@ public struct Span: Phrasing, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("span", at: site)
+      writer.endTag("span")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("span", attributes, at: site)
+      walker.enter("span", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -29985,15 +30703,19 @@ public struct Strong: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Strong", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Strong", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Strong", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Strong", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -30018,9 +30740,10 @@ public struct Strong: Phrasing, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -30211,15 +30934,18 @@ public struct Strong: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -30234,13 +30960,13 @@ public struct Strong: Phrasing, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("strong", at: site)
+      writer.endTag("strong")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("strong", attributes, at: site)
+      walker.enter("strong", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -30278,14 +31004,16 @@ public struct Style: Metadata, Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Style", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Style", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    checkRawText(source, element: .style, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    checkRawText(source, element: .style, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -30310,9 +31038,10 @@ public struct Style: Metadata, Flow, WalkedNode {
         role: nil,
         aria: nil,
         hx: nil,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       source: source)
   }
 
@@ -30458,15 +31187,18 @@ public struct Style: Metadata, Flow, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let source: String
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       source: String
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.source = source
     }
 
@@ -30478,14 +31210,16 @@ public struct Style: Metadata, Flow, WalkedNode {
       writer.startTag("style")
       renderAttributes(into: &writer)
       writer.markup(">")
-      writer.raw(source)
-      writer.endTag("style", at: site)
+      if rawTextRefusals(source, element: .style).isEmpty {
+        writer.raw(source)
+      }
+      writer.endTag("style")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("style", attributes, at: site)
+      walker.enter("style", attributes, at: site, refused: refused)
       walker.exit()
     }
   }
@@ -30525,15 +31259,19 @@ public struct Sub: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Sub", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Sub", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Sub", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Sub", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -30558,9 +31296,10 @@ public struct Sub: Phrasing, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -30751,15 +31490,18 @@ public struct Sub: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -30774,13 +31516,13 @@ public struct Sub: Phrasing, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("sub", at: site)
+      writer.endTag("sub")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("sub", attributes, at: site)
+      walker.enter("sub", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -30821,15 +31563,19 @@ public struct Summary: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Summary", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Summary", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Summary", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Summary", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -30854,9 +31600,10 @@ public struct Summary: Node, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -31047,15 +31794,18 @@ public struct Summary: Node, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any PhrasingOrHeading]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any PhrasingOrHeading]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -31070,13 +31820,13 @@ public struct Summary: Node, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("summary", at: site)
+      writer.endTag("summary")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("summary", attributes, at: site)
+      walker.enter("summary", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -31120,15 +31870,19 @@ public struct Sup: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Sup", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Sup", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Sup", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Sup", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -31153,9 +31907,10 @@ public struct Sup: Phrasing, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -31346,15 +32101,18 @@ public struct Sup: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -31369,13 +32127,13 @@ public struct Sup: Phrasing, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("sup", at: site)
+      writer.endTag("sup")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("sup", attributes, at: site)
+      walker.enter("sup", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -31420,14 +32178,18 @@ public struct Table: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Table", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Table", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Table", at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Table", into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -31452,9 +32214,10 @@ public struct Table: Flow, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       caption: caption,
       colgroups: colgroups,
       head: head,
@@ -31806,6 +32569,7 @@ public struct Table: Flow, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let caption: Caption?
     let colgroups: [Colgroup]
     let head: Thead?
@@ -31815,6 +32579,7 @@ public struct Table: Flow, WalkedNode {
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       caption: Caption?,
       colgroups: [Colgroup],
       head: Thead?,
@@ -31823,6 +32588,7 @@ public struct Table: Flow, WalkedNode {
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.caption = caption
       self.colgroups = colgroups
       self.head = head
@@ -31845,13 +32611,13 @@ public struct Table: Flow, WalkedNode {
       head?.render(into: &writer)
       rows.render(into: &writer)
       foot?.render(into: &writer)
-      writer.endTag("table", at: site)
+      writer.endTag("table")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("table", attributes, at: site)
+      walker.enter("table", attributes, at: site, refused: refused)
       walker.visit(caption)
       walker.visitAll(colgroups)
       walker.visit(head)
@@ -31896,14 +32662,18 @@ public struct Tbody: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Tbody", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Tbody", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Tbody", at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Tbody", into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -31928,9 +32698,10 @@ public struct Tbody: Node, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       rows: rows)
   }
 
@@ -32121,15 +32892,18 @@ public struct Tbody: Node, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let rows: [Tr]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       rows: [Tr]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.rows = rows
     }
 
@@ -32144,13 +32918,13 @@ public struct Tbody: Node, WalkedNode {
       for child in rows {
         writer.child(child)
       }
-      writer.endTag("tbody", at: site)
+      writer.endTag("tbody")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("tbody", attributes, at: site)
+      walker.enter("tbody", attributes, at: site, refused: refused)
       walker.visitAll(rows)
       walker.exit()
     }
@@ -32196,15 +32970,19 @@ public struct Td: TableCell, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Td", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Td", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Td", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Td", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       colspan: colspan,
       rowspan: rowspan,
@@ -32231,9 +33009,10 @@ public struct Td: TableCell, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -32401,6 +33180,7 @@ public struct Td: TableCell, WalkedNode {
     let rowspan: Int?
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Flow]
 
     init(
@@ -32408,12 +33188,14 @@ public struct Td: TableCell, WalkedNode {
       rowspan: Int?,
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Flow]
     ) {
       self.colspan = colspan
       self.rowspan = rowspan
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -32430,13 +33212,13 @@ public struct Td: TableCell, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("td", at: site)
+      writer.endTag("td")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("td", attributes, at: site)
+      walker.enter("td", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -32478,13 +33260,15 @@ public struct Template: Metadata, Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Template", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Template", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    let refused = found.list
     storage = Storage(
       for: `for`,
       global: GlobalAttributes(
@@ -32510,9 +33294,10 @@ public struct Template: Metadata, Phrasing, WalkedNode {
         role: nil,
         aria: nil,
         hx: nil,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -32663,17 +33448,20 @@ public struct Template: Metadata, Phrasing, WalkedNode {
     let `for`: String?
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Node]
 
     init(
       `for`: String?,
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Node]
     ) {
       self.`for` = `for`
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -32689,13 +33477,13 @@ public struct Template: Metadata, Phrasing, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("template", at: site)
+      writer.endTag("template")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("template", attributes, at: site)
+      walker.enter("template", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -32746,16 +33534,20 @@ public struct Textarea: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Textarea", at: site)
-    form?.check(at: site)
-    name?.check(at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Textarea", into: &found)
+    form?.check(into: &found)
+    name?.check(into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Textarea", at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Textarea", into: &found)
+    let refused = found.list
     storage = Storage(
       autocomplete: autocomplete,
       cols: cols,
@@ -32791,9 +33583,10 @@ public struct Textarea: Phrasing, WalkedNode {
         role: nil,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       text: text)
   }
 
@@ -33088,6 +33881,7 @@ public struct Textarea: Phrasing, WalkedNode {
     let rows: Int?
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let text: String
 
     init(
@@ -33104,6 +33898,7 @@ public struct Textarea: Phrasing, WalkedNode {
       rows: Int?,
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       text: String
     ) {
       self.autocomplete = autocomplete
@@ -33119,6 +33914,7 @@ public struct Textarea: Phrasing, WalkedNode {
       self.rows = rows
       self.global = global
       self.site = site
+      self.refused = refused
       self.text = text
     }
 
@@ -33142,13 +33938,13 @@ public struct Textarea: Phrasing, WalkedNode {
       renderAttributes(into: &writer)
       writer.markup(">")
       writer.text(text)
-      writer.endTag("textarea", at: site)
+      writer.endTag("textarea")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("textarea", attributes, at: site)
+      walker.enter("textarea", attributes, at: site, refused: refused)
       walker.text(text)
       walker.exit()
     }
@@ -33189,14 +33985,18 @@ public struct Tfoot: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Tfoot", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Tfoot", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Tfoot", at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Tfoot", into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -33221,9 +34021,10 @@ public struct Tfoot: Node, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       rows: rows)
   }
 
@@ -33414,15 +34215,18 @@ public struct Tfoot: Node, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let rows: [Tr]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       rows: [Tr]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.rows = rows
     }
 
@@ -33437,13 +34241,13 @@ public struct Tfoot: Node, WalkedNode {
       for child in rows {
         writer.child(child)
       }
-      writer.endTag("tfoot", at: site)
+      writer.endTag("tfoot")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("tfoot", attributes, at: site)
+      walker.enter("tfoot", attributes, at: site, refused: refused)
       walker.visitAll(rows)
       walker.exit()
     }
@@ -33490,15 +34294,19 @@ public struct Th: TableCell, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Th", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Th", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Th", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Th", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       colspan: colspan,
       rowspan: rowspan,
@@ -33526,9 +34334,10 @@ public struct Th: TableCell, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -33701,6 +34510,7 @@ public struct Th: TableCell, WalkedNode {
     let scope: Scope?
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Flow]
 
     init(
@@ -33709,6 +34519,7 @@ public struct Th: TableCell, WalkedNode {
       scope: Scope?,
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Flow]
     ) {
       self.colspan = colspan
@@ -33716,6 +34527,7 @@ public struct Th: TableCell, WalkedNode {
       self.scope = scope
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -33733,13 +34545,13 @@ public struct Th: TableCell, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("th", at: site)
+      writer.endTag("th")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("th", attributes, at: site)
+      walker.enter("th", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -33783,14 +34595,18 @@ public struct Thead: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Thead", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Thead", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Thead", at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Thead", into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -33815,9 +34631,10 @@ public struct Thead: Node, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       rows: rows)
   }
 
@@ -34008,15 +34825,18 @@ public struct Thead: Node, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let rows: [Tr]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       rows: [Tr]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.rows = rows
     }
 
@@ -34031,13 +34851,13 @@ public struct Thead: Node, WalkedNode {
       for child in rows {
         writer.child(child)
       }
-      writer.endTag("thead", at: site)
+      writer.endTag("thead")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("thead", attributes, at: site)
+      walker.enter("thead", attributes, at: site, refused: refused)
       walker.visitAll(rows)
       walker.exit()
     }
@@ -34082,15 +34902,19 @@ public struct Time: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Time", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Time", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Time", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Time", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       datetime: datetime,
       global: GlobalAttributes(
@@ -34116,9 +34940,10 @@ public struct Time: Phrasing, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -34315,17 +35140,20 @@ public struct Time: Phrasing, WalkedNode {
     let datetime: String?
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Phrasing]
 
     init(
       datetime: String?,
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Phrasing]
     ) {
       self.datetime = datetime
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -34341,13 +35169,13 @@ public struct Time: Phrasing, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("time", at: site)
+      writer.endTag("time")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("time", attributes, at: site)
+      walker.enter("time", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -34388,14 +35216,18 @@ public struct Tr: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Tr", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Tr", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Tr", at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Tr", into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -34420,9 +35252,10 @@ public struct Tr: Node, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       cells: cells)
   }
 
@@ -34613,15 +35446,18 @@ public struct Tr: Node, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let cells: [any TableCell]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       cells: [any TableCell]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.cells = cells
     }
 
@@ -34636,13 +35472,13 @@ public struct Tr: Node, WalkedNode {
       for child in cells {
         writer.child(child)
       }
-      writer.endTag("tr", at: site)
+      writer.endTag("tr")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("tr", attributes, at: site)
+      walker.enter("tr", attributes, at: site, refused: refused)
       walker.visitAll(cells)
       walker.exit()
     }
@@ -34684,14 +35520,16 @@ public struct Track: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Track", at: site)
-    label?.check(at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Track", into: &found)
+    label?.check(into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    let refused = found.list
     storage = Storage(
       label: label,
       src: src,
@@ -34718,9 +35556,10 @@ public struct Track: Node, WalkedNode {
         role: nil,
         aria: nil,
         hx: nil,
-        dataset: dataset,
-        attributes: attributes),
-      site: site)
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
+      site: site,
+      refused: refused)
   }
 
   @available(*, unavailable, message: "label takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"")
@@ -34953,17 +35792,20 @@ public struct Track: Node, WalkedNode {
     let src: URLValue
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
 
     init(
       label: Words?,
       src: URLValue,
       global: GlobalAttributes,
-      site: CallSite
+      site: CallSite,
+      refused: [Refused]
     ) {
       self.label = label
       self.src = src
       self.global = global
       self.site = site
+      self.refused = refused
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -34981,7 +35823,7 @@ public struct Track: Node, WalkedNode {
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("track", attributes, at: site)
+      walker.enter("track", attributes, at: site, refused: refused)
       walker.exit()
     }
   }
@@ -35024,15 +35866,19 @@ public struct U: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "U", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "U", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "U", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "U", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -35057,9 +35903,10 @@ public struct U: Phrasing, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -35250,15 +36097,18 @@ public struct U: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -35273,13 +36123,13 @@ public struct U: Phrasing, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("u", at: site)
+      writer.endTag("u")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("u", attributes, at: site)
+      walker.enter("u", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -35320,14 +36170,18 @@ public struct Ul: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Ul", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Ul", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Ul", at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Ul", into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -35352,9 +36206,10 @@ public struct Ul: Flow, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       items: items)
   }
 
@@ -35545,15 +36400,18 @@ public struct Ul: Flow, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let items: [Li]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       items: [Li]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.items = items
     }
 
@@ -35568,13 +36426,13 @@ public struct Ul: Flow, WalkedNode {
       for child in items {
         writer.child(child)
       }
-      writer.endTag("ul", at: site)
+      writer.endTag("ul")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("ul", attributes, at: site)
+      walker.enter("ul", attributes, at: site, refused: refused)
       walker.visitAll(items)
       walker.exit()
     }
@@ -35615,15 +36473,19 @@ public struct Var: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Var", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Var", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Var", at: site)
-    checkWords(children, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Var", into: &found)
+    checkWords(children, into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -35648,9 +36510,10 @@ public struct Var: Phrasing, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       children: children)
   }
 
@@ -35841,15 +36704,18 @@ public struct Var: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       children: [any Phrasing]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
       self.children = children
     }
 
@@ -35864,13 +36730,13 @@ public struct Var: Phrasing, WalkedNode {
       for child in children {
         writer.child(child)
       }
-      writer.endTag("var", at: site)
+      writer.endTag("var")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("var", attributes, at: site)
+      walker.enter("var", attributes, at: site, refused: refused)
       walker.visitAll(children)
       walker.exit()
     }
@@ -35924,15 +36790,19 @@ public struct Video: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Video", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Video", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Video", at: site)
-    checkWords(fallback, at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Video", into: &found)
+    checkWords(fallback, into: &found)
+    let refused = found.list
     storage = Storage(
       crossorigin: crossorigin,
       poster: poster,
@@ -35968,9 +36838,10 @@ public struct Video: Phrasing, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
       site: site,
+      refused: refused,
       resource: resource,
       tracks: tracks,
       fallback: fallback)
@@ -36320,6 +37191,7 @@ public struct Video: Phrasing, WalkedNode {
     let height: Int?
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
     let resource: MediaResource
     let tracks: [Track]
     let fallback: [any Phrasing]
@@ -36338,6 +37210,7 @@ public struct Video: Phrasing, WalkedNode {
       height: Int?,
       global: GlobalAttributes,
       site: CallSite,
+      refused: [Refused],
       resource: MediaResource,
       tracks: [Track],
       fallback: [any Phrasing]
@@ -36355,6 +37228,7 @@ public struct Video: Phrasing, WalkedNode {
       self.height = height
       self.global = global
       self.site = site
+      self.refused = refused
       self.resource = resource
       self.tracks = tracks
       self.fallback = fallback
@@ -36387,13 +37261,13 @@ public struct Video: Phrasing, WalkedNode {
       for child in fallback {
         writer.child(child)
       }
-      writer.endTag("video", at: site)
+      writer.endTag("video")
     }
 
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("video", attributes, at: site)
+      walker.enter("video", attributes, at: site, refused: refused)
       resource.walk(&walker)
       walker.visitAll(tracks)
       walker.visitAll(fallback)
@@ -36435,14 +37309,18 @@ public struct Wbr: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    checkUntyped(attributes, dataset: dataset, element: "Wbr", at: site)
-    id?.check(at: site)
+    var found = Refusals(site)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Wbr", into: &found)
+    id?.check(into: &found)
     for value in `class` {
-      value.check(at: site)
+      value.check(into: &found)
     }
-    lang?.check(at: site)
-    title?.check(at: site)
-    hx?.checkSwapOOB(id: id, element: "Wbr", at: site)
+    lang?.check(into: &found)
+    title?.check(into: &found)
+    aria?.check(into: &found)
+    hx?.check(into: &found)
+    hx?.checkSwapOOB(id: id, element: "Wbr", into: &found)
+    let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
         id: id,
@@ -36467,9 +37345,10 @@ public struct Wbr: Phrasing, WalkedNode {
         role: role,
         aria: aria,
         hx: hx,
-        dataset: dataset,
-        attributes: attributes),
-      site: site)
+        dataset: untyped.dataset,
+        attributes: untyped.attributes),
+      site: site,
+      refused: refused)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -36612,13 +37491,16 @@ public struct Wbr: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
+    let refused: [Refused]
 
     init(
       global: GlobalAttributes,
-      site: CallSite
+      site: CallSite,
+      refused: [Refused]
     ) {
       self.global = global
       self.site = site
+      self.refused = refused
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
@@ -36634,7 +37516,7 @@ public struct Wbr: Phrasing, WalkedNode {
     func walk(_ walker: inout PageWalker) {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
-      walker.enter("wbr", attributes, at: site)
+      walker.enter("wbr", attributes, at: site, refused: refused)
       walker.exit()
     }
   }

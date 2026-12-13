@@ -68,152 +68,88 @@ import TypedHTML
   #expect(Input(name: "user[first name]").render() == #"<input name="user[first name]">"#)
 }
 
-@Test func emptyWordsInARIATrap() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    let label: Words = ""
-    _ = ARIA(label: label)
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains(#"Words "" are empty or whitespace"#), "stderr: \(stderr)")
-  #expect(stderr.contains("AcceptanceTests/NameTests.swift:\(expectLine): "), "stderr: \(stderr)")
+@Test func emptyWordsInARIAAreRefusedAndRendered() {
+  let label: Words = ""
+  let line = #line + 1
+  let button = Button(aria: ARIA(label: label), children: ["Close"])
+  expectRefusal(button, line: line, holding: #"Words "" are empty or whitespace"#)
+  #expect(button.render() == #"<button aria-label="">Close</button>"#)
 }
 
-@Test func aWhitespaceTitleTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    let title: Words = " \n"
-    _ = Div(title: title)
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("Words \" \\n\" are empty or whitespace"), "stderr: \(stderr)")
-  #expect(stderr.contains("AcceptanceTests/NameTests.swift:\(expectLine): "), "stderr: \(stderr)")
+@Test func aWhitespaceTitleIsRefused() {
+  let title: Words = " \n"
+  let line = #line + 1
+  let div = Div(title: title)
+  expectRefusal(div, line: line, holding: "Words \" \\n\" are empty or whitespace")
+  #expect(div.render() == "<div title=\" \n\"></div>")
 }
 
-@Test func anEmptyAltTextTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    let alt: Words = ""
-    _ = Img(alt: .text(alt), src: "/cat.png")
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("are empty or whitespace"), "stderr: \(stderr)")
-  #expect(stderr.contains("AcceptanceTests/NameTests.swift:\(expectLine): "), "stderr: \(stderr)")
+@Test func anEmptyAltTextIsRefused() {
+  let alt: Words = ""
+  let line = #line + 1
+  let img = Img(alt: .text(alt), src: "/cat.png")
+  expectRefusal(img, line: line, holding: "are empty or whitespace")
+  #expect(img.render() == #"<img alt="" src="/cat.png">"#)
 }
 
-@Test func anEmptyDocumentTitleTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    let title: Words = ""
-    _ = Head(title: title)
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("are empty or whitespace"), "stderr: \(stderr)")
-  #expect(stderr.contains("AcceptanceTests/NameTests.swift:\(expectLine): "), "stderr: \(stderr)")
+@Test func anEmptyDocumentTitleIsRefused() {
+  let title: Words = ""
+  let line = #line + 1
+  let head = Head(title: title)
+  expectRefusal(head, line: line, holding: "are empty or whitespace")
+  #expect(head.render() == "<head><meta charset=\"utf-8\"><title></title></head>")
 }
 
-@Test func emptyWordsAsAChildTrap() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    let label: Words = ""
-    _ = Button(children: [label])
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("are empty or whitespace"), "stderr: \(stderr)")
-  #expect(stderr.contains("AcceptanceTests/NameTests.swift:\(expectLine): "), "stderr: \(stderr)")
+@Test func emptyWordsAsAChildAreRefused() {
+  let label: Words = ""
+  let line = #line + 1
+  let button = Button(children: [label])
+  expectRefusal(button, line: line, holding: "are empty or whitespace")
 }
 
-@Test func anEmptySVGTitleTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    let title: Words = ""
-    _ = SVGTitle(text: title)
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("are empty or whitespace"), "stderr: \(stderr)")
-  #expect(stderr.contains("AcceptanceTests/NameTests.swift:\(expectLine): "), "stderr: \(stderr)")
+@Test func anEmptySVGTitleIsRefused() {
+  let title: Words = ""
+  let line = #line + 1
+  let svgTitle = SVGTitle(text: title)
+  expectRefusal(svgTitle, line: line, holding: "are empty or whitespace")
 }
 
-@Test func anEmptyFormNameTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    let name: FormName = ""
-    _ = Input(name: name)
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains(#"FormName "": a form control's name is"#), "stderr: \(stderr)")
-  #expect(stderr.contains("AcceptanceTests/NameTests.swift:\(expectLine): "), "stderr: \(stderr)")
+@Test func anEmptyFormNameIsRefused() {
+  let name: FormName = ""
+  let line = #line + 1
+  let input = Input(name: name)
+  expectRefusal(input, line: line, holding: #"FormName "": a form control's name is"#)
 }
 
-@Test func theFormNameIsindexTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    let name: FormName = "isindex"
-    _ = Select(name: name, options: [])
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains(#"FormName "isindex""#), "stderr: \(stderr)")
-  #expect(stderr.contains("AcceptanceTests/NameTests.swift:\(expectLine): "), "stderr: \(stderr)")
+@Test func theFormNameIsindexIsRefused() {
+  let name: FormName = "isindex"
+  let line = #line + 1
+  let select = Select(name: name, options: [])
+  expectRefusal(select, line: line, holding: #"FormName "isindex""#)
 }
 
-@Test func emptyWordsInsideWordsTrap() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    let title: Words = ""
-    let page: Words = "\(title) - Acme"
-    _ = Head(title: page)
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(
-    stderr.contains(#"Words " - Acme" hold Words that are empty or whitespace"#),
-    "stderr: \(stderr)")
-  #expect(stderr.contains("AcceptanceTests/NameTests.swift:\(expectLine): "), "stderr: \(stderr)")
+@Test func emptyWordsInsideWordsAreRefused() {
+  let title: Words = ""
+  let page: Words = "\(title) - Acme"
+  let line = #line + 1
+  let head = Head(title: page)
+  expectRefusal(
+    head, line: line, holding: #"Words " - Acme" hold Words that are empty or whitespace"#)
 }
 
-@Test func emptyWordsAsADataAttributesValueTrap() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    let label: Words = " "
-    _ = DataAttribute(name: "label", value: label)
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains(#"Words " " are empty or whitespace"#), "stderr: \(stderr)")
-  #expect(stderr.contains("AcceptanceTests/NameTests.swift:\(expectLine): "), "stderr: \(stderr)")
+@Test func emptyWordsAsADataAttributesValueAreRefused() {
+  let label: Words = " "
+  let line = #line + 1
+  let div = Div(dataset: [DataAttribute(name: "label", value: label)], children: [])
+  expectRefusal(div, line: line, holding: #"Words " " are empty or whitespace"#)
 }
 
-@Test func emptyWordsTwoInterpolationsDownTrap() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    let title: Words = ""
-    let inner: Words = "\(title) Jobs"
-    let page: Words = "\(inner) - Acme"
-    _ = Head(title: page)
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(
-    stderr.contains(#"Words " Jobs - Acme" hold Words that are empty or whitespace"#),
-    "stderr: \(stderr)")
-  #expect(stderr.contains("AcceptanceTests/NameTests.swift:\(expectLine): "), "stderr: \(stderr)")
+@Test func emptyWordsTwoInterpolationsDownAreRefused() {
+  let title: Words = ""
+  let inner: Words = "\(title) Jobs"
+  let page: Words = "\(inner) - Acme"
+  let line = #line + 1
+  let head = Head(title: page)
+  expectRefusal(
+    head, line: line, holding: #"Words " Jobs - Acme" hold Words that are empty or whitespace"#)
 }

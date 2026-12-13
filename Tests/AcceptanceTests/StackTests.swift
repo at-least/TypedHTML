@@ -62,18 +62,22 @@ private func nested(_ depth: Int) -> any Flow {
   #expect(refusals == [])
 }
 
-@Test func aTreeOneLevelPastTheCapTraps() async {
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = nested(129).render()
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
+/// Its elements were built, so they end: the render writes them whole (decision 53).
+@Test(.timeLimit(.minutes(1))) func aTreeOneLevelPastTheCapIsRefusedAndRenderedWhole() {
+  let tree = nested(129)
   #expect(
-    stderr.contains(
-      "nested deeper than 128 elements and parts at div (AcceptanceTests/StackTests.swift:"),
-    "stderr: \(stderr)")
-  #expect(stderr.contains("build the deep levels as a list of siblings"), "stderr: \(stderr)")
+    tree.render() == String(repeating: "<div>", count: 129) + "leaf"
+      + String(repeating: "</div>", count: 129))
+  let found = tree.check().map(\.description)
+  #expect(found.count == 1, "check() found \(found)")
+  #expect(
+    found.first?.hasPrefix(
+      "AcceptanceTests/StackTests.swift:\(nestedLine): div (AcceptanceTests/StackTests.swift:\(nestedLine)) > "
+    ) == true, "check() found \(found)")
+  #expect(
+    found.first?.hasSuffix(
+      ": nested deeper than 128 elements and parts: a page nests tens of elements: build the deep levels as a list of siblings"
+    ) == true, "check() found \(found)")
 }
 
 private struct Comments: FlowPart {
@@ -82,19 +86,21 @@ private struct Comments: FlowPart {
   }
 }
 
-@Test(arguments: ["render", "check"])
-func aPartThatContainsItselfTraps(walk: String) async {
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) { [walk = walk as String] in
-    let page = Main(children: [Comments()])
-    _ = walk == "render" ? page.render() : page.check().description
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
+@Test(.timeLimit(.minutes(1))) func aPartThatContainsItselfIsRefused() {
+  let page = Main(children: [Comments()])
+  // main, then a Comments and a div for each level: the 64th div is level 129, written empty.
   #expect(
-    stderr.contains("Comments contains itself; give its content a case that holds no Comments"),
-    "stderr: \(stderr)")
-  #expect(stderr.contains("main (AcceptanceTests/StackTests.swift:"), "stderr: \(stderr)")
+    page.render() == "<main>" + String(repeating: "<div>", count: 63) + "<div></div>"
+      + String(repeating: "</div>", count: 63) + "</main>")
+  let found = page.check().map(\.description)
+  #expect(found.count == 1, "check() found \(found)")
+  #expect(
+    found.first?.contains("main (AcceptanceTests/StackTests.swift:") == true,
+    "check() found \(found)")
+  #expect(
+    found.first?.hasSuffix(
+      ": nested deeper than 128 elements and parts: Comments contains itself; give its content a case that holds no Comments"
+    ) == true, "check() found \(found)")
 }
 
 private struct Replies: FlowPart {
@@ -103,18 +109,14 @@ private struct Replies: FlowPart {
   }
 }
 
-@Test func aPartWhoseContentIsItselfTraps() async {
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Replies().render()
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
+@Test(.timeLimit(.minutes(1))) func aPartWhoseContentIsItselfIsRefusedAtThePart() {
+  let part = Replies()
+  #expect(part.render() == "")
+  // A part records no line: with no element open, the refusal names the part, at line 0.
   #expect(
-    stderr.contains(
-      "at Replies > Replies > Replies > … > Replies > Replies > Replies > Replies: Replies contains itself"
-    ),
-    "stderr: \(stderr)")
+    part.check().map(\.description) == [
+      "Replies:0: Replies > Replies > Replies > … > Replies > Replies > Replies > Replies: nested deeper than 128 elements and parts: Replies contains itself; give its content a case that holds no Replies"
+    ])
 }
 
 private struct Topic: FlowPart {
@@ -129,67 +131,50 @@ private struct Reply: FlowPart {
   }
 }
 
-@Test func twoPartsThatContainEachOtherTrapNamingBoth() async {
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Topic().render()
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
+@Test(.timeLimit(.minutes(1))) func twoPartsThatContainEachOtherAreRefusedNamingBoth() {
+  let part = Topic()
+  #expect(part.render().contains("<article><p>Re</p><article></article></article>"))
+  let found = part.check().map(\.description)
+  #expect(found.count == 1, "check() found \(found)")
   #expect(
-    stderr.contains(
-      "Topic and Reply contain each other; give one's content a case that holds none of them"),
-    "stderr: \(stderr)")
+    found.first?.hasSuffix(
+      ": Topic and Reply contain each other; give one's content a case that holds none of them")
+      == true, "check() found \(found)")
 }
 
-private let deepestLine: UInt = #line
-
-/// A node of a site's own renders what the check cannot see, so the render traps without the check's path.
+/// A node of a site's own renders what the check cannot see (decision 36): the render writes its built tree whole, and
+/// the check refuses nothing it cannot read.
 private struct Opaque: Flow {
   func render(into writer: inout HTMLWriter) {
-    // Below the test's Div: levels 2 to 128, then the one past the cap.
-    var node: any Flow = Div(children: ["leaf"], line: deepestLine)
+    // Below the test's Div: levels 2 to 129.
+    var node: any Flow = Div(children: ["leaf"])
     for _ in 0..<127 {
-      node = Div(children: [node], line: nestedLine)
+      node = Div(children: [node])
     }
     node.render(into: &writer)
   }
 }
 
-@Test func aDeepTreeTheCheckCannotSeeTrapsInRenderAtItsLine() async {
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Div(children: [Opaque()]).render()
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
+@Test func aDeepTreeTheCheckCannotSeeIsWrittenWhole() {
+  let page = Div(children: [Opaque()])
   #expect(
-    stderr.contains(
-      "nested deeper than 128 elements and parts: a page nests tens of elements: build the deep levels as a list of siblings"
-    ), "stderr: \(stderr)")
-  #expect(stderr.contains("AcceptanceTests/StackTests.swift:\(deepestLine)"), "stderr: \(stderr)")
+    page.render() == String(repeating: "<div>", count: 129) + "leaf"
+      + String(repeating: "</div>", count: 129))
+  #expect(page.check() == [])
 }
 
 /// The check counts an element as it enters it, the render one whose end tag waits on its children: an empty
 /// element at level 129 is refused by the check alone.
-@Test func anEmptyElementPastTheCapIsRefusedByTheCheckAlone() async {
+@Test func anEmptyElementPastTheCapIsRefusedByTheCheckAlone() {
   var tree: any Flow = Br()
   for _ in 0..<128 {
     tree = Div(children: [tree])
   }
   #expect(tree.render().contains("<div><br></div>"))
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    var tree: any Flow = Br()
-    for _ in 0..<128 {
-      tree = Div(children: [tree])
-    }
-    _ = tree.check()
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("> div (AcceptanceTests/StackTests.swift:"), "stderr: \(stderr)")
-  #expect(stderr.contains("> br (AcceptanceTests/StackTests.swift:"), "stderr: \(stderr)")
+  let found = tree.check().map(\.description)
+  #expect(found.count == 1, "check() found \(found)")
+  #expect(found.first?.contains("> div (AcceptanceTests/StackTests.swift:") == true, "\(found)")
+  #expect(found.first?.contains("> br (AcceptanceTests/StackTests.swift:") == true, "\(found)")
 }
 
 private struct Shell: FlowPart {
@@ -200,14 +185,11 @@ private struct Shell: FlowPart {
   }
 }
 
-@Test func aPartMetTwiceOnADeepPathIsNamedAsContainingItself() async {
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Shell(inner: Shell(inner: nested(130))).render()
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
+@Test(.timeLimit(.minutes(1))) func aPartMetTwiceOnADeepPathIsNamedAsContainingItself() {
+  let found = Shell(inner: Shell(inner: nested(130))).check().map(\.description)
+  #expect(found.count == 1, "check() found \(found)")
   #expect(
-    stderr.contains("Shell contains itself; give its content a case that holds no Shell"),
-    "stderr: \(stderr)")
+    found.first?.hasSuffix(
+      ": Shell contains itself; give its content a case that holds no Shell") == true,
+    "check() found \(found)")
 }

@@ -110,17 +110,31 @@ public func sourceFindings(_ tokens: [Token], allowedImports: Set<String> = []) 
           fix:
             "the library uses \(allowed.joined(separator: ", ")) alone, so a render reads nothing but the node (TypedHTML's decision 13)"
         ))
-    // Swift.precondition is the same call; another type's method of the name is not.
+    // A postfix "!" stands right after a name, ")" or "]" (as!, try! and an unwrap); a prefix one after an operator or
+    // a keyword that starts an expression.
     case _
-    where silentTraps.contains(token.text) && next?.text == "("
-      && (index < 2 || tokens[index - 1].text != "." || tokens[index - 2].text == "Swift"):
-      let effect =
-        token.text.hasPrefix("assert") ? "does not run" : "prints no message, file or line"
+    where token.kind == .symbol && token.text.hasPrefix("!") && !token.text.hasPrefix("!=")
+      && index > 0 && isForced(after: tokens[index - 1]):
+      let before = tokens[index - 1].text
+      let what = ["as", "try"].contains(before) ? "\(before)!" : "a force unwrap (!)"
+      findings.append(
+        SourceFinding(
+          line: token.line, problem: what,
+          fix:
+            "a node never ends the process: unwrap with if let or ??, cast with as?, and record what is refused for check() (TypedHTML's decision 53)"
+        ))
+    // Swift.precondition is the same call; another type's method of the name is not. An unavailable init's body,
+    // fatalError("unavailable"), never runs.
+    case _
+    where traps.contains(token.text) && next?.text == "("
+      && (index < 2 || tokens[index - 1].text != "." || tokens[index - 2].text == "Swift")
+      && !(token.text == "fatalError" && index + 2 < tokens.count
+        && tokens[index + 2].kind == .string && tokens[index + 2].text == "unavailable"):
       findings.append(
         SourceFinding(
           line: token.line, problem: "\(token.text)(…)",
           fix:
-            "trap with fatalError(message, file: fileID, line: line) behind an if: \(token.text) \(effect) under -O, the build a server runs (TypedHTML's decision 32)"
+            "a node never ends the process, which ends every request a server holds: record the refusal for check() and render past it, a kit's rule as KitRefusal in its part's content (TypedHTML's decision 53)"
         ))
     default:
       // A declaration of the name is not a use of it: Lucide has an icon named shuffle.
@@ -139,8 +153,16 @@ public func sourceFindings(_ tokens: [Token], allowedImports: Set<String> = []) 
   return findings
 }
 
-private let silentTraps: Set<String> = [
-  "precondition", "preconditionFailure", "assert", "assertionFailure",
+private func isForced(after token: Token) -> Bool {
+  switch token.kind {
+  case .word: token.text == "try" || !keywordsBeforeAnExpression.contains(token.text)
+  case .symbol: [")", "]"].contains(token.text)
+  case .string, .regex: false
+  }
+}
+
+private let traps: Set<String> = [
+  "precondition", "preconditionFailure", "assert", "assertionFailure", "fatalError",
 ]
 
 private enum Scope: Equatable {

@@ -2,9 +2,10 @@ import Foundation
 import SourceRules
 import Testing
 
-/// Decision 32: the rule `sourceFindings` applies to a library, held over all this package builds, as typedhtml-lint
-/// and the plugin a consumer builds trap too.
-@Test func nothingThisPackageBuildsTrapsSilentlyInARelease() throws {
+/// Decision 53: the rule `sourceFindings` applies to a library, held over the library a server runs. The tools that
+/// run at build time (the generator, typedhtml-lint, the plugin) may stop a build with fatalError, which prints its
+/// message in every build, and are held to the rest: no trap that is silent under -O.
+@Test func nothingAServerRunsTraps() throws {
   let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
     .deletingLastPathComponent().deletingLastPathComponent()
   var found: [String] = []
@@ -14,11 +15,13 @@ import Testing
     while let file = enumerator?.nextObject() as? String {
       guard file.hasSuffix(".swift") else { continue }
       read.append("\(folder)/\(file)")
+      let isServed = ["TypedHTML/", "AttributeRules/"].contains { file.hasPrefix($0) }
       let source = try String(
         contentsOf: root.appending(path: "\(folder)/\(file)"), encoding: .utf8)
-      found += sourceFindings(lex(source)).filter { $0.problem.hasSuffix("(…)") }.map {
-        "\(folder)/\(file):\($0)"
-      }
+      found += sourceFindings(lex(source)).filter {
+        ($0.problem.hasSuffix("(…)") || $0.problem.hasSuffix("!") || $0.problem.hasSuffix("(!)"))
+          && (isServed || $0.problem != "fatalError(…)")
+      }.map { "\(folder)/\(file):\($0)" }
     }
   }
   #expect(read.contains("Sources/TypedHTML/CallSite.swift"))
@@ -26,7 +29,7 @@ import Testing
   #expect(found == [])
 }
 
-@Test func aTrapThatIsSilentInAReleaseIsRefused() {
+@Test func aTrapIsRefused() {
   let source = """
     func f(x: Int) {
       precondition(x > 0, "x")
@@ -37,14 +40,44 @@ import Testing
       if x < 0 { fatalError("w") }
       let precondition = 1
       check.precondition(x)
+      fatalError("unavailable")
     }
     """
+  let fix =
+    "a node never ends the process, which ends every request a server holds: record the refusal for check() and render past it, a kit's rule as KitRefusal in its part's content (TypedHTML's decision 53)"
   #expect(
     sourceFindings(lex(source)).map(\.description) == [
-      "2: precondition(…): trap with fatalError(message, file: fileID, line: line) behind an if: precondition prints no message, file or line under -O, the build a server runs (TypedHTML's decision 32)",
-      "3: preconditionFailure(…): trap with fatalError(message, file: fileID, line: line) behind an if: preconditionFailure prints no message, file or line under -O, the build a server runs (TypedHTML's decision 32)",
-      "4: assert(…): trap with fatalError(message, file: fileID, line: line) behind an if: assert does not run under -O, the build a server runs (TypedHTML's decision 32)",
-      "5: assertionFailure(…): trap with fatalError(message, file: fileID, line: line) behind an if: assertionFailure does not run under -O, the build a server runs (TypedHTML's decision 32)",
-      "6: precondition(…): trap with fatalError(message, file: fileID, line: line) behind an if: precondition prints no message, file or line under -O, the build a server runs (TypedHTML's decision 32)",
+      "2: precondition(…): " + fix,
+      "3: preconditionFailure(…): " + fix,
+      "4: assert(…): " + fix,
+      "5: assertionFailure(…): " + fix,
+      "6: precondition(…): " + fix,
+      "7: fatalError(…): " + fix,
+    ])
+}
+
+/// Decision 53: what traps on a value it did not expect, and the prefix "!" and "!=" that do not. A "try !g()" reads
+/// as try!, as the lexer keeps no spaces; no source has needed one.
+@Test func aForcedUnwrapCastOrTryIsRefused() {
+  let source = """
+    func f(x: Int?, y: Any) throws -> Int {
+      let a = x!
+      let b = y as! Int
+      let c = try! g()
+      let d = h()!.count
+      let e = [x][0]!
+      if !flag, x != nil, !(a == b) { return !true ? 1 : 2 }
+      return e == nil && !c ? 1 : 2
+    }
+    """
+  let fix =
+    "a node never ends the process: unwrap with if let or ??, cast with as?, and record what is refused for check() (TypedHTML's decision 53)"
+  #expect(
+    sourceFindings(lex(source)).map(\.description) == [
+      "2: a force unwrap (!): " + fix,
+      "3: as!: " + fix,
+      "4: try!: " + fix,
+      "5: a force unwrap (!): " + fix,
+      "6: a force unwrap (!): " + fix,
     ])
 }

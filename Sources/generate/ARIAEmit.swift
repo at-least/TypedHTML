@@ -27,35 +27,39 @@ struct ARIAEmitter {
     out += "\n  public init(\n"
     out += properties.map { "    \(label($0)): \(parameterType($0))" }.joined(separator: ",\n")
     out += ",\n" + initLocation.map { "    \($0)" }.joined(separator: ",\n") + "\n  ) {\n"
-    out += "    let site = CallSite(fileID: fileID, line: line)\n"
+    out += "    var found = Refusals(CallSite(fileID: fileID, line: line))\n"
     for property in properties {
       switch property.kind {
-      case .idReference, .words: out += "    \(label(property))?.check(at: site)\n"
+      case .idReference, .words: out += "    \(label(property))?.check(into: &found)\n"
       case .idReferenceList:
-        out += "    for value in \(label(property)) {\n      value.check(at: site)\n    }\n"
+        out += "    for value in \(label(property)) {\n      value.check(into: &found)\n    }\n"
       default: break
       }
     }
     out += "    storage = Storage(\n"
     out += properties.map { "      \(label($0)): \(label($0))" }.joined(separator: ",\n")
-    out += ")\n  }\n"
+    out += ",\n      refused: found.list)\n  }\n"
     let parameters = properties.map { "\(label($0)): \(parameterType($0))" }
     for refusal in valueRefusals(parameters) {
       out += refusedInitSource(refusal)
     }
     out +=
       "\n  func render<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {\n    storage.render(into: &writer)\n  }\n"
+    out +=
+      "\n  /// Decision 53: what this init refused, which the element taking it keeps.\n  func check(into found: inout Refusals) {\n    found.add(storage.refused)\n  }\n"
     out += "\n  /// Decision 31.\n"
     out += "  final class Storage: Sendable {\n"
     for property in properties {
       out += "    let \(label(property)): \(storedType(property))\n"
     }
+    out += "    let refused: [Refused]\n"
     out += "\n    init(\n"
     out += properties.map { "      \(label($0)): \(storedType($0))" }.joined(separator: ",\n")
-    out += "\n    ) {\n"
+    out += ",\n      refused: [Refused]\n    ) {\n"
     for property in properties {
       out += "      self.\(label(property)) = \(label(property))\n"
     }
+    out += "      self.refused = refused\n"
     out +=
       "    }\n\n    func render<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {\n"
     for property in properties {

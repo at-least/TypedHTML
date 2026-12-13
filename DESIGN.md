@@ -68,7 +68,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
    (fastest of five) and 20,160 against 20,144 bytes of debug frame.
 10. **Raw markup is behind SPI**: `Raw(reason:html:)` is visible only to a file that writes `@_spi(Raw) import
     TypedHTML`, and takes its reason, so every use is found by a search and explained where it stands. The reason is
-    `Words` (42), as `InlineScript`'s is, so an empty one traps at the caller's line and a `String` one is refused
+    `Words` (42), as `InlineScript`'s is, so an empty one is refused at the caller's line (53) and a `String` one is refused
     naming the fix (45): a `String` let `Raw(reason: "")` stand unexplained.
 11. **Rules over a whole page are checked in tests**: `Document.check()` walks the typed tree and returns refusals for
     what no type can hold, each with the node's path and its fix (decision 33).
@@ -115,9 +115,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     tag; there is no `Html`, as nothing else holds one. `lang` is required: a page that does not give its language
     is read aloud in the reader's own (WCAG 2, success criterion 3.1.1). It is a `LanguageTag`, as every element's
     `lang` is: made from a literal, interpolated or not, as `ID` is, so a `String` variable does not stand for one,
-    and checked where the element takes it, trapping on that line (32) on what RFC 5646's syntax refuses short of its
-    registry. A trap and not the page check: a literal's init cannot name its caller's line, the element's can, and an
-    init reports at the first render where the check waits for a page's test. `lang=""`, a language unknown, is
+    and checked where the element takes it, refused at that line (32, 53) on what RFC 5646's syntax refuses short of
+    its registry: a literal's init cannot name its caller's line, the element's can. `lang=""`, a language unknown, is
     refused too: no site needs it. `Head(title:children:)` writes `<meta charset="utf-8">` first, then a `title`:
     semantics.html requires exactly one title outside an iframe's `srcdoc`, and a page without one is announced by
     its address (WCAG 2, 2.4.2). So there is no `Title` type and `Meta` takes no `charset`, each a second way to write
@@ -136,7 +135,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     but not both in one `dl`; `DlDiv`'s need: ciderui's dl.css lays out rows by `dl > div > dt`.
 21. **One way where the specification has two.** "One or more" is a required first and a defaulted list of the
     others: `DlGroup(term:otherTerms:detail:otherDetails:)`, so a group lacking a term or a detail does not compile;
-    an array checked by a trap would trap at run time what the type refuses at compile time. A `Colgroup` takes
+    an array checked at run time would refuse in a test what the type refuses at compile time. A `Colgroup` takes
     `cols` and no `span` (`<colgroup span=2>` is `<colgroup><col span=2></colgroup>`). An `Option`'s text is its
     label, so it takes no `label` attribute. A `Ruby` is one base and one annotation: text-level-semantics.html writes
     a ruby of several segments and several rubies of one each as the other.
@@ -193,33 +192,34 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     the refusals of 28 and 40 read.
 28. **Two escape hatches, neither a second way.** `attributes: [Attribute]` writes an attribute TypedHTML does not type,
     after the typed ones: its name a `StaticString`, so a literal. Every element but `SVGTitle` takes it, and its init
-    traps on a name a parameter writes or a decision leaves out (`Option`'s `label`, `Video`'s `src`), any `aria-*` or
+    refuses (53) a name a parameter writes or a decision leaves out (`Option`'s `label`, `Video`'s `src`), any `aria-*` or
     `role`, a name `Hx` writes, any `data-*`, an event handler, a name given twice, or a name with a capital or a
     character a name cannot hold. Each rule but the repeat, with its text, is a function of `AttributeRules` (13) over
     its table the generator writes, one row an element type, which decision 40's lint calls on a literal too. A name a
-    parameter writes or a decision leaves out traps naming its fix in the init's own words, which the generator writes
+    parameter writes or a decision leaves out is refused naming its fix in the init's own words, which the generator writes
     per element: the parameter's label (`http-equiv` names `httpEquiv:`), the other type that takes it (`InlineScript`'s
     `src` names `Script(src:)`), or what writes it instead (`Video`'s `src` names `resource: .src(…)`); the generator
     stops at a refused name it has no fix for. On an element that takes no `aria:` or no `hx:`, a role, `aria-*` or htmx
-    name (in `dataset:` too; `hx-swap-oob` excepted, 49) traps saying so, naming no parameter the element lacks: `Col's attributes give hx-get, but
+    name (in `dataset:` too; `hx-swap-oob` excepted, 49) is refused saying so, naming no parameter the element lacks: `Col's attributes give hx-get, but
     Col takes no htmx attributes`, and for role and `aria-*` the reason the generator writes per element, ARIA in HTML's
     for HTML's and the subset's for SVG's (30). A capital is refused on SVG's elements too, its fix the name in
     lowercase: the tokenizer lowers every attribute name and gives an SVG element's back its capitals (parsing.html,
     "adjust SVG attributes"), so the lowercase spelling is the same attribute and the one way; an SVG element compares
-    its typed names without case, so `preserveaspectratio` on an `SVG` traps naming `preserveAspectRatio:`. Accepting
+    its typed names without case, so `preserveaspectratio` on an `SVG` is refused naming `preserveAspectRatio:`. Accepting
     SVG's own capitals instead would need that table pinned and give each such name two spellings. `dataset:
     [DataAttribute]` writes `data-*`; not `data:`, the name of `object`'s own `data` attribute, and refused when htmx
-    would read it as an `Hx` attribute (`data-hx-post`). A runtime trap, not a compile error, as a literal's text is not
-    checked at compile time without a macro (32): the trap fires on the first render of the page, in its test. `Raw`
+    would read it as an `Hx` attribute (`data-hx-post`). A run-time refusal, not a compile error, as a literal's text is not
+    checked at compile time without a macro (32): `check()` returns it in the page's test, and the render leaves out an
+    attribute whose name could end its tag (53). `Raw`
     (decision 10) stays the one way to write markup.
 29. **Raw text elements.** A `script` with a `src` and one with its source require different things
     (scripting.html), so they are two types (decision 20): `Script(src:…)`, `src` required; `InlineScript(type:…,
     reason:, source:)`, behind the Raw SPI with a reason as `Raw` is, because its source runs as code, as dangerous as
-    raw markup. `Style(source:)` is public: CSS runs no code. Each init traps on what would end or change its element,
+    raw markup. `Style(source:)` is public: CSS runs no code. Each init refuses what would end or change its element, which the render does not write (53),
     ASCII case-insensitively: in a script `<!--`, `<script` and `</script`, which scripting.html's "Restrictions for
     contents of script elements" says to escape; in a style `</style`. A script's `<!--` is refused though
     scripting.html allows it when a `-->` follows: escaping it is what that section calls "the easiest and safest way",
-    and the trap names it. `Template(children: [any Node])` takes any node, as its contents are a fragment of their
+    and the refusal names it. `Template(children: [any Node])` takes any node, as its contents are a fragment of their
     own. `Noscript` is flow content: in `head`, where it holds metadata, it is not built (a page's styles do not depend
     on scripting being off).
 30. **SVG is a subset chosen by hand**, as no pinned index lists SVG's elements: what sites draw and icon sets use.
@@ -238,8 +238,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     (27). Lucide needs nothing else: its files draw with `path`, `circle`, `rect`, `line`, `ellipse`, `polyline` and
     `polygon` and the attributes the subset types (lucide-static 1.61.0's `icon-nodes.json`).
     Numbers are `Double` written without `.0` (`r: 10`), unlike decision 17's HTML numbers: each is a plain number in
-    SVG's grammar, as in the source an icon is copied from; one not finite traps naming its element and parameter (`Rect
-    width nan`). A common attribute an element takes no parameter for traps through `attributes:` saying why (`Line`'s
+    SVG's grammar, as in the source an icon is copied from; one not finite is refused naming its element and parameter (`Rect
+    width nan`). A common attribute an element takes no parameter for is refused through `attributes:` saying why (`Line`'s
     `fill`: a line has no inside). An `SVG`'s `width` and `height` and a `Line`'s ends are an `SVGLength`,
     `.number(_:)`, `.em(_:)` or `.percent(_:)`: every Lucide icon is `width="1em"`, ciderui's field error glyph
     `1.171em`, and ciderui's console chart draws its grid as `line`s across a box of no `viewBox`, `x2="100%"`. The
@@ -315,49 +315,43 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     Freeing children in a loop needs a `deinit` that takes them out of a stored `var`, which decision 35 refuses in a
     class, or a queue of releases outside the node; neither is taken, as real HTML is tens of levels deep.
 
-    **So the render and the check trap past 128 levels**, an element and a part each a level (`nestingLimit`). Real
+    **So the render and the check stop at 128 levels**, an element and a part each a level (`nestingLimit`). Real
     pages are far below: ciderui's 74 example fragments nest at most 8 deep (console-table/selected, footer/directory),
     so a whole page is some 15 to 20; and the deepest tree accepted is one a 128 KB thread frees with about 40% of the
     stack left to the handler's own frames below it (128 of musl's 210). Without the cap, a part that contains itself
-    grew the walk's heap until the process was killed, and a part whose content is itself looped forever. The trap is at
-    the recorded line of the deepest open element, and names the levels' first three and last four, each element with
-    its line, and the parts met more than once on the path: `<site>: nested deeper than 128 elements and parts at main
-    (Site.swift:9) > Comments > div (Comments.swift:4) > … > Comments > div (Comments.swift:4): Comments contains
-    itself; give its content a case that holds no Comments`, or `A and B contain each other` for two. A part records no
-    line (it is a site's own type), so a part whose content is itself, with no element between, traps at TypedHTML's
-    line (`NestingRefusal.trap`, for the check and the render alike), naming the part. The render counts an element
-    whose end tag waits on its children and a part with content; reaching the cap it traps with the check's walk's first
-    level past it (`nestingRefusal(in:)`, a value the walk stops at), which counts every element it enters and names the
-    path, so an empty element one level past the cap is refused by the check alone, and a site's own node that renders
-    elements the walk cannot see traps in the render without a path, at the line of the element whose level passed the
-    cap (a part records none). The count cost
+    grew the walk's heap until the process was killed, and a part whose content is itself looped forever. Past the cap
+    the render and the check's walk enter no part's content, which ends a part that contains itself, and write and walk
+    a built element whole, as it ends (53); `check()` returns one refusal for the first level past it, beside the
+    others, at the recorded line of the deepest open element, naming the levels' first
+    three and last four, each element with its line, and the parts met more than once on the path: `<site>: main
+    (Site.swift:9) > Comments > div (Comments.swift:4) > … > Comments > div (Comments.swift:4): nested deeper than 128
+    elements and parts: Comments contains itself; give its content a case that holds no Comments`, or `A and B contain
+    each other` for two. A part records no line (it is a site's own type), so for a part whose content is itself, with
+    no element between, the refusal names the part where a file stands, at line 0. The check's walk counts every
+    element it enters, so an empty element one level past the cap is refused; a site's own node that renders elements
+    the walk cannot see is written whole and refused nothing (36). The count cost
     nothing measured: 1,000 renders 103.9, 41.5 and 28.3 ms against 105.9, 41.8 and 27.7, 100 checks 71.7, 43.2 and 34.5
     against 74.3, 43.6 and 34.1 (best of two runs of three, alternated).
 
-32. **Every refusal names the caller's line.** Every init that can trap, and every element's, ends with `fileID:
+32. **Every refusal names the caller's line.** Every init that can refuse, and every element's, ends with `fileID:
     StaticString = #fileID, line: UInt = #line`, after the children; an element keeps them in its `Storage`, so the page
-    check names the line of the element a refusal is about. A trap passes them to `fatalError(_:file:line:)`, which
-    prints `<fileID>:<line>: Fatal error: <message>`: the line starts with the caller's place and a crash report points
-    at it. Not `precondition` or `preconditionFailure`: under `-O`, the build a site's server runs, they trap printing
-    nothing, so a page refused there named neither its line nor the fix; `assert` is not run there at all.
-    `sourceFindings` refuses all four, so a kit's library is held to it too, and a test applies it to `Sources/` and
-    `Plugins/`; `scripts/release-trap.sh` builds two traps optimized and reads what each prints, which no exit test can,
-    as `swift test` builds for debugging. Traps, not typed throws, which would put `try` on every element for errors
-    only a programmer's literal causes. `ID`, `Class`, `CSSSelector`, `LanguageTag`, `Words` and `FormName` are
-    literals, whose init cannot take its caller's line, and checking a literal's text at compile time needs a macro,
-    whose swift-syntax dependency decisions 35 and 40 refuse; so they are checked where an element, `ARIA` or `Hx` takes
-    them and trap naming that line. In an exit test the body runs in a function the macro writes, so `#line` there is
-    the `#expect`'s line, which the tests assert.
+    check names the line of the element a refusal is about, and a value with an init of its own (an `Hx`, a
+    `DataAttribute`) or that a kit named (48) names its own. What a refusal does is decision 53's; it was a trap through
+    `fatalError(_:file:line:)`, until data reached one and ended a server. `ID`, `Class`, `CSSSelector`, `LanguageTag`,
+    `Words` and `FormName` are literals, whose init cannot take its caller's line, and checking a literal's text at
+    compile time needs a macro, whose swift-syntax dependency decisions 35 and 40 refuse; so they are checked where an
+    element, `ARIA` or `Hx` takes them and refused naming that line.
 
     The place is kept in release builds too, unlike Flutter's track-widget-creation, Jetpack Compose's source
-    information and React's `__source` and owner stacks, which keep it in development builds only: a crash report
-    from a release build names the caller's line as a test's trap does, and keeping it measured no cost (the three
+    information and React's `__source` and owner stacks, which keep it in development builds only: a refusal `check()`
+    returns in a release build names the caller's line as a test's does, and keeping it measured no cost (the three
     large pages' debug frames 37,632, 20,176 and 19,792 bytes against 38,752, 19,552 and 18,880 without it, their
     release render 21.7, 14.9 and 74.9 ms against 22.4, 16.0 and 78.0, within noise).
 33. **The page check.** `check() -> [Refusal]` on any node walks the typed tree, never the rendered string: each
     element's generated `walk` enters its name with the attributes its render writes (one `AttributeWriter` writes
     them for both), the place it was written (32), then its children in document order. A `Refusal`'s
-    `description` is one line, `<fileID>:<line>: <path>: <problem>: <fix>`. A whole `Document` is judged for
+    `description` is one line, `<fileID>:<line>: <path>: <problem>: <fix>`. First for each element come what its init refused and
+    what the values it took refused, each at its own line (53). A whole `Document` is judged for
     references to ids too; any other node is a fragment, whose references may point outside it. A `template`'s
     contents are a fragment of their own. `Raw` (but the ids its markup writes, decision 36), the source of
     `InlineScript` and `Style`, and a node type of a site's own that is not a part are opaque: what they hold is not
@@ -463,7 +457,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     - `Class.name` is public: ciderui's Swift kit cannot refuse a site's class in its own namespace (`cui-`) without
       reading it. `URLValue` stays unreadable: a URL is compared with `==`, which is all the kit does with one.
     - `ID.extended(by:)` is the page's id followed by the kit's suffix (`email` and `"-error"` give `email-error`),
-      trapping at the caller's line (32) when either part is not an id's one token. Its need: ciderui's Swift parts
+      refused at the caller's line (32, 53) when either part is not an id's one token. Its need: ciderui's Swift parts
       build their lines' ids from the page's, so they take the page's `ID`, the one value its `Label(for:)` and
       references spell. Not a public getter, as `Class.name` is: the text would come back as an `ID` only by
       interpolation, `"\(id.value)-error"`, a second way to build one, with the suffix unchecked at the kit's line;
@@ -472,7 +466,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     - `DataAttribute` stays unreadable. A part that writes `data-*` takes no `dataset:`; page data a kit needs is a type
       of the kit's own (ciderui's Swift kit's `ConsoleButton.ScriptData(name:value:)`), which refuses a name the part
       writes on that value's line. A getter here would let the kit read the page's attributes after the fact and refuse
-      at the part's line, not the value's; and `dataset:` already traps on a name given twice.
+      at the part's line, not the value's; and `dataset:` already refuses a name given twice.
 
 40. **One body builds at most 100 elements**, held by `typedhtml-lint`, which a consuming package runs as the
     `TypedHTMLLint` build plugin on each target that builds pages (47 refuses a target without it), so the build itself
@@ -564,19 +558,19 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     a generic parameter's constraint (`List<Item: Flow>: FlowPart`) and a `where` clause are not the type's
     conformance.
 
-    **A literal the first render would trap on is refused** at its line with the library's trap text: an element's
+    **A literal `check()` would refuse is refused** at its line with the library's text: an element's
     `id:` argument, or an item of its `class:` list, empty or holding whitespace (`ID "…"` and `Class "…"`'s words);
     an `Attribute(name:` the init refuses (a space, quote, `>`, `/` or `=`; a capital), and one the element's
     `attributes:` refuses where the call is an item of an element's `attributes: [` (the names it types,
     `Sources/AttributeRules/AttributeNames.generated.swift`, from the generator's tables, and `HxAttribute`'s, with
-    whether the element takes `aria:` and `hx:` and the words its trap says when not; `aria-*` and `role`; htmx's
+    whether the element takes `aria:` and `hx:` and the words its refusal says when not; `aria-*` and `role`; htmx's
     typed names; `data-*`; an event handler); out of an element's list, only what every element refuses (so not
     `hx-swap-oob`, 49), in
-    the trap's words with `an element's attributes` for the element's and `id` or `class` decided `for every element`; a
+    the library's words with `an element's attributes` for the element's and `id` or `class` decided `for every element`; a
     `DataAttribute(name:` its init refuses (`data-` written for it). Only a plain literal (no escape, no
     interpolation, one line) followed by the argument's `,` or `)` (`]` for a list item) is read; anything else passes,
-    as the check lets pass what it cannot read (36). A trap's place is a line in a test run; the build's is the same
-    line before any run.
+    as the check lets pass what it cannot read (36). The check's refusal is at a line in a test run; the build's is the
+    same line before any run.
 
     A name the run's files or those of `--parts-from` declare as a type or protocol (a site's own `Node`, its own
     `Attribute`) is the site's when written bare, so neither rule reads it as TypedHTML's; written
@@ -584,11 +578,11 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `--target`, which the plugin always gives, and a run's passing summary ends `consumer rules off: no --target`
     without one; the gate's run on `Sources/TypedHTML` and `Tests/AcceptanceTests` gives none, as the library declares
     those conformances itself and its tests declare a node of a site's own (`PageCheckTests`' `Badge`, `StackTests`'
-    `Opaque`) and write trapping literals (`AttributeTests`) to hold its fallback and its traps. Not an import rule:
-    the tests import TypedHTML as a consumer does. The literal rule and the library's traps call one set of functions
+    `Opaque`) and write refused literals (`AttributeTests`) to hold its fallback and its refusals. Not an import rule:
+    the tests import TypedHTML as a consumer does. The literal rule and the library's refusals call one set of functions
     with their texts, the `AttributeRules` target below both (`idRefusal`, `classRefusal`, `attributeNameRefusal`,
-    `dataAttributeNameRefusal`, `attributeRefusal`, with the element's row of the generated table, and the trap's
-    `datasetRefusal`), so the build's refusal is the first render's trap (a test runs both on one literal), and the
+    `dataAttributeNameRefusal`, `attributeRefusal`, with the element's row of the generated table, and the element's
+    `datasetRefusal`), so the build's refusal is the check's (a test runs both on one literal), and the
     plugin builds that target without TypedHTML (a clean build of the tool takes about 5 s; `scripts/plugin.sh`
     fails when building it builds TypedHTML).
 
@@ -628,8 +622,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
 
 42. **Text a name requires is `Words`; a link or button with no name is refused.** `Words` is text that names or
     stands for something: made from a literal, interpolated or not, as `ID` is, or from text made at run time by
-    `Words(text)`, `nil` when it is blank (52), and trapping where an element or
-    `ARIA` takes it, naming that line (32), when it is empty or ASCII whitespace alone. It is the type of each
+    `Words(text)`, `nil` when it is blank (52), and refused where an element or
+    `ARIA` takes it, at that line (32, 53), when it is empty or ASCII whitespace alone. It is the type of each
     parameter whose specification gives the text no meaning empty: `ARIA(label:)` (accname-1.2.html skips an
     aria-label that is empty "when trimmed of whitespace") and `roledescription:` (wai-aria-1.2.html: not exposed
     when "empty or contains only whitespace characters"), `Alt.text` (`alt=""` is `.decorative`, so an empty `.text`
@@ -645,10 +639,10 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     element, as no init takes it there and a part has no line; the page check below catches its usual harm.
 
     Words join into Words: `Words`' interpolation takes `Words` and integers (52), so `"\(title) - \(wordmark)"`
-    is `Words`, and `Words` inside it that are empty or whitespace trap where
+    is `Words`, and `Words` inside it that are empty or whitespace are refused where
     the whole is taken, as they would alone, though the rest has text (`" - Acme"`). An `ID`, a `URLValue` or an
     optional does not interpolate, as it would write its debug form. `DataAttribute(name:value:)` takes `Words` too,
-    trapping at its line on empty words; a literal stays a `String`, which may be empty (`data-stack=""`). `Words` in
+    refused at its line on empty words; a literal stays a `String`, which may be empty (`data-stack=""`). `Words` in
     a `String`'s interpolation is deprecated, naming the fix, so an error under warnings as errors (15): a `String`
     carries the words past every check, and without the overload it wrote `Words(text: …)`. Not unavailable: overload
     resolution passes an unavailable overload over the standard library's generic `appendInterpolation`, so the
@@ -677,8 +671,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
 
 43. **A form control's name is a `FormName`, one value with its id.** `name` on `button`, `fieldset`, `input`,
     `output`, `select` and `textarea` (the index's row "Name of the element to use for form submission") is a
-    `FormName`: a literal, interpolated or not, or `FormName(id)`, the name an `ID` spells. It traps where the element
-    takes it, naming that line (32), on the empty string and `isindex`, which form-control-infrastructure.html refuses.
+    `FormName`: a literal, interpolated or not, or `FormName(id)`, the name an `ID` spells. It is refused where the element
+    takes it, at that line (32, 53), on the empty string and `isindex`, which form-control-infrastructure.html refuses.
     A name may hold what an id may not (`user[first name]`), so the conversion runs one way, `ID` to `FormName`; `ID`
     still has no getter (39). Its need: a part takes the page's `ID` and writes `Input(name: FormName(id), id: id)`,
     where a `String` name it made its id from left the page no `ID` for its `Label(for:)` and references. Not taken:
@@ -688,8 +682,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
 
 44. **A kit's rule is its part's init, not the page check's.** `check()` takes no kit's rules (two tabs of one
     `href`): a rule over what one part is given belongs in that part's init, which sees all of it (the tabs are one
-    call's arguments), runs at every render rather than when a test calls `check()`, and traps naming the caller's
-    line (32), the same place a refusal names. Rules passed to `check()` would be a check that runs only when a test
+    call's arguments), and puts what it refuses in its content as `KitRefusal` (53), which `check()` returns at the
+    caller's line (32) on the element it stands in. Rules passed to `check()` would be a check that runs only when a test
     remembers to pass them, and a protocol a kit conforms to would make the walk's internal tree public API. The rules
     only a whole page shows are the specifications', which `check()` judges. A rule over the site's own markup (a
     kit's `cui-` class on an element the site builds itself) cannot be held this way, as the walked tree cannot tell
@@ -803,24 +797,24 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
 
 48. **A kit checks a value it was given under its own parameter's name.** A value made from a literal is checked where an
     element takes it (32), at the line a part passes on: the site's call of the part. A part taking several values of
-    one type (five `Words`) left the site's agent a trap it could not place without a rerun. `Words`, `ID`, `Class`,
-    `FormName`, `LanguageTag` and `Alt` each have `check(named:fileID:line:)`, the check an element runs, its message
-    after the name the kit gives (`GlobalNav skipLabel: Words "" are empty or whitespace: …`) at the line the kit
-    passes. It is the same check under a name, not a second rule: the text and the rule stay in one place, and an
-    element taking the value checks it again. Not taken: a public `isBlank` and the like, with which each kit would
+    one type (five `Words`) left the site's agent a refusal it could not place. `Words`, `ID`, `Class`, `FormName`,
+    `LanguageTag` and `Alt` each have `named(_:fileID:line:)`, the value carrying the name the kit gives and the line
+    it passes (53), so the element taking it refuses it at that line, its message after the name (`GlobalNav
+    skipLabel: Words "" are empty or whitespace: …`). It is the same check under a name, not a second rule: the text
+    and the rule stay in one place. Equality and hashing read the value alone. Not taken: a public `isBlank` and the like, with which each kit would
     write the rule's text again.
 49. **An out-of-band swap and what descendants do not inherit are `Hx`'s.** `hx-swap-oob` and `hx-disinherit` went
     through `attributes:`, text no check read: totality's pages wrote the first seven times and the second naming two
     attributes the `Hx` beside it wrote. `swapOOB:` is hx-swap-oob.html's three forms: `.replace` (`true`),
     `.byID(HxSwapStyle)` and `.bySelector(HxSwapStyle, CSSSelector)`; `.byID(.outerHTML)`, the page's other spelling of
-    `true`, traps naming `.replace`. htmx finds the element to swap by the swapped element's own id unless a selector
-    is given, and swaps nothing without one, so each element's init traps on `.replace` or `.byID` with no `id:`,
+    `true`, is refused naming `.replace`. htmx finds the element to swap by the swapped element's own id unless a selector
+    is given, and swaps nothing without one, so each element's init refuses `.replace` or `.byID` with no `id:`,
     naming both fixes; the init, not `Hx`'s, as only it sees the id, and not the page check, which a fragment's test
     may never call. Not an argument of the element's beside `id:`: the attribute is htmx's, and every other of htmx's
     is in `hx:`. A selector that is one `#id` is the second spelling of that id on the element, in text where an `ID`
-    stands (6), so `.bySelector` traps on it naming the id and `.replace` or `.byID`. `disinherit:` is `.all` (`*`) or
+    stands (6), so `.bySelector` is refused on it naming the id and `.replace` or `.byID`. `disinherit:` is `.all` (`*`) or
     `.only([HxInherited])`, the attributes `Hx` writes whose pinned page says "is inherited", so a name is never
-    misspelled; `.only([])` traps. No verb is among them, though hx-disinherit.html's own example names `hx-get`: no
+    misspelled; `.only([])` is refused. No verb is among them, though hx-disinherit.html's own example names `hx-get`: no
     page of a verb is pinned, and no pinned page says a verb is inherited. An inherited attribute `Hx` does not write
     (`hx-ext`) is disinherited by `.all` alone, until a site needs it by name (38). Not checked against what the same
     `Hx` sets: hx-disinherit.html's third example disinherits what an ancestor set. `attributes:` refuses both names
@@ -847,29 +841,61 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `LargePageTests`' pages' function bodies type-check in 48 ms against 51 at the commit before both (their sum,
     fastest of seven, alternated).
 51. **A kit's part adds the question to the page's `Hx`.** `hx.confirming(_: Words)` is the `Hx` with `hx-confirm` set
-    and every other attribute kept, trapping at the line the part passes on (32) on words that are empty or
-    whitespace and on an `Hx` that already asks. Its need: ciderui's `ConsoleButton(confirm:)` writes the confirm
+    and every other attribute kept, refused at the line the part passes on (32, 53) on words that are empty or
+    whitespace and on an `Hx` that already asks, whose question the new one replaces. Its need: ciderui's `ConsoleButton(confirm:)` writes the confirm
     dialog's `data-confirm-*` while the question stayed the page's `Hx(confirm:)`, so a button given the first with
     no question wrote data nothing reads, and the kit could not refuse it. With this the kit's value holds the
     question and a confirm without one has no spelling. Not taken: a public `confirm` or `hasConfirm` on `Hx`, which
     ciderui asked for: the kit would refuse at run time what its own parameter can require, and a getter is the first
     of a way back from each typed attribute (39's `ID` and `DataAttribute`: a kit derives, it does not read). No
     general copy with any parameter changed: one need, one attribute (38). `Hx(confirm:)` takes `Words` too: htmx
-    asks nothing for `""`, so a question that is empty or whitespace traps at the `Hx`'s line as "Hx confirm: Words
+    asks nothing for `""`, so a question that is empty or whitespace is refused at the `Hx`'s line as "Hx confirm: Words
     …", and a `String` given is refused naming the spelling (45).
 52. **Text made at run time becomes `Words` by `Words(text)`, which is `nil` when it is blank.** `Words`' interpolation
     took any `CustomStringConvertible`, and every refusal of a `String` where `Words` are taken advised `"\(text)"` "for
     a String known never to be empty", which nothing let the writer know: `Head(title: "\(album.name)")` compiled,
-    passed every test whose rows had names, and trapped (32) on a row whose name was blank, ending the process and
+    passed every test whose rows had names, and trapped (32, then) on a row whose name was blank, ending the process and
     every request in it; a server restarted by systemd met the same row again and stayed down past its start limit.
     The compiler now makes the caller say what a blank stands for where the text enters: `Words(_: String) -> Words?`
     (`Head(title: Words(album.name) ?? "Untitled")`), and the interpolation takes `Words` and `some BinaryInteger`,
     whose text is never blank; a `String` (any `StringProtocol`) and any other `CustomStringConvertible` interpolated
     are unavailable, naming `Words(text) ?? "…"` (fixtures `words-interpolating-a-string`, `-a-value`). Each refusal
     of a `String` where `Words` are taken names the same spelling. A `Words?` parameter (`ARIA(label:)`, `title:`)
-    takes `Words(text)` as it is, a blank leaving the attribute out, which is what the trap's message advised.
-    `typedhtml-lint` refuses `Words(…)!`, the one spelling that would bring the trap back. A literal stays `Words` as
-    before, a blank literal still a refusal, as it is the writer's and every run of its line meets it. Not taken:
+    takes `Words(text)` as it is, a blank leaving the attribute out, which is what the refusal's message advises.
+    `typedhtml-lint` refuses `Words(…)!`, the one spelling that ends the process on a blank. A literal stays `Words` as
+    before, a blank literal still a refusal, as it is the writer's and every test of its line meets it. Not taken:
     `Words(text, ifBlank:)`, a second init beside the failable one, which `??` already is; the same for `ID`,
     `FormName`, `LanguageTag` and `CSSSelector`, whose bad text has no stand-in that is not a second id or name: what
     a refusal of those does at run time is decision 53's.
+53. **A refusal never ends the process; the page is written as well as it can be.** A trap (32's `fatalError`) ended
+    the process and every request a server held, for a mistake that touched one attribute of one page, and data
+    reached the traps: 52's blank row, an id built from a slug holding a space, a number not finite, a tree from a
+    database nested past 31's cap. A server restarted on the same request stayed down, and Swift has no recovery as
+    Go's `net/http` has for a handler's panic. The library is there to keep a page from being wrong, not to make a
+    mistake that slips through larger. So an init records what it refuses (`Refused`: its line and message) in the
+    node it makes: an element in its `Storage`, beside its line (31, 32); a value with an init of its own (`Hx`,
+    `ARIA`, `HxTrigger`, `HxSwap`, `Attribute`, `DataAttribute`, `Raw`, `ID.extended(by:)`) in itself, and the element
+    taking it keeps that; a kit's own rule (44) as `KitRefusal(_:fileID:line:)` in its part's content, kept on the
+    element it stands in. `check()` returns them, each at its own line with the element's path, its rule and fix split
+    at the message's last ": ". The render writes past them: a value as it was given and escaped, which cannot end a
+    tag or an element (an id holding a space, a blank title, `nan` in SVG); and leaves out what could, or would run what was refused: an
+    attribute that `attributes:` or `dataset:` refuses (a name that could end the tag, one a parameter writes or that runs a
+    script, one given twice), a script's or style's source that would end its element (29), and past 31's cap a part's
+    content, which ends a part that contains itself.
+
+    Not taken: a throwing render, a page refused whole (a 500) for one attribute, the larger mistake; a handler a site
+    sets once, global state that 13 and 35 refuse, and with no unwinding it could not make an init return; trapping in
+    debug builds alone, so a test would run another program than the server and end at the first refusal where
+    `check()` lists them all. The cost: a refusal is silent in a server unless the site calls `check()`, so a page's
+    test renders it from rows of blank and odd text and expects no refusal; a test that calls `render()` alone sees
+    none. `sourceFindings` refuses `fatalError` with the other traps (an unavailable init's body,
+    `fatalError("unavailable")`, aside), and a test applies it to `Sources/TypedHTML` and `Sources/AttributeRules`;
+    the tools that run while a site builds (the generator, `typedhtml-lint`, the plugin) may stop a build with it.
+    It refuses a force unwrap, `as!` and `try!` there too, each a trap on a value the code did not expect. What no
+    source rule reads, an index out of range or an arithmetic overflow, is bounded where a value from a page reaches
+    one (31's cap, tables.html's clamps on a span), and a test renders and checks a page holding every refusal.
+    `scripts/release-trap.sh` and its target went with the traps they read. Decision 48's `check(named:)` is
+    `named(_:fileID:line:)`, the value carrying its name and line to where an element takes it. Measured against the commit
+    before: `LargePageTests`' largest parts' debug frames 3,344, 2,112 and 1,072 bytes against 3,248, 2,080 and 1,072
+    (each element's `Storage` holds one array more, and its init a local list); no init's parameters changed, so a
+    page's type check is the same work.

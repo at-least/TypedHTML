@@ -41,14 +41,8 @@ import TypedHTML
       == #"<p aria-live="polite" aria-relevant="additions text"></p>"#)
 }
 
-@Test func anEmptyIDAReferenceNamesTrapsAtTheARIA() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = ARIA(describedby: [""])
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("AcceptanceTests/ARIATests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(stderr.contains("an id is one token"), "stderr: \(stderr)")
+@Test func anEmptyIDAReferenceNamesIsRefusedAtTheARIA() {
+  let line = #line + 1
+  let div = Div(aria: ARIA(describedby: [""]), children: [])
+  expectRefusal(div, line: line, holding: "an id is one token")
 }

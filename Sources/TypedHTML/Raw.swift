@@ -1,18 +1,22 @@
 internal import AttributeRules
 
-/// `reason` is never read: it explains each use where it stands, so it traps empty, as `Words` do (decision 10).
+/// `reason` is never read: it explains each use where it stands, so it is refused empty, as `Words` are (decision 10).
 @_spi(Raw)
 public struct Raw: Phrasing, WalkedNode {
   let reason: Words
   let html: String
   let site: CallSite
+  /// Decision 53.
+  let refused: [Refused]
 
   public init(reason: Words, html: String, fileID: StaticString = #fileID, line: UInt = #line) {
     let site = CallSite(fileID: fileID, line: line)
-    reason.check(at: site)
+    var found = Refusals(site)
+    reason.check(into: &found)
     self.reason = reason
     self.html = html
     self.site = site
+    refused = found.list
   }
 
   /// Decision 45.
@@ -30,7 +34,7 @@ public struct Raw: Phrasing, WalkedNode {
   }
 
   func walk(_ walker: inout PageWalker) {
-    walker.raw(ids: markupIDs(html), at: site)
+    walker.raw(ids: markupIDs(html), at: site, refused: refused)
   }
 }
 
@@ -40,19 +44,24 @@ enum RawTextElement {
 }
 
 /// scripting.html's "Restrictions for contents of script elements" (decision 29).
-func checkRawText(_ text: String, element: RawTextElement, at site: CallSite) {
+func checkRawText(_ text: String, element: RawTextElement, into found: inout Refusals) {
+  for refusal in rawTextRefusals(text, element: element) {
+    found.refuse(refusal)
+  }
+}
+
+/// Decision 53: a source refused here is not written, as it would end the element and write what follows as markup.
+func rawTextRefusals(_ text: String, element: RawTextElement) -> [String] {
   switch element {
   case .script:
-    for sequence in ["<!--", "<script", "</script"] {
-      site.require(
-        !text.containsIgnoringASCIICase(sequence),
-        "InlineScript source holds \"\(sequence)\", which ends or changes the script element: write its \"<\" as \\x3C in a string (\\u003C in JSON)"
-      )
+    ["<!--", "<script", "</script"].filter { text.containsIgnoringASCIICase($0) }.map {
+      "InlineScript source holds \"\($0)\", which ends or changes the script element: write its \"<\" as \\x3C in a string (\\u003C in JSON)"
     }
   case .style:
-    site.require(
-      !text.containsIgnoringASCIICase("</style"),
-      "Style source holds \"</style\", which ends the element: write its \"<\" as \\3C in CSS")
+    text.containsIgnoringASCIICase("</style")
+      ? [
+        "Style source holds \"</style\", which ends the element: write its \"<\" as \\3C in CSS"
+      ] : []
   }
 }
 

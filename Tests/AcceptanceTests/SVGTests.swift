@@ -51,59 +51,37 @@ import TypedHTML
       == #"<svg xmlns="http://www.w3.org/2000/svg" width="1.171em" height="0.995em"></svg>"#)
 }
 
-@Test func aLengthThatIsNotFiniteTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = SVG(width: .em(.nan))
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("AcceptanceTests/SVGTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(stderr.contains("SVG width nan: give a finite number"), "stderr: \(stderr)")
+@Test func aLengthThatIsNotFiniteIsRefused() {
+  let line = #line + 1
+  let svg = SVG(width: .em(.nan))
+  expectRefusal(svg, line: line, holding: "SVG width nan: give a finite number")
 }
 
-@Test func aNumberThatIsNotFiniteTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Circle(cx: 12, r: .infinity).render()
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("AcceptanceTests/SVGTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(stderr.contains("Circle r inf: give a finite number"), "stderr: \(stderr)")
+@Test func aNumberThatIsNotFiniteIsRefused() {
+  let line = #line + 1
+  let circle = Circle(cx: 12, r: .infinity)
+  expectRefusal(circle, line: line, holding: "Circle r inf: give a finite number")
+  #expect(circle.render() == #"<circle cx="12" r="inf"/>"#)
 }
 
-@Test func anSVGAttributeTypedOnTheElementTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Path(d: "M0 0", attributes: [Attribute(name: "stroke-width", value: "2")])
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("AcceptanceTests/SVGTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(
-    stderr.contains(
-      "Path's attributes give stroke-width, which TypedHTML decides for Path: pass it as strokeWidth:\n"
-    ),
-    "stderr: \(stderr)")
+@Test func anSVGAttributeTypedOnTheElementIsRefused() {
+  let line = #line + 1
+  let path = Path(d: "M0 0", attributes: [Attribute(name: "stroke-width", value: "2")])
+  expectRefusal(
+    path, line: line,
+    ending:
+      "Path's attributes give stroke-width, which TypedHTML decides for Path: pass it as strokeWidth:"
+  )
 }
 
-@Test func aCommonSVGAttributeTheElementLeavesOutTrapsSayingWhy() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Line(attributes: [Attribute(name: "fill", value: "red")])
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("AcceptanceTests/SVGTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(
-    stderr.contains(
-      "Line's attributes give fill, which TypedHTML decides for Line: a line has no inside to fill: leave it out\n"
-    ), "stderr: \(stderr)")
+@Test func aCommonSVGAttributeTheElementLeavesOutIsRefusedSayingWhy() {
+  let line = #line + 1
+  let element = Line(attributes: [Attribute(name: "fill", value: "red")])
+  expectRefusal(
+    element, line: line,
+    ending:
+      "Line's attributes give fill, which TypedHTML decides for Line: a line has no inside to fill: leave it out"
+  )
 }
 
 @Test func aPlotThatStretchesToItsBoxSaysSo() {
@@ -123,29 +101,18 @@ import TypedHTML
       == #"<svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMinYMin meet"></svg>"#)
 }
 
-@Test func aTypedSVGNameInLowercaseThroughAttributesTraps() async {
+@Test func aTypedSVGNameInLowercaseThroughAttributesIsRefused() {
   // Decision 28: the HTML parser gives an SVG attribute back its capitals.
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = SVG(attributes: [Attribute(name: "preserveaspectratio", value: "none")])
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("AcceptanceTests/SVGTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(stderr.contains("pass it as preserveAspectRatio:"), "stderr: \(stderr)")
+  let line = #line + 1
+  let svg = SVG(attributes: [Attribute(name: "preserveaspectratio", value: "none")])
+  expectRefusal(svg, line: line, holding: "pass it as preserveAspectRatio:")
 }
 
-@Test func anSVGNameWithCapitalsTrapsNamingItsLowercase() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Path(d: "M0 0", attributes: [Attribute(name: "pathLength", value: "1")])
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("AcceptanceTests/SVGTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(stderr.contains("write it as \"pathlength\""), "stderr: \(stderr)")
+@Test func anSVGNameWithCapitalsIsRefusedNamingItsLowercase() {
+  let line = #line + 1
+  let path = Path(d: "M0 0", attributes: [Attribute(name: "pathLength", value: "1")])
+  expectRefusal(path, line: line, holding: "write it as \"pathlength\"")
+  #expect(path.render() == #"<path d="M0 0"/>"#)
 }
 
 @Test func aGridLineEndsAtAPercentOfItsBox() {
@@ -161,16 +128,10 @@ import TypedHTML
   )
 }
 
-@Test func aPaintURLNamingAnIDWithASpaceTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = G(fill: .url("two words"), children: [])
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("AcceptanceTests/SVGTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(stderr.contains("ID \"two words\": an id is one token"), "stderr: \(stderr)")
+@Test func aPaintURLNamingAnIDWithASpaceIsRefused() {
+  let line = #line + 1
+  let g = G(fill: .url("two words"), children: [])
+  expectRefusal(g, line: line, holding: "ID \"two words\": an id is one token")
 }
 
 /// Every element with every parameter it takes, so a render order, a written name or a walk that changes is seen.
@@ -248,80 +209,75 @@ import TypedHTML
   #expect(Div(children: [svg]).check().map(\.description) == [])
 }
 
-/// The traps' order: the attributes, then the id, classes and paints, then each number in the order it is written,
+/// The refusals' order: the attributes, then the id, classes and paints, then each number in the order it is written,
 /// the stroke width last.
-@Test func theFirstTrapIsTheAttributesThenTokensThenNumbersInWrittenOrder() async {
-  let attributes = await #expect(processExitsWith: .failure, observing: [\.standardErrorContent]) {
-    _ = SVG(
-      viewBox: ViewBox(minX: .nan, minY: 0, width: 1, height: 1), width: .em(.infinity),
-      strokeWidth: .nan, id: "two words", attributes: [Attribute(name: "fill", value: "x")])
-  }
-  let renderOrder = await #expect(processExitsWith: .failure, observing: [\.standardErrorContent]) {
-    _ = SVG(
-      viewBox: ViewBox(minX: 0, minY: .nan, width: 1, height: 1), height: .number(.nan),
-      strokeWidth: .nan)
-  }
-  let tokens = await #expect(processExitsWith: .failure, observing: [\.standardErrorContent]) {
-    _ = Rect(width: 1, height: 1, ry: .nan, stroke: .url("a b"), strokeWidth: .nan)
-  }
-  let strokeWidth = await #expect(processExitsWith: .failure, observing: [\.standardErrorContent]) {
-    _ = Use(href: "#a", height: .nan, strokeWidth: .nan)
-  }
-  let stderr = [attributes, renderOrder, tokens, strokeWidth].map {
-    String(decoding: $0?.standardErrorContent ?? [], as: UTF8.self)
-  }
+@Test func theRefusalsAreTheAttributesThenTokensThenNumbersInWrittenOrder() {
+  let attributes = SVG(
+    viewBox: ViewBox(minX: .nan, minY: 0, width: 1, height: 1), width: .em(.infinity),
+    strokeWidth: .nan, id: "two words", attributes: [Attribute(name: "fill", value: "x")])
+  let renderOrder = SVG(
+    viewBox: ViewBox(minX: 0, minY: .nan, width: 1, height: 1), height: .number(.nan),
+    strokeWidth: .nan)
+  let tokens = Rect(width: 1, height: 1, ry: .nan, stroke: .url("a b"), strokeWidth: .nan)
+  let strokeWidth = Use(href: "#a", height: .nan, strokeWidth: .nan)
+  let found = [
+    attributes.check(), renderOrder.check(), tokens.check(), strokeWidth.check(),
+  ].map { $0.map { $0.rule } }
+  let id =
+    "an id is one token, not empty and without whitespace; write it as one word such as \"email-field\""
   #expect(
-    stderr[0].contains("SVG's attributes give fill, which TypedHTML decides for SVG"),
-    "\(stderr[0])")
-  #expect(stderr[1].contains("SVG height nan: give a finite number"), "\(stderr[1])")
-  #expect(stderr[2].contains("ID \"a b\": an id is one token"), "\(stderr[2])")
-  #expect(stderr[3].contains("Use height nan: give a finite number"), "\(stderr[3])")
+    found == [
+      [
+        "SVG's attributes give fill, which TypedHTML decides for SVG: pass it as fill:",
+        "ID \"two words\": \(id)", "SVG width inf: give a finite number",
+        "SVG viewBox minX nan: give a finite number", "SVG strokeWidth nan: give a finite number",
+      ],
+      [
+        "SVG height nan: give a finite number", "SVG viewBox minY nan: give a finite number",
+        "SVG strokeWidth nan: give a finite number",
+      ],
+      [
+        "ID \"a b\": \(id)", "Rect ry nan: give a finite number",
+        "Rect strokeWidth nan: give a finite number",
+      ],
+      ["Use height nan: give a finite number", "Use strokeWidth nan: give a finite number"],
+    ])
 }
 
 /// ARIA in HTML has no rule for SVG's shapes: the subset takes no role or aria-* on them, and says so as its own.
-@Test func aRoleOnAShapeTrapsAsTheSubsetsChoice() async {
-  let expectLine = #line + 1
-  let result = await #expect(processExitsWith: .failure, observing: [\.standardErrorContent]) {
-    _ = Path(d: "M0 0", attributes: [Attribute(name: "role", value: "img")])
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("AcceptanceTests/SVGTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(
-    stderr.contains("Path's attributes give role, but Path takes no role or aria-* attribute\n"),
-    "stderr: \(stderr)")
+@Test func aRoleOnAShapeIsRefusedAsTheSubsetsChoice() {
+  let line = #line + 1
+  let path = Path(d: "M0 0", attributes: [Attribute(name: "role", value: "img")])
+  expectRefusal(
+    path, line: line,
+    ending:
+      "Path's attributes give role, but Path takes no role or aria-* attribute")
 }
 
-/// No SVG element takes `hx:`, so an htmx name's trap does not send the caller to it.
-@Test func anHtmxNameOnAnSVGElementTrapsWithoutNamingHx() async {
-  let attribute = await #expect(processExitsWith: .failure, observing: [\.standardErrorContent]) {
-    _ = SVG(attributes: [Attribute(name: "hx-get", value: "/x")])
-  }
-  let dataset = await #expect(processExitsWith: .failure, observing: [\.standardErrorContent]) {
-    _ = G(dataset: [DataAttribute(name: "hx-post", value: "/x")])
-  }
-  let handler = await #expect(processExitsWith: .failure, observing: [\.standardErrorContent]) {
-    _ = Circle(r: 1, attributes: [Attribute(name: "hx-on:click", value: "go()")])
-  }
-  let dataHandler = await #expect(processExitsWith: .failure, observing: [\.standardErrorContent]) {
-    _ = G(dataset: [DataAttribute(name: "hx-on-click", value: "go()")])
-  }
-  let stderr = [attribute, dataset, handler, dataHandler].map {
-    String(decoding: $0?.standardErrorContent ?? [], as: UTF8.self)
-  }
-  #expect(
-    stderr[0].contains("SVG's attributes give hx-get, but SVG takes no htmx attributes\n"),
-    "\(stderr[0])")
-  #expect(
-    stderr[1].contains(
-      "G's dataset gives data-hx-post, which htmx reads as hx-post, but G takes no htmx attributes\n"
-    ),
-    "\(stderr[1])")
-  #expect(
-    stderr[2].contains(
-      "Circle's attributes give hx-on:click, an event handler, which runs inline script: use a Script file, which adds the listener: addEventListener(\"click\", …)\n"
-    ), "\(stderr[2])")
-  #expect(
-    stderr[3].contains(
-      "G's dataset gives data-hx-on-click, which htmx reads as hx-on-click, an event handler, which runs inline script: use a Script file, which adds the listener: addEventListener(\"click\", …)\n"
-    ), "\(stderr[3])")
+/// No SVG element takes `hx:`, so an htmx name's refusal does not send the caller to it.
+@Test func anHtmxNameOnAnSVGElementIsRefusedWithoutNamingHx() {
+  let line = #line + 1
+  let svg = SVG(attributes: [Attribute(name: "hx-get", value: "/x")])
+  expectRefusal(
+    svg, line: line, ending: "SVG's attributes give hx-get, but SVG takes no htmx attributes")
+  let datasetLine = #line + 1
+  let g = G(dataset: [DataAttribute(name: "hx-post", value: "/x")])
+  expectRefusal(
+    g, line: datasetLine,
+    ending:
+      "G's dataset gives data-hx-post, which htmx reads as hx-post, but G takes no htmx attributes")
+  let handlerLine = #line + 1
+  let circle = Circle(r: 1, attributes: [Attribute(name: "hx-on:click", value: "go()")])
+  expectRefusal(
+    circle, line: handlerLine,
+    ending:
+      "Circle's attributes give hx-on:click, an event handler, which runs inline script: use a Script file, which adds the listener: addEventListener(\"click\", …)"
+  )
+  let dataHandlerLine = #line + 1
+  let dataHandler = G(dataset: [DataAttribute(name: "hx-on-click", value: "go()")])
+  expectRefusal(
+    dataHandler, line: dataHandlerLine,
+    ending:
+      "G's dataset gives data-hx-on-click, which htmx reads as hx-on-click, an event handler, which runs inline script: use a Script file, which adds the listener: addEventListener(\"click\", …)"
+  )
 }

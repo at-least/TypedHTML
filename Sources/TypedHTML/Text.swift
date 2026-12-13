@@ -6,10 +6,10 @@ extension String: Phrasing {
 }
 
 /// A `String` child may be empty: only `Words` names something (decision 42).
-func checkWords<Children: Sequence>(_ children: Children, at site: CallSite) {
+func checkWords<Children: Sequence>(_ children: Children, into found: inout Refusals) {
   for child in children {
     if let words = child as? Words {
-      words.check(at: site)
+      words.check(into: &found)
     }
   }
 }

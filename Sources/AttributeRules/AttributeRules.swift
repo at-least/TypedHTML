@@ -1,4 +1,4 @@
-// Shared by TypedHTML's traps and typedhtml-lint's refusal of a literal, so both say the same words (DESIGN.md
+// Shared by TypedHTML's refusals and typedhtml-lint's refusal of a literal, so both say the same words (DESIGN.md
 // decisions 13, 28 and 40).
 
 private func isOneToken(_ text: String) -> Bool {
@@ -42,7 +42,7 @@ package func dataAttributeNameRefusal(_ name: String) -> String? {
     : "DataAttribute name \"\(name)\": give the part after data-, in lowercase ASCII letters, digits, \"-\", \"_\" or \".\""
 }
 
-/// A name given twice is the trap's alone, as only it sees the list. `element` is a type name; with none, or one with
+/// A name given twice is the element's refusal alone, as only it sees the list. `element` is a type name; with none, or one with
 /// no row (a site's own part), only what every element refuses.
 package func attributeRefusal(_ name: String, element: String?) -> String? {
   let read = element.flatMap { element in
@@ -85,7 +85,7 @@ package func attributeRefusal(_ name: String, element: String?) -> String? {
   return nil
 }
 
-/// `name` is the part after `data-`. A name given twice is the trap's alone.
+/// `name` is the part after `data-`. A name given twice is the element's refusal alone.
 package func datasetRefusal(_ name: String, element: String) -> String? {
   let read = "\(element)'s dataset gives data-\(name), which htmx reads as \(name)"
   if name.hasPrefix("hx-on") {

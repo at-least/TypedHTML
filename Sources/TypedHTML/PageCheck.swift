@@ -5,21 +5,24 @@ public struct Refusal: Equatable, Sendable, CustomStringConvertible {
   public let line: UInt
   /// Element names from the fragment's root, with `#id` or `:nth-of-type(n)` where a name alone would not say which.
   public let path: String
+  /// An init's refusal (decision 53) is one message, its fix in it, and `fix` is empty.
   public let rule: String
   public let fix: String
 
   public var description: String {
-    "\(fileID):\(line): \(path): \(rule): \(fix)"
+    [fileID + ":\(line)", path, rule, fix].filter { !$0.isEmpty }.joined(separator: ": ")
   }
 }
 
 extension Node {
   /// Decision 33. Off a `Document`, a reference to an id is not judged: its target may stand outside the fragment.
+  /// Decision 53: with the refusals of each element's init (and of the values it took), first for each element.
   public func check() -> [Refusal] {
     var walker = PageWalker()
     walker.run(self)
-    walker.nestingRefusal?.trap()
-    return checkFragments(walker.finish(), isDocument: self is Document)
+    let nesting = walker.nestingRefusal.map { [$0] } ?? []
+    let loose = walker.looseRefused.map(Refusal.init)
+    return nesting + loose + checkFragments(walker.finish(), isDocument: self is Document)
   }
 }
 
@@ -55,43 +58,31 @@ extension Words: WalkedNode {
   }
 }
 
-/// `site` is nil where only parts are open: a part records none.
-struct NestingRefusal {
-  let message: String
-  let site: CallSite?
-
-  func trap() -> Never {
-    guard let site else { fatalError(message) }
-    site.fail(message)
-  }
-}
-
-func nestingRefusal(in root: any Node) -> NestingRefusal? {
-  var walker = PageWalker()
-  walker.run(root)
-  return walker.nestingRefusal
-}
-
 /// Noncopyable, so what it gathers has one owner (decision 35). It walks as `HTMLWriter` renders, over its own stack
 /// (decision 31).
 struct PageWalker: ~Copyable {
   private var roots: [CheckedElement] = []
-  private var open: [(name: String, attributes: CheckedAttributes, site: CallSite)] = []
+  private var open:
+    [(name: String, attributes: CheckedAttributes, site: CallSite, refused: [Refused])] = []
   private var openChildren: [[CheckedElement]] = []
   private var openContent: [(hasText: Bool, isOpaque: Bool)] = []
   private var openParts: [(part: any Node, elements: Int)] = []
   private var stack: [Step] = []
   private var deferredFrom = 0
-  /// The walk stops where it is set: a part that contains itself has no end.
-  private(set) var nestingRefusal: NestingRefusal?
+  /// The first level past the cap. The walk enters no part's content past it, as the render writes none: a part that
+  /// contains itself has no end. A built element past it ends, and is walked (decision 53).
+  private(set) var nestingRefusal: Refusal?
+  /// A kit's refusals that stand in no element.
+  private(set) var looseRefused: [Refused] = []
 
   enum Step {
     case node(any Node)
-    case enter(name: String, attributes: CheckedAttributes, site: CallSite)
+    case enter(name: String, attributes: CheckedAttributes, site: CallSite, refused: [Refused])
     case exit
     case partEnd
     case text(String)
-    case raw(ids: [String], site: CallSite)
+    case raw(ids: [String], site: CallSite, refused: [Refused])
+    case refuse(Refused)
   }
 
   private var isDeferring: Bool {
@@ -100,17 +91,19 @@ struct PageWalker: ~Copyable {
 
   mutating func run(_ root: any Node) {
     stack.append(.node(root))
-    while nestingRefusal == nil, let step = stack.popLast() {
+    while let step = stack.popLast() {
       deferredFrom = stack.count
       switch step {
       case .node(let node):
         dispatch(node)
         stack.reverseSuffix(from: deferredFrom)
-      case .enter(let name, let attributes, let site): enter(name, attributes, at: site)
+      case .enter(let name, let attributes, let site, let refused):
+        enter(name, attributes, at: site, refused: refused)
       case .exit: exit()
       case .partEnd: openParts.removeLast()
       case .text(let value): text(value)
-      case .raw(let ids, let site): raw(ids: ids, at: site)
+      case .raw(let ids, let site, let refused): raw(ids: ids, at: site, refused: refused)
+      case .refuse(let refused): refuse(refused)
       }
     }
   }
@@ -140,6 +133,12 @@ struct PageWalker: ~Copyable {
 
   private mutating func enterPart(_ part: any Node, content: [any Node]) {
     guard !content.isEmpty else { return }
+    guard open.count + openParts.count < nestingLimit else {
+      openParts.append((part, open.count))
+      checkNesting()
+      openParts.removeLast()
+      return
+    }
     visitAll(content)
     stack.append(.partEnd)
     openParts.append((part, open.count))
@@ -156,16 +155,19 @@ struct PageWalker: ~Copyable {
   }
 
   mutating func enter(
-    _ name: StaticString, _ attributes: consuming ElementAttributes, at site: CallSite
+    _ name: StaticString, _ attributes: consuming ElementAttributes, at site: CallSite,
+    refused: [Refused]
   ) {
-    enter(name.description, attributes.finish(), at: site)
+    enter(name.description, attributes.finish(), at: site, refused: refused)
   }
 
-  private mutating func enter(_ name: String, _ attributes: CheckedAttributes, at site: CallSite) {
+  private mutating func enter(
+    _ name: String, _ attributes: CheckedAttributes, at site: CallSite, refused: [Refused]
+  ) {
     guard !isDeferring else {
-      return stack.append(.enter(name: name, attributes: attributes, site: site))
+      return stack.append(.enter(name: name, attributes: attributes, site: site, refused: refused))
     }
-    open.append((name, attributes, site))
+    open.append((name, attributes, site, refused))
     openChildren.append([])
     openContent.append((hasText: false, isOpaque: false))
     checkNesting()
@@ -197,9 +199,11 @@ struct PageWalker: ~Copyable {
         "\(repeated.joined(separator: " and ")) contain each other; give one's content a case that holds none of them"
       }
     let path = (levels.prefix(3) + ["…"] + levels.suffix(4)).joined(separator: " > ")
-    nestingRefusal = NestingRefusal(
-      message: "nested deeper than \(nestingLimit) elements and parts at \(path): \(fix)",
-      site: open.last?.site)
+    // A part records no line (it is a site's own type): with no element open, the refusal names the part.
+    let site = open.last?.site
+    nestingRefusal = Refusal(
+      fileID: site?.fileID.description ?? partNames.last ?? "", line: site?.line ?? 0, path: path,
+      rule: "nested deeper than \(nestingLimit) elements and parts", fix: fix)
   }
 
   mutating func exit() {
@@ -209,16 +213,26 @@ struct PageWalker: ~Copyable {
     add(
       CheckedElement(
         name: entered.name, attributes: entered.attributes, site: entered.site,
-        children: openChildren.removeLast(),
+        refused: entered.refused, children: openChildren.removeLast(),
         content: CheckedContent(hasText: content.hasText, isOpaque: content.isOpaque)))
   }
 
-  mutating func raw(ids: [String], at site: CallSite) {
-    guard !isDeferring else { return stack.append(.raw(ids: ids, site: site)) }
+  /// Decision 53: a kit's refusal, kept on the element it stands in, or on the fragment where none is open.
+  mutating func refuse(_ refused: Refused) {
+    guard !isDeferring else { return stack.append(.refuse(refused)) }
+    if open.isEmpty {
+      looseRefused.append(refused)
+    } else {
+      open[open.count - 1].refused.append(refused)
+    }
+  }
+
+  mutating func raw(ids: [String], at site: CallSite, refused: [Refused]) {
+    guard !isDeferring else { return stack.append(.raw(ids: ids, site: site, refused: refused)) }
     add(
       CheckedElement(
         name: CheckedElement.raw, attributes: CheckedAttributes(values: [:], references: []),
-        site: site, children: [], rawIDs: ids))
+        site: site, refused: refused, children: [], rawIDs: ids))
   }
 
   private mutating func add(_ element: CheckedElement) {
@@ -243,17 +257,21 @@ final class CheckedElement {
   let name: String
   let attributes: CheckedAttributes
   let site: CallSite
+  /// Decision 53: what its init refused.
+  let refused: [Refused]
   let children: [CheckedElement]
   let content: CheckedContent
   let rawIDs: [String]
 
   init(
-    name: String, attributes: CheckedAttributes, site: CallSite, children: [CheckedElement],
+    name: String, attributes: CheckedAttributes, site: CallSite, refused: [Refused],
+    children: [CheckedElement],
     content: CheckedContent = CheckedContent(hasText: false, isOpaque: false), rawIDs: [String] = []
   ) {
     self.name = name
     self.attributes = attributes
     self.site = site
+    self.refused = refused
     self.children = children
     self.content = content
     self.rawIDs = rawIDs
@@ -392,6 +410,7 @@ private func checkFragment(
       let visit = Visit(
         element: entry.element, ancestors: ancestors, ruledAncestors: ruledAncestors,
         segments: isDocument && entry.depth > 0 ? segments.dropFirst() : segments[...])
+      refusals += entry.element.refused.map { Refusal(visit, $0) }
       refusals += pageRules(visit, page: &page, isDocument: isDocument).map { Refusal(visit, $0) }
       if isDocument {
         referenceRefusals += referenceRule(visit, ids: ids).map { Refusal(visit, $0) }
@@ -415,6 +434,22 @@ extension Refusal {
       fileID: visit.element.site.fileID.description, line: visit.element.site.line,
       path: visit.path,
       rule: broken.rule, fix: broken.fix)
+  }
+
+  /// At the line of the value's init or of the kit that named it (48), which may not be the element's.
+  init(_ visit: Visit, _ refused: Refused) {
+    self.init(refused, path: visit.path)
+  }
+
+  /// A kit's refusal standing in no element: its path is empty.
+  init(_ refused: Refused) {
+    self.init(refused, path: "")
+  }
+
+  private init(_ refused: Refused, path: String) {
+    self.init(
+      fileID: refused.site.fileID.description, line: refused.site.line, path: path,
+      rule: refused.message, fix: "")
   }
 }
 
@@ -457,3 +492,5 @@ private func pathSegment(
   }
   return element.name + ":nth-of-type(\(index + 1))"
 }
+
+let nestingFix = "a page nests tens of elements: build the deep levels as a list of siblings"

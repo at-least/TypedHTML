@@ -85,64 +85,35 @@ import TypedHTML
       == #"<body hx-push-url="true" hx-boost="true"></body>"#)
 }
 
-@Test func aCSSSelectorThatIsOneIDTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Hx(target: .css("#list"))
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("AcceptanceTests/HxTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(stderr.contains("use .id(\"list\")"), "stderr: \(stderr)")
+@Test func aCSSSelectorThatIsOneIDIsRefused() {
+  let line = #line + 1
+  let div = Div(hx: Hx(target: .css("#list")), children: [])
+  expectRefusal(div, line: line, holding: "use .id(\"list\")")
 }
 
-@Test func aCSSSelectorStartingWithAnHtmxKeywordTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Hx(target: .css("closest tr"))
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("AcceptanceTests/HxTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(stderr.contains("use .closest"), "stderr: \(stderr)")
+@Test func aCSSSelectorStartingWithAnHtmxKeywordIsRefused() {
+  let line = #line + 1
+  let div = Div(hx: Hx(target: .css("closest tr")), children: [])
+  expectRefusal(div, line: line, holding: "use .closest")
 }
 
-@Test func anInheritedTargetTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Hx(target: .inherit)
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("AcceptanceTests/HxTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(stderr.contains("stands only in include"), "stderr: \(stderr)")
+@Test func anInheritedTargetIsRefused() {
+  let line = #line + 1
+  let div = Div(hx: Hx(target: .inherit), children: [])
+  expectRefusal(div, line: line, holding: "stands only in include")
 }
 
-@Test func thisInAListOfDisabledElementsTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Hx(disabledElt: [.this, .find("button")])
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("AcceptanceTests/HxTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(stderr.contains("takes .this alone"), "stderr: \(stderr)")
+@Test func thisInAListOfDisabledElementsIsRefused() {
+  let line = #line + 1
+  let div = Div(hx: Hx(disabledElt: [.this, .find("button")]), children: [])
+  expectRefusal(div, line: line, holding: "takes .this alone")
 }
 
-@Test func aCustomEventWithASpaceTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = HxTrigger(.custom("item saved"))
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("AcceptanceTests/HxTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(stderr.contains("an event name holds no whitespace"), "stderr: \(stderr)")
+@Test func aCustomEventWithASpaceIsRefused() {
+  let line = #line + 1
+  let div = Div(hx: Hx(trigger: [HxTrigger(.custom("item saved"))]), children: [])
+  expectRefusal(div, line: line, holding: "an event name holds no whitespace")
+  #expect(div.render() == #"<div hx-trigger="item saved"></div>"#)
 }
 
 @Test func eachRequestVerbWritesItsOwnAttribute() {
@@ -182,101 +153,56 @@ import TypedHTML
       == ##"<div hx-target="#-\31 x"></div>"##, "CSS.escape escapes a digit after a leading dash")
 }
 
-@Test func aNegativeTimingTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = HxSwap(.innerHTML, swapDelay: .seconds(-1))
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("AcceptanceTests/HxTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(stderr.contains("give a duration of zero or more"), "stderr: \(stderr)")
+@Test func aNegativeTimingIsRefused() {
+  let line = #line + 1
+  let div = Div(hx: Hx(swap: HxSwap(.innerHTML, swapDelay: .seconds(-1))), children: [])
+  expectRefusal(div, line: line, holding: "give a duration of zero or more")
 }
 
-@Test func aCustomEventWithACommaTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = HxTrigger(.custom("saved,closed"))
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("AcceptanceTests/HxTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(stderr.contains("an event name holds no whitespace, comma"), "stderr: \(stderr)")
+@Test func aCustomEventWithACommaIsRefused() {
+  let line = #line + 1
+  let div = Div(hx: Hx(trigger: [HxTrigger(.custom("saved,closed"))]), children: [])
+  expectRefusal(div, line: line, holding: "an event name holds no whitespace, comma")
 }
 
-@Test func aTimingOfPartOfAMillisecondTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = HxTrigger.every(.microseconds(1500))
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("AcceptanceTests/HxTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(
-    stderr.contains(
-      "htmx timing 0.0015 seconds: htmx reads whole milliseconds; give a multiple of 1 ms"),
-    "stderr: \(stderr)")
+@Test func aTimingOfPartOfAMillisecondIsRefused() {
+  let line = #line + 1
+  let div = Div(hx: Hx(trigger: [HxTrigger.every(.microseconds(1500))]), children: [])
+  expectRefusal(
+    div, line: line,
+    holding: "htmx timing 0.0015 seconds: htmx reads whole milliseconds; give a multiple of 1 ms")
 }
 
-@Test func anEmptyListOfParamsToIncludeTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Hx(params: .only([]))
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("AcceptanceTests/HxTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(
-    stderr.contains("Hx params: .only([]) includes no parameter: use .noParams"),
-    "stderr: \(stderr)")
+@Test func anEmptyListOfParamsToIncludeIsRefused() {
+  let line = #line + 1
+  let div = Div(hx: Hx(params: .only([])), children: [])
+  expectRefusal(
+    div, line: line, holding: "Hx params: .only([]) includes no parameter: use .noParams")
 }
 
-@Test func anEmptyListOfParamsToExcludeTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Hx(params: .not([]))
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("AcceptanceTests/HxTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(
-    stderr.contains("Hx params: .not([]) excludes no parameter: use .all"), "stderr: \(stderr)")
+@Test func anEmptyListOfParamsToExcludeIsRefused() {
+  let line = #line + 1
+  let div = Div(hx: Hx(params: .not([])), children: [])
+  expectRefusal(div, line: line, holding: "Hx params: .not([]) excludes no parameter: use .all")
 }
 
 /// A browser's timer reads its delay as a 32-bit integer of milliseconds: a longer one wraps and fires at once.
-@Test func aTimingLongerThanABrowserTimerWaitsTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = HxTrigger.every(.seconds(Int64.max / 1000 + 1) + .milliseconds(1))
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("AcceptanceTests/HxTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(
-    stderr.contains(
-      "a browser's timer waits at most 2147483647 ms (about 24.8 days); give a shorter duration"),
-    "stderr: \(stderr)")
+@Test func aTimingLongerThanABrowserTimerWaitsIsRefused() {
+  let every = HxTrigger.every(.seconds(Int64.max / 1000 + 1) + .milliseconds(1))
+  let line = #line - 1
+  let div = Div(hx: Hx(trigger: [every]), children: [])
+  expectRefusal(
+    div, line: line,
+    holding:
+      "a browser's timer waits at most 2147483647 ms (about 24.8 days); give a shorter duration")
 }
 
-@Test func aTimingOfWholeSecondsLongerThanABrowserTimerWaitsTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = HxSwap(.innerHTML, settleDelay: .seconds(2_147_484))
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("AcceptanceTests/HxTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(
-    stderr.contains(
-      "htmx timing 2147484.0 seconds: a browser's timer waits at most 2147483647 ms"),
-    "stderr: \(stderr)")
+@Test func aTimingOfWholeSecondsLongerThanABrowserTimerWaitsIsRefused() {
+  let line = #line + 1
+  let div = Div(hx: Hx(swap: HxSwap(.innerHTML, settleDelay: .seconds(2_147_484))), children: [])
+  expectRefusal(
+    div, line: line,
+    holding: "htmx timing 2147484.0 seconds: a browser's timer waits at most 2147483647 ms")
 }
 
 @Test func theLongestTimingABrowserTimerWaitsIsWritten() {
@@ -285,20 +211,14 @@ import TypedHTML
       == #"<div hx-trigger="every 2147483647ms"></div>"#)
 }
 
-@Test func anEveryOfZeroTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = HxTrigger.every(.zero)
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("AcceptanceTests/HxTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(
-    stderr.contains(
+@Test func anEveryOfZeroIsRefused() {
+  let line = #line + 1
+  let div = Div(hx: Hx(trigger: [HxTrigger.every(.zero)]), children: [])
+  expectRefusal(
+    div, line: line,
+    holding:
       "HxTrigger.every(0.0 seconds) polls with no gap between requests: give it an interval of 1 ms or more"
-    ),
-    "stderr: \(stderr)")
+  )
 }
 
 /// Only every refuses zero: a delay, throttle, swap or settle of zero waits for nothing, as asked.
@@ -325,45 +245,29 @@ import TypedHTML
       == #"<div hx-swap-oob="beforeend:#table tbody"></div>"#)
 }
 
-@Test func anOutOfBandSwapByItsOwnIDWithNoIDTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Tbody(hx: Hx(swapOOB: .replace), rows: [])
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("AcceptanceTests/HxTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(
-    stderr.contains(
-      "Tbody's hx gives swapOOB: .replace with no id: htmx swaps it for the element of the same id, and swaps nothing without one: give Tbody its id:, or name the element to swap with .bySelector\n"
-    ),
-    "stderr: \(stderr)")
+@Test func anOutOfBandSwapByItsOwnIDWithNoIDIsRefused() {
+  let line = #line + 1
+  let div = Tbody(hx: Hx(swapOOB: .replace), rows: [])
+  expectRefusal(
+    div, line: line,
+    ending:
+      "Tbody's hx gives swapOOB: .replace with no id: htmx swaps it for the element of the same id, and swaps nothing without one: give Tbody its id:, or name the element to swap with .bySelector"
+  )
 }
 
-@Test func anOutOfBandSwapByAStyleWithNoIDTraps() async {
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Div(hx: Hx(swapOOB: .byID(.beforeend)), children: [])
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(
-    stderr.contains("Div's hx gives swapOOB: .byID(.beforeend) with no id: "), "stderr: \(stderr)")
+@Test func anOutOfBandSwapByAStyleWithNoIDIsRefused() {
+  let line = #line + 1
+  let div = Div(hx: Hx(swapOOB: .byID(.beforeend)), children: [])
+  expectRefusal(div, line: line, holding: "Div's hx gives swapOOB: .byID(.beforeend) with no id: ")
 }
 
-@Test func anOutOfBandSwapOfOuterHTMLByIDTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Hx(swapOOB: .byID(.outerHTML))
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("AcceptanceTests/HxTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(
-    stderr.contains("Hx swapOOB: .byID(.outerHTML) is htmx's true: write .replace\n"),
-    "stderr: \(stderr)")
+@Test func anOutOfBandSwapOfOuterHTMLByIDIsRefused() {
+  let line = #line + 1
+  let div = Div(id: "log", hx: Hx(swapOOB: .byID(.outerHTML)), children: [])
+  expectRefusal(
+    div, line: line,
+    ending:
+      "Hx swapOOB: .byID(.outerHTML) is htmx's true: write .replace")
 }
 
 @Test func disinheritWritesAStarOrTheAttributesNames() {
@@ -378,30 +282,22 @@ import TypedHTML
       == #"<div hx-boost="true" hx-disinherit="*"></div>"#)
 }
 
-@Test func disinheritingNothingTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Hx(disinherit: .only([]))
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("AcceptanceTests/HxTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(
-    stderr.contains("Hx disinherit: .only([]) disinherits nothing: leave disinherit out\n"),
-    "stderr: \(stderr)")
+@Test func disinheritingNothingIsRefused() {
+  let line = #line + 1
+  let div = Div(hx: Hx(disinherit: .only([])), children: [])
+  expectRefusal(
+    div, line: line,
+    ending:
+      "Hx disinherit: .only([]) disinherits nothing: leave disinherit out")
 }
 
-@Test func anOutOfBandSwapInAttributesNamesHx() async {
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Div(attributes: [Attribute(name: "hx-swap-oob", value: "true")], children: [])
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(
-    stderr.contains("Div's attributes give hx-swap-oob: pass it as hx: Hx(…)\n"),
-    "stderr: \(stderr)")
+@Test func anOutOfBandSwapInAttributesNamesHx() {
+  let line = #line + 1
+  let div = Div(attributes: [Attribute(name: "hx-swap-oob", value: "true")], children: [])
+  expectRefusal(
+    div, line: line,
+    ending:
+      "Div's attributes give hx-swap-oob: pass it as hx: Hx(…)")
 }
 
 /// hx-swap-oob.html's "Slippery SVGs": an element with no hx: is swapped out of band too.
@@ -414,41 +310,29 @@ import TypedHTML
       == #"<col hx-swap-oob="true">"#)
 }
 
-@Test func anOutOfBandSelectorOfWhitespaceTraps() async {
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Hx(swapOOB: .bySelector(.beforeend, " "))
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains(#"CSSSelector " ": give the selector, as in "tr""#), "stderr: \(stderr)")
+@Test func anOutOfBandSelectorOfWhitespaceIsRefused() {
+  let line = #line + 1
+  let div = Div(hx: Hx(swapOOB: .bySelector(.beforeend, " ")), children: [])
+  expectRefusal(div, line: line, holding: #"CSSSelector " ": give the selector, as in "tr""#)
 }
 
-@Test func anOutOfBandSelectorThatIsOneIDTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Hx(swapOOB: .bySelector(.noSwap, "#log"))
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("AcceptanceTests/HxTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(
-    stderr.contains(
+@Test func anOutOfBandSelectorThatIsOneIDIsRefused() {
+  let line = #line + 1
+  let div = Div(hx: Hx(swapOOB: .bySelector(.noSwap, "#log")), children: [])
+  expectRefusal(
+    div, line: line,
+    ending:
       ##"Hx swapOOB: .bySelector(.noSwap, "#log") names one id: give this element id: "log", the ID that element's id takes, and write .byID(.noSwap)"##
-        + "\n"
-    ),
-    "stderr: \(stderr)")
+  )
 }
 
-@Test func anOutOfBandOuterHTMLSelectorThatIsOneIDNamesReplace() async {
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Hx(swapOOB: .bySelector(.outerHTML, "#log"))
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains(#"takes, and write .replace"# + "\n"), "stderr: \(stderr)")
+@Test func anOutOfBandOuterHTMLSelectorThatIsOneIDNamesReplace() {
+  let line = #line + 1
+  let div = Div(hx: Hx(swapOOB: .bySelector(.outerHTML, "#log")), children: [])
+  expectRefusal(
+    div, line: line,
+    ending:
+      "takes, and write .replace")
 }
 
 @Test func disinheritWritesEachInheritedAttributesName() {
@@ -464,54 +348,39 @@ import TypedHTML
   )
 }
 
-@Test func disinheritInAttributesNamesHx() async {
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Div(attributes: [Attribute(name: "hx-disinherit", value: "*")], children: [])
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(
-    stderr.contains("Div's attributes give hx-disinherit: pass it as hx: Hx(…)\n"),
-    "stderr: \(stderr)")
+@Test func disinheritInAttributesNamesHx() {
+  let line = #line + 1
+  let div = Div(attributes: [Attribute(name: "hx-disinherit", value: "*")], children: [])
+  expectRefusal(
+    div, line: line,
+    ending:
+      "Div's attributes give hx-disinherit: pass it as hx: Hx(…)")
 }
 
 /// Only hx-swap-oob is taken on an element with no hx:.
-@Test func disinheritOnAnElementWithoutHxTraps() async {
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Col(attributes: [Attribute(name: "hx-disinherit", value: "*")])
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(
-    stderr.contains("Col's attributes give hx-disinherit, but Col takes no htmx attributes\n"),
-    "stderr: \(stderr)")
+@Test func disinheritOnAnElementWithoutHxIsRefused() {
+  let line = #line + 1
+  let div = Col(attributes: [Attribute(name: "hx-disinherit", value: "*")])
+  expectRefusal(
+    div, line: line,
+    ending:
+      "Col's attributes give hx-disinherit, but Col takes no htmx attributes")
 }
 
-@Test func anOutOfBandSwapInADatasetNamesWhatTakesIt() async {
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Div(dataset: [DataAttribute(name: "hx-swap-oob", value: "true")], children: [])
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(
-    stderr.contains(
-      "Div's dataset gives data-hx-swap-oob, which htmx reads as hx-swap-oob: pass it as hx: Hx(…)\n"
-    ),
-    "stderr: \(stderr)")
-  let onCol = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Col(dataset: [DataAttribute(name: "hx-swap-oob", value: "true")])
-  }
-  let colStderr = String(decoding: onCol?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(
-    colStderr.contains(
+@Test func anOutOfBandSwapInADatasetNamesWhatTakesIt() {
+  let line = #line + 1
+  let div = Div(dataset: [DataAttribute(name: "hx-swap-oob", value: "true")], children: [])
+  expectRefusal(
+    div, line: line,
+    ending:
+      "Div's dataset gives data-hx-swap-oob, which htmx reads as hx-swap-oob: pass it as hx: Hx(…)")
+  let colLine = #line + 1
+  let col = Col(dataset: [DataAttribute(name: "hx-swap-oob", value: "true")])
+  expectRefusal(
+    col, line: colLine,
+    ending:
       #"Col's dataset gives data-hx-swap-oob, which htmx reads as hx-swap-oob: pass it as attributes: [Attribute(name: "hx-swap-oob", value: …)]"#
-        + "\n"),
-    "stderr: \(colStderr)")
+  )
 }
 
 /// Decision 51: a kit's part holding the question adds it to the page's Hx, every other attribute kept.
@@ -524,45 +393,30 @@ import TypedHTML
   )
 }
 
-@Test func confirmingAnHxThatAlreadyAsksTraps() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Hx(confirm: "Sure?").confirming("Delete this job?")
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("AcceptanceTests/HxTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(
-    stderr.contains(
+@Test func confirmingAnHxThatAlreadyAsksIsRefused() {
+  let line = #line + 1
+  let button = Button(hx: Hx(confirm: "Sure?").confirming("Delete this job?"), children: ["Delete"])
+  expectRefusal(
+    button, line: line,
+    ending:
       #"Hx confirming("Delete this job?"): this Hx already asks "Sure?": give the question once, and leave confirm: out of the Hx"#
-        + "\n"),
-    "stderr: \(stderr)")
+  )
 }
 
-@Test func confirmingWithNoWordsTrapsAtTheLineGiven() async {
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Hx().confirming(" ", fileID: "Site/Page.swift", line: 7)
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("Site/Page.swift:7: "), "stderr: \(stderr)")
-  #expect(stderr.contains(#"Words " " are empty or whitespace"#), "stderr: \(stderr)")
+@Test func confirmingWithNoWordsIsRefusedAtTheLineGiven() {
+  let button = Button(
+    hx: Hx().confirming(" ", fileID: "Site/Page.swift", line: 7), children: ["Delete"])
+  expectRefusal(
+    button, line: 7, holding: #"Words " " are empty or whitespace"#, fileID: "Site/Page.swift")
 }
 
-@Test func anHxWhoseQuestionIsBlankTrapsUnderItsParametersName() async {
-  let expectLine = #line + 1
-  let result = await #expect(
-    processExitsWith: .failure, observing: [\.standardErrorContent]
-  ) {
-    _ = Hx(request: .delete("/jobs/7"), confirm: " ")
-  }
-  let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-  #expect(stderr.contains("AcceptanceTests/HxTests.swift:\(expectLine): "), "stderr: \(stderr)")
-  #expect(
-    stderr.contains(
+@Test func anHxWhoseQuestionIsBlankIsRefusedUnderItsParametersName() {
+  let line = #line + 1
+  let button = Button(hx: Hx(request: .delete("/jobs/7"), confirm: " "), children: ["Delete"])
+  expectRefusal(
+    button, line: line,
+    ending:
       #"Hx confirm: Words " " are empty or whitespace: words name something, so write them, or leave out the parameter or child they stand in"#
-        + "\n"),
-    "stderr: \(stderr)")
+  )
+  #expect(button.render() == #"<button hx-delete="/jobs/7" hx-confirm=" ">Delete</button>"#)
 }

@@ -3,13 +3,14 @@ internal import AttributeRules
 public struct Attribute: Sendable {
   let name: StaticString
   let value: String?
+  /// Decision 53: a name the HTML syntax refuses or with an ASCII capital, SVG's (`pathLength`) included.
+  let refused: Refused?
 
-  /// Traps on a name the HTML syntax refuses or with an ASCII capital, SVG's (`pathLength`) included.
   public init(
     name: StaticString, value: String?, fileID: StaticString = #fileID, line: UInt = #line
   ) {
-    if let refusal = attributeNameRefusal(name.description) {
-      CallSite(fileID: fileID, line: line).fail(refusal)
+    refused = attributeNameRefusal(name.description).map {
+      Refused(site: CallSite(fileID: fileID, line: line), message: $0)
     }
     self.name = name
     self.value = value
@@ -37,23 +38,33 @@ public struct Attribute: Sendable {
 public struct DataAttribute: Sendable {
   let name: StaticString
   let value: String
+  /// Decision 53: a name outside dom.html's "custom data attribute" names, restricted to ASCII, and words empty or
+  /// whitespace (42).
+  let refused: [Refused]
+  let isNameRefused: Bool
 
-  /// Traps on a name outside dom.html's "custom data attribute" names, restricted to ASCII.
   public init(
     name: StaticString, value: String, fileID: StaticString = #fileID, line: UInt = #line
   ) {
-    if let refusal = dataAttributeNameRefusal(name.description) {
-      CallSite(fileID: fileID, line: line).fail(refusal)
-    }
+    var found = Refusals(CallSite(fileID: fileID, line: line))
+    let nameRefusal = dataAttributeNameRefusal(name.description)
+    if let nameRefusal { found.refuse(nameRefusal) }
     self.name = name
     self.value = value
+    refused = found.list
+    isNameRefused = nameRefusal != nil
   }
 
-  /// Traps on the name as `init(name:value:)` does, and on words empty or whitespace (decision 42).
   public init(name: StaticString, value: Words, fileID: StaticString = #fileID, line: UInt = #line)
   {
-    self.init(name: name, value: value.text, fileID: fileID, line: line)
-    value.check(at: CallSite(fileID: fileID, line: line))
+    var found = Refusals(CallSite(fileID: fileID, line: line))
+    let nameRefusal = dataAttributeNameRefusal(name.description)
+    if let nameRefusal { found.refuse(nameRefusal) }
+    value.check(into: &found)
+    self.name = name
+    self.value = value.text
+    refused = found.list
+    isNameRefused = nameRefusal != nil
   }
 
   /// Decision 45.
@@ -71,27 +82,39 @@ public struct DataAttribute: Sendable {
   }
 }
 
-/// Decision 28.
+/// Decision 28. What it refuses is left out of what it returns, so the render writes no attribute the element
+/// refused: a name that could end the tag, one a parameter writes or that runs a script, one given twice (53).
 func checkUntyped(
-  _ attributes: [Attribute], dataset: [DataAttribute], element: StaticString, at site: CallSite
-) {
+  _ attributes: [Attribute], dataset: [DataAttribute], element: StaticString,
+  into found: inout Refusals
+) -> (attributes: [Attribute], dataset: [DataAttribute]) {
   var names: Set<String> = []
+  var kept: [Attribute] = []
   for attribute in attributes {
     let name = attribute.name.description
-    site.require(
+    var refusals = Refusals(found.site)
+    if let refused = attribute.refused { refusals.add([refused]) }
+    refusals.require(
       names.insert(name).inserted, "\(element)'s attributes give \(name) twice: give it once")
     if let refusal = attributeRefusal(name, element: element.description) {
-      site.fail(refusal)
+      refusals.refuse(refusal)
     }
+    if refusals.list.isEmpty { kept.append(attribute) }
+    found.add(refusals.list)
   }
   var dataNames: Set<String> = []
+  var keptData: [DataAttribute] = []
   for attribute in dataset {
     let name = attribute.name.description
-    site.require(
+    var refusals = Refusals(found.site)
+    refusals.require(
       dataNames.insert(name).inserted, "\(element)'s dataset gives data-\(name) twice: give it once"
     )
     if let refusal = datasetRefusal(name, element: element.description) {
-      site.fail(refusal)
+      refusals.refuse(refusal)
     }
+    if refusals.list.isEmpty && !attribute.isNameRefused { keptData.append(attribute) }
+    found.add(attribute.refused + refusals.list)
   }
+  return (kept, keptData)
 }
