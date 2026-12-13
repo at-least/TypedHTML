@@ -154,3 +154,15 @@ import TypedHTML
   expectRefusal(
     head, line: line, holding: #"Words " Jobs - Acme" hold Words that are empty or whitespace"#)
 }
+
+/// Decision 57: a full-width space (what a Chinese or Japanese input method's space bar types), a no-break space and
+/// a zero-width one say nothing; a word in any script says something.
+@Test(arguments: ["\u{3000}", "\u{00A0}", "\u{200B}", " \u{3000}\u{FEFF} ", "\u{2003}\u{200D}"])
+func textOfUnicodeWhitespaceOrNothingVisibleIsBlank(text: String) {
+  #expect(Words(text) == nil)
+}
+
+@Test(arguments: ["王", "\u{3000}王\u{3000}", "😀", "é"])
+func textWithAVisibleCharacterIsWords(text: String) {
+  #expect(Words(text)?.render().html == text)
+}

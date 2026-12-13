@@ -682,3 +682,9 @@ func anUnsafeConstructIsRefusedInASite(expression: String, what: String) {
       "Page.swift:2: error: \(what): a page handles no pointer, and strict memory safety only asks that one be marked: use the safe API (an Array, a String's utf8, a Span), or exclude a file that must, as --exclude <path>=<reason> in typedhtml-lint.txt (TypedHTML's decision 56)"
     ])
 }
+
+/// Decision 57: a literal of a full-width space is as blank as "".
+@Test func aFullWidthSpaceLiteralIsRefusedWhereWordsAreTaken() {
+  let found = literalRefusals("Head(title: \"\u{3000}\")")
+  #expect(found.count == 1 && found[0].contains("are empty or whitespace"), "\(found)")
+}

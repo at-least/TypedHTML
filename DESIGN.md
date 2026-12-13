@@ -953,3 +953,11 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     line, the writer's copy of a `StaticString`'s bytes inside `withUTF8Buffer` (its buffer the binary's, alive for
     the closure): a safe copy (`value.description.utf8`) makes a `String` for each piece of markup a render writes.
     A C library's wrapper cannot do without pointers, and marks each where it stands (/style's swift.md).
+
+57. **Words are blank by Unicode's measure.** `Words(text)` was nil, and the init's and the lint's refusal fired, only
+    for ASCII whitespace, so a name of one full-width space (U+3000, what a Chinese or Japanese input method's space
+    bar types, lab's totality found) passed and a heading or a button was drawn with nothing to see or hear; U+00A0
+    and U+200B the same. Text is blank when every scalar has Unicode's White_Space property or is default-ignorable
+    (draws nothing: U+200B, U+FEFF, a joiner, a variation selector). `isBlank` in `AttributeRules` is the one test,
+    read by `Words(_:)`, the init's refusal and `typedhtml-lint`'s refusal of a literal. An id and a class stay
+    judged by HTML's whitespace, which is ASCII's: the parser splits a token there and nowhere else.

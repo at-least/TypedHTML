@@ -7,9 +7,18 @@ private func isOneToken(_ text: String) -> Bool {
 
 /// Decision 10: the refusal of Words that are empty or whitespace, the init's and the lint's for a literal (55).
 package func wordsRefusal(_ text: String) -> String? {
-  text.utf8.allSatisfy(isASCIIWhitespace)
+  isBlank(text)
     ? "Words \(text.debugDescription) are empty or whitespace: words name something, so write them, or leave out the parameter or child they stand in"
     : nil
+}
+
+/// Decision 57: words say nothing when every scalar is Unicode's White_Space (U+3000, the space a Chinese or Japanese
+/// input method types, and U+00A0) or draws nothing (U+200B, U+FEFF, a variation selector). HTML's own whitespace,
+/// which an id and a class are judged by, is ASCII's.
+package func isBlank(_ text: String) -> Bool {
+  text.unicodeScalars.allSatisfy {
+    $0.properties.isWhitespace || $0.properties.isDefaultIgnorableCodePoint
+  }
 }
 
 package func idRefusal(_ value: String) -> String? {

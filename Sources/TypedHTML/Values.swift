@@ -265,7 +265,7 @@ public struct Words: Phrasing, Hashable, ExpressibleByStringInterpolation {
   /// Decision 52: text made at run time, `nil` when it is empty or ASCII whitespace, so the caller says what stands
   /// in for it (`Words(row.name) ?? "Untitled"`).
   public init?(_ text: String) {
-    guard !text.utf8.allSatisfy(isASCIIWhitespace) else { return nil }
+    guard !AttributeRules.isBlank(text) else { return nil }
     self.text = text
     holdsBlankWords = false
     origin = nil
