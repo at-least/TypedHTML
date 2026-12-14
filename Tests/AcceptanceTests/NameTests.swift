@@ -108,6 +108,13 @@ import TypedHTML
   expectRefusal(button, line: line, holding: "are empty or whitespace")
 }
 
+@Test func emptyWordsAsATemplateChildAreRefused() {
+  let label: Words = ""
+  let line = #line + 1
+  let template = Template(children: [label])
+  expectRefusal(template, line: line, holding: "are empty or whitespace")
+}
+
 @Test func anEmptySVGTitleIsRefused() {
   let title: Words = ""
   let line = #line + 1

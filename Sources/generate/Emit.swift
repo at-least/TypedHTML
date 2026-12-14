@@ -618,8 +618,10 @@ let capSource = """
 
 let walkedFieldTypes: Set<String> = ["DlGroup", "DlGroups", "TableRows"]
 
-/// Children that may hold text, which the init checks as `Words` (decision 42).
-let textChildTypes: Set<String> = ["[any Flow]", "[any Phrasing]", "[any PhrasingOrHeading]"]
+/// Children that may hold text, which the init checks as `Words` (decision 42): `Template`'s `[any Node]` too.
+let textChildTypes: Set<String> = [
+  "[any Flow]", "[any Phrasing]", "[any PhrasingOrHeading]", "[any Node]",
+]
 
 /// Decision 2's content categories.
 let categoryProtocols: Set<String> = [

@@ -34411,6 +34411,7 @@ public struct Template: Metadata, Phrasing, WalkedNode {
     }
     lang?.check(into: &found)
     title?.check(into: &found)
+    checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
     if isTooDeep { found.refuse(nestedTooDeep) }
