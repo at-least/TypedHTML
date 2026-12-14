@@ -918,7 +918,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     would be silent there. `sourceFindings` refuses `fatalError` with the other traps (an unavailable init's body,
     `fatalError("unavailable")`, aside), and a test applies it to `Sources/TypedHTML` and `Sources/AttributeRules`;
     the tools that run while a site builds (the generator, `typedhtml-lint`, the plugin) may stop a build with it.
-    It refuses a force unwrap, `as!` and `try!` there too, each a trap on a value the code did not expect, and so
+    It refuses a force unwrap, `as!` and `try!` there too (a `!` first on its line or after `switch` is the prefix
+    not), each a trap on a value the code did not expect, and so
     does `typedhtml-lint` in every target a site builds pages in: one `!` meeting a `nil` ends the server as a trap
     did. What no source rule reads, an index out of range or an arithmetic overflow, was read by hand at each place a
     page's value reaches one (the timing above, tables.html's clamps on a span, the cap). `scripts/release-trap.sh`

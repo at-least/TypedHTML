@@ -80,13 +80,15 @@ func afterAngles(from position: Int, in tokens: [Token]) -> Int {
 }
 
 /// Decision 53: "as!", "try!" or "a force unwrap (!)" where the token at `index` is one, each a trap on a value the
-/// code did not expect. A postfix "!" stands right after a name, ")" or "]"; a prefix one after an operator or a
-/// keyword that starts an expression. A "try !g()" reads as try!, as the lexer keeps no spaces.
+/// code did not expect. A postfix "!" stands right after a name, ")" or "]" on its line; a prefix one after an
+/// operator, a keyword that starts an expression, or a line's end, as Swift reads an operator with space before it as
+/// prefix. A "try !g()" reads as try!, as the lexer keeps no spaces within a line.
 func forced(at index: Int, in tokens: [Token]) -> String? {
   let token = tokens[index]
   guard token.kind == .symbol, token.text.hasPrefix("!"), !token.text.hasPrefix("!="), index > 0
   else { return nil }
   let before = tokens[index - 1]
+  guard before.line == token.line else { return nil }
   let isPostfix =
     switch before.kind {
     case .word: before.text == "try" || !keywordsBeforeAnExpression.contains(before.text)

@@ -255,7 +255,7 @@ private struct Lexer: ~Copyable {
 }
 
 let keywordsBeforeAnExpression: Set<String> = [
-  "return", "case", "in", "where", "if", "guard", "while", "else", "try", "await", "throw", "yield",
+  "return", "case", "in", "where", "if", "guard", "while", "else", "switch", "try", "await", "throw", "yield",
 ]
 
 private let operatorBytes: Set<UInt8> = Set("=-+*/%<>!&|^~?.".utf8)

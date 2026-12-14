@@ -82,6 +82,30 @@ import Testing
     ])
 }
 
+/// A `!` after `switch`, or first on its line, is a prefix not: Swift reads an operator with space before it as prefix.
+@Test func aPrefixNotOnANewLineOrAfterSwitchIsNotAForceUnwrap() {
+  let source = """
+    func f(flag: Bool, other: Bool) -> Bool {
+      switch !flag {
+      case true: return true
+      case false:
+        let both = other
+          && !flag
+        return both
+      }
+    }
+    func g(found: Bool) -> Bool {
+      found
+        == !found
+    }
+    func h(a: Bool) {
+      _ = a
+      !a ? print("no") : print("yes")
+    }
+    """
+  #expect(sourceFindings(lex(source)) == [])
+}
+
 /// Decision 56: the library's one unsafe line is the writer's copy of a StaticString's bytes.
 @Test func anUnsafeConstructIsRefusedButTheWritersCopy() {
   let source = """
