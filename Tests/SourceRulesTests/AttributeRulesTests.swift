@@ -62,3 +62,12 @@ func anIDHoldingWhitespaceIsRefused(space: String) {
 @Test func aDatasetNameHtmxDoesNotReadIsTaken() {
   #expect(datasetRefusal("plan", element: "Div") == nil)
 }
+
+@Test(arguments: ["x", "i", "X", "I"])
+func aBarePrivateUseOrGrandfatheredPrefixIsNotALanguageTag(tag: String) {
+  #expect(languageTagRefusal(tag) != nil)
+}
+
+@Test func anAttributeNamedOnAloneIsNotAnEventHandler() {
+  #expect(attributeRefusal("on", element: "Div") == nil)
+}

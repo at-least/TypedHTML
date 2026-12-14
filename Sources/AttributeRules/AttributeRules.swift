@@ -41,7 +41,8 @@ package func classRefusal(_ name: String) -> RefusalText? {
       ": a Class is one class name; write each as its own value, as in [\"card\", \"wide\"]")
 }
 
-/// Decision 19: RFC 5646's well-formed syntax, not its registry; `x` and `i` begin a private-use or grandfathered tag.
+/// Decision 19: RFC 5646's well-formed syntax, not its registry; `x` and `i` begin a private-use or grandfathered tag,
+/// so a subtag follows them.
 package func languageTagRefusal(_ value: String) -> RefusalText? {
   let subtags = value.utf8.split(separator: 0x2D, omittingEmptySubsequences: false)
   let first = subtags[0]
@@ -49,7 +50,8 @@ package func languageTagRefusal(_ value: String) -> RefusalText? {
     subtags.allSatisfy { (1...8).contains($0.count) && $0.allSatisfy(isASCIIAlphanumeric) }
     && first.allSatisfy(isASCIILetter)
     && (first.count >= 2
-      || ["x", "i", "X", "I"].contains(String(decoding: first, as: UTF8.self)))
+      || subtags.count >= 2
+        && ["x", "i", "X", "I"].contains(String(decoding: first, as: UTF8.self)))
   return valid
     ? nil
     : RefusalText(
@@ -150,7 +152,9 @@ private func attributeRule(_ name: String, element: String?) -> String? {
   if name.hasPrefix("hx-on") {
     return "\(who) give \(name), an event handler, which runs inline script: \(hxOnFix(name))"
   }
-  if name.hasPrefix("on") && name.utf8.dropFirst(2).allSatisfy(isASCIILower) {
+  // HTML's event handler attributes are `on` and the event's name, never `on` alone.
+  if name.utf8.count > 2 && name.hasPrefix("on") && name.utf8.dropFirst(2).allSatisfy(isASCIILower)
+  {
     return "\(who) give \(name), an event handler, which runs inline script: "
       + (takesHx ? "use htmx (hx:) or a Script file" : "use a Script file")
   }
