@@ -9,7 +9,7 @@ package enum LintUsageError: Error, Equatable, CustomStringConvertible {
     switch self {
     case .commandLine(let message): "typedhtml-lint: \(message)"
     case .usage(let message): (message.map { "typedhtml-lint: \($0)\n" } ?? "") + usageLine
-    case .configLine(let place, let message): "\(place): error: \(message)"
+    case .configLine(let place, let message): inDependencyCheckout("\(place): error: \(message)")
     }
   }
 }
@@ -378,7 +378,21 @@ package func lint(
     }
     output.append(summary)
   }
-  return LintResult(output: output, findings: findings)
+  return LintResult(output: output, findings: findings.map(inDependencyCheckout))
+}
+
+/// Decision 62: a refusal in a package SwiftPM or Xcode checked out as a dependency is no line its reader can mend
+/// there, as the build replaces the checkout: it says the package's version predates the rule.
+package func inDependencyCheckout(_ finding: String) -> String {
+  let components = finding.prefix { $0 != ":" }.split(separator: "/")
+  guard
+    let checkouts = components.indices.dropFirst().dropLast(2).first(where: {
+      components[$0] == "checkouts" && [".build", "SourcePackages"].contains(components[$0 - 1])
+    })
+  else { return finding }
+  let package = components[checkouts + 1]
+  return finding
+    + " (this file is in the checkout of the dependency \(package), which the build replaces: its version predates the rule, so move \(package) to a version made for this TypedHTML)"
 }
 
 func examplePlace(

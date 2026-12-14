@@ -781,3 +781,27 @@ func aLiteralOfAJudgedValueIsRefusedAtAnyLabelTakingIt(expression: String, holdi
 func aLiteralWithAnUnknownEscapeIsNotRead(expression: String) {
   #expect(literalRefusals(expression) == [])
 }
+
+/// A refusal in a dependency's checkout names moving the dependency to a newer version, not the line to change.
+@Test(arguments: [
+  "/site/.build/checkouts/ciderui/typedhtml-lint.txt:1: error: --unlinted X: delete this line",
+  "/site/DerivedData/SourcePackages/checkouts/ciderui/Package.swift:9: error: target X",
+])
+func aRefusalInADependencysCheckoutNamesItsVersion(finding: String) {
+  #expect(
+    inDependencyCheckout(finding)
+      == finding
+      + " (this file is in the checkout of the dependency ciderui, which the build replaces: its version predates the rule, so move ciderui to a version made for this TypedHTML)"
+  )
+}
+
+@Test func aRefusalInTheSitesOwnFilesIsUnchanged() {
+  let finding = "/site/Sources/checkouts/Page.swift:2: error: x"
+  #expect(inDependencyCheckout(finding) == finding)
+}
+
+@Test func aConfigLineRefusedInADependencysCheckoutNamesItsVersion() {
+  let error = LintUsageError.configLine(
+    place: "/site/.build/checkouts/ciderui/typedhtml-lint.txt:1", "delete this line")
+  #expect(error.description.hasSuffix("so move ciderui to a version made for this TypedHTML)"))
+}

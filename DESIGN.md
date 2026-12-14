@@ -1016,3 +1016,10 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     one `code:` string), an htmx filter (58), the sequence a script's source may not hold, an element's or a part's
     name, a role, a keyword. A text quotes the value once: confirming an `Hx` that asks says that it asks, and a
     lone-id selector's fix and the href rule's say "that id".
+
+62. **A refusal in a dependency's checkout names the dependency's version as its fix.** A kit's
+    `typedhtml-lint.txt` and sources are linted when a site builds it, so a rule TypedHTML gained after the kit's
+    version refused a line in `.build/checkouts/<kit>/` (hush's build of ciderui 0.5.0, whose `--unlinted` lines 0.8.3
+    refused): the error said to delete the line, which the next resolve puts back. Each refusal whose file stands under
+    a `checkouts` folder of `.build` or Xcode's `SourcePackages` adds that the file is the dependency's, its version
+    predates the rule, and the fix is to move the dependency to a version made for this TypedHTML.
