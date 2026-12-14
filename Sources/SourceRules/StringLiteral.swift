@@ -2,28 +2,26 @@ extension Token {
   /// The literal text segments of a `.string` token, one per source line and split at interpolations, with Swift
   /// escapes decoded. Returns `[]` for non-string tokens.
   public func literalSegments() -> [(line: Int, text: String)] {
-    guard kind == .string else { return [] }
-    return parseStringLiteral(text, startingAt: line, rawHashes: rawHashes).segments
+    pieces.flatMap { decoded($0, rawHashes: rawHashes).segments }
   }
 
   /// The decoded value of a single-line `.string` token with no interpolation and no escape Swift does not define,
   /// or `nil` otherwise: what the lint cannot read it lets pass (decision 36).
   func unescapedString() -> String? {
-    guard kind == .string, !text.contains("\n") else { return nil }
-    let parsed = parseStringLiteral(text, startingAt: line, rawHashes: rawHashes)
-    guard !parsed.hasInterpolation, !parsed.hasUnknownEscape else { return nil }
-    return parsed.segments.map(\.text).joined()
+    guard kind == .string, !text.contains("\n"), pieces.count == 1 else { return nil }
+    let piece = decoded(pieces[0], rawHashes: rawHashes)
+    return piece.hasUnknownEscape ? nil : piece.segments.map(\.text).joined()
   }
 }
 
-private func parseStringLiteral(
-  _ text: String, startingAt startLine: Int, rawHashes: Int
-) -> (segments: [(line: Int, text: String)], hasInterpolation: Bool, hasUnknownEscape: Bool) {
-  let scalars = Array(text.unicodeScalars)
+/// A piece's text, its escapes decoded, one segment per source line.
+private func decoded(_ piece: LiteralPiece, rawHashes: Int) -> (
+  segments: [(line: Int, text: String)], hasUnknownEscape: Bool
+) {
+  let scalars = Array(piece.text.unicodeScalars)
   var segments: [(line: Int, text: String)] = []
   var current: [Unicode.Scalar] = []
-  var line = startLine
-  var hasInterpolation = false
+  var line = piece.line
   var hasUnknownEscape = false
   var at = 0
 
@@ -40,34 +38,24 @@ private func parseStringLiteral(
       at += 1
       continue
     }
-    if scalar == "\\", matchesHashes(scalars, at: at + 1, count: rawHashes) {
-      let after = at + 1 + rawHashes
-      if after < scalars.count, scalars[after] == "(" {
-        hasInterpolation = true
+    let after = at + 1 + rawHashes
+    if scalar == "\\", matchesHashes(scalars, at: at + 1, count: rawHashes), after < scalars.count {
+      let escape = decodeEscape(scalars, at: after, line: line)
+      hasUnknownEscape = hasUnknownEscape || escape.unknown
+      if let value = escape.scalar {
+        current.append(value)
+      } else if escape.line > line {
         flush()
-        let skipped = skipInterpolation(scalars, from: after + 1, line: line)
-        at = skipped.next
-        line = skipped.line
-        continue
       }
-      if after < scalars.count {
-        let decoded = decodeEscape(scalars, at: after, line: line)
-        hasUnknownEscape = hasUnknownEscape || decoded.unknown
-        if let value = decoded.scalar {
-          current.append(value)
-        } else if decoded.line > line {
-          flush()
-        }
-        line = decoded.line
-        at = decoded.next
-        continue
-      }
+      line = escape.line
+      at = escape.next
+      continue
     }
     current.append(scalar)
     at += 1
   }
   flush()
-  return (segments, hasInterpolation, hasUnknownEscape)
+  return (segments, hasUnknownEscape)
 }
 
 private func matchesHashes(_ scalars: [Unicode.Scalar], at start: Int, count: Int) -> Bool {
@@ -76,59 +64,6 @@ private func matchesHashes(_ scalars: [Unicode.Scalar], at start: Int, count: In
     return false
   }
   return true
-}
-
-private func skipInterpolation(
-  _ scalars: [Unicode.Scalar], from start: Int, line startLine: Int
-) -> (next: Int, line: Int) {
-  var at = start
-  var line = startLine
-  var depth = 1
-  while at < scalars.count && depth > 0 {
-    switch scalars[at] {
-    case "\n":
-      line += 1
-      at += 1
-    case "\"":
-      let skipped = skipNestedString(scalars, from: at + 1, line: line)
-      at = skipped.next
-      line = skipped.line
-    case "(":
-      depth += 1
-      at += 1
-    case ")":
-      depth -= 1
-      at += 1
-    default:
-      at += 1
-    }
-  }
-  return (at, line)
-}
-
-private func skipNestedString(
-  _ scalars: [Unicode.Scalar], from start: Int, line startLine: Int
-) -> (next: Int, line: Int) {
-  var at = start
-  var line = startLine
-  while at < scalars.count {
-    let scalar = scalars[at]
-    if scalar == "\n" {
-      line += 1
-      at += 1
-      continue
-    }
-    if scalar == "\\" {
-      if at + 1 < scalars.count, scalars[at + 1] == "\n" { line += 1 }
-      at += 2
-      continue
-    }
-    if scalar == "\"" {
-      return (at + 1, line)
-    }
-    at += 1
-  }
-  return (at, line)
 }
 
 /// The escape after a `\` and its `#`s; an escape Swift does not define is `unknown`, its scalar kept as written.

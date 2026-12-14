@@ -15,15 +15,24 @@ public struct Token: Equatable, Sendable {
   public let line: Int
   /// The `#` count around a `.string` or `.regex` literal; 0 for normal literals and code tokens.
   package let rawHashes: Int
+  /// A `.string`'s text between its interpolations, as written, each with the line it starts on; one piece for a
+  /// literal with none, none for another token. The lexer reads the interpolations, so no other reader does.
+  package let pieces: [LiteralPiece]
 
-  init(kind: Kind, text: String, line: Int, rawHashes: Int = 0) {
+  init(kind: Kind, text: String, line: Int, rawHashes: Int = 0, pieces: [LiteralPiece] = []) {
     self.kind = kind
     self.text = text
     self.line = line
     self.rawHashes = rawHashes
+    self.pieces = pieces
   }
 
   var isCode: Bool { kind == .word || kind == .symbol }
+}
+
+package struct LiteralPiece: Equatable, Sendable {
+  package let line: Int
+  package let text: String
 }
 
 public func lex(_ source: String) -> [Token] {
@@ -218,8 +227,11 @@ private struct Lexer: ~Copyable {
       + Array(repeating: UInt8(ascii: "#"), count: hashes)
     let escape = [UInt8(ascii: "\\")] + Array(repeating: UInt8(ascii: "#"), count: hashes)
     var inner: [Token] = []
+    var pieces: [LiteralPiece] = []
     let contentStart = position
     var contentEnd = bytes.count
+    var pieceStart = position
+    var pieceLine = line
     while byte() != nil {
       if matches(delimiter) {
         contentEnd = position
@@ -227,14 +239,21 @@ private struct Lexer: ~Copyable {
         break
       }
       if matches(escape) {
+        let escapeStart = position
         for _ in escape { advance() }
         if byte() == UInt8(ascii: "(") {
+          pieces.append(
+            LiteralPiece(
+              line: pieceLine,
+              text: String(decoding: bytes[pieceStart..<escapeStart], as: UTF8.self)))
           advance()
           let outer = tokens
           tokens = []
           readCode(untilParenthesis: true)
           inner += tokens
           tokens = outer
+          pieceStart = position
+          pieceLine = line
         } else if byte() != nil {
           advance()
         }
@@ -242,10 +261,14 @@ private struct Lexer: ~Copyable {
       }
       advance()
     }
+    pieces.append(
+      LiteralPiece(
+        line: pieceLine,
+        text: String(decoding: bytes[min(pieceStart, contentEnd)..<contentEnd], as: UTF8.self)))
     tokens.append(
       Token(
         kind: .string, text: String(decoding: bytes[contentStart..<contentEnd], as: UTF8.self),
-        line: startLine, rawHashes: hashes))
+        line: startLine, rawHashes: hashes, pieces: pieces))
     tokens += inner
   }
 
@@ -255,7 +278,8 @@ private struct Lexer: ~Copyable {
 }
 
 let keywordsBeforeAnExpression: Set<String> = [
-  "return", "case", "in", "where", "if", "guard", "while", "else", "switch", "try", "await", "throw", "yield",
+  "return", "case", "in", "where", "if", "guard", "while", "else", "switch", "try", "await",
+  "throw", "yield",
 ]
 
 private let operatorBytes: Set<UInt8> = Set("=-+*/%<>!&|^~?.".utf8)

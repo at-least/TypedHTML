@@ -93,6 +93,13 @@ func aStringIsOneTokenOfItsText(source: String, want: [String]) {
     ])
 }
 
+@Test func literalSegmentsHandlesRawStringsAndCommentsInsideInterpolations() throws {
+  let raw = try #require(lex(###""\(#"\"#) tail""###).first { $0.kind == .string })
+  #expect(raw.literalSegments().map { "\($0.line):\($0.text)" } == ["1:", "1: tail"])
+  let commented = try #require(lex(#""\(f(/* ) */ x)) tail""#).first { $0.kind == .string })
+  #expect(commented.literalSegments().map { "\($0.line):\($0.text)" } == ["1:", "1: tail"])
+}
+
 /// A regex literal's backtick, quote, comment opener or escaped slash is its text: none starts a raw identifier, a
 /// string or a comment, or closes the literal.
 @Test func aRegexLiteralHidesWhatWouldStartAStringOrAComment() {
