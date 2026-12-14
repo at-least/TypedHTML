@@ -753,3 +753,25 @@ func aValidValueLiteralOrStringNamePasses(expression: String) {
   let source = "enum Alt { case text(String) }\nfunc f() { _ = Alt.text(\"\") }\n"
   #expect(consumerLint(source) == [])
 }
+
+/// Each init label whose value is an `ID`, a list of them, or another judged value is read from the library's inits
+/// (`literalParameters`), so a literal there is refused whatever the label's name.
+@Test(arguments: [
+  ("Label(for: \"a b\", children: [])", #"ID "a b":"#),
+  ("Input(form: \"\", name: \"q\")", #"ID "":"#),
+  ("Input(list: \"a b\", name: \"q\")", #"ID "a b":"#),
+  ("Button(commandfor: \"a b\", children: [\"Open\"])", #"ID "a b":"#),
+  ("Button(popovertarget: \"\", children: [\"Open\"])", #"ID "":"#),
+  ("Output(for: [\"a\", \"b c\"], name: \"sum\", children: [])", #"ID "b c":"#),
+  ("ARIA(labelledby: [\"\"])", #"ID "":"#),
+  ("ARIA(label: \" \")", #"Words " " are empty"#),
+])
+func aLiteralOfAJudgedValueIsRefusedAtAnyLabelTakingIt(expression: String, holding: String) {
+  let found = literalRefusals(expression)
+  #expect(found.count == 1 && found[0].contains(holding), "\(found)")
+}
+
+/// A label whose overloads take values of several types (`KitRefusal(refusing:)`) is not judged.
+@Test func aLabelOfOverloadsOfSeveralTypesIsNotJudged() {
+  #expect(literalRefusals("KitRefusal(refusing: \"a b\")") == [])
+}

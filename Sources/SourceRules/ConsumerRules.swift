@@ -147,44 +147,70 @@ private func literalRefusal(
   {
     return wordsRefusal(text)
   }
+  let label = tokens[index - 2].text
   let isArgument =
     previous == ":" && ["(", ","].contains(tokens[index - 3].text) && [",", ")"].contains(next)
-  // Decision 55: a blank literal where an init takes Words, which the init would refuse.
-  if isArgument, top.label == nil, let callee = top.callee,
-    wordsParameters[callee]?.contains(tokens[index - 2].text) == true
-  {
-    return wordsRefusal(text)
+  if isArgument, top.label == nil, let kind = literalParameters[top.callee ?? ""]?[label] {
+    return kind.refusal(text)
   }
-  switch tokens[index - 2].text {
-  case "id" where isArgument && top.label == nil && elementTypeNames.contains(top.callee ?? ""):
-    return idRefusal(text)
-  case "lang" where isArgument && top.label == nil && elementTypeNames.contains(top.callee ?? ""):
-    return languageTagRefusal(text)
-  case "filter" where isArgument && top.label == nil && top.callee == "HxTrigger":
+  // Decision 58: a StaticString, which the table of typed values does not hold.
+  if isArgument, top.label == nil, top.callee == "HxTrigger", label == "filter" {
     return hxTriggerFilterRefusal(text)
-  case "name" where isArgument:
-    if top.label == nil && formNameElements.contains(top.callee ?? "") {
-      return formNameRefusal(text)
+  }
+  if ["[", ","].contains(previous), [",", "]"].contains(next), let list = top.label,
+    open.count >= 2,
+    let kind = literalParameters[open[open.count - 2].callee ?? ""]?[list]
+  {
+    return kind.itemRefusal(text)
+  }
+  guard label == "name", isArgument, tokens[index - 3].text == "(", next == "," else { return nil }
+  if top.callee == "DataAttribute" {
+    return dataAttributeNameRefusal(text)
+      ?? enclosingElement(of: top, listed: "dataset", in: tokens, open: open).flatMap {
+        datasetRefusal(text, element: $0)
+      }
+  }
+  guard top.callee == "Attribute" else { return nil }
+  return attributeNameRefusal(text)
+    ?? attributeRefusal(
+      text, element: enclosingElement(of: top, listed: "attributes", in: tokens, open: open))
+}
+
+/// The element whose `<list>: [` holds the call `top` opens as an item.
+private func enclosingElement(
+  of top: OpenBracket, listed list: String, in tokens: [Token], open: [OpenBracket]
+) -> String? {
+  guard open.count >= 3, open[open.count - 2].label == list,
+    isListItem(call: top.index, in: tokens),
+    let element = open[open.count - 3].callee, elementTypeNames.contains(element)
+  else { return nil }
+  return element
+}
+
+/// A value whose literal the lint judges as its init would, where `literalParameters` names a label taking it.
+package enum LiteralValue: Sendable {
+  case words
+  case id
+  case idList
+  case classList
+  case languageTag
+  case formName
+
+  func refusal(_ text: String) -> RefusalText? {
+    switch self {
+    case .words: wordsRefusal(text)
+    case .id: idRefusal(text)
+    case .languageTag: languageTagRefusal(text)
+    case .formName: formNameRefusal(text)
+    case .idList, .classList: nil
     }
-    guard tokens[index - 3].text == "(" && next == "," else { return nil }
-    if top.callee == "DataAttribute" {
-      let list = open.count >= 3 ? open[open.count - 2] : nil
-      let enclosing =
-        list?.label == "dataset" && isListItem(call: top.index, in: tokens)
-        ? open[open.count - 3].callee : nil
-      let element = enclosing.flatMap { elementTypeNames.contains($0) ? $0 : nil }
-      return dataAttributeNameRefusal(text) ?? element.flatMap { datasetRefusal(text, element: $0) }
+  }
+
+  func itemRefusal(_ text: String) -> RefusalText? {
+    switch self {
+    case .idList: idRefusal(text)
+    case .classList: classRefusal(text)
+    default: nil
     }
-    guard top.callee == "Attribute" else { return nil }
-    let list = open.count >= 3 ? open[open.count - 2] : nil
-    let element =
-      list?.label == "attributes" && isListItem(call: top.index, in: tokens)
-      ? open[open.count - 3].callee : nil
-    return attributeNameRefusal(text) ?? attributeRefusal(text, element: element)
-  default:
-    guard top.label == "class", ["[", ","].contains(previous), [",", "]"].contains(next),
-      open.count >= 2, elementTypeNames.contains(open[open.count - 2].callee ?? "")
-    else { return nil }
-    return classRefusal(text)
   }
 }

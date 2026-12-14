@@ -79,7 +79,7 @@ func generate(_ inputs: Inputs) throws -> Generation {
   let aria = try ARIAEmitter(page: inputs.waiARIA)
   let svg = try SVGEmitter(elements: svgElements)
   let elementsSource = try emitter.source
-  let wordsSources = inputs.librarySources + [elementsSource, aria.source, svg.source]
+  let literalSources = inputs.librarySources + [elementsSource, aria.source, svg.source]
   let files = [
     GeneratedFile(
       path: elementsGeneratedPath, source: elementsSource,
@@ -102,8 +102,7 @@ func generate(_ inputs: Inputs) throws -> Generation {
       path: elementNamesPath,
       source: try elementNamesSource(
         librarySources: inputs.librarySources, emitter: emitter, svg: svg)
-        + wordsParametersSource(wordsSources)
-        + formNameElementsSource(wordsSources),
+        + literalParametersSource(literalSources),
       report: "wrote \(elementNamesPath)"),
     GeneratedFile(
       path: attributeNamesPath,
@@ -215,99 +214,108 @@ let packageRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
   .deletingLastPathComponent()
   .deletingLastPathComponent().path
 
-/// Decision 55: each public type's init parameters that take `Words`, read from the library's text, so
-/// `typedhtml-lint` refuses a blank literal given to one, as the init would. A label another available init of the type
-/// takes as a `String` is left out: a literal there is the `String` (`DataAttribute(name:value:)`, whose
-/// `data-x=""` is valid), as `Words`' literal init is disfavored. An unavailable init's `String` only names a fix.
-func wordsParametersSource(_ sources: [String]) -> String {
-  var labels: [String: Set<String>] = [:]
-  var stringLabels: [String: Set<String>] = [:]
+/// Each public type's init labels whose value's literal `typedhtml-lint` judges as the value's init would: `Words`
+/// (decision 55), `ID` and `[ID]`, `[Class]`, `LanguageTag` (19) and `FormName` (43), read from the library's text. A
+/// label another available init of the type takes as another type is left out: as a `String`, a literal there is the
+/// `String` (`DataAttribute(name:value:)`, whose `data-x=""` is valid), as the value's literal init is disfavored. An
+/// unavailable init only names a fix.
+func literalParametersSource(_ sources: [String]) -> String {
+  let kinds = [
+    "Words": "words", "ID": "id", "[ID]": "idList", "[Class]": "classList",
+    "LanguageTag": "languageTag", "FormName": "formName",
+  ]
+  // Each label's types across the type's available inits: a label of overloads of two types is left out, as a
+  // literal there picks by the overload's other arguments.
+  var given: [String: [String: Set<String>]] = [:]
   for source in sources {
-    var type: String?
-    var inInit = false
-    var attributes = ""
-    var initIsUnavailable = false
-    for line in source.split(separator: "\n") {
-      let trimmed = line.drop { $0 == " " }
-      if trimmed.hasPrefix("public init(") {
-        inInit = true
-        initIsUnavailable = attributes.contains("unavailable")
-        attributes = ""
-      } else if trimmed.hasPrefix("@") || !attributes.isEmpty && !trimmed.hasPrefix("public ") {
-        attributes += trimmed
-      } else {
-        attributes = ""
-      }
-      for keyword in ["public struct ", "public enum ", "extension "]
-      where trimmed.hasPrefix(keyword) {
-        type = String(trimmed.dropFirst(keyword.count).prefix { $0.isLetter || $0.isNumber })
-      }
-      guard inInit, let type else { continue }
-      if trimmed.hasPrefix(")") || trimmed.hasSuffix("{") && !trimmed.hasPrefix("public init(") {
-        inInit = false
-        continue
-      }
-      for parameter in trimmed.dropFirst(trimmed.hasPrefix("public init(") ? 12 : 0).split(
-        separator: ",")
-      {
-        let parts = parameter.split(separator: ":", maxSplits: 1).map {
-          $0.trimmingCharacters(in: .whitespaces)
-        }
-        guard parts.count == 2 else { continue }
-        let label = parts[0].split(separator: " ").first.map(String.init) ?? parts[0]
-        let isString = ["String", "String?"].contains(parts[1]) || parts[1].hasPrefix("String? =")
-        if isString && !initIsUnavailable { stringLabels[type, default: []].insert(label) }
-        guard parts[1] == "Words" || parts[1].hasPrefix("Words?") || parts[1].hasPrefix("Words =")
-        else { continue }
-        labels[type, default: []].insert(label)
-      }
+    for (type, label, valueType, unavailable) in initParameters(source)
+    where label != "_" && !unavailable {
+      given[type, default: [:]][label, default: []].insert(valueType)
     }
   }
-  var out = "\n/// Each type's init labels that take `Words` (decision 55).\n"
-  out += "package let wordsParameters: [String: Set<String>] = [\n"
+  let labels = given.mapValues { types in
+    types.compactMapValues { $0.count == 1 ? $0.first.flatMap { kinds[$0] } : nil }
+  }.filter { !$0.value.isEmpty }
+  var out =
+    "\n/// Each library type's init labels whose literal is judged as the value's init judges it.\n"
+  out += "package let literalParameters: [String: [String: LiteralValue]] = [\n"
   for (type, all) in labels.sorted(by: { $0.key < $1.key }) {
-    let names = all.subtracting(stringLabels[type] ?? [])
-    guard !names.isEmpty else { continue }
-    out += "  \"\(type)\": [" + names.sorted().map { "\"\($0)\"" }.joined(separator: ", ") + "],\n"
+    let kept = all.sorted { $0.key < $1.key }
+    out +=
+      "  \"\(type)\": [" + kept.map { "\"\($0.key)\": .\($0.value)" }.joined(separator: ", ")
+      + "],\n"
   }
   return out + "]\n"
 }
 
-/// Decision 43: each element type whose `name:` parameter takes `FormName`, so `typedhtml-lint` refuses an empty or
-/// `isindex` literal there and leaves `Form(name:)` and `Meta(name:)`, which take `String`, alone.
-func formNameElementsSource(_ sources: [String]) -> String {
-  var elements: Set<String> = []
-  for source in sources {
-    var type: String?
-    var inInit = false
-    for line in source.split(separator: "\n") {
-      let trimmed = line.drop { $0 == " " }
-      if trimmed.hasPrefix("public init(") {
-        inInit = true
-      }
+/// Each `public init(…)` parameter of a source, in order, as its label, its type without `?` and default, and whether
+/// the init is unavailable, with the declaration the init stands in.
+private func initParameters(_ source: String) -> [(
+  type: String, label: String, valueType: String, unavailable: Bool
+)] {
+  var found: [(type: String, label: String, valueType: String, unavailable: Bool)] = []
+  var type: String?
+  var attributes = ""
+  var parameters: String?
+  var depth = 0
+  var unavailable = false
+  for line in source.split(separator: "\n") {
+    var trimmed = line.drop { $0 == " " }
+    if parameters == nil {
       for keyword in ["public struct ", "public enum ", "extension "]
       where trimmed.hasPrefix(keyword) {
         type = String(trimmed.dropFirst(keyword.count).prefix { $0.isLetter || $0.isNumber })
       }
-      guard inInit, let type else { continue }
-      if trimmed.hasPrefix(")") || trimmed.hasSuffix("{") && !trimmed.hasPrefix("public init(") {
-        inInit = false
+      if trimmed.hasPrefix("@") || !attributes.isEmpty && !trimmed.hasPrefix("public ") {
+        attributes += trimmed
         continue
       }
-      for parameter in trimmed.dropFirst(trimmed.hasPrefix("public init(") ? 12 : 0).split(
-        separator: ",")
-      {
-        let parts = parameter.split(separator: ":", maxSplits: 1).map {
-          $0.trimmingCharacters(in: .whitespaces)
-        }
-        guard parts.count == 2, parts[0] == "name",
-          parts[1] == "FormName" || parts[1].hasPrefix("FormName?")
-        else { continue }
-        elements.insert(type)
+      guard trimmed.hasPrefix("public init(") else {
+        attributes = ""
+        continue
       }
+      unavailable = attributes.contains("unavailable")
+      attributes = ""
+      parameters = ""
+      depth = 1
+      trimmed = trimmed.dropFirst("public init(".count)
+    }
+    for character in trimmed {
+      if "([".contains(character) { depth += 1 }
+      if ")]".contains(character) { depth -= 1 }
+      if depth == 0 { break }
+      parameters?.append(character)
+    }
+    guard depth == 0, let text = parameters, let type else {
+      parameters?.append(" ")
+      continue
+    }
+    parameters = nil
+    for parameter in topLevelParts(text) {
+      let parts = parameter.split(separator: ":", maxSplits: 1)
+      guard parts.count == 2, let label = parts[0].split(separator: " ").first else { continue }
+      var valueType = parts[1].prefix { $0 != "=" }.trimmingCharacters(in: .whitespaces)
+      if valueType.hasSuffix("?") { valueType.removeLast() }
+      found.append((type, String(label), valueType, unavailable))
     }
   }
-  return "\n/// Each element type whose `name:` takes `FormName` (decision 43).\n"
-    + "package let formNameElements: Set<String> = ["
-    + elements.sorted().map { "\"\($0)\"" }.joined(separator: ", ") + "]\n"
+  return found
+}
+
+/// The text split at each `,` outside brackets.
+private func topLevelParts(_ text: String) -> [String] {
+  var parts = [""]
+  var depth = 0
+  for character in text {
+    if "([<".contains(character) { depth += 1 }
+    if ")]>".contains(character) && !(character == ">" && parts[parts.count - 1].hasSuffix("-")) {
+      depth -= 1
+    }
+    if character == "," && depth == 0 {
+      parts.append("")
+    } else {
+      parts[parts.count - 1].append(character)
+    }
+  }
+  return parts
 }

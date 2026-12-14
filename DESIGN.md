@@ -561,10 +561,11 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     a generic parameter's constraint (`List<Item: Flow>: FlowPart`) and a `where` clause are not the type's
     conformance.
 
-    **A literal `check()` would refuse is refused** at its line with the library's text: an element's
-    `id:` argument, `lang:` argument, `name:` argument on an element whose `name:` takes `FormName`
-    (`formNameElements`), or an item of its `class:` list; a blank literal where an init takes `Words` (55) or in
-    `Alt.text("…")`; an `HxTrigger(_:filter:)` filter that is blank or holds `]` (58); an `Attribute(name:` the init
+    **A literal `check()` would refuse is refused** at its line with the library's text: an argument of
+    a library init whose label takes `Words` (55), `ID`, `LanguageTag` or `FormName`, or an item of a label's `[ID]` or
+    `[Class]` list, read by the generator from each type's inits (`literalParameters`, leaving out a label another init
+    of the type takes as another type, a `String` among them), so `Label(for:)`, `Button(commandfor:)` and
+    `ARIA(labelledby: [`'s items are judged as `id:` is; a blank literal in `Alt.text("…")`; an `HxTrigger(_:filter:)` filter that is blank or holds `]` (58); an `Attribute(name:` the init
     refuses (a space, quote, `>`, `/` or `=`; a capital), and one the element's `attributes:` refuses where the call is
     an item of an element's `attributes: [` (the names it types,
     `Sources/AttributeRules/AttributeNames.generated.swift`, from the generator's tables, and `HxAttribute`'s, with
@@ -946,7 +947,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `ID` already, held to the page by the check (33). A blank literal given where an init takes `Words` (`Hx(confirm:
     "")`, `Head(title: " ")`) compiled, as a literal makes `Words`, and only the init refused it: `hx-confirm=""`
     asks nothing, so the request went unasked. The generator reads each public type's init parameters that take
-    `Words` from the library's text (`wordsParameters`, beside the lint's element names), and `typedhtml-lint`
+    `Words` from the library's text (`literalParameters`, decision 40's table of judged values), and `typedhtml-lint`
     refuses a blank literal there with the init's words (`wordsRefusal`, in `AttributeRules`, which both read).
 
     Not taken from the same round: refusing `href=""`, which is valid HTML (the current document), where a kit's own
