@@ -395,7 +395,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
       Swift kit uses); what only `typedhtml-lint` and this package's tests use is `package`, so it can change with them.
       No compile-time check was found: the compiler accepts a stored `var` in a `Sendable` struct. Swift 6 already
       refuses a stored `static var`, so that rule only says why earlier.
-    - The one exception is by shape, not by name: a stored `var` stands in a `~Copyable` struct, whose one owner is
+    - The one exception is by shape, not by name: a stored `var` stands in a struct whose own inheritance clause is `~Copyable` (not a generic
+      parameter's), whose one owner is
       the only one to see it change. Those are the accumulators of one pass (`HTMLWriter`, the page check's walker);
       what they gather comes out as `let`s.
     - `Package.swift` makes the compiler's `ExplicitSendable` warning an error for the library: a public type that

@@ -99,6 +99,15 @@ func aStoredVarInATypeIsRefused(source: String, want: String) {
   #expect(problems(source) == [want])
 }
 
+@Test func aCopyableStructWithANoncopyableTypeParameterRefusesAStoredVar() {
+  let source = """
+    struct Box<T: ~Copyable> {
+      var count = 0
+    }
+    """
+  #expect(problems(source) == ["2: stored var count in Box"])
+}
+
 /// A computed `var`, a local one, a protocol's requirement and a noncopyable struct's instance `var` pass.
 @Test(arguments: [
   "struct A {\n  var x: Int { 1 }\n}",

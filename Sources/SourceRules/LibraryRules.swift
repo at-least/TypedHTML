@@ -59,7 +59,8 @@ public func sourceFindings(_ tokens: [Token], allowedImports: Set<String> = []) 
       guard let next, next.kind == .word, !keywordsAfterModifierClass.contains(next.text) else {
         break
       }
-      pendingType = .type(name: next.text, isNoncopyable: false)
+      pendingType = .type(
+        name: next.text, isNoncopyable: suppressesCopyable(afterName: index + 1, in: tokens))
       let modifiers = modifiers(before: index, in: tokens)
       if ["class", "actor"].contains(token.text)
         && (modifiers.contains("public") || modifiers.contains("open"))
@@ -70,10 +71,6 @@ public func sourceFindings(_ tokens: [Token], allowedImports: Set<String> = []) 
             fix:
               "every public type is a struct or an enum: make it a struct, holding a class of lets inside if it needs one reference (TypedHTML's decision 31)"
           ))
-      }
-    case "Copyable":
-      if index > 0, tokens[index - 1].text == "~", case .type(let name, _) = pendingType {
-        pendingType = .type(name: name, isNoncopyable: true)
       }
     case "var":
       if let finding = storedVarFinding(at: index, in: tokens, scope: scopes[scopes.count - 1]) {
@@ -248,4 +245,16 @@ private func isStored(after index: Int, in tokens: [Token]) -> Bool {
     previousLine = token.line
   }
   return true
+}
+
+/// The type's own inheritance clause, after its generic parameters and before its `where` or body, holds `~Copyable`:
+/// a generic parameter's `~Copyable` makes no noncopyable type of the one declared.
+private func suppressesCopyable(afterName name: Int, in tokens: [Token]) -> Bool {
+  var index = afterAngles(from: name + 1, in: tokens)
+  guard index < tokens.count, tokens[index].text == ":" else { return false }
+  while index + 1 < tokens.count, !["{", "where"].contains(tokens[index].text) {
+    if tokens[index].text == "~" && tokens[index + 1].text == "Copyable" { return true }
+    index += 1
+  }
+  return false
 }
