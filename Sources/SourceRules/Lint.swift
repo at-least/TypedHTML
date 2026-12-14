@@ -303,7 +303,7 @@ package func lint(
       }
       // Decision 60: a target building with a kit applies the kit's own plugin, as it applies this one.
       var kitTargets: [String: [ManifestTarget]] = [:]
-      for need in target.kitPlugins where target.config.unlinted[need.target] == nil {
+      for need in target.kitPlugins {
         let parsed =
           kitTargets[need.plugin] ?? manifestTargets(manifest.text, plugin: need.plugin)
         kitTargets[need.plugin] = parsed

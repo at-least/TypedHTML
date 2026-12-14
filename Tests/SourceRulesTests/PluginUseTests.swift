@@ -412,8 +412,8 @@ private func runWithKit(config: String = "") throws -> LintResult {
       usingTypedHTML: ["Site", "Console", "Seed"], kitPlugins: needs))
 }
 
-/// Decision 60: a target reaching a kit applies the plugin the kit's typedhtml-kit.txt names, unless it is unlinted.
-@Test func aTargetReachingAKitWithoutItsPluginIsRefused() throws {
+/// Decision 60: a target reaching a kit applies the plugin the kit's typedhtml-kit.txt names, an unlinted one too.
+@Test func aTargetReachingAKitWithoutItsPluginIsRefusedUnlintedOrNot() throws {
   let refusal = { (target: String, line: Int) in
     "/p/Package.swift:\(line): error: target \(target) depends on ciderui, whose kit is checked by its CiderLint plugin: add .plugin(name: \"CiderLint\", package: \"ciderui\") to its plugins:"
   }
@@ -423,7 +423,9 @@ private func runWithKit(config: String = "") throws -> LintResult {
       refusal("Site", 5), refusal("Seed", 7),
     ])
   #expect(
-    try runWithKit(config: "--unlinted Seed: seeds a database\n").findings == [refusal("Site", 5)])
+    try runWithKit(config: "--unlinted Seed: seeds a database\n").findings == [
+      refusal("Site", 5), refusal("Seed", 7),
+    ])
 }
 
 @Test(arguments: [
