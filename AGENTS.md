@@ -34,3 +34,14 @@ written for agents.
 - `scripts/compile-fail.sh` — the refusals: each `Tests/CompileFail/*.swift` must fail with an error holding the text
   its first line names, and have its row in `docs/compile-errors.md`. A new refusal is added there before the code
   that makes it.
+
+## Commits
+
+- One change per commit: a decision, a fix, or one refusal with its fixture. Unrelated changes ready together are
+  separate commits, each gated by the one run on the tip.
+- The message is prose, no bullet list. A new decision opens `Decision N: <the rule, one sentence>.`; anything else
+  opens with the change in one sentence. Then why: what went wrong without it and where it was met (a site, a fixture,
+  a test), then what now holds it (the test or fixture by name). A change to a decision's behavior corrects that
+  decision's text in `DESIGN.md` in the same commit.
+- The last paragraph is the two trailers, `Gate: scripts/gate.sh: GATE PASS in <n> s` and `Untested: <what, or none>`,
+  then the attribution line the agent's harness gives, if it gives one.
