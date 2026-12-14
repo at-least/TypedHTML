@@ -833,6 +833,12 @@ func aRefusalInADependencysCheckoutNamesItsVersion(finding: String) {
   #expect(missing.isEmpty, "\(missing.sorted())")
 }
 
+/// `try !g()` negates what g returns, as a `!` with space before it and none after is prefix (decision 53's
+/// doc comment on `forced`); the token's range holds the space.
+@Test func tryBeforeAPrefixNotIsNoTryBang() {
+  #expect(literalRefusals("{ (g: () throws -> Bool) in try !g() }") == [])
+}
+
 /// Swift reads `unsafe` before a leading-dot member or a prefix operator as the marker (swiftc
 /// -strict-memory-safety takes `unsafe .init(bitPattern: 8)`, `unsafe -p.pointee` and `unsafe !(p.pointee == 0)`
 /// as marked), so decision 56 refuses each.
