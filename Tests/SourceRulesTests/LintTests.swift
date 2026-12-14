@@ -683,6 +683,14 @@ func anUnsafeConstructIsRefusedInASite(expression: String, what: String) {
     ])
 }
 
+/// Decision 56: the `@unsafe` attribute is refused as the marker is; the lexer reads it as one word.
+@Test func theUnsafeAttributeIsRefusedInASite() {
+  #expect(
+    consumerLint("@unsafe func page() {}\n") == [
+      "Page.swift:1: error: @unsafe: a page handles no pointer, and strict memory safety only asks that one be marked: use the safe API (an Array, a String's utf8, a Span), or exclude a file that must, as --exclude <path>=<reason> in typedhtml-lint.txt (TypedHTML's decision 56)"
+    ])
+}
+
 /// A name `unsafe` is an identifier wherever Swift reads one, as the marker takes an expression after it on its line.
 @Test(arguments: [
   "{ for unsafe in [\"x\"] { print(unsafe) } }", "{ let unsafe = 1; return unsafe + 1 }",

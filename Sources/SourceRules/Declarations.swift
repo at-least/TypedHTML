@@ -105,6 +105,7 @@ func forced(at index: Int, in tokens: [Token]) -> String? {
 func unsafeUse(at index: Int, in tokens: [Token]) -> String? {
   let token = tokens[index]
   guard token.kind == .word else { return nil }
+  if token.text == "@unsafe" { return token.text }
   if token.text == "unsafe" {
     let isExemption =
       index >= 2 && tokens[index - 1].text == "(" && tokens[index - 2].text == "nonisolated"
