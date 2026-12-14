@@ -764,7 +764,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     function builds are refused, as the reader follows no call. Targets and loops are found by the one reader decision
     47's check uses: a `for <t> in package.targets [where …]` loop reaching the target whose body assigns
     `<t>.swiftSettings =` under no condition replaces the target's own settings with that statement's value, or adds
-    to them where the value names `<t>.swiftSettings`; any other loop, and a `forEach`, sets nothing. A passing
+    to them where the value names `<t>.swiftSettings`; any other loop, and a `forEach`, sets nothing, and one that may
+    reach the target and changes `.swiftSettings` leaves settings the target sets unread, as it may undo them. A passing
     run's summary line says which it was (`target <T> builds with warnings as errors`, or `target <T>'s settings not
     read`), so a pass is told from a skip without a rerun. A setting under a condition (`.when(configuration: .debug)`,
     `.when(platforms:)`) is refused, as the other builds would only warn, and so is any `as: .warning` for every warning

@@ -2,34 +2,57 @@
 package enum WarningsAsErrors: Equatable, Sendable {
   case set
   case refused(line: Int, text: String)
-  case unread
+  /// Neither set nor refused, with the reason the passing run's summary gives.
+  case unread(String)
 }
 
 package func warningsAsErrors(manifest: String, target: String) -> WarningsAsErrors {
   let tokens = lex(manifest)
   let call = targetCalls(tokens).first { $0.name == target }
-  if call?.underIf == true { return .unread }
+  if call?.underIf == true { return .unread("it is declared under #if") }
   let own = call?.arguments["swiftSettings"].map { resolved($0, in: tokens).text } ?? ""
   // A loop's `<t>.swiftSettings =` replaces what the target gave, or adds to it where it names `<t>.swiftSettings`.
   var settings = own
   var written = [own]
-  for loop in targetLoops(tokens) where loop.reaches(name: call?.name, kind: call?.kind) == true {
-    guard
+  // A loop that may reach the target and changes swiftSettings in a way the reader does not follow (a forEach, a
+  // condition in its body) may undo what the target sets.
+  var unfollowed = false
+  for loop in targetLoops(tokens) {
+    let reaches = loop.reaches(name: call?.name, kind: call?.kind)
+    guard reaches != false, changesSwiftSettings(loop.body, in: tokens) else { continue }
+    guard reaches == true,
       let assigned = unconditionalAssignment(
         of: "swiftSettings", in: loop.body, variable: loop.variable, tokens: tokens)
-    else { continue }
+    else {
+      unfollowed = true
+      continue
+    }
     let text = resolved(assigned, in: tokens).text
     settings = text.contains("\(loop.variable).swiftSettings") ? settings + "," + text : text
     written.append(text)
   }
   // Decision 46: a `.warning` setting anywhere refuses.
-  if setsWarningsAsErrors(settings) && !written.contains(where: downgradesWarnings) { return .set }
-  guard let call else { return .unread }
+  if setsWarningsAsErrors(settings) && !written.contains(where: downgradesWarnings) {
+    return unfollowed
+      ? .unread(
+        "a loop over package.targets changes its swiftSettings in a way the reader does not follow")
+      : .set
+  }
+  guard let call else {
+    return .unread("the manifest declares it other than as .target(name: \"\(target)\", …)")
+  }
   return .refused(
     line: call.line,
     text:
       "target \(target) must build with warnings as errors (swiftSettings: [.treatAllWarnings(as: .error)]): some of TypedHTML's refusals (a Words in a String interpolation) are only warnings"
   )
+}
+
+/// Any `.swiftSettings` but the `swiftSettings:` label: a change through the loop's variable or another way.
+private func changesSwiftSettings(_ body: ArraySlice<Token>, in tokens: [Token]) -> Bool {
+  body.indices.dropFirst().contains {
+    tokens[$0].text == "swiftSettings" && tokens[$0 - 1].text == "." && tokens[$0 + 1].text != ":"
+  }
 }
 
 /// A `.target(`, `.executableTarget(` or `.testTarget(` that is no dependency, with the arguments at its own level.

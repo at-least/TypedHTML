@@ -330,9 +330,8 @@ package func lint(
       settings = "target \(target.name) builds with warnings as errors"
     case .refused(let line, let text):
       findings.append("\(manifest.path):\(line): error: \(text)")
-    case .unread:
-      settings =
-        "target \(target.name)'s settings not read: \(manifest.path) declares it other than as .target(name: \"\(target.name)\", …)"
+    case .unread(let why):
+      settings = "target \(target.name)'s settings not read (\(manifest.path)): \(why)"
     }
   }
   var sizes: [(file: String, size: BodySize)] = []

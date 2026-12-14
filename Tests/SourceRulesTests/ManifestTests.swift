@@ -185,7 +185,7 @@ func aLoopOverSomeTargetsDoesNotCount(loop: String) {
       ), config: .empty, usingTypedHTML: ["Site"]))
   #expect(
     unread.output == [
-      "typedhtml-lint: 1 files, largest body none, limit 100; target Site's settings not read: /p/Package.swift declares it other than as .target(name: \"Site\", …)"
+      "typedhtml-lint: 1 files, largest body none, limit 100; target Site's settings not read (/p/Package.swift): the manifest declares it other than as .target(name: \"Site\", …)"
     ])
 }
 
@@ -229,5 +229,27 @@ func aLoopOverSomeTargetsDoesNotCount(loop: String) {
     of: "    .target(\n      name: \"Site\"",
     with: "    #if os(Linux)\n    .target(\n      name: \"Site\""
   ).replacingOccurrences(of: "\n  ]\n)", with: "\n    #endif\n  ]\n)")
-  #expect(warningsAsErrors(manifest: text, target: "Site") == .unread)
+  #expect(warningsAsErrors(manifest: text, target: "Site") == .unread("it is declared under #if"))
+}
+
+/// A loop the reader does not follow that changes swiftSettings may undo the target's own: its settings are not read.
+@Test(arguments: [
+  "package.targets.forEach {\n  $0.swiftSettings = []\n}",
+  "for target in package.targets {\n  if target.name == \"Site\" { target.swiftSettings = [] }\n}",
+])
+func anUnfollowedLoopChangingSwiftSettingsLeavesTheTargetUnread(loop: String) {
+  let text = manifest(", swiftSettings: [.treatAllWarnings(as: .error)]") + "\n" + loop + "\n"
+  #expect(
+    warningsAsErrors(manifest: text, target: "Site")
+      == .unread(
+        "a loop over package.targets changes its swiftSettings in a way the reader does not follow")
+  )
+}
+
+/// A loop whose `where` leaves the target out changes nothing of it.
+@Test func aLoopLeavingTheTargetOutKeepsItsSettings() {
+  let text =
+    manifest(", swiftSettings: [.treatAllWarnings(as: .error)]")
+    + "\nfor target in package.targets where target.name == \"Kit\" {\n  if true { target.swiftSettings = [] }\n}\n"
+  #expect(warningsAsErrors(manifest: text, target: "Site") == .set)
 }
