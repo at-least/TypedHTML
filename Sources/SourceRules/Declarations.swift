@@ -117,8 +117,11 @@ func unsafeUse(at index: Int, in tokens: [Token]) -> String? {
   return isPointerType || unsafeFunctions.contains(token.text) ? token.text : nil
 }
 
-/// Whether the `unsafe` at `index` is the marker, which an expression follows on its line, or a name: `for unsafe in`,
-/// `f(unsafe)`, `unsafe + 1`, `x.unsafe`, `unsafe(x)` and `unsafe[0]` read it as an identifier.
+/// Whether the `unsafe` at `index` is the marker, which an expression follows on its line, or a name, as Swift reads
+/// it: after a `.`, before `in`, `is` or `as`, a closer, `,`, `:` or `=`, a binary operator (spaced on both sides or
+/// on neither) or a call's `(` or `[` with no space before, it is a name; before a word, a literal, or a symbol with
+/// space before it and none after (a prefix operator, a leading-dot member, a `(` or `[` starting an expression), the
+/// marker.
 private func isUnsafeMarker(at index: Int, in tokens: [Token]) -> Bool {
   if index > 0, tokens[index - 1].text == "." { return false }
   guard index + 1 < tokens.count, tokens[index + 1].line == tokens[index].line else { return false }
@@ -127,8 +130,11 @@ private func isUnsafeMarker(at index: Int, in tokens: [Token]) -> Bool {
   case .string, .regex: return true
   case .word: return !["in", "is", "as"].contains(next.text)
   case .symbol:
-    let spaced = next.range.lowerBound > tokens[index].range.upperBound
-    return next.text == "&" || (["(", "["].contains(next.text) && spaced)
+    guard ![")", "]", "}", ",", ":", "="].contains(next.text) else { return false }
+    let spacedBefore = next.range.lowerBound > tokens[index].range.upperBound
+    let tightAfter =
+      index + 2 < tokens.count && tokens[index + 2].range.lowerBound == next.range.upperBound
+    return spacedBefore && tightAfter
   }
 }
 

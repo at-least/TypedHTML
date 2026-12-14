@@ -960,10 +960,10 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
 
 56. **No pointer in a page, and one in the library.** Strict memory safety (54) does not refuse an unsafe construct:
     it asks that each be marked `unsafe`, after which it compiles. A page handles no pointer, so `typedhtml-lint`
-    refuses in a site's target the `unsafe` marker (an expression after it on its line; a variable named `unsafe` is
-    a name) and attribute (and `nonisolated(unsafe)`), an `Unsafe…` pointer
-    type and `unsafeBitCast`, `unsafeDowncast` and `unsafeAddress`; a file of the server's that must handle bytes is
-    excluded in `typedhtml-lint.txt` with its reason (40). `sourceFindings` refuses the same in the library but one
+    refuses in a site's target the `unsafe` marker (an expression after it on its line, a prefix operator or a
+    leading dot included; a variable named `unsafe` is a name) and attribute (and `nonisolated(unsafe)`), an `Unsafe…`
+    pointer type and `unsafeBitCast`, `unsafeDowncast` and `unsafeAddress`; a file of the server's that must handle
+    bytes is excluded in `typedhtml-lint.txt` with its reason (40). `sourceFindings` refuses the same in the library but one
     line, the writer's copy of a `StaticString`'s bytes inside `withUTF8Buffer` (its buffer the binary's, alive for
     the closure): a safe copy (`value.description.utf8`) makes a `String` for each piece of markup a render writes.
     A C library's wrapper cannot do without pointers, and marks each where it stands (/style's swift.md).

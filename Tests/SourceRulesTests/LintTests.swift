@@ -832,3 +832,11 @@ func aRefusalInADependencysCheckoutNamesItsVersion(finding: String) {
   }
   #expect(missing.isEmpty, "\(missing.sorted())")
 }
+
+/// Swift reads `unsafe` before a leading-dot member or a prefix operator as the marker (swiftc
+/// -strict-memory-safety takes `unsafe .init(bitPattern: 8)`, `unsafe -p.pointee` and `unsafe !(p.pointee == 0)`
+/// as marked), so decision 56 refuses each.
+@Test(arguments: ["unsafe .init(bitPattern: 8)", "unsafe -p.pointee", "unsafe !(p.pointee == 0)"])
+func theUnsafeMarkerBeforeADotOrAPrefixOperatorIsRefused(expression: String) {
+  #expect(literalRefusals(expression).contains { $0.contains("error: unsafe: ") })
+}
