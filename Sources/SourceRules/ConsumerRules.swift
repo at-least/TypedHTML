@@ -188,7 +188,7 @@ private func enclosingElement(
 }
 
 /// A value whose literal the lint judges as its init would, where `literalParameters` names a label taking it.
-package enum LiteralValue: Sendable {
+package enum LiteralValue: Equatable, Sendable {
   case words
   case id
   case idList

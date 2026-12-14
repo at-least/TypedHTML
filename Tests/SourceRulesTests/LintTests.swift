@@ -805,3 +805,12 @@ func aRefusalInADependencysCheckoutNamesItsVersion(finding: String) {
     place: "/site/.build/checkouts/ciderui/typedhtml-lint.txt:1", "delete this line")
   #expect(error.description.hasSuffix("so move ciderui to a version made for this TypedHTML)"))
 }
+
+/// The generator reads every element's init: each takes `id:` and `class:` but `Raw` and `SVGTitle`, which take
+/// neither, so a misread init cannot drop its literal checks unseen.
+@Test func everyElementsIdAndClassAreInTheTableOfJudgedValues() {
+  let missing = elementTypeNames.subtracting(["Raw", "SVGTitle"]).filter {
+    literalParameters[$0]?["id"] != .id || literalParameters[$0]?["class"] != .classList
+  }
+  #expect(missing.isEmpty, "\(missing.sorted())")
+}
