@@ -573,8 +573,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `hx-swap-oob`, 49), in
     the library's words with `an element's attributes` for the element's and `id` or `class` decided `for every element`; a
     `DataAttribute(name:` its init refuses (`data-` written for it) and one an element's `dataset: [` refuses (`hx-*`,
-    `hx-on*`). Only a plain literal (no escape, no
-    interpolation, one line) followed by the argument's `,` or `)` (`]` for a list item) is read; anything else passes,
+    `hx-on*`). Only a literal of one line with no interpolation, its escapes decoded as Swift does (raw strings by
+    their `#` count: `Token.literalSegments`, which a kit's lint reads too), followed by the argument's `,` or `)` (`]` for a list item) is read; anything else passes,
     as the check lets pass what it cannot read (36). The check's refusal is at a line in a test run; the build's is the
     same line before any run.
 
