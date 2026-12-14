@@ -1027,3 +1027,16 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     refused): the error said to delete the line, which the next resolve puts back. Each refusal whose file stands under
     a `checkouts` folder of `.build` or Xcode's `SourcePackages` adds that the file is the dependency's, its version
     predates the rule, and the fix is to move the dependency to a version made for this TypedHTML.
+
+63. **A kit's generator and the library's read Swift inits with one reader on the lexer.** TypedHTML's generator read
+    each library init's labels line by line (`literalParameters`, 40), and ciderui's generator had its own string and
+    bracket scanner for its parts' inits; agy's probe of both found inputs neither read as Swift does. `swiftInits(in:)`
+    in `SourceRules`, public as ciderui is its second user, reads each public init from the lexer's tokens: the
+    dotted path of the types it is declared in (an extension's name as its type's), each parameter's label, type and
+    default as written (a gap one space or none, so a closure, a string with `)`, `,` or an interpolation, a raw string
+    and a comment are read whole), its line, its declaration through its body's brace, whether it is unavailable, and
+    every type path the file declares. A generic or failable public init, or one under or holding `#if`, is unread
+    with its line and reason, which a generator refuses or leaves out on purpose. Each token carries its source range
+    (`Token.range`, package) so the reader quotes the source. Cost: `generate` depends on `SourceRules`, whose
+    `ElementNames.generated.swift` it writes, so a generated file that stops compiling is mended by hand once, as
+    `swift run generate` cannot build until it is.

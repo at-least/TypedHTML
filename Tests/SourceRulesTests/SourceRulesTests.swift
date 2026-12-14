@@ -30,8 +30,9 @@ func theLibraryBreaksNoSourceRule(target: String, allowedImports: Set<String>) t
   #expect(findings == [])
 }
 
-/// What a consumer applies the rules with; the rest is `package`, `typedhtml-lint`'s and this package's tests'.
-@Test func thePublicSurfaceIsTheLexerAndTheRules() throws {
+/// What a consumer applies the rules with, and the init reader a kit's generator reads its parts with (decision 63);
+/// the rest is `package`, `typedhtml-lint`'s and this package's tests'.
+@Test func thePublicSurfaceIsTheLexerTheRulesAndTheInitReader() throws {
   let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
     .deletingLastPathComponent().deletingLastPathComponent().appending(path: "Sources/SourceRules")
   var declared: Set<String> = []
@@ -52,6 +53,9 @@ func theLibraryBreaksNoSourceRule(target: String, allowedImports: Set<String>) t
     declared == [
       "Token", "Kind", "kind", "text", "line", "literalSegments", "lex",
       "SourceFinding", "problem", "fix", "init", "description", "sourceFindings",
+      "SwiftInit", "typePath", "declaration", "isUnavailable", "parameters", "SwiftParameter",
+      "label", "type", "defaultValue", "UnreadInit", "reason", "SwiftInits", "inits", "unread",
+      "typePaths", "swiftInits",
     ])
 }
 

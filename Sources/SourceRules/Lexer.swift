@@ -18,11 +18,18 @@ public struct Token: Equatable, Sendable {
   /// A `.string`'s text between its interpolations, as written, each with the line it starts on; one piece for a
   /// literal with none, none for another token. The lexer reads the interpolations, so no other reader does.
   package let pieces: [LiteralPiece]
+  /// The token's UTF-8 offsets in the source, its delimiters included: what a reader quoting the source verbatim
+  /// slices (`swiftInits`).
+  package let range: Range<Int>
 
-  init(kind: Kind, text: String, line: Int, rawHashes: Int = 0, pieces: [LiteralPiece] = []) {
+  init(
+    kind: Kind, text: String, line: Int, range: Range<Int> = 0..<0, rawHashes: Int = 0,
+    pieces: [LiteralPiece] = []
+  ) {
     self.kind = kind
     self.text = text
     self.line = line
+    self.range = range
     self.rawHashes = rawHashes
     self.pieces = pieces
   }
@@ -73,6 +80,11 @@ private struct Lexer: ~Copyable {
     String(decoding: bytes[start..<position], as: UTF8.self)
   }
 
+  /// The token from `start` to the current position.
+  private mutating func append(_ kind: Token.Kind, from start: Int) {
+    tokens.append(Token(kind: kind, text: text(from: start), line: line, range: start..<position))
+  }
+
   mutating func readCode(untilParenthesis: Bool) {
     var depth = 0
     while let current = byte() {
@@ -105,16 +117,16 @@ private struct Lexer: ~Copyable {
         while let next = byte(), next != UInt8(ascii: "`"), next != 0x0A { advance() }
         if byte() == UInt8(ascii: "`") {
           advance()
-          tokens.append(Token(kind: .word, text: text(from: start), line: line))
+          append(.word, from: start)
         } else {
           position = start + 1
-          tokens.append(Token(kind: .symbol, text: "`", line: line))
+          append(.symbol, from: start)
         }
       case UInt8(ascii: "@"), UInt8(ascii: "$"):
         readPrefixedWord()
       case _ where isWordByte(current):
         while let next = byte(), isWordByte(next) { advance() }
-        tokens.append(Token(kind: .word, text: text(from: start), line: line))
+        append(.word, from: start)
       case _ where operatorBytes.contains(current):
         readOperator()
       default:
@@ -127,7 +139,7 @@ private struct Lexer: ~Copyable {
         }
         if untilParenthesis && current == UInt8(ascii: "(") { depth += 1 }
         advance()
-        tokens.append(Token(kind: .symbol, text: text(from: start), line: line))
+        append(.symbol, from: start)
       }
     }
   }
@@ -136,7 +148,7 @@ private struct Lexer: ~Copyable {
     let start = position
     advance()
     while let next = byte(), isWordByte(next) { advance() }
-    tokens.append(Token(kind: .word, text: text(from: start), line: line))
+    append(.word, from: start)
   }
 
   private mutating func readOperator() {
@@ -146,7 +158,7 @@ private struct Lexer: ~Copyable {
     {
       advance()
     }
-    tokens.append(Token(kind: .symbol, text: text(from: start), line: line))
+    append(.symbol, from: start)
   }
 
   private var startsExpression: Bool {
@@ -191,12 +203,13 @@ private struct Lexer: ~Copyable {
 
   private mutating func readRegex(hashes: Int, close: Int) {
     let startLine = line
+    let start = position
     let contentStart = position + hashes + 1
     while position < close + 1 + hashes { advance() }
     tokens.append(
       Token(
         kind: .regex, text: String(decoding: bytes[contentStart..<close], as: UTF8.self),
-        line: startLine, rawHashes: hashes))
+        line: startLine, range: start..<position, rawHashes: hashes))
   }
 
   private mutating func skipBlockComment() {
@@ -219,6 +232,7 @@ private struct Lexer: ~Copyable {
 
   private mutating func readString(hashes: Int) {
     let startLine = line
+    let start = position - hashes
     let multiline = byte(1) == UInt8(ascii: "\"") && byte(2) == UInt8(ascii: "\"")
     let quotes = multiline ? 3 : 1
     for _ in 0..<quotes { advance() }
@@ -268,7 +282,7 @@ private struct Lexer: ~Copyable {
     tokens.append(
       Token(
         kind: .string, text: String(decoding: bytes[contentStart..<contentEnd], as: UTF8.self),
-        line: startLine, rawHashes: hashes, pieces: pieces))
+        line: startLine, range: start..<position, rawHashes: hashes, pieces: pieces))
     tokens += inner
   }
 

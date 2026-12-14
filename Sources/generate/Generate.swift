@@ -1,4 +1,5 @@
 import Foundation
+internal import SourceRules
 
 @main
 enum Generate {
@@ -228,9 +229,13 @@ func literalParametersSource(_ sources: [String]) -> String {
   // literal there picks by the overload's other arguments.
   var given: [String: [String: Set<String>]] = [:]
   for source in sources {
-    for (type, label, valueType, unavailable) in initParameters(source)
-    where label != "_" && !unavailable {
-      given[type, default: [:]][label, default: []].insert(valueType)
+    for found in swiftInits(in: source).inits where !found.isUnavailable {
+      guard let type = found.typePath.last else { continue }
+      for parameter in found.parameters where parameter.label != "_" {
+        let valueType =
+          parameter.type.hasSuffix("?") ? String(parameter.type.dropLast()) : parameter.type
+        given[type, default: [:]][parameter.label, default: []].insert(valueType)
+      }
     }
   }
   let labels = given.mapValues { types in
@@ -246,76 +251,4 @@ func literalParametersSource(_ sources: [String]) -> String {
       + "],\n"
   }
   return out + "]\n"
-}
-
-/// Each `public init(…)` parameter of a source, in order, as its label, its type without `?` and default, and whether
-/// the init is unavailable, with the declaration the init stands in.
-private func initParameters(_ source: String) -> [(
-  type: String, label: String, valueType: String, unavailable: Bool
-)] {
-  var found: [(type: String, label: String, valueType: String, unavailable: Bool)] = []
-  var type: String?
-  var attributes = ""
-  var parameters: String?
-  var depth = 0
-  var unavailable = false
-  for line in source.split(separator: "\n") {
-    var trimmed = line.drop { $0 == " " }
-    if parameters == nil {
-      for keyword in ["public struct ", "public enum ", "extension "]
-      where trimmed.hasPrefix(keyword) {
-        type = String(trimmed.dropFirst(keyword.count).prefix { $0.isLetter || $0.isNumber })
-      }
-      if trimmed.hasPrefix("@") || !attributes.isEmpty && !trimmed.hasPrefix("public ") {
-        attributes += trimmed
-        continue
-      }
-      guard trimmed.hasPrefix("public init(") else {
-        attributes = ""
-        continue
-      }
-      unavailable = attributes.contains("unavailable")
-      attributes = ""
-      parameters = ""
-      depth = 1
-      trimmed = trimmed.dropFirst("public init(".count)
-    }
-    for character in trimmed {
-      if "([".contains(character) { depth += 1 }
-      if ")]".contains(character) { depth -= 1 }
-      if depth == 0 { break }
-      parameters?.append(character)
-    }
-    guard depth == 0, let text = parameters, let type else {
-      parameters?.append(" ")
-      continue
-    }
-    parameters = nil
-    for parameter in topLevelParts(text) {
-      let parts = parameter.split(separator: ":", maxSplits: 1)
-      guard parts.count == 2, let label = parts[0].split(separator: " ").first else { continue }
-      var valueType = parts[1].prefix { $0 != "=" }.trimmingCharacters(in: .whitespaces)
-      if valueType.hasSuffix("?") { valueType.removeLast() }
-      found.append((type, String(label), valueType, unavailable))
-    }
-  }
-  return found
-}
-
-/// The text split at each `,` outside brackets.
-private func topLevelParts(_ text: String) -> [String] {
-  var parts = [""]
-  var depth = 0
-  for character in text {
-    if "([<".contains(character) { depth += 1 }
-    if ")]>".contains(character) && !(character == ">" && parts[parts.count - 1].hasSuffix("-")) {
-      depth -= 1
-    }
-    if character == "," && depth == 0 {
-      parts.append("")
-    } else {
-      parts[parts.count - 1].append(character)
-    }
-  }
-  return parts
 }

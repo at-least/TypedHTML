@@ -1,0 +1,94 @@
+import SourceRules
+import Testing
+
+private func onlyInit(_ source: String) throws -> SwiftInit {
+  let read = swiftInits(in: source)
+  #expect(read.unread.isEmpty)
+  return try #require(read.inits.count == 1 ? read.inits.first : nil, "\(read.inits)")
+}
+
+/// Each parameter's label, type and default as written: a closure, a string holding `)`, `,` or an interpolation, a
+/// raw string, a type with `>` after a space, a comment, and a parameter list over several lines.
+@Test func eachParameterIsReadAsWritten() throws {
+  let found = try onlyInit(
+    #"""
+    public struct Card {
+      public init(
+        title text: Words,  // a comment
+        filter: (Int) -> Bool = { $0 > 1 && ($0, 2) != (3, 4) },
+        note: String = "a), b, \(x.map { ($0, 1) })",
+        raw: String = #"\"#,
+        table: Dictionary<String, [Int] > = [:],
+        _ children: [any Flow] = []
+      ) {
+        self.text = text
+      }
+    }
+    """#)
+  #expect(
+    found.parameters.map { "\($0.label): \($0.type)" + ($0.defaultValue.map { " = " + $0 } ?? "") }
+      == [
+        "title: Words",
+        "filter: (Int) -> Bool = { $0 > 1 && ($0, 2) != (3, 4) }",
+        #"note: String = "a), b, \(x.map { ($0, 1) })""#,
+        ##"raw: String = #"\"#"##,
+        "table: Dictionary<String, [Int] > = [:]",
+        "_: [any Flow] = []",
+      ])
+  #expect(found.typePath == ["Card"] && found.line == 2 && !found.isUnavailable)
+  #expect(
+    found.declaration.hasPrefix("public init(\n")
+      && found.declaration.hasSuffix("self.text = text\n  }"))
+}
+
+/// A nested type's init carries its path, an extension's name counts as its type's, and every declared type's path is
+/// listed; an attribute above the init is part of its declaration, and `unavailable` in one marks it.
+@Test func aNestedInitCarriesItsTypePath() {
+  let read = swiftInits(
+    in: """
+      public struct GlobalNav {
+        public struct Link {
+          @available(*, unavailable, message: "write a Words")
+          public init(label: String) {}
+        }
+        enum Kind { case a }
+      }
+      extension GlobalNav.Link {
+        public init(label: Words) {}
+        init(hidden: Int) {}
+      }
+      """)
+  #expect(read.inits.map(\.typePath) == [["GlobalNav", "Link"], ["GlobalNav", "Link"]])
+  #expect(read.inits.map(\.isUnavailable) == [true, false])
+  #expect(read.inits[0].declaration.hasPrefix("@available(*, unavailable"))
+  #expect(read.typePaths == ["GlobalNav", "GlobalNav.Link", "GlobalNav.Kind"])
+}
+
+/// A generic or failable public init, or one under or holding `#if`, is unread with its line and reason; a call of
+/// `.init` or `self.init` is no declaration.
+@Test func anInitTheReaderCannotReadIsUnreadAtItsLine() {
+  let read = swiftInits(
+    in: """
+      public struct A {
+        public init<T>(value: T) {}
+        public init?(text: String) { self.init(value: text) }
+        #if os(macOS)
+        public init(mac: Int) {}
+        #endif
+        public init(flag: Bool) {
+          #if DEBUG
+          print(flag)
+          #endif
+        }
+        public init(copy: A) { self = .init(flag: true) }
+      }
+      """)
+  #expect(
+    read.unread.map { "\($0.line): \($0.reason)" } == [
+      "2: it has generic parameters",
+      "3: it is failable (init?)",
+      "5: it is declared under #if",
+      "7: it holds #if",
+    ])
+  #expect(read.inits.map(\.line) == [12])
+}
