@@ -60,6 +60,23 @@ private func read(_ manifest: String) -> [String] {
   #expect(read(text) == ["Site:5 applied"])
 }
 
+@Test(arguments: [
+  "#if os(macOS)\nfor target in package.targets {\n  target.plugins = [\(lintPlugin)]\n}\n#endif",
+  "for target in package.targets {\n  #if os(macOS)\n  target.plugins = [\(lintPlugin)]\n  #endif\n}",
+])
+func aPluginLoopUnderIfDoesNotApplyThePlugin(loop: String) {
+  let text = """
+    let package = Package(
+      name: "site",
+      targets: [
+        .target(name: "Site"),
+      ]
+    )
+    \(loop)
+    """
+  #expect(manifestTargets(text).map(\.lint) != [.applied])
+}
+
 /// Only the target's own arguments count: not a dependency's or a product's `name:`, nor a nested list's.
 @Test func aNameInsideNestedBracketsIsNotTheTargets() {
   let text = """

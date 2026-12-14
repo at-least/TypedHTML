@@ -253,3 +253,36 @@ func anUnfollowedLoopChangingSwiftSettingsLeavesTheTargetUnread(loop: String) {
     + "\nfor target in package.targets where target.name == \"Kit\" {\n  if true { target.swiftSettings = [] }\n}\n"
   #expect(warningsAsErrors(manifest: text, target: "Site") == .set)
 }
+
+@Test(arguments: [
+  ", swiftSettings: [.treatAllWarnings(as: .error), .treatAllWarnings(as: .warning, .when(configuration: .debug))]",
+  ", swiftSettings: [.treatAllWarnings(as: .error), .treatWarning(\"DeprecatedDeclaration\", as: .warning, .when(configuration: .debug))]",
+])
+func aConditionalWarningDowngradeIsRefused(settings: String) {
+  #expect(
+    warningsAsErrors(manifest: manifest(settings), target: "Site")
+      == .refused(line: 9, text: refusal))
+}
+
+@Test func aSettingsConstantStopsBeforeANonKeywordDeclaration() {
+  let text = manifest(
+    ", swiftSettings: common",
+    before: """
+      let common: [SwiftSetting] = []
+      enum Other {
+        static let strict: [SwiftSetting] = [.treatAllWarnings(as: .error)]
+      }
+      """
+  )
+  #expect(warningsAsErrors(manifest: text, target: "Site") == .refused(line: 12, text: refusal))
+}
+
+@Test(arguments: [
+  "#if os(macOS)\nfor target in package.targets {\n  target.swiftSettings = [.treatAllWarnings(as: .error)]\n}\n#endif",
+  "for target in package.targets {\n  #if os(macOS)\n  target.swiftSettings = [.treatAllWarnings(as: .error)]\n  #endif\n}",
+])
+func aLoopUnderIfDoesNotSetWarningsAsErrors(loop: String) {
+  #expect(
+    warningsAsErrors(manifest: manifest("") + "\n" + loop + "\n", target: "Site")
+      == .refused(line: 9, text: refusal))
+}

@@ -117,7 +117,10 @@ private struct TargetLoop {
 
 private func targetLoops(_ tokens: [Token]) -> [TargetLoop] {
   var loops: [TargetLoop] = []
+  var conditionDepth = 0
   for index in tokens.indices.dropLast(6) {
+    if tokens[index].text == "#if" { conditionDepth += 1 }
+    if tokens[index].text == "#endif" { conditionDepth -= 1 }
     let isFor =
       tokens[index].text == "for" && tokens[index + 2].text == "in"
       && tokens[(index + 3)..<(index + 6)].map(\.text) == ["package", ".", "targets"]
@@ -129,7 +132,9 @@ private func targetLoops(_ tokens: [Token]) -> [TargetLoop] {
     loops.append(
       TargetLoop(
         variable: variable,
-        conditions: isFor ? conditions(tokens[(index + 6)..<open], variable: variable) : nil,
+        // A loop under #if reaches the targets of some builds alone.
+        conditions: isFor && conditionDepth == 0
+          ? conditions(tokens[(index + 6)..<open], variable: variable) : nil,
         body: tokens[(open + 1)..<blockEnd(tokens, from: open)]))
   }
   return loops
@@ -170,9 +175,10 @@ private func expression(_ tokens: [Token], from start: Int) -> ArraySlice<Token>
 
 private let statementKeywords: Set<String> = ["let", "var", "func", "for", "if", "import"]
 
+/// Under a `.when` too: a downgrade in some builds is one still.
 private func downgradesWarnings(_ settingsText: String) -> Bool {
-  settingsText.contains("treatAllWarnings(as:.warning)")
-    || settingsText.contains("treatWarning(\"DeprecatedDeclaration\",as:.warning)")
+  settingsText.contains("treatAllWarnings(as:.warning")
+    || settingsText.contains("treatWarning(\"DeprecatedDeclaration\",as:.warning")
 }
 
 private func setsWarningsAsErrors(_ settingsText: String) -> Bool {
@@ -212,7 +218,7 @@ private func resolved(_ value: ArraySlice<Token>, in tokens: [Token]) -> (
         continue
       }
       written += substituted(
-        expression(tokens, from: equals + 1), reaching: reaching.union([token.text]))
+        statement(tokens, from: equals + 1), reaching: reaching.union([token.text]))
     }
     return written
   }
@@ -413,7 +419,9 @@ private func word(_ slice: ArraySlice<Token>, at index: Int) -> String? {
 private func unconditionalAssignment(
   of property: String, in body: ArraySlice<Token>, variable: String, tokens: [Token]
 ) -> ArraySlice<Token>? {
-  let conditional: Set<String> = ["if", "guard", "switch", "continue", "break", "return", "?"]
+  let conditional: Set<String> = [
+    "if", "#if", "guard", "switch", "continue", "break", "return", "?",
+  ]
   guard !body.contains(where: { conditional.contains($0.text) }) else { return nil }
   var depth = 0
   for index in body.indices.dropLast(3) {

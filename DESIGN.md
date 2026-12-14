@@ -765,7 +765,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     47's check uses: a `for <t> in package.targets [where …]` loop reaching the target whose body assigns
     `<t>.swiftSettings =` under no condition replaces the target's own settings with that statement's value, or adds
     to them where the value names `<t>.swiftSettings`; any other loop, and a `forEach`, sets nothing, and one that may
-    reach the target and changes `.swiftSettings` leaves settings the target sets unread, as it may undo them. A passing
+    reach the target and changes `.swiftSettings` leaves settings the target sets unread, as it may undo them. A loop under `#if`, or assigning under
+    one, is not followed, and a constant's value is read to the end of its statement. A passing
     run's summary line says which it was (`target <T> builds with warnings as errors`, or `target <T>'s settings not
     read`), so a pass is told from a skip without a rerun. A setting under a condition (`.when(configuration: .debug)`,
     `.when(platforms:)`) is refused, as the other builds would only warn, and so is any `as: .warning` for every warning
@@ -798,8 +799,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     checked at all. A target applying another plugin does not apply this one, and an argument label or an implicit
     member (`package:` in `.plugin(name:package:)`, beside the manifest's `let package`) is no constant's name. A loop's
     `where` is read when it compares `<t>.type` (`.regular`, `.executable`, `.test`) or `<t>.name` with `==` or `!=`,
-    joined by `&&`, and its body is read when it assigns `<t>.plugins =` under no `if`, `guard`, `switch`, `?:` or early
-    exit. What the reader cannot follow it lets pass (36) as unread, neither refused nor taken as the one judging:
+    joined by `&&`, and its body is read when it assigns `<t>.plugins =` under no `if`, `#if`, `guard`, `switch`, `?:` or
+    early exit; a loop itself under `#if` is not read. What the reader cannot follow it lets pass (36) as unread, neither refused nor taken as the one judging:
     `plugins:` naming a word no `let` or `var` declares (a function's result), a plugin's `name:` so given, a target
     whose `name:` is neither a literal nor a constant holding one, a target declared between `#if` and `#endif`, which a
     build may leave out, and each target a loop over `package.targets` giving the plugin may reach when its `where` or
