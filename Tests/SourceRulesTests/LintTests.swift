@@ -775,3 +775,9 @@ func aLiteralOfAJudgedValueIsRefusedAtAnyLabelTakingIt(expression: String, holdi
 @Test func aLabelOfOverloadsOfSeveralTypesIsNotJudged() {
   #expect(literalRefusals("KitRefusal(refusing: \"a b\")") == [])
 }
+
+/// A literal holding an escape Swift does not define (`\q`, `\u{}`) is not read: the compiler refuses it.
+@Test(arguments: [#"Div(id: "a\q b", children: [])"#, #"Div(id: "\u{} b", children: [])"#])
+func aLiteralWithAnUnknownEscapeIsNotRead(expression: String) {
+  #expect(literalRefusals(expression) == [])
+}

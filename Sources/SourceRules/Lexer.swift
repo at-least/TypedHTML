@@ -14,7 +14,7 @@ public struct Token: Equatable, Sendable {
   public let text: String
   public let line: Int
   /// The `#` count around a `.string` or `.regex` literal; 0 for normal literals and code tokens.
-  public let rawHashes: Int
+  package let rawHashes: Int
 
   init(kind: Kind, text: String, line: Int, rawHashes: Int = 0) {
     self.kind = kind

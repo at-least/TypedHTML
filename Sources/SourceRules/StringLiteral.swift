@@ -6,23 +6,25 @@ extension Token {
     return parseStringLiteral(text, startingAt: line, rawHashes: rawHashes).segments
   }
 
-  /// The decoded value of a single-line `.string` token with no interpolation, or `nil` otherwise.
+  /// The decoded value of a single-line `.string` token with no interpolation and no escape Swift does not define,
+  /// or `nil` otherwise: what the lint cannot read it lets pass (decision 36).
   func unescapedString() -> String? {
     guard kind == .string, !text.contains("\n") else { return nil }
     let parsed = parseStringLiteral(text, startingAt: line, rawHashes: rawHashes)
-    guard !parsed.hasInterpolation else { return nil }
+    guard !parsed.hasInterpolation, !parsed.hasUnknownEscape else { return nil }
     return parsed.segments.map(\.text).joined()
   }
 }
 
 private func parseStringLiteral(
   _ text: String, startingAt startLine: Int, rawHashes: Int
-) -> (segments: [(line: Int, text: String)], hasInterpolation: Bool) {
+) -> (segments: [(line: Int, text: String)], hasInterpolation: Bool, hasUnknownEscape: Bool) {
   let scalars = Array(text.unicodeScalars)
   var segments: [(line: Int, text: String)] = []
   var current: [Unicode.Scalar] = []
   var line = startLine
   var hasInterpolation = false
+  var hasUnknownEscape = false
   var at = 0
 
   func flush() {
@@ -50,6 +52,7 @@ private func parseStringLiteral(
       }
       if after < scalars.count {
         let decoded = decodeEscape(scalars, at: after, line: line)
+        hasUnknownEscape = hasUnknownEscape || decoded.unknown
         if let value = decoded.scalar {
           current.append(value)
         } else if decoded.line > line {
@@ -64,7 +67,7 @@ private func parseStringLiteral(
     at += 1
   }
   flush()
-  return (segments, hasInterpolation)
+  return (segments, hasInterpolation, hasUnknownEscape)
 }
 
 private func matchesHashes(_ scalars: [Unicode.Scalar], at start: Int, count: Int) -> Bool {
@@ -128,19 +131,16 @@ private func skipNestedString(
   return (at, line)
 }
 
+/// The escape after a `\` and its `#`s; an escape Swift does not define is `unknown`, its scalar kept as written.
 private func decodeEscape(
   _ scalars: [Unicode.Scalar], at index: Int, line: Int
-) -> (scalar: Unicode.Scalar?, next: Int, line: Int) {
-  switch scalars[index] {
-  case "0": return ("\0", index + 1, line)
-  case "\\": return ("\\", index + 1, line)
-  case "t": return ("\t", index + 1, line)
-  case "n": return ("\n", index + 1, line)
-  case "r": return ("\r", index + 1, line)
-  case "\"": return ("\"", index + 1, line)
-  case "'": return ("'", index + 1, line)
-  case "\n": return (nil, index + 1, line + 1)
-  case "u" where index + 1 < scalars.count && scalars[index + 1] == "{":
+) -> (scalar: Unicode.Scalar?, next: Int, line: Int, unknown: Bool) {
+  let simple: [Unicode.Scalar: Unicode.Scalar] = [
+    "0": "\0", "\\": "\\", "t": "\t", "n": "\n", "r": "\r", "\"": "\"", "'": "'",
+  ]
+  if let value = simple[scalars[index]] { return (value, index + 1, line, false) }
+  if scalars[index] == "\n" { return (nil, index + 1, line + 1, false) }
+  if scalars[index] == "u", index + 1 < scalars.count, scalars[index + 1] == "{" {
     var end = index + 2
     var value: UInt32 = 0
     var digits = 0
@@ -152,12 +152,10 @@ private func decodeEscape(
       end += 1
     }
     if digits > 0, end < scalars.count, scalars[end] == "}", let decoded = Unicode.Scalar(value) {
-      return (decoded, end + 1, line)
+      return (decoded, end + 1, line, false)
     }
-    return (scalars[index], index + 1, line)
-  default:
-    return (scalars[index], index + 1, line)
   }
+  return (scalars[index], index + 1, line, true)
 }
 
 private func hexDigit(_ scalar: Unicode.Scalar) -> UInt32? {
