@@ -197,3 +197,37 @@ func aLoopOverSomeTargetsDoesNotCount(loop: String) {
     try LintArguments(["--target", "Site", "."])
   }
 }
+
+/// A loop's `<t>.swiftSettings =` replaces the target's own, unless it adds to `<t>.swiftSettings`.
+@Test func aLoopReplacingTheTargetsSettingsDecides() {
+  let own = manifest(", swiftSettings: [.treatAllWarnings(as: .error)]")
+  let replaced = own + "\nfor target in package.targets {\n  target.swiftSettings = []\n}\n"
+  #expect(warningsAsErrors(manifest: replaced, target: "Site") == .refused(line: 9, text: refusal))
+  let added =
+    own
+    + "\nfor target in package.targets {\n  target.swiftSettings = (target.swiftSettings ?? []) + []\n}\n"
+  #expect(warningsAsErrors(manifest: added, target: "Site") == .set)
+}
+
+/// What a loop assigns ends with its statement: a setting on a later line is another statement's.
+@Test func aLoopsAssignmentEndsWithItsStatement() {
+  let text =
+    manifest("")
+    + "\nfor target in package.targets {\n  target.swiftSettings = []\n  target.cSettings = [.treatAllWarnings(as: .error)]\n}\n"
+  #expect(warningsAsErrors(manifest: text, target: "Site") == .refused(line: 9, text: refusal))
+}
+
+@Test func aForEachOverTheTargetsIsNotFollowed() {
+  let text =
+    manifest("")
+    + "\npackage.targets.forEach {\n  $0.swiftSettings = [.treatAllWarnings(as: .error)]\n}\n"
+  #expect(warningsAsErrors(manifest: text, target: "Site") == .refused(line: 9, text: refusal))
+}
+
+@Test func aTargetUnderIfIsNotRead() {
+  let text = manifest("").replacingOccurrences(
+    of: "    .target(\n      name: \"Site\"",
+    with: "    #if os(Linux)\n    .target(\n      name: \"Site\""
+  ).replacingOccurrences(of: "\n  ]\n)", with: "\n    #endif\n  ]\n)")
+  #expect(warningsAsErrors(manifest: text, target: "Site") == .unread)
+}

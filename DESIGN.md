@@ -759,8 +759,11 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     SwiftPM's `PackagePlugin` gives a target's compilation conditions and none of its other settings (Swift 6.4.2's
     plugin API); not from `swift package dump-package`, which a build command cannot run inside the build it is part of.
     What it cannot read it lets pass, as the page check does (36): a target not declared as `.target(name: "<T>"` (or
-    `executableTarget`, `testTarget`, resolving a `let` constant in `name:` and `for <t> in package.targets [where …]`
-    loops as decision 47 does); settings a function builds are refused, as the reader follows no call. A passing
+    `executableTarget`, `testTarget`; its `name:` a literal or a `let` constant) or declared under `#if`; settings a
+    function builds are refused, as the reader follows no call. Targets and loops are found by the one reader decision
+    47's check uses: a `for <t> in package.targets [where …]` loop reaching the target whose body assigns
+    `<t>.swiftSettings =` under no condition replaces the target's own settings with that statement's value, or adds
+    to them where the value names `<t>.swiftSettings`; any other loop, and a `forEach`, sets nothing. A passing
     run's summary line says which it was (`target <T> builds with warnings as errors`, or `target <T>'s settings not
     read`), so a pass is told from a skip without a rerun. A setting under a condition (`.when(configuration: .debug)`,
     `.when(platforms:)`) is refused, as the other builds would only warn, and so is any `as: .warning` for every warning

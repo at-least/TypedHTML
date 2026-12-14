@@ -7,14 +7,51 @@ package enum WarningsAsErrors: Equatable, Sendable {
 
 package func warningsAsErrors(manifest: String, target: String) -> WarningsAsErrors {
   let tokens = lex(manifest)
-  let loops = swiftSettingsLoops(tokens)
-  var targetMatch: (line: Int, kind: ManifestTarget.Kind, settings: ArraySlice<Token>?)?
+  let call = targetCalls(tokens).first { $0.name == target }
+  if call?.underIf == true { return .unread }
+  let own = call?.arguments["swiftSettings"].map { resolved($0, in: tokens).text } ?? ""
+  // A loop's `<t>.swiftSettings =` replaces what the target gave, or adds to it where it names `<t>.swiftSettings`.
+  var settings = own
+  var written = [own]
+  for loop in targetLoops(tokens) where loop.reaches(name: call?.name, kind: call?.kind) == true {
+    guard
+      let assigned = unconditionalAssignment(
+        of: "swiftSettings", in: loop.body, variable: loop.variable, tokens: tokens)
+    else { continue }
+    let text = resolved(assigned, in: tokens).text
+    settings = text.contains("\(loop.variable).swiftSettings") ? settings + "," + text : text
+    written.append(text)
+  }
+  // Decision 46: a `.warning` setting anywhere refuses.
+  if setsWarningsAsErrors(settings) && !written.contains(where: downgradesWarnings) { return .set }
+  guard let call else { return .unread }
+  return .refused(
+    line: call.line,
+    text:
+      "target \(target) must build with warnings as errors (swiftSettings: [.treatAllWarnings(as: .error)]): some of TypedHTML's refusals (a Words in a String interpolation) are only warnings"
+  )
+}
+
+/// A `.target(`, `.executableTarget(` or `.testTarget(` that is no dependency, with the arguments at its own level.
+private struct TargetCall {
+  let kind: ManifestTarget.Kind
+  let line: Int
+  /// `nil` when its `name:` is no literal, nor a constant the reader follows to one.
+  let name: String?
+  let arguments: [String: ArraySlice<Token>]
+  let underIf: Bool
+}
+
+private func targetCalls(_ tokens: [Token]) -> [TargetCall] {
+  var calls: [TargetCall] = []
+  var conditionDepth = 0
   for index in tokens.indices.dropFirst().dropLast() {
+    if tokens[index].text == "#if" { conditionDepth += 1 }
+    if tokens[index].text == "#endif" { conditionDepth -= 1 }
     guard let kind = callKinds[tokens[index].text], tokens[index - 1].text == ".",
       tokens[index + 1].text == "(", !isDependency(call: index + 1, in: tokens)
     else { continue }
-    var nameValue: ArraySlice<Token>?
-    var settings: ArraySlice<Token>?
+    var arguments: [String: ArraySlice<Token>] = [:]
     var depth = 0
     for position in (index + 1)..<max(index + 1, tokens.count - 2) {
       let text = tokens[position].text
@@ -26,60 +63,51 @@ package func warningsAsErrors(manifest: String, target: String) -> WarningsAsErr
       guard depth == 1, tokens[position + 1].text == ":",
         ["(", ","].contains(tokens[position - 1].text)
       else { continue }
-      if text == "name" { nameValue = expression(tokens, from: position + 2) }
-      if text == "swiftSettings" { settings = expression(tokens, from: position + 2) }
+      arguments[text] = expression(tokens, from: position + 2)
     }
-    if let nameValue, let first = nameValue.first,
-      literal(resolved(nameValue, in: tokens)) == target
-    {
-      targetMatch = (first.line, kind, settings)
-      break
-    }
+    guard let nameValue = arguments["name"], let first = nameValue.first else { continue }
+    calls.append(
+      TargetCall(
+        kind: kind, line: first.line, name: literal(resolved(nameValue, in: tokens)),
+        arguments: arguments, underIf: conditionDepth > 0))
   }
-  guard let match = targetMatch else {
-    if loops.contains(where: { $0(nil, nil) }) { return .set }
-    return .unread
-  }
-  let settingsText = match.settings.map { resolved($0, in: tokens).text }
-  if let settingsText, setsWarningsAsErrors(settingsText) { return .set }
-  if !(settingsText.map(downgradesWarnings) ?? false),
-    loops.contains(where: { $0(target, match.kind) })
-  {
-    return .set
-  }
-  return .refused(
-    line: match.line,
-    text:
-      "target \(target) must build with warnings as errors (swiftSettings: [.treatAllWarnings(as: .error)]): some of TypedHTML's refusals (a Words in a String interpolation) are only warnings"
-  )
+  return calls
 }
 
-/// Each `for <t> in package.targets [where …] { … <t>.swiftSettings = … }` that sets warnings as errors, as whether
-/// it covers a target of a given name and kind (both nil when the target's declaration was not read, matching only a
-/// loop with no `where`).
-private func swiftSettingsLoops(_ tokens: [Token]) -> [(String?, ManifestTarget.Kind?) -> Bool] {
-  var loops: [(String?, ManifestTarget.Kind?) -> Bool] = []
-  for index in tokens.indices.dropLast(6)
-  where tokens[index].text == "for" && tokens[index + 2].text == "in"
-    && tokens[(index + 3)..<(index + 6)].map(\.text) == ["package", ".", "targets"]
-  {
-    let variable = tokens[index + 1].text
-    guard let open = loopBody(tokens, from: index + 6) else { continue }
-    let close = blockEnd(tokens, from: open)
-    let body = tokens[(open + 1)..<close]
-    guard let conditions = conditions(tokens[(index + 6)..<open], variable: variable),
-      let rhs = unconditionalAssignment(
-        of: "swiftSettings", in: body, variable: variable, tokens: tokens),
-      setsWarningsAsErrors(resolved(rhs, in: tokens).text)
-    else { continue }
-    loops.append { name, kind in
-      for condition in conditions {
-        let value = condition.field == "type" ? kind?.rawValue : name
-        guard let value else { return false }
-        if (value == condition.value) != condition.equal { return false }
-      }
-      return true
+/// A `for <t> in package.targets [where …] { … }` or a `package.targets.forEach { … }`.
+private struct TargetLoop {
+  let variable: String
+  /// The `where`'s terms, none when it has none; `nil` when the reader does not follow which targets it reaches.
+  let conditions: [(field: String, equal: Bool, value: String)]?
+  let body: ArraySlice<Token>
+
+  /// Whether the loop reaches a target of this name and kind; `nil` when the reader cannot tell.
+  func reaches(name: String?, kind: ManifestTarget.Kind?) -> Bool? {
+    guard let conditions else { return nil }
+    for condition in conditions {
+      guard let value = condition.field == "type" ? kind?.rawValue : name else { return nil }
+      if (value == condition.value) != condition.equal { return false }
     }
+    return true
+  }
+}
+
+private func targetLoops(_ tokens: [Token]) -> [TargetLoop] {
+  var loops: [TargetLoop] = []
+  for index in tokens.indices.dropLast(6) {
+    let isFor =
+      tokens[index].text == "for" && tokens[index + 2].text == "in"
+      && tokens[(index + 3)..<(index + 6)].map(\.text) == ["package", ".", "targets"]
+    let isForEach =
+      tokens[index..<(index + 6)].map(\.text) == ["package", ".", "targets", ".", "forEach", "{"]
+    guard isFor || isForEach else { continue }
+    let variable = isFor ? tokens[index + 1].text : "$0"
+    guard let open = loopBody(tokens, from: isFor ? index + 6 : index + 5) else { continue }
+    loops.append(
+      TargetLoop(
+        variable: variable,
+        conditions: isFor ? conditions(tokens[(index + 6)..<open], variable: variable) : nil,
+        body: tokens[(open + 1)..<blockEnd(tokens, from: open)]))
   }
   return loops
 }
@@ -126,12 +154,9 @@ private func downgradesWarnings(_ settingsText: String) -> Bool {
 
 private func setsWarningsAsErrors(_ settingsText: String) -> Bool {
   // A setting under `.when` does not count: the builds it leaves out would only warn.
-  let sets =
-    settingsText.contains("treatAllWarnings(as:.error)")
+  settingsText.contains("treatAllWarnings(as:.error)")
     || settingsText.contains("treatWarning(\"DeprecatedDeclaration\",as:.error)")
     || unconditionedFlags(in: settingsText).contains("\"-warnings-as-errors\"")
-  // Decision 46: a `.warning` setting anywhere refuses.
-  return sets && !downgradesWarnings(settingsText)
 }
 
 /// The expression's text, each constant it names replaced where it stands by its own expression's text; `unread` when
@@ -222,35 +247,10 @@ package func manifestTargets(_ manifest: String, plugin: String = "TypedHTMLLint
 {
   let lintPluginText = pluginText(plugin)
   let tokens = lex(manifest)
-  let loops = pluginLoops(tokens, lintPluginText: lintPluginText)
-  var found: [ManifestTarget] = []
-  var conditionDepth = 0
-  for index in tokens.indices.dropFirst().dropLast() {
-    if tokens[index].text == "#if" { conditionDepth += 1 }
-    if tokens[index].text == "#endif" { conditionDepth -= 1 }
-    guard let kind = callKinds[tokens[index].text], tokens[index - 1].text == ".",
-      tokens[index + 1].text == "(", !isDependency(call: index + 1, in: tokens)
-    else { continue }
-    var nameValue: ArraySlice<Token>?
-    var plugins: ArraySlice<Token>?
-    var depth = 0
-    for position in (index + 1)..<max(index + 1, tokens.count - 2) {
-      let text = tokens[position].text
-      if ["(", "[", "{"].contains(text) { depth += 1 }
-      if [")", "]", "}"].contains(text) {
-        depth -= 1
-        if depth == 0 { break }
-      }
-      guard depth == 1, tokens[position + 1].text == ":",
-        ["(", ","].contains(tokens[position - 1].text)
-      else { continue }
-      if text == "name" { nameValue = expression(tokens, from: position + 2) }
-      if text == "plugins" { plugins = expression(tokens, from: position + 2) }
-    }
-    guard let nameValue, let first = nameValue.first else { continue }
-    let name = literal(resolved(nameValue, in: tokens))
+  let loops = pluginLoops(targetLoops(tokens), tokens: tokens, lintPluginText: lintPluginText)
+  return targetCalls(tokens).map { call in
     var lint: ManifestTarget.Lint = .omitted
-    if let plugins {
+    if let plugins = call.arguments["plugins"] {
       let read = resolved(plugins, in: tokens)
       if read.text.contains(lintPluginText) {
         lint = .applied
@@ -258,19 +258,18 @@ package func manifestTargets(_ manifest: String, plugin: String = "TypedHTMLLint
         lint = .unread("its plugins: names what the reader does not follow")
       }
     }
-    let given = loops.compactMap { $0(name, kind) }
+    let given = loops.compactMap { $0(call.name, call.kind) }
     if lint != .applied, let loop = given.first(where: { $0 == .applied }) ?? given.first {
       lint = loop
     }
-    if name == nil && lint != .applied {
+    if call.name == nil && lint != .applied {
       lint = .unread("its name: is no literal the reader follows")
     }
-    if conditionDepth > 0 {
+    if call.underIf {
       lint = .unread("it is declared under #if")
     }
-    found.append(ManifestTarget(name: name, line: first.line, kind: kind, lint: lint))
+    return ManifestTarget(name: call.name, line: call.line, kind: call.kind, lint: lint)
   }
-  return found
 }
 
 private func literal(_ read: (text: String, unread: Bool)) -> String? {
@@ -285,50 +284,32 @@ private func literal(_ read: (text: String, unread: Bool)) -> String? {
 /// and kind: `.applied`, `.unread` when the reader cannot follow the loop, or `nil` when its `where` leaves the target
 /// out. A loop is followed when its `where` compares `<t>.type` or `<t>.name` with `==` or `!=`, joined by `&&`, and
 /// its body assigns `<t>.plugins =` under no condition.
-private func pluginLoops(_ tokens: [Token], lintPluginText: String) -> [(
+private func pluginLoops(_ loops: [TargetLoop], tokens: [Token], lintPluginText: String) -> [(
   String?, ManifestTarget.Kind
-) -> ManifestTarget
-  .Lint?]
-{
-  var loops: [(String?, ManifestTarget.Kind) -> ManifestTarget.Lint?] = []
-  for index in tokens.indices.dropLast(6) {
-    let isFor =
-      tokens[index].text == "for" && tokens[index + 2].text == "in"
-      && tokens[(index + 3)..<(index + 6)].map(\.text) == ["package", ".", "targets"]
-    let isForEach =
-      tokens[index..<(index + 6)].map(\.text) == ["package", ".", "targets", ".", "forEach", "{"]
-    guard isFor || isForEach else { continue }
-    let variable = isFor ? tokens[index + 1].text : "$0"
-    guard let open = loopBody(tokens, from: isFor ? index + 6 : index + 5) else { continue }
-    let close = blockEnd(tokens, from: open)
-    let body = tokens[(open + 1)..<close]
-    let read = resolved(body, in: tokens)
+) -> ManifestTarget.Lint?] {
+  let unread = ManifestTarget.Lint.unread(
+    "a loop over package.targets gives the plugin under what the reader does not follow")
+  return loops.compactMap { loop in
+    let read = resolved(loop.body, in: tokens)
     // Any `.plugins` but the `plugins:` label: a change through the loop's variable or another way to the target.
-    let named = body.indices.dropFirst().contains {
+    let named = loop.body.indices.dropFirst().contains {
       tokens[$0].text == "plugins" && tokens[$0 - 1].text == "." && tokens[$0 + 1].text != ":"
     }
     guard named, read.text.contains(lintPluginText) || namesAnUnreadPlugin(read.text) else {
-      continue
+      return nil
     }
-    let unread = ManifestTarget.Lint.unread(
-      "a loop over package.targets gives the plugin under what the reader does not follow")
-    let conditions = isFor ? conditions(tokens[(index + 6)..<open], variable: variable) : nil
-    guard let conditions, read.text.contains(lintPluginText),
-      unconditionalAssignment(of: "plugins", in: body, variable: variable, tokens: tokens) != nil
-    else {
-      loops.append { _, _ in unread }
-      continue
-    }
-    loops.append { name, kind in
-      for condition in conditions {
-        let value = condition.field == "type" ? kind.rawValue : name
-        guard let value else { return unread }
-        if (value == condition.value) != condition.equal { return nil }
+    guard read.text.contains(lintPluginText),
+      unconditionalAssignment(of: "plugins", in: loop.body, variable: loop.variable, tokens: tokens)
+        != nil
+    else { return { _, _ in unread } }
+    return { name, kind in
+      switch loop.reaches(name: name, kind: kind) {
+      case true?: .applied
+      case false?: nil
+      case nil: unread
       }
-      return .applied
     }
   }
-  return loops
 }
 
 /// The `{` opening a loop's body: the first at the level of its head whose block is not followed by another, as a
@@ -419,8 +400,26 @@ private func unconditionalAssignment(
     if depth == 0 && text == variable && tokens[index + 1].text == "."
       && tokens[index + 2].text == property && tokens[index + 3].text == "="
     {
-      return expression(tokens, from: index + 4)
+      return statement(tokens, from: index + 4)
     }
   }
   return nil
+}
+
+/// `expression`'s tokens, cut where a new line starts another statement: neither the line before ends with an operator
+/// nor the new one starts with one or a `.`.
+private func statement(_ tokens: [Token], from start: Int) -> ArraySlice<Token> {
+  let whole = expression(tokens, from: start)
+  var depth = 0
+  for index in whole.indices.dropFirst() {
+    let before = tokens[index - 1]
+    let token = tokens[index]
+    if ["(", "[", "{"].contains(before.text) { depth += 1 }
+    if [")", "]", "}"].contains(before.text) { depth -= 1 }
+    let joined =
+      before.kind == .symbol && ![")", "]", "}"].contains(before.text)
+      || token.kind == .symbol && !["(", "[", "{"].contains(token.text)
+    if depth == 0 && token.line > before.line && !joined { return tokens[start..<index] }
+  }
+  return whole
 }
