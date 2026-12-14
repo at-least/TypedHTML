@@ -672,7 +672,8 @@ func aWrittenWordsLiteralOrAnotherBlankStringPasses(expression: String) {
 
 /// Decision 56: a page handles no pointer.
 @Test(arguments: [
-  ("unsafe p.pointee", "unsafe"), ("UnsafeRawPointer(bitPattern: 1)", "UnsafeRawPointer"),
+  ("unsafe p.pointee", "unsafe"), ("unsafe (p.pointee)", "unsafe"),
+  ("UnsafeRawPointer(bitPattern: 1)", "UnsafeRawPointer"),
   ("unsafeBitCast(1, to: Int.self)", "unsafeBitCast"),
 ])
 func anUnsafeConstructIsRefusedInASite(expression: String, what: String) {
@@ -680,6 +681,15 @@ func anUnsafeConstructIsRefusedInASite(expression: String, what: String) {
     literalRefusals(expression) == [
       "Page.swift:2: error: \(what): a page handles no pointer, and strict memory safety only asks that one be marked: use the safe API (an Array, a String's utf8, a Span), or exclude a file that must, as --exclude <path>=<reason> in typedhtml-lint.txt (TypedHTML's decision 56)"
     ])
+}
+
+/// A name `unsafe` is an identifier wherever Swift reads one, as the marker takes an expression after it on its line.
+@Test(arguments: [
+  "{ for unsafe in [\"x\"] { print(unsafe) } }", "{ let unsafe = 1; return unsafe + 1 }",
+  "f(unsafe: 1)", "[unsafe, 2]", "x.unsafe", "unsafe(1)",
+])
+func aNameUnsafeIsNoMarker(expression: String) {
+  #expect(literalRefusals(expression) == [])
 }
 
 /// Decision 57: a literal of a full-width space is as blank as "".

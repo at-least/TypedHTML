@@ -108,11 +108,27 @@ func unsafeUse(at index: Int, in tokens: [Token]) -> String? {
   if token.text == "unsafe" {
     let isExemption =
       index >= 2 && tokens[index - 1].text == "(" && tokens[index - 2].text == "nonisolated"
-    return isExemption ? "nonisolated(unsafe)" : "unsafe"
+    if isExemption { return "nonisolated(unsafe)" }
+    return isUnsafeMarker(at: index, in: tokens) ? "unsafe" : nil
   }
   let isPointerType =
     token.text.hasPrefix("Unsafe") && token.text.dropFirst(6).first?.isUppercase == true
   return isPointerType || unsafeFunctions.contains(token.text) ? token.text : nil
+}
+
+/// Whether the `unsafe` at `index` is the marker, which an expression follows on its line, or a name: `for unsafe in`,
+/// `f(unsafe)`, `unsafe + 1`, `x.unsafe`, `unsafe(x)` and `unsafe[0]` read it as an identifier.
+private func isUnsafeMarker(at index: Int, in tokens: [Token]) -> Bool {
+  if index > 0, tokens[index - 1].text == "." { return false }
+  guard index + 1 < tokens.count, tokens[index + 1].line == tokens[index].line else { return false }
+  let next = tokens[index + 1]
+  switch next.kind {
+  case .string, .regex: return true
+  case .word: return !["in", "is", "as"].contains(next.text)
+  case .symbol:
+    let spaced = next.range.lowerBound > tokens[index].range.upperBound
+    return next.text == "&" || (["(", "["].contains(next.text) && spaced)
+  }
 }
 
 /// The standard library's functions that skip a check the types make, by name.
