@@ -443,3 +443,9 @@ func aKitFileNamesItsPlugins(text: String, plugins: [String]) throws {
       "a kit's typedhtml-kit.txt takes --plugin <name>, the name of the kit's lint plugin")
   ) { try kitPlugins("--plugin CiderLint\n--plugins CiderLint\n", file: "/k/typedhtml-kit.txt") }
 }
+
+/// A space around the target's name in an --unlinted line is not part of the name.
+@Test(arguments: ["--unlinted Kit : reads files\n", "--unlinted  Kit: reads files\n"])
+func anUnlintedLinesNameIsReadWithoutTheSpaceAroundIt(config: String) throws {
+  #expect(try run("Site", config: config).findings.contains { $0.contains("Kit") } == false)
+}

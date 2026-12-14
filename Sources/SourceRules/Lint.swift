@@ -151,7 +151,7 @@ package struct LintConfig: Equatable, Sendable {
     for (index, line) in text.split(separator: "\n", omittingEmptySubsequences: false).enumerated()
     where !line.allSatisfy(\.isWhitespace) {
       let place = "\(file):\(index + 1)"
-      let words = line.split(separator: " ", maxSplits: 1)
+      let words = line.split(separator: " ", maxSplits: 1).map(trimmed)
       guard words.count == 2, ["--exclude", "--unlinted"].contains(words[0]) else {
         throw .configLine(
           place: place, "write --exclude <path>=<reason> or --unlinted <target>: <reason>")
@@ -167,7 +167,7 @@ package struct LintConfig: Equatable, Sendable {
         throw .configLine(
           place: place, "--exclude takes <path>=<reason>: say why the file is left out")
       }
-      let written = words[1][..<equals]
+      let written = trimmed(words[1][..<equals])
       let path = folder + written
       switch pathKind(path) {
       case .file:
@@ -192,7 +192,7 @@ private func unlintedLine(_ value: Substring, place: String, targets: [ManifestT
     throw .configLine(
       place: place, "--unlinted takes <target>: <reason>: say why the target builds no page")
   }
-  let name = String(value[..<colon])
+  let name = String(trimmed(value[..<colon]))
   let reason = String(value[value.index(after: colon)...].drop(while: \.isWhitespace))
   switch targets.first(where: { $0.name == name })?.lint {
   case nil where targets.contains { $0.name == nil }:
@@ -209,6 +209,13 @@ private func unlintedLine(_ value: Substring, place: String, targets: [ManifestT
   case .omitted, .unread:
     return (name, reason)
   }
+}
+
+/// A config line's word without the space around it, which no name or path of it holds.
+private func trimmed(_ text: Substring) -> Substring {
+  let start = text.firstIndex { !$0.isWhitespace } ?? text.endIndex
+  let end = text.lastIndex { !$0.isWhitespace }.map(text.index(after:)) ?? start
+  return text[start..<end]
 }
 
 func standardized(_ path: String) -> String {
