@@ -3,10 +3,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 check=
-if [ "${1:-}" = --check ]; then
+if [[ ${1:-} == --check ]]; then
   shift
   check=1
-  [ $# -gt 0 ] || {
+  (($# > 0)) || {
     echo "usage: scripts/frame-sizes.sh [--check <function>=<bytes>...]" >&2; exit 2
   }
 fi
@@ -26,7 +26,7 @@ frames=$(xcrun objdump -d --no-show-raw-insn "$binary" | awk '
     frame[name] += hex(value)
   }
   END { for (name in frame) print frame[name], name }' | sort -rn | xcrun swift-demangle --simplified)
-if [ -z "$check" ]; then
+if [[ -z $check ]]; then
   head -n 15 <<<"$frames"
   exit 0
 fi
@@ -35,10 +35,10 @@ for budget in "$@"; do
   function=${budget%%=*}
   bytes=${budget#*=}
   frame=$(awk -v prefix="$function(" 'index($2, prefix) == 1 { print $1; exit }' <<<"$frames")
-  if [ -z "$frame" ]; then
+  if [[ -z $frame ]]; then
     echo "frame-sizes: no function $function() in AcceptanceTests" >&2
     failed=1
-  elif [ "$frame" -gt "$bytes" ]; then
+  elif ((frame > bytes)); then
     echo "frame-sizes: $function() takes $frame bytes of stack, over its budget of $bytes: an element holds one reference, and a part's content is its own function (decision 31)" >&2
     failed=1
   else

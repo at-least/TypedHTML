@@ -8,17 +8,18 @@ toolchain=~/Library/Developer/Toolchains/swift-$swift_version-RELEASE.xctoolchai
 sdk=swift-$swift_version-RELEASE_static-linux-0.1.0
 image=swift:$swift_version
 swift=$toolchain/usr/bin/swift
-[ -x "$swift" ] || {
+[[ -x $swift ]] || {
   echo "linux: missing the swift.org toolchain $swift_version at $toolchain: install it from https://www.swift.org/install/macos/" >&2
   exit 1
 }
-grep -qx "$sdk" <<<"$("$swift" sdk list)" || {
+sdks=$("$swift" sdk list)
+grep -qx "$sdk" <<<"$sdks" || {
   echo "linux: missing the Static Linux SDK $sdk: install it with $swift sdk install, as https://www.swift.org/documentation/articles/static-linux-getting-started.html says" >&2
   exit 1
 }
 for arch in x86_64 aarch64; do
   # Not .build: it holds the Xcode toolchain's macOS build.
-  "$swift" build --swift-sdk $arch-swift-linux-musl --scratch-path .build/static-linux --product TypedHTML --quiet
+  "$swift" build --swift-sdk "$arch-swift-linux-musl" --scratch-path .build/static-linux --product TypedHTML --quiet
   echo "linux: TypedHTML builds for $arch-swift-linux-musl"
 done
 # The container's .build is a named volume kept between runs: a fresh build took 9 s of the step's 11. One per
@@ -36,5 +37,6 @@ out=$(docker run --rm -v "$PWD":/src:ro -v "$volume":/build/.build "$image" bash
   exit 1
 }
 tests=$(grep -E '^✔ Test run with [0-9]+ tests' <<<"$out" | awk '{s += $5} END {print s}')
-echo "linux: $tests tests passed in $image ($(docker image inspect "$image" --format '{{.Architecture}}'))"
+arch=$(docker image inspect "$image" --format '{{.Architecture}}')
+echo "linux: $tests tests passed in $image ($arch)"
 grep -E '^(typedhtml-lint|plugin): ' <<<"$out" | sed 's/^/linux: /'

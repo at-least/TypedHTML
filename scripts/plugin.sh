@@ -14,7 +14,8 @@ fixture="Tests/PluginFixture"
 # A fresh path, so a module left by an earlier build is not read as this one.
 rm -rf .build/lint-only
 swift build --product typedhtml-lint --scratch-path .build/lint-only >/dev/null
-if find .build/lint-only -name 'TypedHTML.swiftmodule' | grep -q .; then
+library=$(find .build/lint-only -name 'TypedHTML.swiftmodule')
+if [[ -n $library ]]; then
   echo "plugin: building typedhtml-lint built TypedHTML: depend on AttributeRules for what the lint shares" >&2
   exit 1
 fi
@@ -24,12 +25,9 @@ trap 'rm -rf "$odd"' EXIT
 mkdir "$odd/typedhtml-lint.txt"
 touch "$odd/Package.swift"
 refuse() {
-  local want=$1 said code
+  local want=$1 said code=0
   shift
-  set +e
-  said=$("$lint" "$@" 2>&1 >/dev/null)
-  code=$?
-  set -e
+  said=$("$lint" "$@" 2>&1 >/dev/null) || code=$?
   [[ $code == 2 && $said == "$want" ]] || {
     echo "plugin: typedhtml-lint $* exited $code saying \"$said\", not 2 saying \"$want\"" >&2
     exit 1
