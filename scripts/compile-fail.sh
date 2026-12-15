@@ -18,7 +18,8 @@ check() {
     echo "$snippet: compiled, want error: $want"
     return
   fi
-  errors=$(grep 'error: ' <<<"$got" || true)
+  # without the compiler's excerpt of the source, which may quote the first line and so hold any text wanted
+  errors=$(grep -vE '^ *[0-9]+ \|' <<<"$got" | grep 'error: ' || true)
   if [[ $errors != *"$want"* ]]; then
     echo "$snippet: want error: $want; got:"
     sort -u <<<"${errors:-$got}"
