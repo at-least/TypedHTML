@@ -6,8 +6,10 @@ written for agents.
 
 ## Commands
 
-- `scripts/gate.sh` — the gate; it prints `GATE PASS`. Run once before a commit.
-- `scripts/swift-format.sh format` — formats every non-generated Swift file; `lint` is the gate's.
+- `gate test` — the gate, `Gate/` on OneGate: OneGate's standard, the checks, and the test steps whose `reads` hold a
+  change. Run once before a commit. `gate test --all` runs every step: for a stack of commits and before a tag. A step
+  that comes to read another path has it added to its `reads` (`Gate/Sources/TypedHTMLGate/TypedHTMLPart.swift`).
+- `gate format` — lays out every hand-written file as the standard has it.
 - `swift run generate` — rewrites `Sources/TypedHTML/Elements.generated.swift`, `ARIA.generated.swift` and
   `Check.generated.swift` from `spec/`; `SVG.generated.swift` from `Sources/generate/SVGTable.swift`;
   `Sources/SourceRules/ElementNames.generated.swift`, the names `typedhtml-lint` counts, the part protocols it finds a
@@ -37,18 +39,21 @@ written for agents.
 
 ## On macOS
 
-- The gate runs on the mini alone, in its checkout ~/projects/TypedHTML. Four of its steps need what lab lacks:
-  `scripts/swift-format.sh`, `scripts/compile-fail.sh` and `scripts/frame-sizes.sh` call `xcrun`, and
-  `scripts/linux.sh`, whose name is that of the system it builds for, reads the toolchain in `~/Library` it names and
-  runs Docker, which is OrbStack there. On lab each stops at the missing program or toolchain.
-- From lab, the gate is run on an uncommitted change by applying its `git diff` in the mini's checkout, first seen to be
-  clean, level with origin/main and in no other's use, then `ssh mini 'cd ~/projects/TypedHTML && zsh -lc
-  scripts/gate.sh'`. The diff is taken out again after it (`git apply -R`), and the checkout pulled once the commit is
-  pushed. `ask-mini TypedHTML "<message>"` hands the work to a session there instead.
+- The whole gate runs on the mini alone, in its checkout ~/projects/TypedHTML: `macOSSteps` in
+  `Gate/Sources/TypedHTMLGate/TypedHTMLPart.swift` need its compiler, `xcrun`, the macOS toolchain and Docker (OrbStack).
+  On lab `gate test` runs the rest and says which steps it left, so a commit is gated by a run on the mini.
+- From lab, an uncommitted change is gated by `git add -A`, as a diff leaves an untracked file out, and applying its
+  `git diff --cached --binary` with `git apply --index` in the mini's checkout, first seen to be clean, level with
+  origin/main and in no other's use; then this command. The diff is taken out again after it (`git apply --index -R`),
+  and the checkout pulled once the commit is pushed.
+
+  ```
+  ssh mini 'cd ~/projects/TypedHTML && zsh -lc "gate test"'
+  ```
+
+  `ask-mini TypedHTML "<message>"` hands the work to a session there instead.
 - A minimum system (`platforms`) is judged on macOS alone (decision 64): a build on lab says nothing of one, nor of a
   name too new for it.
-- lab runs the rest: `swift build`, `swift test`, `swift run generate`, `swift run typedhtml-lint`, `scripts/plugin.sh`,
-  and, in place of `scripts/swift-format.sh`, `swift format lint --strict <file>...` on the hand-written files changed.
 
 ## Commits
 
@@ -58,5 +63,5 @@ written for agents.
   opens with the change in one sentence. Then why: what went wrong without it and where it was met (a site, a fixture,
   a test), then what now holds it (the test or fixture by name). A change to a decision's behavior corrects that
   decision's text in `DESIGN.md` in the same commit.
-- The last paragraph is the two trailers, `Gate: scripts/gate.sh: GATE PASS in <n> s` and `Untested: <what, or none>`,
+- The last paragraph is the two trailers, `Gate: gate test on the mini: <its last line>` and `Untested: <what, or none>`,
   then the attribution line the agent's harness gives, if it gives one.

@@ -27,12 +27,12 @@ done
 volume=TypedHTML-$(basename "$PWD")-linux-build
 out=$(docker run --rm -v "$PWD":/src:ro -v "$volume":/build/.build "$image" bash -c '
   set -euo pipefail
-  tar -C /src --exclude=./.build -cf - . | tar -C /build -xf -
+  tar -C /src --exclude=./.build --exclude=./Gate -cf - . | tar -C /build -xf -
   cd /build
   swift test 2>&1
   swift run typedhtml-lint Sources/TypedHTML 2>&1
   scripts/plugin.sh 2>&1' 2>&1) || {
-  grep -vE '^(◇|↳|✔)' <<<"$out" >&2
+  grep -vE '^(◇|✔)|\) started\.$' <<<"$out" >&2
   echo "linux: swift test, typedhtml-lint or the plugin failed in $image" >&2
   exit 1
 }

@@ -376,9 +376,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
 34. **Linux is proven by the gate.** `scripts/linux.sh` cross-compiles the library for `x86_64` and `aarch64` with the
     swift.org toolchain and the Static Linux SDK (the binary a site deploys), into `.build/static-linux`, apart from the
     Xcode toolchain's `.build`. It then runs the whole suite in Docker's official `swift` image (arm64 on this Mac), the
-    checkout copied but its `.build` into the container, whose `.build` is a named volume, one per checkout, so the
-    Linux build is incremental and two checkouts' runs build apart. Not run on Linux: the compile-fail snippets and the
-    frame sizes, which read the Xcode toolchain's output, and `x86_64` tests, as the image runs native.
+    checkout copied but its `.build` and `Gate/` into the container, whose `.build` is a named volume, one per checkout,
+    so the Linux build is incremental and two checkouts' runs build apart. Not run on Linux: the compile-fail snippets
+    and the frame sizes, which read the Xcode toolchain's output, and `x86_64` tests, as the image runs native.
 
 35. **A value never changes, and a render or a check reads nothing but the node.** So a page writes the same bytes
     and the same refusals in every run, and a value is safe to share across threads without a lock. Held three
@@ -938,11 +938,11 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `unsafe` where it stands, so a reader finds them by search. They found three places: the writer's copy of a
     `StaticString`'s bytes (marked, its buffer the binary's), the lint's `fileExists(atPath:isDirectory:)`, whose
     pointer argument is gone for `attributesOfItem`, and the generator's and two tests' Foundation calls without the
-    import. swift-format runs every rule but two: `AllPublicDeclarationsHaveDocumentation` (159 public declarations,
-    most an init whose parameters say what it takes) and `BeginDocumentationCommentWithOneLineSummary` (a comment here
-    says why in prose, citing its decision, not a summary line). No compiler setting refuses a force unwrap, `as!` or
-    `try!`: `sourceFindings` and `typedhtml-lint` do (53). A site's target is required to build with warnings as
-    errors alone (46); these settings are its own to take.
+    import. swift-format runs every rule but two, by OneGate's configuration (65):
+    `AllPublicDeclarationsHaveDocumentation` (159 public declarations, most an init whose parameters say what it takes)
+    and `BeginDocumentationCommentWithOneLineSummary` (a comment here says why in prose, citing its decision, not a
+    summary line). No compiler setting refuses a force unwrap, `as!` or `try!`: `sourceFindings` and `typedhtml-lint` do
+    (53). A site's target is required to build with warnings as errors alone (46); these settings are its own to take.
 
 55. **A button's command is typed, and a blank literal where Words are taken is refused as it is written.** `command`
     (38's addition, for ciderui's dialog) was a `String`, so any text compiled, and ciderui kept its own enum to
@@ -1048,9 +1048,20 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
 64. **What threads share is held to the compiler's check, and the lowest system is macOS 15.** No file of any target,
     test or tool writes `@unchecked Sendable` or `nonisolated(unsafe)`, which have the compiler check nothing of what
     they mark, or `@preconcurrency import`, which has it check nothing of the imported module's types: state that
-    threads share is in Synchronization's `Mutex`, and macOS 15 is the first that has it. The floor is the package's,
-    so that any target may use it, not an `@available` on the one that does today: `StackTests`, which gives a thread's
+    threads share is in Synchronization's `Mutex`, and macOS 15 is the first that has it. The floor is the package's, so
+    that any target may use it, not an `@available` on the one that does today: `StackTests`, which gives a thread's
     result back through a `Mutex`, where a class marked `@unchecked` stood. The library itself shares no state (35) and
-    imports no `Synchronization` (13). `theCompilerChecksWhatThreadsShareInEveryFile` holds it. The cost is a user's:
-    SwiftPM refuses a package that declares an older macOS than one it depends on, so a user raises its own before it
-    takes the version that has this. Linux has no such floor.
+    imports no `Synchronization` (13). OneGate's rule `sharing-is-checked` holds it in each hand-written file (a
+    generated one is the generator's text, which `GenerateTests` compares), and its check of each manifest the floor
+    (65). The cost is a user's: SwiftPM refuses a package that declares an older macOS than one it depends on, so a user
+    raises its own before it takes the version that has this. Linux has no such floor.
+
+65. **The gate is OneGate's, and what needs macOS is said when it is not run.** `Gate/` holds this repository's checks and
+    steps; the layout, the rules on Swift and shell and the settings of every manifest are OneGate's standard, so the
+    repository keeps no configuration and no rule of its own for them. What `sourceFindings` refuses in a library stays
+    (35), as a kit's tests apply it. The fixtures of the plugin are under `Tests/testdata`, which the standard does not
+    read: they plant what it refuses (a target without warnings as errors, a force unwrap). `Tests/CompileFail` is
+    read, as its files break the types and not the standard. On another system than macOS the gate says which steps it
+    left, for `compile-fail` too, though it would start there: its texts are those of the mini's compiler, and Swift
+    6.4.3 on Linux words one of them otherwise (`div-in-svg`). The steps run one after another; the Linux build ran
+    beside them before, which no step of OneGate's does.
