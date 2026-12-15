@@ -6,7 +6,9 @@ check=
 if [ "${1:-}" = --check ]; then
   shift
   check=1
-  [ $# -gt 0 ] || { echo "usage: scripts/frame-sizes.sh [--check <function>=<bytes>...]" >&2; exit 2; }
+  [ $# -gt 0 ] || {
+    echo "usage: scripts/frame-sizes.sh [--check <function>=<bytes>...]" >&2; exit 2
+  }
 fi
 swift build --build-tests >/dev/null
 binary=$(swift build --show-bin-path)/AcceptanceTests.xctest/Contents/MacOS/AcceptanceTests
