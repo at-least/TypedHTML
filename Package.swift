@@ -18,8 +18,8 @@ let gated = strict + [.unsafeFlags(["-Xfrontend", "-warn-long-expression-type-ch
 
 let package = Package(
   name: "TypedHTML",
-  // Hx's timings are the standard library's Duration, which macOS has from 13 (DESIGN.md decision 27).
-  platforms: [.macOS(.v13)],
+  // The lowest that has Synchronization's Mutex (DESIGN.md decision 64).
+  platforms: [.macOS(.v15)],
   products: [
     .library(name: "TypedHTML", targets: ["TypedHTML"]),
     // Decision 35's rules, which a consumer's tests apply to its own library, and the lexer they share.

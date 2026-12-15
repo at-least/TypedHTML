@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 import TypedHTML
 
@@ -12,20 +13,17 @@ let muslThreadStack = 131_072
 func onThread<Result: Sendable>(stackSize: Int, _ body: @escaping @Sendable () -> Result) -> Result?
 {
   let finished = DispatchSemaphore(value: 0)
-  let box = ResultBox<Result>()
+  let result = Mutex<Result?>(nil)
   let thread = Thread {
-    box.value = body()
+    // Outside withLock, whose frame would take of the stack the test gives body.
+    let value = body()
+    result.withLock { $0 = value }
     finished.signal()
   }
   thread.stackSize = stackSize
   thread.start()
   finished.wait()
-  return box.value
-}
-
-/// Unchecked: written before the semaphore is signalled, read after it is waited on.
-private final class ResultBox<Value>: @unchecked Sendable {
-  var value: Value?
+  return result.withLock { $0 }
 }
 
 private let nestedLine: UInt = #line

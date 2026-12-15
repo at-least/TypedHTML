@@ -4,7 +4,7 @@ Agents write TypedHTML entirely; it is fully optimized for agent vibe coding, an
 
 TypedHTML writes HTML from Swift values, typed so that markup the HTML specification refuses does not compile:
 a `div` inside a `p`, a string where an enumerated attribute's value belongs, a reference to an id spelled apart from
-the id. It needs Swift 6.2 and the standard library alone, on macOS and Linux.
+the id. It needs Swift 6.2 and the standard library alone, on macOS 15 or later and Linux.
 
 ```swift
 import TypedHTML

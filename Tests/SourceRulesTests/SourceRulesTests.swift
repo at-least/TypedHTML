@@ -260,6 +260,7 @@ func aLiteralOrACommentIsNotRead(source: String) {
     .deletingLastPathComponent().appending(path: "AcceptanceTests")
   let allowed: Set<String> = [
     "import TypedHTML", "@_spi(Raw) import TypedHTML", "import Testing", "import Foundation",
+    "import Synchronization",
   ]
   var refused: [String] = []
   for file in try FileManager.default.contentsOfDirectory(atPath: tests.path).sorted()
@@ -275,6 +276,60 @@ func aLiteralOrACommentIsNotRead(source: String) {
   }
   #expect(
     refused == [],
-    "an acceptance test imports what a site imports: TypedHTML (or its Raw SPI), Testing, Foundation; move a test of an internal to a unit test target"
+    "an acceptance test imports what a site imports: TypedHTML (or its Raw SPI), Testing, Foundation, Synchronization; move a test of an internal to a unit test target"
   )
+}
+
+/// Where a source turns the compiler's check of what threads share off, as `<line>: <what>`.
+private func uncheckedSharing(_ source: String) -> [String] {
+  let tokens = lex(source)
+  return tokens.indices.compactMap { index in
+    // A string token's text is its literal's.
+    guard tokens[index].kind == .word else { return nil }
+    let next = tokens[(index + 1)...].prefix(2).map(\.text)
+    switch tokens[index].text {
+    case "@unchecked": return "\(tokens[index].line): @unchecked"
+    case "nonisolated" where next == ["(", "unsafe"]:
+      return "\(tokens[index].line): nonisolated(unsafe)"
+    case "@preconcurrency" where next.contains("import"):
+      return "\(tokens[index].line): @preconcurrency import"
+    default: return nil
+    }
+  }
+}
+
+/// Decision 64, over every target, the tests and the tools too, which `sourceFindings` is not applied to.
+@Test func theCompilerChecksWhatThreadsShareInEveryFile() throws {
+  let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+    .deletingLastPathComponent().deletingLastPathComponent()
+  var refused: [String] = []
+  for folder in ["Sources", "Plugins", "Tests"] {
+    let paths = try FileManager.default.subpathsOfDirectory(
+      atPath: root.appending(path: folder).path)
+    let files = paths.filter { $0.hasSuffix(".swift") && !$0.contains(".build/") }
+    #expect(files != [], "\(folder) holds no Swift file")
+    for file in files.sorted() {
+      let source = try String(
+        contentsOf: root.appending(path: "\(folder)/\(file)"), encoding: .utf8)
+      refused += uncheckedSharing(source).map { "\(folder)/\(file):\($0)" }
+    }
+  }
+  #expect(
+    refused == [],
+    "hold what threads share in a Mutex (import Synchronization) and delete the exemption")
+}
+
+@Test func eachWayToTurnTheCheckOfSharingOffIsFound() {
+  let source = """
+    @preconcurrency import Foundation
+    @preconcurrency public import Dispatch
+    final class Box: @unchecked Sendable {}
+    nonisolated(unsafe) var shared = 0
+    nonisolated let name = "@unchecked"
+    """
+  #expect(
+    uncheckedSharing(source) == [
+      "1: @preconcurrency import", "2: @preconcurrency import", "3: @unchecked",
+      "4: nonisolated(unsafe)",
+    ])
 }

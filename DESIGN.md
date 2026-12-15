@@ -181,15 +181,14 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     pages (`spec/htmx/`). One request at most, so the verb and URL are one value, `request: .post("/x")`. An element
     named by htmx's extended selector is an `HxSelector`: `.id(ID)` writes `#id` escaped as `CSS.escape` does, the
     element's own value; htmx's bare `next` and `previous` are `.nextSibling` and `.previousSibling`, as Swift refuses
-    `case next` beside `case next(_:)` ("invalid redeclaration"). Timings are the standard library's `Duration`, which
-    is why the package needs macOS 13. `vals` and `headers` are `[String: String]` written as JSON in key order, so no
-    value is spliced into JSON by hand. What the pages leave open stays `String`: a `CSSSelector`'s text, a
-    `Paint.color`, an event filter. `hx-on*` is not taken (inline script): `attributes:` refuses it, and `dataset:`
-    `data-hx-on*`, as an event handler, its fix a Script file, which `hx:` is not, and the listener the file adds, the
-    attribute's event read as hx-on.html writes it (`hx-on::after-request` names
-    `addEventListener("htmx:after-request", …)`). The htmx attributes `Hx` lacks (`hx-ext`, `hx-inherit`, …) go
-    through `attributes:`. The names `Hx` writes are `AttributeRules`' `HxAttribute` (13), which its render writes and
-    the refusals of 28 and 40 read.
+    `case next` beside `case next(_:)` ("invalid redeclaration"). Timings are the standard library's `Duration`.
+    `vals` and `headers` are `[String: String]` written as JSON in key order, so no value is spliced into JSON by
+    hand. What the pages leave open stays `String`: a `CSSSelector`'s text, a `Paint.color`, an event filter.
+    `hx-on*` is not taken (inline script): `attributes:` refuses it, and `dataset:` `data-hx-on*`, as an event
+    handler, its fix a Script file, which `hx:` is not, and the listener the file adds, the attribute's event read
+    as hx-on.html writes it (`hx-on::after-request` names `addEventListener("htmx:after-request", …)`). The htmx
+    attributes `Hx` lacks (`hx-ext`, `hx-inherit`, …) go through `attributes:`. The names `Hx` writes are
+    `AttributeRules`' `HxAttribute` (13), which its render writes and the refusals of 28 and 40 read.
 28. **Two escape hatches, neither a second way.** `attributes: [Attribute]` writes an attribute TypedHTML does not type,
     after the typed ones: its name a `StaticString`, so a literal. Every element but `SVGTitle` takes it, and its init
     refuses (53) a name a parameter writes or a decision leaves out (`Option`'s `label`, `Video`'s `src`), any `aria-*` or
@@ -1043,3 +1042,12 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     (`Token.range`, package) so the reader quotes the source. Cost: `generate` depends on `SourceRules`, whose
     `ElementNames.generated.swift` it writes, so a generated file that stops compiling is mended by hand once, as
     `swift run generate` cannot build until it is.
+
+64. **What threads share is held to the compiler's check, so the package needs macOS 15.** No file of any target, test
+    or tool writes `@unchecked Sendable`, `nonisolated(unsafe)` or `@preconcurrency import`, each of which has the
+    compiler check nothing of what threads share: such state is in Synchronization's `Mutex`, and macOS 15 is the first
+    that has it. The library itself shares none (35) and imports no `Synchronization` (13). `StackTests` gives a
+    thread's result back through a `Mutex`, where a class marked `@unchecked` stood.
+    `theCompilerChecksWhatThreadsShareInEveryFile` holds it. The cost is a user's: SwiftPM refuses a package that
+    declares an older macOS than one it depends on, so a user raises its own before it takes the version that has this.
+    Linux has no such floor.
