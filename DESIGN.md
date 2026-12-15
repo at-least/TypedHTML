@@ -1045,11 +1045,12 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `ElementNames.generated.swift` it writes, so a generated file that stops compiling is mended by hand once, as
     `swift run generate` cannot build until it is.
 
-64. **What threads share is held to the compiler's check, so the package needs macOS 15.** No file of any target, test
-    or tool writes `@unchecked Sendable`, `nonisolated(unsafe)` or `@preconcurrency import`, each of which has the
-    compiler check nothing of what threads share: such state is in Synchronization's `Mutex`, and macOS 15 is the first
-    that has it. The library itself shares none (35) and imports no `Synchronization` (13). `StackTests` gives a
-    thread's result back through a `Mutex`, where a class marked `@unchecked` stood.
-    `theCompilerChecksWhatThreadsShareInEveryFile` holds it. The cost is a user's: SwiftPM refuses a package that
-    declares an older macOS than one it depends on, so a user raises its own before it takes the version that has this.
-    Linux has no such floor.
+64. **What threads share is held to the compiler's check, and the lowest system is macOS 15.** No file of any target,
+    test or tool writes `@unchecked Sendable` or `nonisolated(unsafe)`, which have the compiler check nothing of what
+    they mark, or `@preconcurrency import`, which has it check nothing of the imported module's types: state that
+    threads share is in Synchronization's `Mutex`, and macOS 15 is the first that has it. The floor is the package's,
+    so that any target may use it, not an `@available` on the one that does today: `StackTests`, which gives a thread's
+    result back through a `Mutex`, where a class marked `@unchecked` stood. The library itself shares no state (35) and
+    imports no `Synchronization` (13). `theCompilerChecksWhatThreadsShareInEveryFile` holds it. The cost is a user's:
+    SwiftPM refuses a package that declares an older macOS than one it depends on, so a user raises its own before it
+    takes the version that has this. Linux has no such floor.

@@ -280,6 +280,12 @@ func aLiteralOrACommentIsNotRead(source: String) {
   )
 }
 
+/// What ends the attributes and modifiers after an attribute: `import`, or a token that says it stands elsewhere.
+private let afterAnAttribute: Set = [
+  "import", "protocol", "class", "struct", "enum", "actor", "extension", "func", "var", "let",
+  "init", "subscript", "typealias", "case", "{", ",",
+]
+
 /// Where a source turns the compiler's check of what threads share off, as `<line>: <what>`.
 private func uncheckedSharing(_ source: String) -> [String] {
   let tokens = lex(source)
@@ -288,10 +294,13 @@ private func uncheckedSharing(_ source: String) -> [String] {
     guard tokens[index].kind == .word else { return nil }
     let next = tokens[(index + 1)...].prefix(2).map(\.text)
     switch tokens[index].text {
-    case "@unchecked": return "\(tokens[index].line): @unchecked"
+    // `@`unchecked``, which the lexer reads as two tokens, is the same attribute.
+    case "@unchecked", "`unchecked`": return "\(tokens[index].line): @unchecked"
     case "nonisolated" where next == ["(", "unsafe"]:
       return "\(tokens[index].line): nonisolated(unsafe)"
-    case "@preconcurrency" where next.contains("import"):
+    case "@preconcurrency"
+    where tokens[(index + 1)...].first(where: { afterAnAttribute.contains($0.text) })?.text
+      == "import":
       return "\(tokens[index].line): @preconcurrency import"
     default: return nil
     }
@@ -302,7 +311,9 @@ private func uncheckedSharing(_ source: String) -> [String] {
 @Test func theCompilerChecksWhatThreadsShareInEveryFile() throws {
   let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
     .deletingLastPathComponent().deletingLastPathComponent()
-  var refused: [String] = []
+  var refused = uncheckedSharing(
+    try String(contentsOf: root.appending(path: "Package.swift"), encoding: .utf8)
+  ).map { "Package.swift:\($0)" }
   for folder in ["Sources", "Plugins", "Tests"] {
     let paths = try FileManager.default.subpathsOfDirectory(
       atPath: root.appending(path: folder).path)
@@ -323,13 +334,18 @@ private func uncheckedSharing(_ source: String) -> [String] {
   let source = """
     @preconcurrency import Foundation
     @preconcurrency public import Dispatch
+    @preconcurrency @unsafe @_spi(Raw) internal import TypedHTML
     final class Box: @unchecked Sendable {}
+    final class Quoted: @`unchecked` Sendable {}
     nonisolated(unsafe) var shared = 0
     nonisolated let name = "@unchecked"
+    @preconcurrency public protocol Old {}
+    struct New: @preconcurrency Old {}
+    import Testing
     """
   #expect(
     uncheckedSharing(source) == [
-      "1: @preconcurrency import", "2: @preconcurrency import", "3: @unchecked",
-      "4: nonisolated(unsafe)",
+      "1: @preconcurrency import", "2: @preconcurrency import", "3: @preconcurrency import",
+      "4: @unchecked", "5: @unchecked", "6: nonisolated(unsafe)",
     ])
 }
