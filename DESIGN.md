@@ -398,8 +398,10 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
       parameter's), whose one owner is
       the only one to see it change. Those are the accumulators of one pass (`HTMLWriter`, the page check's walker);
       what they gather comes out as `let`s.
-    - `Package.swift` makes the compiler's `ExplicitSendable` warning an error for the library: a public type that
-      does not say whether it is `Sendable` does not compile, and the conformance it states is checked.
+    - `Package.swift` makes the compiler's `ExplicitSendable` warning an error for each target another package may take
+      (`TypedHTML`, `SourceRules` and the `AttributeRules` both depend on): a public type that does not say whether it
+      is `Sendable` does not compile, and the conformance it states is checked. Without it the type compiles here and
+      is first refused in the package that shares it.
     `DeterminismTests` renders and checks each page of the suite twice and compares, within one process: a
     `Dictionary`'s or `Set`'s order differs between processes, which exact outputs in the tests hold.
 

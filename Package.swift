@@ -8,7 +8,8 @@ let strict: [SwiftSetting] = [
   .enableUpcomingFeature("InternalImportsByDefault"),
   .strictMemorySafety(),
 ]
-// Decision 35: the compiler requires each public type of the library to say whether it is Sendable.
+// Decision 35: the compiler requires each public type of a target another package may take, one a library product names
+// or one of these depends on, to say whether it is Sendable.
 let library = strict + [.treatWarning("ExplicitSendable", as: .error)]
 // Decision 40's backstop: an expression whose type check takes over 500 ms is an error. Time varies with the machine's
 // load, so this catches only what the body size rule misses by an order of magnitude; it stays on the targets no
@@ -30,10 +31,10 @@ let package = Package(
   targets: [
     // The attribute-name rules and their texts, which TypedHTML's refusals and typedhtml-lint's literal refusals both
     // call, so the plugin builds them without the library (DESIGN.md decision 40). The standard library alone.
-    .target(name: "AttributeRules", swiftSettings: strict),
+    .target(name: "AttributeRules", swiftSettings: library),
     .target(name: "TypedHTML", dependencies: ["AttributeRules"], swiftSettings: library),
     .executableTarget(name: "generate", dependencies: ["SourceRules"], swiftSettings: gated),
-    .target(name: "SourceRules", dependencies: ["AttributeRules"], swiftSettings: strict),
+    .target(name: "SourceRules", dependencies: ["AttributeRules"], swiftSettings: library),
     .executableTarget(name: "typedhtml-lint", dependencies: ["SourceRules"], swiftSettings: strict),
     .plugin(name: "TypedHTMLLint", capability: .buildTool(), dependencies: ["typedhtml-lint"]),
     .testTarget(name: "AcceptanceTests", dependencies: ["TypedHTML"], swiftSettings: gated),

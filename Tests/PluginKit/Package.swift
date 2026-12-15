@@ -10,7 +10,11 @@ let package = Package(
     .plugin(name: "CardLint", targets: ["CardLint"]),
   ],
   targets: [
-    .target(name: "Cards", swiftSettings: [.treatAllWarnings(as: .error)]),
+    .target(
+      name: "Cards",
+      swiftSettings: [
+        .treatAllWarnings(as: .error), .treatWarning("ExplicitSendable", as: .error),
+      ]),
     .plugin(name: "CardLint", capability: .buildTool()),
   ]
 )
