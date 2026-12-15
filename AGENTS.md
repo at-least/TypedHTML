@@ -35,6 +35,21 @@ written for agents.
   its first line names, and have its row in `docs/compile-errors.md`. A new refusal is added there before the code
   that makes it.
 
+## On macOS
+
+- The gate runs on the mini alone, in its checkout ~/projects/TypedHTML. Four of its steps need what lab lacks:
+  `scripts/swift-format.sh`, `scripts/compile-fail.sh` and `scripts/frame-sizes.sh` call `xcrun`, and
+  `scripts/linux.sh`, whose name is that of the system it builds for, reads the toolchain in `~/Library` it names and
+  runs Docker, which is OrbStack there. On lab each stops at the missing program or toolchain.
+- From lab, the gate is run on an uncommitted change by applying its `git diff` in the mini's checkout, first seen to be
+  clean, level with origin/main and in no other's use, then `ssh mini 'cd ~/projects/TypedHTML && zsh -lc
+  scripts/gate.sh'`. The diff is taken out again after it (`git apply -R`), and the checkout pulled once the commit is
+  pushed. `ask-mini TypedHTML "<message>"` hands the work to a session there instead.
+- A minimum system (`platforms`) is judged on macOS alone (decision 64): a build on lab says nothing of one, nor of a
+  name too new for it.
+- lab runs the rest: `swift build`, `swift test`, `swift run generate`, `swift run typedhtml-lint`, `scripts/plugin.sh`,
+  and, in place of `scripts/swift-format.sh`, `swift format lint --strict <file>...` on the hand-written files changed.
+
 ## Commits
 
 - One change per commit: a decision, a fix, or one refusal with its fixture. Unrelated changes ready together are
