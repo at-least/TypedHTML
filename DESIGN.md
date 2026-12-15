@@ -610,10 +610,10 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     plugin declares it an input when it is there (an input that is not fails the build), so an edit runs the command
     again. A line naming no file or a folder is refused at that line, as written; an excluded file the run does not scan
     is left to the run that does, as the plugin runs once a target. On a failure SwiftPM also prints the command line it
-    ran, the sandbox profile included, below the refusals. `scripts/plugin.sh` builds `Tests/PluginFixture`, a package
-    depending on this one by path, and expects each refusal and each pass its files plant, on macOS and in the Linux
-    container. The executable stays, for the gates that run it on paths (this package's own, as its library target holds
-    no plugin: a consumer building TypedHTML would run it on TypedHTML) and for `--counts`.
+    ran, the sandbox profile included, below the refusals. `scripts/plugin.sh` builds `Tests/testdata/PluginFixture`, a
+    package depending on this one by path, and expects each refusal and each pass its files plant, on macOS and in the
+    Linux container. The executable stays, for the gates that run it on paths (this package's own, as its library target
+    holds no plugin: a consumer building TypedHTML would run it on TypedHTML) and for `--counts`.
 
     The limit stays 100, where the type check's measured cost is: the largest body in the paths TypedHTML's gate scans
     is 31 elements and swift-ciderui's at af7c919 20, and a lower limit has no measured harm behind it.
@@ -1004,7 +1004,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     plugins:`. A target named `--unlinted` is not exempt: that line spares it TypedHTML's body rules, which would
     refuse code that builds no page, while a kit's plugin judges only the kit's own names and costs such a target
     nothing (lab's totality met an unlinted target that came to depend on ciderui pass). One the reader cannot follow
-    is listed as not judged. `Tests/PluginKit` is a kit for the fixture.
+    is listed as not judged. `Tests/testdata/PluginKit` is a kit for the fixture.
 
 61. **A refusal's logged text holds no value from the page.** `Rendered.refusals` are logged in production (53, the
     README's `log.error("\(refusal)")`), but a refusal quoted the value it refused (`Words "…" are empty`, `ID "two

@@ -168,7 +168,7 @@ func aStringIsOneTokenOfItsText(source: String, want: [String]) {
   "Sources/SourceRules/Declarations.swift",
   "Tests/SourceRulesTests/LexerTests.swift",
   "Tests/AcceptanceTests/RenderTests.swift",
-  "Tests/PluginFixture/Sources/Site/Page.swift",
+  "Tests/testdata/PluginFixture/Sources/Site/Page.swift",
 ])
 func everyPrefixOfARealFileLexes(file: String) throws {
   let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()

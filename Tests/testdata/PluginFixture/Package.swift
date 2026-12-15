@@ -4,7 +4,7 @@ import PackageDescription
 let package = Package(
   name: "plugin-fixture",
   platforms: [.macOS(.v15)],
-  dependencies: [.package(name: "TypedHTML", path: "../.."), .package(path: "../PluginKit")],
+  dependencies: [.package(name: "TypedHTML", path: "../../.."), .package(path: "../PluginKit")],
   targets: [
     .target(name: "Kit", dependencies: [.product(name: "TypedHTML", package: "TypedHTML")]),
     .target(

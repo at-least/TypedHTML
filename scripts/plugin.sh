@@ -5,11 +5,11 @@
 # beside its manifest; decision 46: on a target its manifest builds without warnings as errors, and not on one built
 # with them; decision 47: on a target without the plugin, once a build, and not on one typedhtml-lint.txt names --unlinted;
 # decision 59: only on a target whose dependencies reach TypedHTML, and on an --unlinted line naming one that does not.
-# Decision 60: on a target reaching a kit (Tests/PluginKit, whose typedhtml-kit.txt names CardLint) without its plugin.
+# Decision 60: on a target reaching a kit (Tests/testdata/PluginKit, whose typedhtml-kit.txt names CardLint) without its plugin.
 # The tool itself builds without TypedHTML, and refuses a file it reads that is missing or a folder at its path.
 set -euo pipefail
 cd -P "$(dirname "$0")/.."
-fixture="Tests/PluginFixture"
+fixture="Tests/testdata/PluginFixture"
 # Decision 40: the tool the plugin builds for the host shares the name rules through AttributeRules, not TypedHTML.
 # A fresh path, so a module left by an earlier build is not read as this one.
 rm -rf .build/lint-only
