@@ -25,28 +25,3 @@ private let counts = ["AcceptanceTests": 3, "GenerateTests": 2, "SourceRulesTest
   let refused = #expect(throws: Refused.self) { try testTargets(fewer) }
   #expect(refused.map(String.init(describing:))?.contains("GenerateTests, which") == true)
 }
-
-/// Each a failed script's output, whose every line but the build's is wanted.
-@Test(arguments: [
-  [
-    "Tests/CompileFail/a.swift:2:1: error: y",
-    "Tests/CompileFail/b.swift: no row in docs/compile-errors.md",
-    "Tests/CompileFail/B_b.swift: name it in lowercase letters, digits and -",
-    "docs/compile-errors.md: its counts are not its table's; write: 3",
-  ],
-  ["a.swift:2: error: y", "plugin: Measured.swift was refused, where excluded"],
-  ["a.swift:2: error: y", "frame-sizes: no function largePart() in AcceptanceTests"],
-])
-func aFailedScriptsOwnLinesAreReported(lines: [String]) {
-  #expect(
-    why((["[1/2] Compiling"] + lines).joined(separator: "\n"), marks: scriptMarks)
-      == lines.joined(separator: "\n"))
-}
-
-@Test func whatDockerSaysWhenItDoesNotRunIsReported() {
-  let output = """
-    docker: Cannot connect to the Docker daemon
-    linux: swift test, typedhtml-lint or the plugin failed in swift:6.4.2
-    """
-  #expect(why(output, marks: scriptMarks) == output)
-}

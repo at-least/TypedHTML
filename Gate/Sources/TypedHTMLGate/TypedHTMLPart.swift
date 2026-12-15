@@ -14,64 +14,6 @@ let testReads: [String: [String]] = [
   "SourceRulesTests": ["Package.swift", "Sources", "Plugins", "Tests", "README.md", "spec"],
 ]
 
-/// What a line of a failed script's own report holds, beside a compiler's and a test's. linux.sh's `linux:` is no mark:
-/// the script's own lines alone would then be picked, hiding what Docker said when it did not run.
-let scriptMarks =
-  failureMarks + ["Tests/CompileFail/", "docs/compile-errors.md", "plugin: ", "frame-sizes: "]
-
-/// A step of the mini alone, declared on every system, so another one compiles it and says that it left it.
-struct MacOSStep: Sendable {
-  let name: String
-  let reads: [String]
-  let work: @Sendable (Steps) throws -> Void
-}
-
-let macOSSteps = [
-  // reads arm64 code by xcrun. The budgets are about twice what LargePageTests' largest parts' debug frames take; an
-  // element's fields back in its struct, some 260 bytes a node, fail here (decision 31)
-  MacOSStep(
-    name: "frame-sizes", reads: library + ["Tests/AcceptanceTests", "scripts/frame-sizes.sh"]
-  ) { steps in
-    let output = try passing(
-      [
-        "scripts/frame-sizes.sh", "--check", "productCard=6500", "largePart=4200",
-        "totalsTable=2200",
-      ],
-      marks: scriptMarks,
-      fix: "keep an element's fields in its one reference, and a part's content in its own function"
-    )
-    steps.say(output.split(separator: "\n").joined(separator: "; "))
-  },
-  // its texts are those of the mini's compiler (decision 65)
-  MacOSStep(
-    name: "compile-fail",
-    reads: library + [
-      "Tests/CompileFail", "docs/compile-errors.md", "scripts/compile-fail.sh",
-    ]
-  ) { _ in
-    try passing(
-      ["scripts/compile-fail.sh"],
-      marks: scriptMarks,
-      fix: "a refusal's text moved, or a row or a count of docs/compile-errors.md is wrong")
-  },
-  // the macOS toolchain cross-compiles, and Docker runs the tests (decision 34)
-  MacOSStep(
-    name: "linux",
-    reads: [
-      "Package.swift", "Sources", "Plugins", "Tests", "README.md", "spec", "scripts/linux.sh",
-      "scripts/plugin.sh",
-    ]
-  ) { steps in
-    let output = try passing(
-      ["scripts/linux.sh"],
-      marks: scriptMarks,
-      fix: "the library does not cross-compile, or the tests fail in Docker's swift image")
-    for line in output.split(separator: "\n") where line.contains("tests passed in") {
-      steps.say(String(line))
-    }
-  },
-]
-
 public let typedHTML = Part("typedhtml") { (steps) throws(PartStopped) in
   try steps.check("build") {
     try passing(
@@ -103,18 +45,49 @@ public let typedHTML = Part("typedhtml") { (steps) throws(PartStopped) in
   ) {
     try passing(
       ["scripts/plugin.sh"],
-      marks: scriptMarks,
       fix: "the lint plugin does not refuse what Tests/testdata plants, or refuses more")
   }
-  #if os(macOS)
-    for step in macOSSteps {
-      try steps.step(step.name, reads: step.reads) { try step.work(steps) }
+  // reads arm64 code by xcrun. The budgets are about twice what LargePageTests' largest parts' debug frames take; an
+  // element's fields back in its struct, some 260 bytes a node, fail here (decision 31)
+  try steps.step(
+    "frame-sizes", on: .macOS,
+    reads: library + ["Tests/AcceptanceTests", "scripts/frame-sizes.sh"]
+  ) {
+    let output = try passing(
+      [
+        "scripts/frame-sizes.sh", "--check", "productCard=6500", "largePart=4200",
+        "totalsTable=2200",
+      ],
+      fix: "keep an element's fields in its one reference, and a part's content in its own function"
+    )
+    steps.say(output.split(separator: "\n").joined(separator: "; "))
+  }
+  // its texts are those of the mini's compiler (decision 65)
+  try steps.step(
+    "compile-fail", on: .macOS,
+    reads: library + [
+      "Tests/CompileFail", "docs/compile-errors.md", "scripts/compile-fail.sh",
+    ]
+  ) {
+    try passing(
+      ["scripts/compile-fail.sh"],
+      fix: "a refusal's text moved, or a row or a count of docs/compile-errors.md is wrong")
+  }
+  // the macOS toolchain cross-compiles, and Docker runs the tests (decision 34)
+  try steps.step(
+    "linux", on: .macOS,
+    reads: [
+      "Package.swift", "Sources", "Plugins", "Tests", "README.md", "spec", "scripts/linux.sh",
+      "scripts/plugin.sh",
+    ]
+  ) {
+    let output = try passing(
+      ["scripts/linux.sh"],
+      fix: "the library does not cross-compile, or the tests fail in Docker's swift image")
+    for line in output.split(separator: "\n") where line.contains("tests passed in") {
+      steps.say(String(line))
     }
-  #else
-    steps.say(
-      "\(macOSSteps.map(\.name).joined(separator: ", ")) not run: they need macOS; run gate test on the mini "
-        + "(AGENTS.md, On macOS)")
-  #endif
+  }
 }
 
 /// Each test target with its count and its reads, refusing one with no reads here and reads whose target is gone.

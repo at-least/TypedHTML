@@ -39,9 +39,9 @@ written for agents.
 
 ## On macOS
 
-- The whole gate runs on the mini alone, in its checkout ~/projects/TypedHTML: `macOSSteps` in
+- The whole gate runs on the mini alone, in its checkout ~/projects/TypedHTML: the steps given `on: .macOS` in
   `Gate/Sources/TypedHTMLGate/TypedHTMLPart.swift` need its compiler, `xcrun`, the macOS toolchain and Docker (OrbStack).
-  On lab `gate test` runs the rest and says which steps it left, so a commit is gated by a run on the mini.
+  On lab `gate test` runs the rest and its last line names the steps it left, so a commit is gated by a run on the mini.
 - From lab, an uncommitted change is gated by `git add -A`, as a diff leaves an untracked file out, and applying its
   `git diff --cached --binary` with `git apply --index` in the mini's checkout, first seen to be clean, level with
   origin/main and in no other's use; then this command. The diff is taken out again after it (`git apply --index -R`),

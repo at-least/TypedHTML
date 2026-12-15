@@ -25,8 +25,8 @@ check() {
     if [[ -n $errors ]]; then
       sort -u <<<"$errors"
     else
-      # the compiler did not run: each line named, as the gate reports this script's lines by the fixture's path
-      echo "$snippet: ${got//$'\n'/$'\n'$snippet: }"
+      # the compiler did not run
+      echo "$got"
     fi
   fi
 }
