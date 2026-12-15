@@ -14,6 +14,11 @@ let testReads: [String: [String]] = [
   "SourceRulesTests": ["Package.swift", "Sources", "Plugins", "Tests", "README.md", "spec"],
 ]
 
+/// What a line of a failed script's own report holds, beside a compiler's and a test's. linux.sh's `linux:` is no mark:
+/// the script's own lines alone would then be picked, hiding what Docker said when it did not run.
+let scriptMarks =
+  failureMarks + ["Tests/CompileFail/", "docs/compile-errors.md", "plugin: ", "frame-sizes: "]
+
 /// A step of the mini alone, declared on every system, so another one compiles it and says that it left it.
 struct MacOSStep: Sendable {
   let name: String
@@ -27,11 +32,12 @@ let macOSSteps = [
   MacOSStep(
     name: "frame-sizes", reads: library + ["Tests/AcceptanceTests", "scripts/frame-sizes.sh"]
   ) { steps in
-    let output = try runScript(
+    let output = try passing(
       [
         "scripts/frame-sizes.sh", "--check", "productCard=6500", "largePart=4200",
         "totalsTable=2200",
       ],
+      marks: scriptMarks,
       fix: "keep an element's fields in its one reference, and a part's content in its own function"
     )
     steps.say(output.split(separator: "\n").joined(separator: "; "))
@@ -43,8 +49,9 @@ let macOSSteps = [
       "Tests/CompileFail", "docs/compile-errors.md", "scripts/compile-fail.sh",
     ]
   ) { _ in
-    try runScript(
+    try passing(
       ["scripts/compile-fail.sh"],
+      marks: scriptMarks,
       fix: "a refusal's text moved, or a row or a count of docs/compile-errors.md is wrong")
   },
   // the macOS toolchain cross-compiles, and Docker runs the tests (decision 34)
@@ -55,8 +62,9 @@ let macOSSteps = [
       "scripts/plugin.sh",
     ]
   ) { steps in
-    let output = try runScript(
+    let output = try passing(
       ["scripts/linux.sh"],
+      marks: scriptMarks,
       fix: "the library does not cross-compile, or the tests fail in Docker's swift image")
     for line in output.split(separator: "\n") where line.contains("tests passed in") {
       steps.say(String(line))
@@ -93,8 +101,9 @@ public let typedHTML = Part("typedhtml") { (steps) throws(PartStopped) in
     "plugin",
     reads: ["Package.swift", "Sources", "Plugins", "Tests/testdata", "scripts/plugin.sh"]
   ) {
-    try runScript(
+    try passing(
       ["scripts/plugin.sh"],
+      marks: scriptMarks,
       fix: "the lint plugin does not refuse what Tests/testdata plants, or refuses more")
   }
   #if os(macOS)
@@ -122,24 +131,4 @@ func testTargets(_ counts: [String: Int]) throws -> [(String, Int, [String])] {
     }
     return (target, count, reads)
   }
-}
-
-/// Runs one of scripts/, and refuses a failed one with its own report, short as the scripts print it: `passing` would
-/// leave out each line with no mark of a compiler's or a test's failure (a refusal with no row in
-/// docs/compile-errors.md, Docker not running).
-@discardableResult
-func runScript(_ words: [String], fix: String) throws -> String {
-  let (end, output) = try attempt(words)
-  guard end == .exited(0) else {
-    throw Refused("\(scriptReport(output))\n\(words[0]) ended with \(end): \(fix)")
-  }
-  return output
-}
-
-/// The last 200 lines, and how many stood before them.
-func scriptReport(_ output: String) -> String {
-  let lines = output.split(separator: "\n")
-  let left = lines.count - 200
-  return ((left > 0 ? ["(\(left) lines before these are left out)"] : []) + lines.suffix(200))
-    .joined(separator: "\n")
 }

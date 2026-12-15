@@ -26,20 +26,27 @@ private let counts = ["AcceptanceTests": 3, "GenerateTests": 2, "SourceRulesTest
   #expect(refused.map(String.init(describing:))?.contains("GenerateTests, which") == true)
 }
 
-@Test func aFailedScriptsLinesAreReportedWithAMarkOrWithout() {
-  let refused = #expect(throws: Refused.self) {
-    try runScript(
-      ["sh", "-c", "echo 'a.swift:2:1: error: y'; echo 'a.swift: no row'; exit 3"], fix: "add it")
-  }
+/// Each a failed script's output, whose every line but the build's is wanted.
+@Test(arguments: [
+  [
+    "Tests/CompileFail/a.swift:2:1: error: y",
+    "Tests/CompileFail/b.swift: no row in docs/compile-errors.md",
+    "Tests/CompileFail/B_b.swift: name it in lowercase letters, digits and -",
+    "docs/compile-errors.md: its counts are not its table's; write: 3",
+  ],
+  ["a.swift:2: error: y", "plugin: Measured.swift was refused, where excluded"],
+  ["a.swift:2: error: y", "frame-sizes: no function largePart() in AcceptanceTests"],
+])
+func aFailedScriptsOwnLinesAreReported(lines: [String]) {
   #expect(
-    refused.map(String.init(describing:))
-      == "a.swift:2:1: error: y\na.swift: no row\nsh ended with exit status 3: add it")
+    why((["[1/2] Compiling"] + lines).joined(separator: "\n"), marks: scriptMarks)
+      == lines.joined(separator: "\n"))
 }
 
-@Test func aLongReportSaysHowManyLinesItLeavesOut() {
-  let lines = scriptReport((1...203).map(String.init).joined(separator: "\n")).split(
-    separator: "\n")
-  #expect(lines.first == "(3 lines before these are left out)")
-  #expect(lines.dropFirst().first == "4")
-  #expect(lines.last == "203")
+@Test func whatDockerSaysWhenItDoesNotRunIsReported() {
+  let output = """
+    docker: Cannot connect to the Docker daemon
+    linux: swift test, typedhtml-lint or the plugin failed in swift:6.4.2
+    """
+  #expect(why(output, marks: scriptMarks) == output)
 }

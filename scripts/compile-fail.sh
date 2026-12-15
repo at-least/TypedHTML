@@ -22,7 +22,12 @@ check() {
   errors=$(grep -vE '^ *[0-9]+ \|' <<<"$got" | grep 'error: ' || true)
   if [[ $errors != *"$want"* ]]; then
     echo "$snippet: want error: $want; got:"
-    sort -u <<<"${errors:-$got}"
+    if [[ -n $errors ]]; then
+      sort -u <<<"$errors"
+    else
+      # the compiler did not run: each line named, as the gate reports this script's lines by the fixture's path
+      echo "$snippet: ${got//$'\n'/$'\n'$snippet: }"
+    fi
   fi
 }
 export -f check

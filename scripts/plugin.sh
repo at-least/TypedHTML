@@ -29,7 +29,7 @@ refuse() {
   shift
   said=$("$lint" "$@" 2>&1 >/dev/null) || code=$?
   [[ $code == 2 && $said == "$want" ]] || {
-    echo "plugin: typedhtml-lint $* exited $code saying \"$said\", not 2 saying \"$want\"" >&2
+    echo "plugin: typedhtml-lint $* exited $code saying \"${said//$'\n'/; }\", not 2 saying \"$want\"" >&2
     exit 1
   }
 }
