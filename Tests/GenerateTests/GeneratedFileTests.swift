@@ -138,11 +138,13 @@ func anSVGTableTheEmitterWouldWriteWrongStopsIt(element: SVGElement, want: Strin
 
 @Test func theElementNamesListThePartAndNodeProtocols() throws {
   let source = try #require(try generatedSources()[elementNamesPath])
-  #expect(
-    source.contains(
-      #"let partProtocolNames: Set<String> = ["FlowPart", "PhrasingPart"]"# + "\n\n"
-        + #"package let nodeProtocolNames: Set<String> = ["Flow", "Heading", "Metadata", "Node", "Phrasing", "PhrasingOrHeading", "SVGContent", "SelectOption", "TableCell"]"#
-        + "\n"))
+  let names = #"""
+    let partProtocolNames: Set<String> = ["FlowPart", "PhrasingPart"]
+
+    package let nodeProtocolNames: Set<String> = ["Flow", "Heading", "Metadata", "Node", "Phrasing", "PhrasingOrHeading", "SVGContent", "SelectOption", "TableCell"]
+
+    """#
+  #expect(source.contains(names))
 }
 
 /// The lint finds a part by these names: one the library no longer declares as a node protocol stops the generator.
