@@ -9,6 +9,8 @@ written for agents.
 - `gate test` — the gate, `Gate/` on OneGate: OneGate's standard, the checks, and the test steps whose `reads` hold a
   change. Run once before a commit. `gate test --all` runs every step: for a stack of commits and before a tag. A step
   that comes to read another path has it added to its `reads` (`Gate/Sources/TypedHTMLGate/TypedHTMLPart.swift`).
+- `gate passed [<commit>]` — before a tag: whether that commit passed every step on both lab and the mini, from the notes
+  that `gate test --all --note` pushes on each.
 - `gate format` — lays out every hand-written file as the standard has it.
 - `swift run generate` — rewrites `Sources/TypedHTML/Elements.generated.swift`, `ARIA.generated.swift` and
   `Check.generated.swift` from `spec/`; `SVG.generated.swift` from `Sources/generate/SVGTable.swift`;
@@ -39,7 +41,7 @@ written for agents.
 
 ## On macOS
 
-- The whole gate runs on the mini alone, in its checkout ~/projects/TypedHTML: the steps given `on: .macOS` in
+- The mini alone runs every step, in its checkout ~/projects/TypedHTML: the steps given `on: .macOS` in
   `Gate/Sources/TypedHTMLGate/TypedHTMLPart.swift` need its compiler, `xcrun`, the macOS toolchain and Docker (OrbStack).
   On lab `gate test` runs the rest and its last line names the steps it left, so a commit is gated by a run on the mini.
 - From lab, an uncommitted change is gated by `git add -A`, as a diff leaves an untracked file out, and applying its
