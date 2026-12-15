@@ -61,43 +61,45 @@ import TypedHTML
 @Test func anAttributeTheElementTypesIsRefused() {
   let line = #line + 1
   let a = A(href: "/", attributes: [Attribute(name: "href", value: "/other")], children: [])
-  expectRefusal(
-    a, line: line,
-    ending:
-      "A's attributes give href, which TypedHTML decides for A: pass it as href:")
+  #expect(
+    missingRefusal(
+      a, line: line,
+      ending:
+        "A's attributes give href, which TypedHTML decides for A: pass it as href:") == nil)
 }
 
 @Test func aGlobalAttributeThroughAttributesIsRefused() {
   let line = #line + 1
   let div = Div(attributes: [Attribute(name: "title", value: "x")], children: [])
-  expectRefusal(
-    div, line: line,
-    ending:
-      "Div's attributes give title, which TypedHTML decides for Div: pass it as title:")
+  #expect(
+    missingRefusal(
+      div, line: line,
+      ending:
+        "Div's attributes give title, which TypedHTML decides for Div: pass it as title:") == nil)
 }
 
 @Test func anARIAAttributeThroughAttributesIsRefused() {
   let line = #line + 1
   let div = Div(attributes: [Attribute(name: "aria-label", value: "x")], children: [])
-  expectRefusal(div, line: line, holding: "pass it as role: or aria:")
+  #expect(missingRefusal(div, line: line, holding: "pass it as role: or aria:") == nil)
 }
 
 @Test func aTypedHtmxAttributeThroughAttributesIsRefused() {
   let line = #line + 1
   let div = Div(attributes: [Attribute(name: "hx-get", value: "/x")], children: [])
-  expectRefusal(div, line: line, holding: "pass it as hx:")
+  #expect(missingRefusal(div, line: line, holding: "pass it as hx:") == nil)
 }
 
 @Test func anEventHandlerThroughAttributesIsRefused() {
   let line = #line + 1
   let button = Button(attributes: [Attribute(name: "onclick", value: "go()")], children: [])
-  expectRefusal(button, line: line, holding: "an event handler")
+  #expect(missingRefusal(button, line: line, holding: "an event handler") == nil)
 }
 
 @Test func aDataAttributeThroughAttributesIsRefused() {
   let line = #line + 1
   let div = Div(attributes: [Attribute(name: "data-plan", value: "pro")], children: [])
-  expectRefusal(div, line: line, holding: "pass it as dataset:")
+  #expect(missingRefusal(div, line: line, holding: "pass it as dataset:") == nil)
 }
 
 @Test func anAttributeGivenTwiceIsRefused() {
@@ -105,67 +107,72 @@ import TypedHTML
   let div = Div(
     attributes: [Attribute(name: "x-data", value: "{}"), Attribute(name: "x-data", value: "{}")],
     children: [])
-  expectRefusal(div, line: line, holding: "x-data twice")
+  #expect(missingRefusal(div, line: line, holding: "x-data twice") == nil)
 }
 
 @Test func anAttributeNameWithACapitalIsRefusedAndLeftOut() {
   let line = #line + 1
   let div = Div(attributes: [Attribute(name: "xData", value: nil)], children: [])
-  expectRefusal(div, line: line, holding: "write it as \"xdata\"")
+  #expect(missingRefusal(div, line: line, holding: "write it as \"xdata\"") == nil)
   #expect(div.render().html == "<div></div>")
 }
 
 @Test func aDataNameWithACapitalIsRefusedAndLeftOut() {
   let line = #line + 1
   let div = Div(dataset: [DataAttribute(name: "userId", value: "7")], children: [])
-  expectRefusal(div, line: line, holding: "give the part after data-")
+  #expect(missingRefusal(div, line: line, holding: "give the part after data-") == nil)
   #expect(div.render().html == "<div></div>")
 }
 
 @Test func aDataNameHtmxReadsAsATypedAttributeIsRefused() {
   let line = #line + 1
   let div = Div(dataset: [DataAttribute(name: "hx-post", value: "/x")], children: [])
-  expectRefusal(div, line: line, holding: "which htmx reads as hx-post")
+  #expect(missingRefusal(div, line: line, holding: "which htmx reads as hx-post") == nil)
 }
 
 @Test func anHtmxEventHandlerThroughAttributesIsRefused() {
   let line = #line + 1
   let button = Button(attributes: [Attribute(name: "hx-on:click", value: "go()")], children: [])
   // Hx takes no hx-on*, so the fix is a Script file alone, with the listener it adds.
-  expectRefusal(
-    button, line: line,
-    ending:
-      "Button's attributes give hx-on:click, an event handler, which runs inline script: use a Script file, which adds the listener: addEventListener(\"click\", …)"
-  )
+  #expect(
+    missingRefusal(
+      button, line: line,
+      ending:
+        "Button's attributes give hx-on:click, an event handler, which runs inline script: use a Script file, which adds the listener: addEventListener(\"click\", …)"
+    ) == nil)
 }
 
 @Test func anAttributeTheElementLeavesOutByADecisionIsRefused() {
   let line = #line + 1
   let option = Option(attributes: [Attribute(name: "label", value: "x")], text: "x")
-  expectRefusal(
-    option, line: line,
-    ending:
-      "Option's attributes give label, which TypedHTML decides for Option: the option's text is its label: give it as text:"
-  )
+  #expect(
+    missingRefusal(
+      option, line: line,
+      ending:
+        "Option's attributes give label, which TypedHTML decides for Option: the option's text is its label: give it as text:"
+    ) == nil)
 }
 
 @Test func anAttributeWhoseParameterLabelDiffersIsRefusedNamingTheLabel() {
   let line = #line + 1
   let meta = Meta(content: "30", attributes: [Attribute(name: "http-equiv", value: "refresh")])
-  expectRefusal(
-    meta, line: line,
-    ending:
-      "Meta's attributes give http-equiv, which TypedHTML decides for Meta: pass it as httpEquiv:")
+  #expect(
+    missingRefusal(
+      meta, line: line,
+      ending:
+        "Meta's attributes give http-equiv, which TypedHTML decides for Meta: pass it as httpEquiv:"
+    ) == nil)
 }
 
 @Test func aGlobalAttributeTheTypeLeavesOutIsRefusedNamingWhereItGoes() {
   let line = #line + 1
   let head = Head(attributes: [Attribute(name: "title", value: "x")], title: "Home", children: [])
-  expectRefusal(
-    head, line: line,
-    ending:
-      "Head's attributes give title, which TypedHTML decides for Head: it would read as the page's title: give that as Head(title:)"
-  )
+  #expect(
+    missingRefusal(
+      head, line: line,
+      ending:
+        "Head's attributes give title, which TypedHTML decides for Head: it would read as the page's title: give that as Head(title:)"
+    ) == nil)
 }
 
 @Test func anUntypedHtmxAttributeGoesThroughAttributes() {
@@ -204,17 +211,20 @@ import TypedHTML
 @Test func anEmptyLanguageTagIsRefusedAtTheDocument() {
   let line = #line + 1
   let document = Document(lang: "", head: Head(title: "x"), body: Body())
-  expectRefusal(
-    document, line: line,
-    holding:
-      #"LanguageTag "": a language tag is BCP 47's: subtags of 1 to 8 ASCII letters or digits joined by "-", the first of letters, such as "en" or "zh-Hant-TW""#
-  )
+  #expect(
+    missingRefusal(
+      document, line: line,
+      holding:
+        #"LanguageTag "": a language tag is BCP 47's: subtags of 1 to 8 ASCII letters or digits joined by "-", the first of letters, such as "en" or "zh-Hant-TW""#
+    ) == nil)
 }
 
 @Test func aMalformedLanguageTagIsRefusedAtTheElement() {
   let line = #line + 1
   let p = P(lang: "en_US", children: [])
-  expectRefusal(p, line: line, holding: #"LanguageTag "en_US": a language tag is BCP 47's"#)
+  #expect(
+    missingRefusal(p, line: line, holding: #"LanguageTag "en_US": a language tag is BCP 47's"#)
+      == nil)
 }
 
 @Test func aKitExtendsThePagesIDWithoutReadingIt() {
@@ -236,32 +246,33 @@ import TypedHTML
   let page: ID = ""
   let line = #line + 1
   let div = Div(id: page.extended(by: "-help"))
-  expectRefusal(div, line: line, holding: "ID \"\": an id is one token")
+  #expect(missingRefusal(div, line: line, holding: "ID \"\": an id is one token") == nil)
 }
 
 @Test func anIDExtendedByASuffixWithASpaceIsRefused() {
   let page: ID = "email"
   let line = #line + 1
   let div = Div(id: page.extended(by: " help"))
-  expectRefusal(div, line: line, holding: "ID \" help\": an id is one token")
+  #expect(missingRefusal(div, line: line, holding: "ID \" help\": an id is one token") == nil)
   #expect(div.render().html == #"<div id="email help"></div>"#)
 }
 
 @Test func aDataNameStartingWithDataIsRefused() {
   let line = #line + 1
   let div = Div(dataset: [DataAttribute(name: "data-id", value: "7")], children: [])
-  expectRefusal(div, line: line, holding: "give the part after data-")
+  #expect(missingRefusal(div, line: line, holding: "give the part after data-") == nil)
 }
 
 @Test func aDataNameHtmxReadsAsAnEventHandlerIsRefused() {
   let line = #line + 1
   let div = Div(dataset: [DataAttribute(name: "hx-on-click", value: "x")], children: [])
   // Hx takes no hx-on*, so the fix is a Script file, not hx:.
-  expectRefusal(
-    div, line: line,
-    ending:
-      "Div's dataset gives data-hx-on-click, which htmx reads as hx-on-click, an event handler, which runs inline script: use a Script file, which adds the listener: addEventListener(\"click\", …)"
-  )
+  #expect(
+    missingRefusal(
+      div, line: line,
+      ending:
+        "Div's dataset gives data-hx-on-click, which htmx reads as hx-on-click, an event handler, which runs inline script: use a Script file, which adds the listener: addEventListener(\"click\", …)"
+    ) == nil)
 }
 
 @Test func aLanguageSubtagOfEightCharactersIsTaken() {
@@ -276,8 +287,9 @@ import TypedHTML
 @Test func anHtmxNameOnAnElementWithoutHxIsRefusedWithoutNamingHx() {
   let line = #line + 1
   let col = Col(attributes: [Attribute(name: "hx-get", value: "/x")])
-  expectRefusal(
-    col, line: line,
-    ending:
-      "Col's attributes give hx-get, but Col takes no htmx attributes")
+  #expect(
+    missingRefusal(
+      col, line: line,
+      ending:
+        "Col's attributes give hx-get, but Col takes no htmx attributes") == nil)
 }

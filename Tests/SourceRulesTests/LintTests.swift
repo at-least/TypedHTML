@@ -658,7 +658,8 @@ func aLiteralTheRenderTakesOrTheRuleCannotReadPasses(expression: String) throws 
 ])
 func aBlankWordsLiteralIsRefused(expression: String, holding: String) {
   let found = literalRefusals(expression)
-  #expect(found.count == 1 && found[0].contains(holding), "\(found)")
+  #expect(found.count == 1, "\(found)")
+  #expect(found.first?.contains(holding) == true, "\(found)")
 }
 
 /// `DataAttribute(name:value:)` takes a String as well, which a literal is, and `data-x=""` is valid.
@@ -703,7 +704,8 @@ func aNameUnsafeIsNoMarker(expression: String) {
 /// Decision 57: a literal of a full-width space is as blank as "".
 @Test func aFullWidthSpaceLiteralIsRefusedWhereWordsAreTaken() {
   let found = literalRefusals("Head(title: \"\u{3000}\")")
-  #expect(found.count == 1 && found[0].contains("are empty or whitespace"), "\(found)")
+  #expect(found.count == 1, "\(found)")
+  #expect(found.first?.contains("are empty or whitespace") == true, "\(found)")
 }
 
 /// A `dataset:` item htmx reads as an `Hx` attribute or event handler is refused at build time, with the library's text.
@@ -748,7 +750,8 @@ func aDatasetItemHtmxReadsIsRefused(expression: String, want: String) {
 ])
 func anInvalidValueLiteralIsRefusedAtBuildTime(expression: String, holding: String) {
   let found = literalRefusals(expression)
-  #expect(found.count == 1 && found[0].contains(holding), "\(found)")
+  #expect(found.count == 1, "\(found)")
+  #expect(found.first?.contains(holding) == true, "\(found)")
 }
 
 /// `Form(name:)` and `Meta(name:)` take `String`, not `FormName`; valid tags, names and filters pass.
@@ -786,7 +789,8 @@ func aValidValueLiteralOrStringNamePasses(expression: String) {
 ])
 func aLiteralOfAJudgedValueIsRefusedAtAnyLabelTakingIt(expression: String, holding: String) {
   let found = literalRefusals(expression)
-  #expect(found.count == 1 && found[0].contains(holding), "\(found)")
+  #expect(found.count == 1, "\(found)")
+  #expect(found.first?.contains(holding) == true, "\(found)")
 }
 
 /// A label whose overloads take values of several types (`KitRefusal(refusing:)`) is not judged.

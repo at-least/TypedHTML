@@ -88,32 +88,34 @@ import TypedHTML
 @Test func aCSSSelectorThatIsOneIDIsRefused() {
   let line = #line + 1
   let div = Div(hx: Hx(target: .css("#list")), children: [])
-  expectRefusal(
-    div, line: line, holding: ##"HxSelector.css("#list") names one id: use .id with that id"##)
+  #expect(
+    missingRefusal(
+      div, line: line, holding: ##"HxSelector.css("#list") names one id: use .id with that id"##)
+      == nil)
 }
 
 @Test func aCSSSelectorStartingWithAnHtmxKeywordIsRefused() {
   let line = #line + 1
   let div = Div(hx: Hx(target: .css("closest tr")), children: [])
-  expectRefusal(div, line: line, holding: "use .closest")
+  #expect(missingRefusal(div, line: line, holding: "use .closest") == nil)
 }
 
 @Test func anInheritedTargetIsRefused() {
   let line = #line + 1
   let div = Div(hx: Hx(target: .inherit), children: [])
-  expectRefusal(div, line: line, holding: "stands only in include")
+  #expect(missingRefusal(div, line: line, holding: "stands only in include") == nil)
 }
 
 @Test func thisInAListOfDisabledElementsIsRefused() {
   let line = #line + 1
   let div = Div(hx: Hx(disabledElt: [.this, .find("button")]), children: [])
-  expectRefusal(div, line: line, holding: "takes .this alone")
+  #expect(missingRefusal(div, line: line, holding: "takes .this alone") == nil)
 }
 
 @Test func aCustomEventWithASpaceIsRefused() {
   let line = #line + 1
   let div = Div(hx: Hx(trigger: [HxTrigger(.custom("item saved"))]), children: [])
-  expectRefusal(div, line: line, holding: "an event name holds no whitespace")
+  #expect(missingRefusal(div, line: line, holding: "an event name holds no whitespace") == nil)
   #expect(div.render().html == "<div></div>")
 }
 
@@ -133,7 +135,7 @@ import TypedHTML
 @Test func aNegativeTimingIsRefusedAndLeftOut() {
   let line = #line + 1
   let div = Div(hx: Hx(swap: HxSwap(.innerHTML, swapDelay: .seconds(Int64.min))), children: [])
-  expectRefusal(div, line: line, holding: "give a duration of zero or more")
+  #expect(missingRefusal(div, line: line, holding: "give a duration of zero or more") == nil)
   #expect(div.render().html == #"<div hx-swap="innerHTML"></div>"#)
 }
 
@@ -177,34 +179,40 @@ import TypedHTML
 @Test func aNegativeTimingIsRefused() {
   let line = #line + 1
   let div = Div(hx: Hx(swap: HxSwap(.innerHTML, swapDelay: .seconds(-1))), children: [])
-  expectRefusal(div, line: line, holding: "give a duration of zero or more")
+  #expect(missingRefusal(div, line: line, holding: "give a duration of zero or more") == nil)
 }
 
 @Test func aCustomEventWithACommaIsRefused() {
   let line = #line + 1
   let div = Div(hx: Hx(trigger: [HxTrigger(.custom("saved,closed"))]), children: [])
-  expectRefusal(div, line: line, holding: "an event name holds no whitespace, comma")
+  #expect(
+    missingRefusal(div, line: line, holding: "an event name holds no whitespace, comma") == nil)
 }
 
 @Test func aTimingOfPartOfAMillisecondIsRefused() {
   let line = #line + 1
   let div = Div(hx: Hx(trigger: [HxTrigger.every(.microseconds(1500))]), children: [])
-  expectRefusal(
-    div, line: line,
-    holding: "htmx timing 0.0015 seconds: htmx reads whole milliseconds; give a multiple of 1 ms")
+  #expect(
+    missingRefusal(
+      div, line: line,
+      holding: "htmx timing 0.0015 seconds: htmx reads whole milliseconds; give a multiple of 1 ms")
+      == nil)
 }
 
 @Test func anEmptyListOfParamsToIncludeIsRefused() {
   let line = #line + 1
   let div = Div(hx: Hx(params: .only([])), children: [])
-  expectRefusal(
-    div, line: line, holding: "Hx params: .only([]) includes no parameter: use .noParams")
+  #expect(
+    missingRefusal(
+      div, line: line, holding: "Hx params: .only([]) includes no parameter: use .noParams") == nil)
 }
 
 @Test func anEmptyListOfParamsToExcludeIsRefused() {
   let line = #line + 1
   let div = Div(hx: Hx(params: .not([])), children: [])
-  expectRefusal(div, line: line, holding: "Hx params: .not([]) excludes no parameter: use .all")
+  #expect(
+    missingRefusal(div, line: line, holding: "Hx params: .not([]) excludes no parameter: use .all")
+      == nil)
 }
 
 /// A browser's timer reads its delay as a 32-bit integer of milliseconds: a longer one wraps and fires at once.
@@ -212,18 +220,22 @@ import TypedHTML
   let every = HxTrigger.every(.seconds(Int64.max / 1000 + 1) + .milliseconds(1))
   let line = #line - 1
   let div = Div(hx: Hx(trigger: [every]), children: [])
-  expectRefusal(
-    div, line: line,
-    holding:
-      "a browser's timer waits at most 2147483647 ms (about 24.8 days); give a shorter duration")
+  #expect(
+    missingRefusal(
+      div, line: line,
+      holding:
+        "a browser's timer waits at most 2147483647 ms (about 24.8 days); give a shorter duration")
+      == nil)
 }
 
 @Test func aTimingOfWholeSecondsLongerThanABrowserTimerWaitsIsRefused() {
   let line = #line + 1
   let div = Div(hx: Hx(swap: HxSwap(.innerHTML, settleDelay: .seconds(2_147_484))), children: [])
-  expectRefusal(
-    div, line: line,
-    holding: "htmx timing 2147484.0 seconds: a browser's timer waits at most 2147483647 ms")
+  #expect(
+    missingRefusal(
+      div, line: line,
+      holding: "htmx timing 2147484.0 seconds: a browser's timer waits at most 2147483647 ms")
+      == nil)
 }
 
 @Test func theLongestTimingABrowserTimerWaitsIsWritten() {
@@ -235,11 +247,12 @@ import TypedHTML
 @Test func anEveryOfZeroIsRefused() {
   let line = #line + 1
   let div = Div(hx: Hx(trigger: [HxTrigger.every(.zero)]), children: [])
-  expectRefusal(
-    div, line: line,
-    holding:
-      "HxTrigger.every(0.0 seconds) polls with no gap between requests: give it an interval of 1 ms or more"
-  )
+  #expect(
+    missingRefusal(
+      div, line: line,
+      holding:
+        "HxTrigger.every(0.0 seconds) polls with no gap between requests: give it an interval of 1 ms or more"
+    ) == nil)
 }
 
 /// Only every refuses zero: a delay, throttle, swap or settle of zero waits for nothing, as asked.
@@ -269,26 +282,30 @@ import TypedHTML
 @Test func anOutOfBandSwapByItsOwnIDWithNoIDIsRefused() {
   let line = #line + 1
   let div = Tbody(hx: Hx(swapOOB: .replace), rows: [])
-  expectRefusal(
-    div, line: line,
-    ending:
-      "Tbody's hx gives swapOOB: .replace with no id: htmx swaps it for the element of the same id, and swaps nothing without one: give Tbody its id:, or name the element to swap with .bySelector"
-  )
+  #expect(
+    missingRefusal(
+      div, line: line,
+      ending:
+        "Tbody's hx gives swapOOB: .replace with no id: htmx swaps it for the element of the same id, and swaps nothing without one: give Tbody its id:, or name the element to swap with .bySelector"
+    ) == nil)
 }
 
 @Test func anOutOfBandSwapByAStyleWithNoIDIsRefused() {
   let line = #line + 1
   let div = Div(hx: Hx(swapOOB: .byID(.beforeend)), children: [])
-  expectRefusal(div, line: line, holding: "Div's hx gives swapOOB: .byID(.beforeend) with no id: ")
+  #expect(
+    missingRefusal(
+      div, line: line, holding: "Div's hx gives swapOOB: .byID(.beforeend) with no id: ") == nil)
 }
 
 @Test func anOutOfBandSwapOfOuterHTMLByIDIsRefused() {
   let line = #line + 1
   let div = Div(id: "log", hx: Hx(swapOOB: .byID(.outerHTML)), children: [])
-  expectRefusal(
-    div, line: line,
-    ending:
-      "Hx swapOOB: .byID(.outerHTML) is htmx's true: write .replace")
+  #expect(
+    missingRefusal(
+      div, line: line,
+      ending:
+        "Hx swapOOB: .byID(.outerHTML) is htmx's true: write .replace") == nil)
 }
 
 @Test func disinheritWritesAStarOrTheAttributesNames() {
@@ -306,19 +323,21 @@ import TypedHTML
 @Test func disinheritingNothingIsRefused() {
   let line = #line + 1
   let div = Div(hx: Hx(disinherit: .only([])), children: [])
-  expectRefusal(
-    div, line: line,
-    ending:
-      "Hx disinherit: .only([]) disinherits nothing: leave disinherit out")
+  #expect(
+    missingRefusal(
+      div, line: line,
+      ending:
+        "Hx disinherit: .only([]) disinherits nothing: leave disinherit out") == nil)
 }
 
 @Test func anOutOfBandSwapInAttributesNamesHx() {
   let line = #line + 1
   let div = Div(attributes: [Attribute(name: "hx-swap-oob", value: "true")], children: [])
-  expectRefusal(
-    div, line: line,
-    ending:
-      "Div's attributes give hx-swap-oob: pass it as hx: Hx(…)")
+  #expect(
+    missingRefusal(
+      div, line: line,
+      ending:
+        "Div's attributes give hx-swap-oob: pass it as hx: Hx(…)") == nil)
 }
 
 /// hx-swap-oob.html's "Slippery SVGs": an element with no hx: is swapped out of band too.
@@ -334,26 +353,30 @@ import TypedHTML
 @Test func anOutOfBandSelectorOfWhitespaceIsRefused() {
   let line = #line + 1
   let div = Div(hx: Hx(swapOOB: .bySelector(.beforeend, " ")), children: [])
-  expectRefusal(div, line: line, holding: #"CSSSelector " ": give the selector, as in "tr""#)
+  #expect(
+    missingRefusal(div, line: line, holding: #"CSSSelector " ": give the selector, as in "tr""#)
+      == nil)
 }
 
 @Test func anOutOfBandSelectorThatIsOneIDIsRefused() {
   let line = #line + 1
   let div = Div(hx: Hx(swapOOB: .bySelector(.noSwap, "#log")), children: [])
-  expectRefusal(
-    div, line: line,
-    ending:
-      ##"Hx swapOOB: .bySelector(.noSwap, _:)'s selector "#log" names one id: give this element that id as its id:, the ID that element's id takes, and write .byID(.noSwap)"##
-  )
+  #expect(
+    missingRefusal(
+      div, line: line,
+      ending:
+        ##"Hx swapOOB: .bySelector(.noSwap, _:)'s selector "#log" names one id: give this element that id as its id:, the ID that element's id takes, and write .byID(.noSwap)"##
+    ) == nil)
 }
 
 @Test func anOutOfBandOuterHTMLSelectorThatIsOneIDNamesReplace() {
   let line = #line + 1
   let div = Div(hx: Hx(swapOOB: .bySelector(.outerHTML, "#log")), children: [])
-  expectRefusal(
-    div, line: line,
-    ending:
-      "takes, and write .replace")
+  #expect(
+    missingRefusal(
+      div, line: line,
+      ending:
+        "takes, and write .replace") == nil)
 }
 
 @Test func disinheritWritesEachInheritedAttributesName() {
@@ -372,36 +395,41 @@ import TypedHTML
 @Test func disinheritInAttributesNamesHx() {
   let line = #line + 1
   let div = Div(attributes: [Attribute(name: "hx-disinherit", value: "*")], children: [])
-  expectRefusal(
-    div, line: line,
-    ending:
-      "Div's attributes give hx-disinherit: pass it as hx: Hx(…)")
+  #expect(
+    missingRefusal(
+      div, line: line,
+      ending:
+        "Div's attributes give hx-disinherit: pass it as hx: Hx(…)") == nil)
 }
 
 /// Only hx-swap-oob is taken on an element with no hx:.
 @Test func disinheritOnAnElementWithoutHxIsRefused() {
   let line = #line + 1
   let div = Col(attributes: [Attribute(name: "hx-disinherit", value: "*")])
-  expectRefusal(
-    div, line: line,
-    ending:
-      "Col's attributes give hx-disinherit, but Col takes no htmx attributes")
+  #expect(
+    missingRefusal(
+      div, line: line,
+      ending:
+        "Col's attributes give hx-disinherit, but Col takes no htmx attributes") == nil)
 }
 
 @Test func anOutOfBandSwapInADatasetNamesWhatTakesIt() {
   let line = #line + 1
   let div = Div(dataset: [DataAttribute(name: "hx-swap-oob", value: "true")], children: [])
-  expectRefusal(
-    div, line: line,
-    ending:
-      "Div's dataset gives data-hx-swap-oob, which htmx reads as hx-swap-oob: pass it as hx: Hx(…)")
+  #expect(
+    missingRefusal(
+      div, line: line,
+      ending:
+        "Div's dataset gives data-hx-swap-oob, which htmx reads as hx-swap-oob: pass it as hx: Hx(…)"
+    ) == nil)
   let colLine = #line + 1
   let col = Col(dataset: [DataAttribute(name: "hx-swap-oob", value: "true")])
-  expectRefusal(
-    col, line: colLine,
-    ending:
-      #"Col's dataset gives data-hx-swap-oob, which htmx reads as hx-swap-oob: pass it as attributes: [Attribute(name: "hx-swap-oob", value: …)]"#
-  )
+  #expect(
+    missingRefusal(
+      col, line: colLine,
+      ending:
+        #"Col's dataset gives data-hx-swap-oob, which htmx reads as hx-swap-oob: pass it as attributes: [Attribute(name: "hx-swap-oob", value: …)]"#
+    ) == nil)
 }
 
 /// Decision 51: a kit's part holding the question adds it to the page's Hx, every other attribute kept.
@@ -417,28 +445,32 @@ import TypedHTML
 @Test func confirmingAnHxThatAlreadyAsksIsRefused() {
   let line = #line + 1
   let button = Button(hx: Hx(confirm: "Sure?").confirming("Delete this job?"), children: ["Delete"])
-  expectRefusal(
-    button, line: line,
-    ending:
-      #"Hx confirming("Delete this job?"): this Hx already asks a question: give the question once, and leave confirm: out of the Hx"#
-  )
+  #expect(
+    missingRefusal(
+      button, line: line,
+      ending:
+        #"Hx confirming("Delete this job?"): this Hx already asks a question: give the question once, and leave confirm: out of the Hx"#
+    ) == nil)
 }
 
 @Test func confirmingWithNoWordsIsRefusedAtTheLineGiven() {
   let button = Button(
     hx: Hx().confirming(" ", fileID: "Site/Page.swift", line: 7), children: ["Delete"])
-  expectRefusal(
-    button, line: 7, holding: #"Words " " are empty or whitespace"#, fileID: "Site/Page.swift")
+  #expect(
+    missingRefusal(
+      button, line: 7, holding: #"Words " " are empty or whitespace"#, fileID: "Site/Page.swift")
+      == nil)
 }
 
 @Test func anHxWhoseQuestionIsBlankIsRefusedUnderItsParametersName() {
   let line = #line + 1
   let button = Button(hx: Hx(request: .delete("/jobs/7"), confirm: " "), children: ["Delete"])
-  expectRefusal(
-    button, line: line,
-    ending:
-      #"Hx confirm: Words " " are empty or whitespace: words name something, so write them, or leave out the parameter or child they stand in"#
-  )
+  #expect(
+    missingRefusal(
+      button, line: line,
+      ending:
+        #"Hx confirm: Words " " are empty or whitespace: words name something, so write them, or leave out the parameter or child they stand in"#
+    ) == nil)
   #expect(button.render().html == #"<button hx-delete="/jobs/7" hx-confirm=" ">Delete</button>"#)
 }
 
@@ -458,6 +490,7 @@ import TypedHTML
 @Test func aFilterHoldingABracketIsRefusedAndTheTriggerLeftOut() {
   let line = #line + 1
   let div = Div(hx: Hx(trigger: [HxTrigger(.click, filter: "keys[0]")]), children: [])
-  expectRefusal(div, line: line, holding: #"htmx reads the filter to its first "]""#)
+  #expect(
+    missingRefusal(div, line: line, holding: #"htmx reads the filter to its first "]""#) == nil)
   #expect(div.render().html == "<div></div>")
 }

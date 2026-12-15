@@ -106,14 +106,14 @@ import TypedHTML
   let classes: [Class] = ["card wide"]
   let line = #line + 1
   let div = Div(class: classes)
-  expectRefusal(div, line: line, holding: "a Class is one class name")
+  #expect(missingRefusal(div, line: line, holding: "a Class is one class name") == nil)
 }
 
 @Test func anEmptyIDIsRefused() {
   let id: ID = ""
   let line = #line + 1
   let div = Div(id: id)
-  expectRefusal(div, line: line, holding: "an id is one token")
+  #expect(missingRefusal(div, line: line, holding: "an id is one token") == nil)
   #expect(div.render().html == #"<div id=""></div>"#)
 }
 
@@ -134,7 +134,7 @@ import TypedHTML
 @Test func aCustomCommandWithoutItsDashesIsRefused() {
   let line = #line + 1
   let button = Button(command: .custom("save"), commandfor: "settings", children: ["Save"])
-  expectRefusal(button, line: line, holding: #"a custom command begins with "--""#)
+  #expect(missingRefusal(button, line: line, holding: #"a custom command begins with "--""#) == nil)
 }
 
 @Test func aCommandforNamingNoElementIsRefused() {

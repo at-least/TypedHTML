@@ -73,7 +73,7 @@ import TypedHTML
   let label: Words = ""
   let line = #line + 1
   let button = Button(aria: ARIA(label: label), children: ["Close"])
-  expectRefusal(button, line: line, holding: #"Words "" are empty or whitespace"#)
+  #expect(missingRefusal(button, line: line, holding: #"Words "" are empty or whitespace"#) == nil)
   #expect(button.render().html == #"<button aria-label="">Close</button>"#)
 }
 
@@ -81,7 +81,7 @@ import TypedHTML
   let title: Words = " \n"
   let line = #line + 1
   let div = Div(title: title)
-  expectRefusal(div, line: line, holding: "Words \" \\n\" are empty or whitespace")
+  #expect(missingRefusal(div, line: line, holding: "Words \" \\n\" are empty or whitespace") == nil)
   #expect(div.render().html == "<div title=\" \n\"></div>")
 }
 
@@ -89,7 +89,7 @@ import TypedHTML
   let alt: Words = ""
   let line = #line + 1
   let img = Img(alt: .text(alt), src: "/cat.png")
-  expectRefusal(img, line: line, holding: "are empty or whitespace")
+  #expect(missingRefusal(img, line: line, holding: "are empty or whitespace") == nil)
   #expect(img.render().html == #"<img alt="" src="/cat.png">"#)
 }
 
@@ -97,7 +97,7 @@ import TypedHTML
   let title: Words = ""
   let line = #line + 1
   let head = Head(title: title)
-  expectRefusal(head, line: line, holding: "are empty or whitespace")
+  #expect(missingRefusal(head, line: line, holding: "are empty or whitespace") == nil)
   #expect(head.render().html == "<head><meta charset=\"utf-8\"><title></title></head>")
 }
 
@@ -105,35 +105,36 @@ import TypedHTML
   let label: Words = ""
   let line = #line + 1
   let button = Button(children: [label])
-  expectRefusal(button, line: line, holding: "are empty or whitespace")
+  #expect(missingRefusal(button, line: line, holding: "are empty or whitespace") == nil)
 }
 
 @Test func emptyWordsAsATemplateChildAreRefused() {
   let label: Words = ""
   let line = #line + 1
   let template = Template(children: [label])
-  expectRefusal(template, line: line, holding: "are empty or whitespace")
+  #expect(missingRefusal(template, line: line, holding: "are empty or whitespace") == nil)
 }
 
 @Test func anEmptySVGTitleIsRefused() {
   let title: Words = ""
   let line = #line + 1
   let svgTitle = SVGTitle(text: title)
-  expectRefusal(svgTitle, line: line, holding: "are empty or whitespace")
+  #expect(missingRefusal(svgTitle, line: line, holding: "are empty or whitespace") == nil)
 }
 
 @Test func anEmptyFormNameIsRefused() {
   let name: FormName = ""
   let line = #line + 1
   let input = Input(name: name)
-  expectRefusal(input, line: line, holding: #"FormName "": a form control's name is"#)
+  #expect(
+    missingRefusal(input, line: line, holding: #"FormName "": a form control's name is"#) == nil)
 }
 
 @Test func theFormNameIsindexIsRefused() {
   let name: FormName = "isindex"
   let line = #line + 1
   let select = Select(name: name, options: [])
-  expectRefusal(select, line: line, holding: #"FormName "isindex""#)
+  #expect(missingRefusal(select, line: line, holding: #"FormName "isindex""#) == nil)
 }
 
 @Test func emptyWordsInsideWordsAreRefused() {
@@ -141,15 +142,17 @@ import TypedHTML
   let page: Words = "\(title) - Acme"
   let line = #line + 1
   let head = Head(title: page)
-  expectRefusal(
-    head, line: line, holding: #"Words " - Acme" hold Words that are empty or whitespace"#)
+  #expect(
+    missingRefusal(
+      head, line: line, holding: #"Words " - Acme" hold Words that are empty or whitespace"#) == nil
+  )
 }
 
 @Test func emptyWordsAsADataAttributesValueAreRefused() {
   let label: Words = " "
   let line = #line + 1
   let div = Div(dataset: [DataAttribute(name: "label", value: label)], children: [])
-  expectRefusal(div, line: line, holding: #"Words " " are empty or whitespace"#)
+  #expect(missingRefusal(div, line: line, holding: #"Words " " are empty or whitespace"#) == nil)
 }
 
 @Test func emptyWordsTwoInterpolationsDownAreRefused() {
@@ -158,8 +161,10 @@ import TypedHTML
   let page: Words = "\(inner) - Acme"
   let line = #line + 1
   let head = Head(title: page)
-  expectRefusal(
-    head, line: line, holding: #"Words " Jobs - Acme" hold Words that are empty or whitespace"#)
+  #expect(
+    missingRefusal(
+      head, line: line, holding: #"Words " Jobs - Acme" hold Words that are empty or whitespace"#)
+      == nil)
 }
 
 /// Decision 57: a full-width space (what a Chinese or Japanese input method's space bar types), a no-break space and

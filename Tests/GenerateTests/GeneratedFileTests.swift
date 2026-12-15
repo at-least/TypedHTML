@@ -421,8 +421,9 @@ func aMissingARIAInHTMLRowStopsTheGenerator(id: String, want: String) throws {
   }
 }
 
-private let oneOfEach = try! Emitted(
-  elementsSource: #"g.El("div")"#, attributesSource: #"g.Attr("class")"#)
+private func oneOfEach() throws -> Emitted {
+  try Emitted(elementsSource: #"g.El("div")"#, attributesSource: #"g.Attr("class")"#)
+}
 
 @Test(arguments: [
   (
@@ -439,19 +440,19 @@ private let oneOfEach = try! Emitted(
     "attribute hx-swap-oob: no row of spec/indices.html's attributes table or of htmx's reference: correct the name"
   ),
 ])
-func anAttributeAdditionWithoutANeedOrARowIsRefused(addition: Addition, want: String) {
-  let got = additionProblems(
-    elements: [], attributes: [addition], emitted: oneOfEach, indexElements: [],
+func anAttributeAdditionWithoutANeedOrARowIsRefused(addition: Addition, want: String) throws {
+  let got = try additionProblems(
+    elements: [], attributes: [addition], emitted: oneOfEach(), indexElements: [],
     indexAttributes: ["command"], htmxReference: "")
   #expect(got == [want])
 }
 
-@Test func anElementAdditionIsARowOfTheIndexGomponentsLacks() {
-  let got = additionProblems(
+@Test func anElementAdditionIsARowOfTheIndexGomponentsLacks() throws {
+  let got = try additionProblems(
     elements: [
       Addition(name: "bdi", need: "x"), Addition(name: "div", need: "x"),
       Addition(name: "marquee", need: "x"),
-    ], attributes: [], emitted: oneOfEach, indexElements: ["bdi", "div"], indexAttributes: [],
+    ], attributes: [], emitted: oneOfEach(), indexElements: ["bdi", "div"], indexAttributes: [],
     htmxReference: "")
   #expect(
     got == [
@@ -460,9 +461,9 @@ func anAttributeAdditionWithoutANeedOrARowIsRefused(addition: Addition, want: St
     ])
 }
 
-@Test func anElementAdditionWithoutANeedIsRefused() {
-  let got = additionProblems(
-    elements: [Addition(name: "bdi", need: " ")], attributes: [], emitted: oneOfEach,
+@Test func anElementAdditionWithoutANeedIsRefused() throws {
+  let got = try additionProblems(
+    elements: [Addition(name: "bdi", need: " ")], attributes: [], emitted: oneOfEach(),
     indexElements: ["bdi"], indexAttributes: [], htmxReference: "")
   #expect(got == ["bdi: no need written: name the site or part that needs it, and why"])
 }
@@ -477,10 +478,10 @@ func anAttributeAdditionWithoutANeedOrARowIsRefused(addition: Addition, want: St
     ]
   ),
 ])
-func anAttributeAdditionIsARowOfItsOwnPage(name: String, want: [String]) {
+func anAttributeAdditionIsARowOfItsOwnPage(name: String, want: [String]) throws {
   let reference = #"<a href="/attributes/\#(name)/"><code>\#(name)</code></a>"#
-  let got = additionProblems(
-    elements: [], attributes: [Addition(name: name, need: "x")], emitted: oneOfEach,
+  let got = try additionProblems(
+    elements: [], attributes: [Addition(name: name, need: "x")], emitted: oneOfEach(),
     indexElements: [], indexAttributes: [], htmxReference: reference)
   #expect(got == want)
 }

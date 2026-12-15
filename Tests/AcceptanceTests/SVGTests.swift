@@ -54,34 +54,36 @@ import TypedHTML
 @Test func aLengthThatIsNotFiniteIsRefused() {
   let line = #line + 1
   let svg = SVG(width: .em(.nan))
-  expectRefusal(svg, line: line, holding: "SVG width nan: give a finite number")
+  #expect(missingRefusal(svg, line: line, holding: "SVG width nan: give a finite number") == nil)
 }
 
 @Test func aNumberThatIsNotFiniteIsRefused() {
   let line = #line + 1
   let circle = Circle(cx: 12, r: .infinity)
-  expectRefusal(circle, line: line, holding: "Circle r inf: give a finite number")
+  #expect(missingRefusal(circle, line: line, holding: "Circle r inf: give a finite number") == nil)
   #expect(circle.render().html == #"<circle cx="12" r="inf"/>"#)
 }
 
 @Test func anSVGAttributeTypedOnTheElementIsRefused() {
   let line = #line + 1
   let path = Path(d: "M0 0", attributes: [Attribute(name: "stroke-width", value: "2")])
-  expectRefusal(
-    path, line: line,
-    ending:
-      "Path's attributes give stroke-width, which TypedHTML decides for Path: pass it as strokeWidth:"
-  )
+  #expect(
+    missingRefusal(
+      path, line: line,
+      ending:
+        "Path's attributes give stroke-width, which TypedHTML decides for Path: pass it as strokeWidth:"
+    ) == nil)
 }
 
 @Test func aCommonSVGAttributeTheElementLeavesOutIsRefusedSayingWhy() {
   let line = #line + 1
   let element = Line(attributes: [Attribute(name: "fill", value: "red")])
-  expectRefusal(
-    element, line: line,
-    ending:
-      "Line's attributes give fill, which TypedHTML decides for Line: a line has no inside to fill: leave it out"
-  )
+  #expect(
+    missingRefusal(
+      element, line: line,
+      ending:
+        "Line's attributes give fill, which TypedHTML decides for Line: a line has no inside to fill: leave it out"
+    ) == nil)
 }
 
 @Test func aPlotThatStretchesToItsBoxSaysSo() {
@@ -105,13 +107,13 @@ import TypedHTML
   // Decision 28: the HTML parser gives an SVG attribute back its capitals.
   let line = #line + 1
   let svg = SVG(attributes: [Attribute(name: "preserveaspectratio", value: "none")])
-  expectRefusal(svg, line: line, holding: "pass it as preserveAspectRatio:")
+  #expect(missingRefusal(svg, line: line, holding: "pass it as preserveAspectRatio:") == nil)
 }
 
 @Test func anSVGNameWithCapitalsIsRefusedNamingItsLowercase() {
   let line = #line + 1
   let path = Path(d: "M0 0", attributes: [Attribute(name: "pathLength", value: "1")])
-  expectRefusal(path, line: line, holding: "write it as \"pathlength\"")
+  #expect(missingRefusal(path, line: line, holding: "write it as \"pathlength\"") == nil)
   #expect(path.render().html == #"<path d="M0 0"/>"#)
 }
 
@@ -131,7 +133,7 @@ import TypedHTML
 @Test func aPaintURLNamingAnIDWithASpaceIsRefused() {
   let line = #line + 1
   let g = G(fill: .url("two words"), children: [])
-  expectRefusal(g, line: line, holding: "ID \"two words\": an id is one token")
+  #expect(missingRefusal(g, line: line, holding: "ID \"two words\": an id is one token") == nil)
 }
 
 /// Every element with every parameter it takes, so a render order, a written name or a walk that changes is seen.
@@ -248,36 +250,43 @@ import TypedHTML
 @Test func aRoleOnAShapeIsRefusedAsTheSubsetsChoice() {
   let line = #line + 1
   let path = Path(d: "M0 0", attributes: [Attribute(name: "role", value: "img")])
-  expectRefusal(
-    path, line: line,
-    ending:
-      "Path's attributes give role, but Path takes no role or aria-* attribute")
+  #expect(
+    missingRefusal(
+      path, line: line,
+      ending:
+        "Path's attributes give role, but Path takes no role or aria-* attribute") == nil)
 }
 
 /// No SVG element takes `hx:`, so an htmx name's refusal does not send the caller to it.
 @Test func anHtmxNameOnAnSVGElementIsRefusedWithoutNamingHx() {
   let line = #line + 1
   let svg = SVG(attributes: [Attribute(name: "hx-get", value: "/x")])
-  expectRefusal(
-    svg, line: line, ending: "SVG's attributes give hx-get, but SVG takes no htmx attributes")
+  #expect(
+    missingRefusal(
+      svg, line: line, ending: "SVG's attributes give hx-get, but SVG takes no htmx attributes")
+      == nil)
   let datasetLine = #line + 1
   let g = G(dataset: [DataAttribute(name: "hx-post", value: "/x")])
-  expectRefusal(
-    g, line: datasetLine,
-    ending:
-      "G's dataset gives data-hx-post, which htmx reads as hx-post, but G takes no htmx attributes")
+  #expect(
+    missingRefusal(
+      g, line: datasetLine,
+      ending:
+        "G's dataset gives data-hx-post, which htmx reads as hx-post, but G takes no htmx attributes"
+    ) == nil)
   let handlerLine = #line + 1
   let circle = Circle(r: 1, attributes: [Attribute(name: "hx-on:click", value: "go()")])
-  expectRefusal(
-    circle, line: handlerLine,
-    ending:
-      "Circle's attributes give hx-on:click, an event handler, which runs inline script: use a Script file, which adds the listener: addEventListener(\"click\", …)"
-  )
+  #expect(
+    missingRefusal(
+      circle, line: handlerLine,
+      ending:
+        "Circle's attributes give hx-on:click, an event handler, which runs inline script: use a Script file, which adds the listener: addEventListener(\"click\", …)"
+    ) == nil)
   let dataHandlerLine = #line + 1
   let dataHandler = G(dataset: [DataAttribute(name: "hx-on-click", value: "go()")])
-  expectRefusal(
-    dataHandler, line: dataHandlerLine,
-    ending:
-      "G's dataset gives data-hx-on-click, which htmx reads as hx-on-click, an event handler, which runs inline script: use a Script file, which adds the listener: addEventListener(\"click\", …)"
-  )
+  #expect(
+    missingRefusal(
+      dataHandler, line: dataHandlerLine,
+      ending:
+        "G's dataset gives data-hx-on-click, which htmx reads as hx-on-click, an event handler, which runs inline script: use a Script file, which adds the listener: addEventListener(\"click\", …)"
+    ) == nil)
 }

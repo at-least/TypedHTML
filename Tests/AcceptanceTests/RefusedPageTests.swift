@@ -46,7 +46,9 @@ private func page(_ blank: Words, _ slug: String, _ number: Double) -> Document 
   let html = rendered.html
   #expect(html.hasPrefix("<!DOCTYPE html>"))
   #expect(html.hasSuffix("</body></html>"))
-  #expect(!html.contains("on click") && !html.contains("onclick") && !html.contains("data-Wide"))
+  #expect(!html.contains("on click"))
+  #expect(!html.contains("onclick"))
+  #expect(!html.contains("data-Wide"))
   let found = refused.check().map(\.withValue)
   for text in [
     "LanguageTag \"not a tag\"", "Words \"\" are empty or whitespace", "ID \"album-a b\"",
@@ -82,5 +84,6 @@ private func page(_ blank: Words, _ slug: String, _ number: Double) -> Document 
   let html = Div(children: [Thread()]).render().html
   #expect(html == String(repeating: "<div>", count: 65) + String(repeating: "</div>", count: 65))
   let found = Div(children: [Thread()]).check().map(\.withValue)
-  #expect(found.count == 1 && found[0].contains("Thread contains itself"), "check() found \(found)")
+  #expect(found.count == 1, "check() found \(found)")
+  #expect(found.first?.contains("Thread contains itself") == true, "check() found \(found)")
 }

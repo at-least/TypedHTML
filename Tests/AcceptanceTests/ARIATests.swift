@@ -44,5 +44,5 @@ import TypedHTML
 @Test func anEmptyIDAReferenceNamesIsRefusedAtTheARIA() {
   let line = #line + 1
   let div = Div(aria: ARIA(describedby: [""]), children: [])
-  expectRefusal(div, line: line, holding: "an id is one token")
+  #expect(missingRefusal(div, line: line, holding: "an id is one token") == nil)
 }

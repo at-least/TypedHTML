@@ -3,7 +3,7 @@ import Testing
 
 private func onlyInit(_ source: String) throws -> SwiftInit {
   let read = swiftInits(in: source)
-  #expect(read.unread.isEmpty)
+  try #require(read.unread == [])
   return try #require(read.inits.count == 1 ? read.inits.first : nil, "\(read.inits)")
 }
 
@@ -35,10 +35,11 @@ private func onlyInit(_ source: String) throws -> SwiftInit {
         "table: Dictionary<String, [Int] > = [:]",
         "_: [any Flow] = []",
       ])
-  #expect(found.typePath == ["Card"] && found.line == 2 && !found.isUnavailable)
-  #expect(
-    found.declaration.hasPrefix("public init(\n")
-      && found.declaration.hasSuffix("self.text = text\n  }"))
+  #expect(found.typePath == ["Card"])
+  #expect(found.line == 2)
+  #expect(!found.isUnavailable)
+  #expect(found.declaration.hasPrefix("public init(\n"))
+  #expect(found.declaration.hasSuffix("self.text = text\n  }"))
 }
 
 /// A nested type's init carries its path, an extension's name counts as its type's, and every declared type's path is

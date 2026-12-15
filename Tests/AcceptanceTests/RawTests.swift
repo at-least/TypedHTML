@@ -49,24 +49,25 @@ import Testing
 @Test func aRawWithAnEmptyReasonIsRefused() {
   let line = #line + 1
   let p = P(children: [Raw(reason: " ", html: "<x-badge></x-badge>")])
-  expectRefusal(p, line: line, holding: "Words \" \" are empty or whitespace")
+  #expect(missingRefusal(p, line: line, holding: "Words \" \" are empty or whitespace") == nil)
 }
 
 @Test func anInlineScriptWithAnEmptyReasonIsRefused() {
   let line = #line + 1
   let script = InlineScript(reason: "", source: "let s = 1")
-  expectRefusal(script, line: line, holding: "Words \"\" are empty or whitespace")
+  #expect(missingRefusal(script, line: line, holding: "Words \"\" are empty or whitespace") == nil)
 }
 
 @Test func anInlineScriptGivenScriptsOwnAttributeIsRefusedNamingScript() {
   let line = #line + 1
   let script = InlineScript(
     attributes: [Attribute(name: "src", value: "/app.js")], reason: "test", source: "")
-  expectRefusal(
-    script, line: line,
-    ending:
-      "InlineScript's attributes give src, which TypedHTML decides for InlineScript: only Script takes it, as Script(src:)"
-  )
+  #expect(
+    missingRefusal(
+      script, line: line,
+      ending:
+        "InlineScript's attributes give src, which TypedHTML decides for InlineScript: only Script takes it, as Script(src:)"
+    ) == nil)
   // Written, src would load a script in place of the source.
   #expect(script.render().html == "<script></script>")
 }
@@ -75,19 +76,19 @@ import Testing
 @Test func anInlineScriptHoldingAnEndTagInAnyCaseIsRefusedAndNotWritten() {
   let line = #line + 1
   let script = InlineScript(reason: "test", source: "let s = '</SCRIPT><p>x'")
-  expectRefusal(script, line: line, holding: "holds \"</script\"")
+  #expect(missingRefusal(script, line: line, holding: "holds \"</script\"") == nil)
   #expect(script.render().html == "<script></script>")
 }
 
 @Test func anInlineScriptHoldingACommentOpenerIsRefused() {
   let line = #line + 1
   let script = InlineScript(reason: "test", source: "let s = '<!--'")
-  expectRefusal(script, line: line, holding: "holds \"<!--\"")
+  #expect(missingRefusal(script, line: line, holding: "holds \"<!--\"") == nil)
 }
 
 @Test func aStyleHoldingItsEndTagIsRefusedAndNotWritten() {
   let line = #line + 1
   let style = Style(source: "a::after { content: '</Style>' }")
-  expectRefusal(style, line: line, holding: "holds \"</style\"")
+  #expect(missingRefusal(style, line: line, holding: "holds \"</style\"") == nil)
   #expect(style.render().html == "<style></style>")
 }

@@ -9,36 +9,45 @@ import TypedHTML
   let link = A(
     href: "#main",
     children: [skipLabel.named("GlobalNav skipLabel", fileID: "Pages/Home.swift", line: 12)])
-  expectRefusal(
-    link, line: 12, holding: #"GlobalNav skipLabel: Words "" are empty or whitespace: "#,
-    fileID: "Pages/Home.swift")
+  #expect(
+    missingRefusal(
+      link, line: 12, holding: #"GlobalNav skipLabel: Words "" are empty or whitespace: "#,
+      fileID: "Pages/Home.swift") == nil)
 }
 
 @Test func anIDAKitNamesIsRefusedNamingItsParameter() {
   let id: ID = "two words"
   let div = Div(id: id.named("Field id", fileID: "Pages/Home.swift", line: 12))
-  expectRefusal(div, line: 12, holding: #"Field id: ID "two words""#, fileID: "Pages/Home.swift")
+  #expect(
+    missingRefusal(div, line: 12, holding: #"Field id: ID "two words""#, fileID: "Pages/Home.swift")
+      == nil)
   #expect(div.render().html == #"<div id="two words"></div>"#)
 }
 
 @Test func aClassAKitNamesIsRefusedNamingItsParameter() {
   let wide: Class = "a b"
   let div = Div(class: [wide.named("Card class", fileID: "Pages/Home.swift", line: 12)])
-  expectRefusal(div, line: 12, holding: #"Card class: Class "a b""#, fileID: "Pages/Home.swift")
+  #expect(
+    missingRefusal(div, line: 12, holding: #"Card class: Class "a b""#, fileID: "Pages/Home.swift")
+      == nil)
 }
 
 @Test func aFormNameAKitNamesIsRefusedNamingItsParameter() {
   let name: FormName = ""
   let input = Input(name: name.named("Field name", fileID: "Pages/Home.swift", line: 12))
-  expectRefusal(input, line: 12, holding: #"Field name: FormName """#, fileID: "Pages/Home.swift")
+  #expect(
+    missingRefusal(
+      input, line: 12, holding: #"Field name: FormName """#, fileID: "Pages/Home.swift") == nil)
 }
 
 @Test func aLanguageTagAKitNamesIsRefusedNamingItsParameter() {
   let language: LanguageTag = "en_US"
   let p = P(
     lang: language.named("Page language", fileID: "Pages/Home.swift", line: 12), children: [])
-  expectRefusal(
-    p, line: 12, holding: #"Page language: LanguageTag "en_US""#, fileID: "Pages/Home.swift")
+  #expect(
+    missingRefusal(
+      p, line: 12, holding: #"Page language: LanguageTag "en_US""#, fileID: "Pages/Home.swift")
+      == nil)
 }
 
 @Test func valuesAKitNamesThatHoldAreNotRefused() {
