@@ -80,6 +80,12 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `Sources/TypedHTML` but `internal import AttributeRules`, a target of this package and no product, itself with no
     `import` at all: the name rules and their texts the library shares with decision 40's lint, the names `Hx`
     writes (27), and infra's ASCII bytes. Internal, so a consumer builds it but never imports it or sees its names.
+    Nor does the library call a function of libm, which the compiler writes for `Double`'s `rounded()` and the like with
+    no import to see: on Linux libm is a library apart, and only a program that imports Foundation or Glibc links it, so
+    one that imported TypedHTML alone failed at `undefined reference to symbol 'round@@GLIBC_2.2.5'`. The suite never
+    met it, as Testing links Foundation. `scripts/link.sh` links and runs such a program, `Tests/LinkFixture`. A
+    linker setting for libm in `Package.swift` links it too, but the library needs none of libm, and the setting would
+    go to every program that takes it.
 14. **Elements are generated** from the WHATWG HTML index, ARIA in HTML and WAI-ARIA, pinned with their dates
     (`spec/`); a test compares the generated files with what the generator writes. Names are the specification's in
     UpperCamelCase; a name Foundation declares takes the suffix `Element` (`DataElement`, `ProgressElement`), found by
@@ -374,16 +380,16 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     html-aria.html's definition, which hangs on the browser.
 
 34. **Linux is proven by the gate, on Linux.** The gate's steps run there as they do on macOS: the build, the body
-    sizes, the whole suite and the lint plugin, under glibc. One more step is Linux's alone, `static-linux`:
-    `scripts/static-linux.sh` builds the library for `x86_64` and `aarch64` with the Static Linux SDK (the binary a site
-    deploys), into `.build/static-linux`, apart from the build the tests run. An SDK builds only with the compiler of
-    its own release, so the script takes the SDK of the `swift` it finds, not of a release it names, which would fail
-    once GitHub's machine has a newer one. Before, a step on the Mac did all this, with a swift.org toolchain beside
-    Xcode's and the suite in Docker's `swift` image. GitHub's Mac has neither, and its Linux machine runs the suite
-    itself (65), so that step is gone. Not run on Linux: the compile-fail snippets and the frame sizes, which read the
-    Xcode toolchain's output, and the tests on `aarch64`, which the image on an arm64 Mac ran and GitHub's `x86_64`
-    machine does not. What is left of that: the static build compiles the library for `aarch64`, the suite runs on arm64
-    on macOS, and no source of the library holds a condition on a processor or a system.
+    sizes, the whole suite and the lint plugin, under glibc. Two more steps are Linux's alone: `link` (13), and
+    `static-linux`, whose `scripts/static-linux.sh` builds the library for `x86_64` and `aarch64` with the Static Linux
+    SDK (the binary a site deploys), into `.build/static-linux`, apart from the build the tests run. An SDK builds only
+    with the compiler of its own release, so the script takes the SDK of the `swift` it finds, not of a release it
+    names, which would fail once GitHub's machine has a newer one. Before, a step on the Mac did all this, with a
+    swift.org toolchain beside Xcode's and the suite in Docker's `swift` image. GitHub's Mac has neither, and its Linux
+    machine runs the suite itself (65), so that step is gone. Not run on Linux: the compile-fail snippets and the frame
+    sizes, which read the Xcode toolchain's output, and the tests on `aarch64`, which the image on an arm64 Mac ran and
+    GitHub's `x86_64` machine does not. What is left of that: the static build compiles the library for `aarch64`, the
+    suite runs on arm64 on macOS, and no source of the library holds a condition on a processor or a system.
 
 35. **A value never changes, and a render or a check reads nothing but the node.** So a page writes the same bytes
     and the same refusals in every run, and a value is safe to share across threads without a lock. Held three
@@ -1069,6 +1075,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `Tests/CompileFail` is read, as its files break the types and not the standard. Neither system runs every step, and
     each says which it left: Linux `frame-sizes` and `compile-fail`, though the second would start there, as its texts
     are those of Xcode's compiler and Swift 6.4.3 on Linux words one of them otherwise (`div-in-svg`); macOS
-    `static-linux` (34). GitHub's machines run all of both at a push to main, by OneGate's workflow, so that a machine
-    of one's own does it only before a tag. Of the pushes that wait, only the newest is run: `gate passed`, which asks
-    for both systems' passes, refuses a commit passed over. The steps run one after another.
+    `link` and `static-linux` (34). GitHub's machines run all of both at a push to main, by OneGate's workflow, so
+    that a machine of one's own does it only before a tag. Of the pushes that wait, only the newest is run:
+    `gate passed`, which asks for both systems' passes, refuses a commit passed over. The steps run one after
+    another.

@@ -127,8 +127,13 @@ func checkFinite(_ value: Double?, _ name: @autoclosure () -> Wording, into foun
 /// Swift's shortest round-trip form is in SVG's number grammar. The element's init refuses a value not finite at its
 /// caller's line (decision 53), and it is written as Swift spells it ("nan", "inf"), which a browser ignores.
 func svgNumber(_ value: Double) -> String {
-  if value == value.rounded() && abs(value) < 1e15 {
-    return String(Int64(value))
+  if abs(value) < 1e15 {
+    // not value.rounded() nor Int64(exactly:), which call libm's round and trunc, and a program on Linux that imports
+    // neither Foundation nor Glibc links no libm (decision 13; scripts/link.sh)
+    let whole = Int64(value)
+    if Double(whole) == value {
+      return String(whole)
+    }
   }
   return value.description
 }

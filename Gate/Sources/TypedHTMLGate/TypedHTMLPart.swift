@@ -47,6 +47,20 @@ public let typedHTML = Part("typedhtml") { (steps) throws(PartStopped) in
       ["scripts/plugin.sh"],
       fix: "the lint plugin does not refuse what Tests/testdata plants, or refuses more")
   }
+  // Linux's alone, as its libm is a library apart, which macOS's libSystem and the Static Linux SDK's libc hold
+  // (decision 13). SwiftPM opens the folder of every target but the tests' of the package the
+  // program depends on
+  try steps.step(
+    "link", on: .linux,
+    reads: ["Package.swift", "Sources", "Plugins", "Tests/LinkFixture", "scripts/link.sh"]
+  ) {
+    let output = try passing(
+      ["scripts/link.sh"],
+      fix: "mend what the script's last line names: a program need import TypedHTML alone")
+    for line in output.split(separator: "\n") where line.hasPrefix("link: ") {
+      steps.say(String(line))
+    }
+  }
   // reads arm64 code by xcrun. The budgets are about twice what LargePageTests' largest parts' debug frames take; an
   // element's fields back in its struct, some 260 bytes a node, fail here (decision 31)
   try steps.step(

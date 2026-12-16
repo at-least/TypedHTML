@@ -36,6 +36,15 @@ import TypedHTML
   )
 }
 
+@Test(arguments: [
+  (0.0, "0"), (-0.0, "0"), (-3.0, "-3"), (0.5, "0.5"), (-2.5, "-2.5"),
+  (999_999_999_999_999.0, "999999999999999"), (999_999_999_999_999.5, "999999999999999.5"),
+  (1e15, "1000000000000000.0"), (-1e15, "-1000000000000000.0"), (1e300, "1e+300"),
+])
+func aWholeNumberUnderAThousandTrillionIsWrittenWithNoPoint(value: Double, written: String) {
+  #expect(Circle(r: value).render().html == "<circle r=\"\(written)\"/>")
+}
+
 @Test func anIconSizedInEmTakesItsTextsSize() {
   let icon = SVG(
     viewBox: ViewBox(minX: 0, minY: 0, width: 24, height: 24), width: .em(1), height: .em(1),

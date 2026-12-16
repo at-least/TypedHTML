@@ -33,6 +33,8 @@ written for agents.
   error, and none of what they plant to pass; the gate runs it on both systems.
 - `scripts/frame-sizes.sh` — the debug test binary's largest stack frames; the gate runs it with `--check` and each
   budget of `LargePageTests`' largest parts (decision 31).
+- `scripts/link.sh` — on Linux, `Tests/LinkFixture`, a program that imports TypedHTML alone, linked and run
+  (decision 13).
 - `scripts/static-linux.sh` — on Linux, the library built with the Static Linux SDK for both processors (decision 34); it
   installs the SDK of the `swift` on PATH for the user where that is missing.
 - `swift test --filter AcceptanceTests` — the acceptance tests alone: in through what a site calls (an init, `render()`,
