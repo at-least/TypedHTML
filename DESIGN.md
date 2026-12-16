@@ -164,8 +164,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     as the keyword, as absent and off differ (an `input` with no `autocorrect` takes its form's, interaction.html). As
     enums, the on/off list would be one enum for the form's `autocomplete` and every element's `autocorrect` (16),
     named for one and read wrong at the other; a `Bool` belongs to neither, and reads as `spellcheck:` beside it.
-    `autocorrect` is typed for totality's serial number field (`autocorrect="off"` beside `spellcheck` and
-    `autocapitalize`, its store page), which ciderui's Swift kit's `TextField` wrote through `attributes:`.
+    `autocorrect` is typed for the serial number field of a server that uses TypedHTML (`autocorrect="off"` beside
+    `spellcheck` and `autocapitalize`), which ciderui's Swift kit's `TextField` wrote through `attributes:`.
 25. **`role` is one `Role` enum and the page check judges it per element.** `Role` holds WAI-ARIA 1.2's roles an
     author may write (not abstract, not deprecated). An element takes `role:` when a row of ARIA in HTML's table
     allows a role other than its implicit one, and `aria:` and `hx:` when a row allows any `aria-*`; an element with
@@ -825,8 +825,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     and the rule stay in one place. Equality and hashing read the value alone. Not taken: a public `isBlank` and the like, with which each kit would
     write the rule's text again.
 49. **An out-of-band swap and what descendants do not inherit are `Hx`'s.** `hx-swap-oob` and `hx-disinherit` went
-    through `attributes:`, text no check read: totality's pages wrote the first seven times and the second naming two
-    attributes the `Hx` beside it wrote. `swapOOB:` is hx-swap-oob.html's three forms: `.replace` (`true`),
+    through `attributes:`, text no check read: that server's pages (24) wrote the first seven times and the second
+    naming two attributes the `Hx` beside it wrote. `swapOOB:` is hx-swap-oob.html's three forms: `.replace` (`true`),
     `.byID(HxSwapStyle)` and `.bySelector(HxSwapStyle, CSSSelector)`; `.byID(.outerHTML)`, the page's other spelling of
     `true`, is refused naming `.replace`. htmx finds the element to swap by the swapped element's own id unless a selector
     is given, and swaps nothing without one, so each element's init refuses `.replace` or `.byID` with no `id:`,
@@ -847,20 +847,20 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
 50. **A literal type made from a `String` by its init names the one spelling.** `ID(text)` drew "no exact matches in
     call to initializer", whose notes offer the literal protocols' labels, and `ID(stringLiteral: text)` then compiled
     beside `"\(text)"`; `Class(stringLiteral: name)` let a class chosen at run time past the rule that it is a switch
-    over literals (totality's port guessed the labelled init). `ID`, `Class`, `LanguageTag` and `CSSSelector` have the
-    unavailable `init(_: String)` that `Words` and `FormName` had, naming the spelling. Those six and `URLValue` each
-    have a deprecated generic `init(stringLiteral: some StringProtocol)` naming it too, an error under warnings as
-    errors (46), their witness `@_disfavoredOverload` so a written-out call given a `String` resolves to the
-    deprecated one while a literal still converts through the witness. Not unavailable: Swift refuses an unavailable
-    witness of `ExpressibleByStringLiteral` ("was used to satisfy a requirement"), and passes an unavailable overload
-    over for the witness (42). The guess is answered, not every route closed: the init given a literal, interpolated
-    or not (`Class(stringLiteral: "\(name)")`), the standard library's `unicodeScalarLiteral:` and
+    over literals (that server (24), when it was ported to TypedHTML, guessed the labelled init). `ID`, `Class`,
+    `LanguageTag` and `CSSSelector` have the unavailable `init(_: String)` that `Words` and `FormName` had, naming the
+    spelling. Those six and `URLValue` each have a deprecated generic `init(stringLiteral: some StringProtocol)` naming
+    it too, an error under warnings as errors (46), their witness `@_disfavoredOverload` so a written-out call given a
+    `String` resolves to the deprecated one while a literal still converts through the witness. Not unavailable: Swift
+    refuses an unavailable witness of `ExpressibleByStringLiteral` ("was used to satisfy a requirement"), and passes an
+    unavailable overload over for the witness (42). The guess is answered, not every route closed: the init given a
+    literal, interpolated or not (`Class(stringLiteral: "\(name)")`), the standard library's `unicodeScalarLiteral:` and
     `extendedGraphemeClusterLiteral:` witnesses, and a bare `ID.init` passed as a function still compile, each tried
-    with the same pair and resolving to the witness; a lint rule on those labels would refuse a site's own literal
-    type too, and none was written until a site is seen taking such a route. A `Substring` given to the written-out
-    init is now the deprecation, where it was a type error. With this and decision 49's check in each init,
-    `LargePageTests`' pages' function bodies type-check in 48 ms against 51 at the commit before both (their sum,
-    fastest of seven, alternated).
+    with the same pair and resolving to the witness; a lint rule on those labels would refuse a site's own literal type
+    too, and none was written until a site is seen taking such a route. A `Substring` given to the written-out init is
+    now the deprecation, where it was a type error. With this and decision 49's check in each init, `LargePageTests`'
+    pages' function bodies type-check in 48 ms against 51 at the commit before both (their sum, fastest of seven,
+    alternated).
 51. **A kit's part adds the question to the page's `Hx`.** `hx.confirming(_: Words)` is the `Hx` with `hx-confirm` set
     and every other attribute kept, refused at the line the part passes on (32, 53) on words that are empty or
     whitespace and on an `Hx` that already asks, whose question the new one replaces. Its need: ciderui's `ConsoleButton(confirm:)` writes the confirm
@@ -976,7 +976,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
 
 57. **Words are blank by Unicode's measure.** `Words(text)` was nil, and the init's and the lint's refusal fired, only
     for ASCII whitespace, so a name of one full-width space (U+3000, what a Chinese or Japanese input method's space
-    bar types, lab's totality found) passed and a heading or a button was drawn with nothing to see or hear; U+00A0
+    bar types, that server (24) found) passed and a heading or a button was drawn with nothing to see or hear; U+00A0
     and U+200B the same. Text is blank when every scalar has Unicode's White_Space property or is default-ignorable
     (draws nothing: U+200B, U+FEFF, a joiner, a variation selector). `isBlank` in `AttributeRules` is the one test,
     read by `Words(_:)`, the init's refusal, `typedhtml-lint`'s refusal of a literal, `PageWalker.text` (accessible name
@@ -991,7 +991,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     is untyped.
 
 59. **Only a target whose dependencies reach TypedHTML is judged by decision 47.** A package of about 80 targets
-    needed 69 `--unlinted` lines for targets that never import TypedHTML (lab's totality), and a target named
+    needed 69 `--unlinted` lines for targets that never import TypedHTML (that server (24)), and a target named
     `--unlinted` that later came to depend on TypedHTML went unseen. The plugin passes `--uses-typedhtml <target>` for
     each target of the package whose `recursiveTargetDependencies` hold TypedHTML, through a kit's product too;
     the reporting run refuses only those without the plugin or a line, and refuses an `--unlinted` line naming a
@@ -999,8 +999,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     build no page, and a target that comes to reach it has no line and is refused.
 
 60. **A target building with a kit applies the kit's own lint plugin.** A kit's plugin (ciderui's CiderLint) runs only
-    on a target that applies it, so a target building pages with the kit and leaving it out went unseen (lab's
-    totality, for ciderui). Decision 47's check is the one every page target already runs, so it carries the kit's
+    on a target that applies it, so a target building pages with the kit and leaving it out went unseen (that
+    server (24), for ciderui). Decision 47's check is the one every page target already runs, so it carries the kit's
     too. A kit declares its plugin in `typedhtml-kit.txt` at its package root, `--plugin <name>` a line; the plugin
     reads that file in each package the consumer depends on, and passes `--kit <package id>=<path>` and
     `--reaches <target>=<package id>` for each target whose dependencies reach one of the kit's targets. The
@@ -1008,14 +1008,14 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     depends on <id>, whose kit is checked by its <P> plugin: add .plugin(name: "<P>", package: "<id>") to its
     plugins:`. A target named `--unlinted` is not exempt: that line spares it TypedHTML's body rules, which would
     refuse code that builds no page, while a kit's plugin judges only the kit's own names and costs such a target
-    nothing (lab's totality met an unlinted target that came to depend on ciderui pass). One the reader cannot follow
+    nothing (that server (24) met an unlinted target that came to depend on ciderui pass). One the reader cannot follow
     is listed as not judged. `Tests/testdata/PluginKit` is a kit for the fixture.
 
 61. **A refusal's logged text holds no value from the page.** `Rendered.refusals` are logged in production (53, the
     README's `log.error("\(refusal)")`), but a refusal quoted the value it refused (`Words "…" are empty`, `ID "two
     words"`, `HxEvent.custom("…")`, an htmx timing, an SVG number, a page rule's `href "#…"`), and a value may be a
     person's name, email or phone from a database row; a consumer cut each message at its first quote, which a
-    rewording breaks silently (lab's totality). `Refusal` holds the value apart: `rule` and `description` hold none,
+    rewording breaks silently (that server (24)). `Refusal` holds the value apart: `rule` and `description` hold none,
     `value` holds it exactly as given (nil when the refusal names none), and `withValue` writes it in place, for a
     test and `check()`'s output that a person reads. `description`'s path names an element by its place alone
     (`:nth-of-type(n)`), as an id may be data (`album-\(slug)`); `path` and `withValue` keep the `#id`. Inside, a
