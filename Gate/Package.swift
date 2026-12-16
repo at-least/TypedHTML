@@ -14,7 +14,7 @@ let package = Package(
   name: "typedhtml-gate",
   // OneGate's own lowest
   platforms: [.macOS(.v26)],
-  dependencies: [.package(url: "https://github.com/newlix/OneGate.git", exact: "0.25.0")],
+  dependencies: [.package(url: "https://github.com/at-least/OneGate.git", exact: "0.27.1")],
   targets: [
     .target(
       name: "TypedHTMLGate", dependencies: [.product(name: "OneGate", package: "OneGate")],
