@@ -6,6 +6,8 @@
 # with them; decision 47: on a target without the plugin, once a build, and not on one typedhtml-lint.txt names --unlinted;
 # decision 59: only on a target whose dependencies reach TypedHTML, and on an --unlinted line naming one that does not.
 # Decision 60: on a target reaching a kit (Tests/testdata/PluginKit, whose typedhtml-kit.txt names CardLint) without its plugin.
+# Decision 66: on a class the target's stylesheet does not define, and, with no source changed, again when the stylesheet
+# is built, loses a rule or gets it back, as it is an input of the command; on one that is missing, with what builds it.
 # The tool itself builds without TypedHTML, and refuses a file it reads that is missing or a folder at its path.
 set -euo pipefail
 cd -P "$(dirname "$0")/.."
@@ -59,6 +61,7 @@ want=(
   "$fixture/Sources/Site/Badge.swift:17: error: Div's attributes give title, which TypedHTML decides for Div: pass it as title:"
   "$fixture/Sources/Site/Badge.swift:24: error: a force unwrap (!): it ends the server's process on a value it did not expect, and every request with it: unwrap with if let or ?? (Words(text) ?? \"what shows when it is blank\"), cast with as?, and catch a throw (TypedHTML's decision 53)"
   "$fixture/Sources/Site/Badge.swift:29: error: unsafe: a page handles no pointer, and strict memory safety only asks that one be marked: use the safe API (an Array, a String's utf8, a Span), or exclude a file that must, as --exclude <path>=<reason> in typedhtml-lint.txt (TypedHTML's decision 56)"
+  "$fixture/Sources/Site/Badge.swift:34: error: Class \"job-lst\": no selector of site.css names it: it is misspelt (the nearest there is \"job-list\"), or new, its rule to be written there, or a mark no rule reads: delete it, or write what a script or a test finds the element by as an id: or a dataset: attribute; a class a script styles has its rule in a stylesheet typedhtml-lint.txt names"
   "$fixture/Sources/Settled/Settled.swift:5: error: Class \"two words\": a Class is one class name; write each as its own value, as in [\"card\", \"wide\"]"
   "$fixture/Package.swift:9: error: target Kit builds without the TypedHTMLLint plugin: add .plugin(name: \"TypedHTMLLint\", package: \"TypedHTML\") to its plugins:, or name it in typedhtml-lint.txt as --unlinted Kit: <why it builds no page>"
   "$fixture/typedhtml-lint.txt:2: error: --unlinted Tool: Tool's dependencies do not reach TypedHTML, so it builds no page and is not judged; delete this line"
@@ -96,4 +99,31 @@ for pass in "${passes[@]}"; do
     exit 1
   }
 done
-echo "plugin: the fixture's build failed on Page.swift's and Cut.swift's bodies, Shapes.swift's siblings, Badge.swift's node, literals, force unwrap and unsafe, Site's settings, Kit without the plugin, Site without PluginKit's CardLint, and Tool's needless --unlinted line"
+# The stylesheet is in a folder git ignores. No source changes between these builds.
+sheet="$fixture/.build/styled.css"
+mkdir -p "$(dirname "$sheet")"
+# styled <what the stylesheet is> <the line the build must say, or nothing where it must pass>
+styled() {
+  local said code=0
+  said=$(swift build --package-path "$fixture" --scratch-path .build/plugin-fixture --target Styled 2>&1) || code=$?
+  if [[ -z $2 ]]; then
+    [[ $code == 0 ]] || {
+      printf '%s\n' "$said" | sed -n '/error:/p' | cut -c1-400 >&2
+      echo "plugin: the fixture's Styled did not build with its stylesheet $1" >&2
+      exit 1
+    }
+  elif [[ $code == 0 ]] || ! grep -qF "$PWD/$fixture/$2" <<<"$said"; then
+    printf '%s\n' "$said" | sed -n '/error:/p' | cut -c1-400 >&2
+    echo "plugin: the fixture's Styled with its stylesheet $1 exited $code and had to say \"$2\"" >&2
+    exit 1
+  fi
+}
+rm -f "$sheet"
+styled "missing" "typedhtml-lint.txt:6: error: --stylesheet Styled: no file is at .build/styled.css: run scripts/plugin.sh, which builds it, and build again"
+printf '.card{margin:0}.wide{width:100%%}' >"$sheet"
+styled "built" ""
+printf '.card{margin:0}' >"$sheet"
+styled "without .wide" "Sources/Styled/Styled.swift:5: error: Class \"wide\": no selector of .build/styled.css names it: if it is new, run scripts/plugin.sh and build again"
+printf '.card{margin:0}.wide{width:100%%}' >"$sheet"
+styled "whole again" ""
+echo "plugin: the fixture's build failed on Page.swift's and Cut.swift's bodies, Shapes.swift's siblings, Badge.swift's node, literals, force unwrap, unsafe and undefined class, Site's settings, Kit without the plugin, Site without PluginKit's CardLint, and Tool's needless --unlinted line; Styled was refused with its stylesheet missing and without a rule, and built with it whole"

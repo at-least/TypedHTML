@@ -1,0 +1,483 @@
+import Foundation
+import SourceRules
+import Testing
+
+// Decision 66.
+
+private let manifest = """
+  let lint: [Target.PluginUsage] = [.plugin(name: "TypedHTMLLint", package: "TypedHTML")]
+  let strict: [SwiftSetting] = [.treatAllWarnings(as: .error)]
+  let package = Package(
+    name: "site",
+    targets: [
+      .target(name: "Site", swiftSettings: strict, plugins: lint),
+      .target(name: "Admin", swiftSettings: strict, plugins: lint),
+      .target(name: "Kit"),
+    ]
+  )
+  """
+private let page =
+  "func page() -> P {\n  P(class: [\"card\", \"text-secondary\"], children: [])\n}\n"
+private let built = "--stylesheet Site: public/site.css, built by npm run css\n"
+private let css = ".card { margin: 0 } .text-secondary { color: gray }"
+
+private func run(
+  _ source: String, config: String, stylesheets: [String: String] = ["/p/public/site.css": css],
+  kit: String? = nil
+) throws -> LintResult {
+  let lines = try LintConfig(
+    config + "--unlinted Kit: holds no page\n", file: "/p/typedhtml-lint.txt",
+    pathKind: { _ in .file }, targets: manifestTargets(manifest))
+  return lint(
+    [(path: "/p/Site/Page.swift", text: source)],
+    partSources: kit.map { [(path: "/k/Kit.swift", text: $0)] } ?? [], printsCounts: false,
+    target: LintTarget(
+      name: "Site", manifest: (path: "/p/Package.swift", text: manifest), config: lines,
+      usingTypedHTML: ["Site", "Admin", "Kit"], stylesheets: stylesheets))
+}
+
+private let mark =
+  "a mark no rule reads: delete it, or write what a script or a test finds the element by as an id: or a dataset: attribute; a class a script styles has its rule in a stylesheet typedhtml-lint.txt names"
+
+@Test func aClassTheStylesheetNamesPassesAndTheSummaryCountsIt() throws {
+  let result = try run(page, config: built)
+  #expect(result.findings == [])
+  #expect(
+    result.output == [
+      "typedhtml-lint: 1 files, largest body 1 elements (/p/Site/Page.swift:1 page), limit 100; 1 unlinted (Kit: holds no page); 2 classes, each in public/site.css; target Site builds with warnings as errors"
+    ])
+}
+
+/// A build cannot tell a class just written from a misspelt one while the stylesheet is the old one, so the refusal
+/// gives the command first.
+@Test func aClassNoStylesheetNamesIsRefusedWithTheCommandAndTheNearest() throws {
+  let misspelt = page.replacingOccurrences(of: "text-secondary", with: "text-secondry")
+  #expect(
+    try run(misspelt, config: built).findings == [
+      "/p/Site/Page.swift:2: error: Class \"text-secondry\": no selector of public/site.css names it: if it is new, run npm run css and build again; if it is refused again, it is misspelt (the nearest there is \"text-secondary\"), or \(mark)"
+    ])
+  let unlike = page.replacingOccurrences(of: "text-secondary", with: "js-menu")
+  #expect(
+    try run(unlike, config: "--stylesheet Site: public/site.css\n").findings == [
+      "/p/Site/Page.swift:2: error: Class \"js-menu\": no selector of public/site.css names it: it is misspelt (none there is near it), or new, its rule to be written there, or \(mark)"
+    ])
+}
+
+@Test func aClassAnyOfTheTargetsStylesheetsNamesPasses() throws {
+  let config = built + "--stylesheet Site: kit.css\n"
+  let sheets = ["/p/public/site.css": ".card {}", "/p/kit.css": ".text-secondary {}"]
+  let both = try run(page, config: config, stylesheets: sheets)
+  #expect(both.findings == [])
+  #expect(both.output.first?.contains("2 classes, each in public/site.css or kit.css") == true)
+  let found = try run(
+    page.replacingOccurrences(of: "\"card\"", with: "\"gone\""), config: config,
+    stylesheets: sheets
+  ).findings
+  #expect(found.count == 1)
+  #expect(
+    found.first?.contains(
+      "no selector of public/site.css or kit.css names it: if it is new, run npm run css and build again;"
+    )
+      == true)
+}
+
+@Test func aTargetThatWritesClassesNamesWhatDefinesThem() throws {
+  #expect(
+    try run(page, config: "").findings == [
+      "/p/Site/Page.swift:2: error: target Site writes classes (2) and no line of typedhtml-lint.txt names the stylesheet that defines them: add --stylesheet Site: <path>, built by <command> (the path alone for a stylesheet written by hand), or --unstyled Site: <why no stylesheet defines them>"
+    ])
+  #expect(try run("func page() {}\n", config: "").findings == [])
+}
+
+@Test func anUnstyledTargetsClassesAreHeldToNothingAndTheSummarySaysWhy() throws {
+  let result = try run(page, config: "--unstyled Site: the classes are a test's\n")
+  #expect(result.findings == [])
+  #expect(
+    result.output.first?.contains("2 classes held to no stylesheet: the classes are a test's")
+      == true)
+}
+
+/// A line for a target that writes no class would let the first one it writes pass unheld.
+@Test func anUnstyledLineForATargetThatWritesNoClassIsRefused() throws {
+  #expect(
+    try run("func page() {}\n", config: "--unstyled Site: none yet\n").findings == [
+      "/p/typedhtml-lint.txt:1: error: --unstyled Site: Site writes no class; delete this line"
+    ])
+}
+
+/// Each target's own run refuses its missing stylesheet, and no class beside it, as every class would be.
+@Test func aStylesheetThatIsNotThereIsRefusedWithWhatBuildsIt() throws {
+  #expect(
+    try run(page, config: built, stylesheets: [:]).findings == [
+      "/p/typedhtml-lint.txt:1: error: --stylesheet Site: no file is at public/site.css: run npm run css, which builds it, and build again"
+    ])
+  #expect(
+    try run(page, config: "--stylesheet Site: site.css\n", stylesheets: [:]).findings == [
+      "/p/typedhtml-lint.txt:1: error: --stylesheet Site: no file is at site.css: correct the path, or name what builds it: --stylesheet Site: site.css, built by <command>"
+    ])
+  #expect(try run(page, config: built + "--stylesheet Admin: admin.css\n").findings == [])
+}
+
+@Test(arguments: [
+  (
+    "--stylesheet Site\n",
+    "--stylesheet takes <target>: <path>, built by <command>, or the path alone for a stylesheet written by hand"
+  ),
+  (
+    "--stylesheet Site: \n",
+    "--stylesheet takes <target>: <path>, built by <command>, or the path alone for a stylesheet written by hand"
+  ),
+  (
+    "--unstyled Site:\n",
+    "--unstyled takes <target>: <reason>: say why no stylesheet defines the target's classes"
+  ),
+  (
+    "--unstyled Gone: moved\n",
+    "--unstyled Gone: the manifest declares no .target, .executableTarget or .testTarget named Gone, which alone are checked; delete this line"
+  ),
+  (
+    "--stylesheet Kit: kit.css\n",
+    "--stylesheet Kit: Kit does not apply the TypedHTMLLint plugin, which alone reads its classes; delete this line"
+  ),
+])
+func aClassLineIsRefusedAtItsPlace(text: String, refusal: String) {
+  let error = #expect(throws: LintUsageError.self) { try run(page, config: text) }
+  #expect(error?.description == "/p/typedhtml-lint.txt:1: error: " + refusal)
+}
+
+@Test(arguments: ["--stylesheet Site: a.css", "--unstyled Site: none"])
+func aTargetsClassesAreGivenOneWay(second: String) {
+  let first =
+    second.hasPrefix("--unstyled") ? "--stylesheet Site: a.css\n" : "--unstyled Site: none\n"
+  let error = #expect(throws: LintUsageError.self) { try run(page, config: first + second + "\n") }
+  #expect(
+    error?.description
+      == "/p/typedhtml-lint.txt:2: error: \(second.prefix { $0 != ":" }): a line above has Site's classes another way, and a target has --stylesheet lines or one --unstyled line; delete one of the two"
+  )
+}
+
+/// A space around a word of a line is not part of it, as in the file's other lines.
+@Test func aStylesheetLineIsReadWithoutTheSpaceAroundItsWords() throws {
+  #expect(
+    try run(page, config: "--stylesheet  Site :  public/site.css , built by  npm run css \n")
+      .findings == [])
+}
+
+@Test func aClassNameTheCheckRefusesIsRefusedOnceInItsOwnText() throws {
+  let refusal =
+    #"error: Class "card wide": a Class is one class name; write each as its own value, as in ["card", "wide"]"#
+  #expect(
+    try run("let item = P(class: [\"card wide\"], children: [])\n", config: built).findings == [
+      "/p/Site/Page.swift:1: " + refusal
+    ])
+  #expect(
+    try run("let item: Class = \"card wide\"\n", config: built).findings == [
+      "/p/Site/Page.swift:1: " + refusal
+    ])
+}
+
+/// The classes the reader finds in Swift, by line; a file of a dependency declares its functions' types.
+private func classes(in source: String, kit: String = "") -> [String] {
+  let files = [lex(source), lex(kit)]
+  return ClassReader(files, declared: []).literals(in: files[0]).map {
+    switch $0.form {
+    case .name(let name): name
+    case .severalLines: "several lines at \($0.line)"
+    case .madeByLabel(let label): "\(label) at \($0.line)"
+    }
+  }
+}
+
+/// Each string that is a class starts with c-, as the compiler's syntax tree of these sources has them, and each that
+/// is a String with x-.
+@Test(arguments: [
+  #"let one: Class = "c-1""#,
+  #"let one = "c-1" as Class"#,
+  #"let one = ["c-1"] as [Class]"#,
+  #"let all: [Class] = ["c-1"] + (on ? ["c-2"] : ["c-3"])"#,
+  #"let map: [Kind: Class] = [.a: "c-1", .b: "c-2"]"#,
+  #"let map: [String: [Class]] = ["x-1": ["c-1"]]"#,
+  #"let pair: (Class, String) = ("c-1", "x-1")"#,
+  #"let rows: [(String, Class)] = [("x-1", "c-1"), ("x-2", "c-2")]"#,
+  #"let (a, b): (Class, Class) = ("c-1", "c-2")"#,
+  #"let all: Set<Class> = ["c-1"]; let other = ["x-1"]"#,
+  #"let all = Set<Class>(["c-1"]); let list = [Class](["c-2"]); let two = [Class](repeating: "c-3", count: 2)"#,
+  #"let maybe: Class? = "c-1""#,
+  "typealias Names = [Class]\ntypealias Same = Names\nlet all: Same = [\"c-1\"]",
+  #"let make: (Int) -> Class = { _ in "c-1" }"#,
+  #"let make = { (on: Bool) -> Class in on ? "c-1" : "c-2" }"#,
+  "let chosen: Class =\n  switch kind {\n  case \"x-1\", \"x-2\": \"c-1\"\n  default: \"c-2\"\n  }",
+  "func of(_ kind: Kind) -> Class {\n  switch kind {\n  case .a: return \"c-1\"\n  case .b: \"c-2\"\n  }\n}",
+  "var all: [Class] {\n  let word = \"x-1\"\n  guard word != \"x-2\" else { return [\"c-1\"] }\n  for name in [\"x-3\"] { print(\"x-4\") }\n  return kind == \"x-5\" ? [\"c-2\"] : []\n}",
+  "func all() -> [Class] {\n  func label() -> String { \"x-1\" }\n  return [\"c-1\"]\n}",
+  "var all: [Class] = []\nall += [\"c-1\"]\nall.append(\"c-2\")\nall = [\"c-3\"]",
+  #"let d = Div(class: ["c-1"] + [1].map { _ in "c-2" }, children: ["x-1"])"#,
+  #"let d = TypedHTML.Div(id: "x-1", class: .init(["c-1"]), children: [P(class: Array(["c-2"]), children: [])])"#,
+  "typealias Box = Div\nlet d = Box(class: [\"c-1\"], children: [\"x-1\"])",
+])
+func eachLiteralThatIsAClassIsReadAndNoString(source: String) {
+  let words = lex(source).filter { $0.kind == .string }.map(\.text)
+  #expect(classes(in: source) == words.filter { $0.hasPrefix("c-") })
+}
+
+private let kit = """
+  public struct Badge: PhrasingPart {
+    let tone: Class
+    var extra: [Class] = []
+    let title: String
+    static let plain: Class = "c-0"
+  }
+  public struct Panel: FlowPart {
+    let tone: String
+    public init(tone: String, box: Class = "c-0") { self.tone = tone }
+  }
+  public struct List<Item>: FlowPart { public init(_ item: Item, row: Class) {} }
+  public enum Accent { case tinted(Class), framed(with: Class, title: String) }
+  public struct Tag { let tone: String; public init(tone: Class) {} }
+  public func row(at place: String, _ tone: Class, _ text: String) {}
+  public func tone(name: Class) {}
+  public func sized(_ text: String, _ width: Class) {}
+  public func join(_ classes: Class..., title: String) -> [Class] { classes }
+  public func all(classes: Class..., title: String) -> [Class] { classes }
+  public func mixed(_ value: Class) {}
+  public func mixed(_ value: String) {}
+  public func text(_ tone: Class) {}
+  public func replacing(_ tone: Class) {}
+  extension Badge { static func shown(as tone: Class) {} }
+  extension Badge { func hasSuffix(_ tone: Class) {} }
+  enum Orders { struct Row { let shade: Class } }
+  enum Export { struct Row { let shade: String } }
+  """
+
+/// What an expression asks to choose a class is no class: a comparison's sides, a list searched, a closure's String.
+@Test(arguments: [
+  #"["x-1", "x-2"].contains(state) ? "c-1" : "c-2""#,
+  #"["x-1", "x-2"].map { $0 + state }.contains(name) ? "c-1" : "c-2""#,
+  #"["x-1"].filter { $0 == name }.isEmpty ? "c-1" : "c-2""#,
+  #"(state ?? "x-1") == "x-2" ? "c-1" : "c-2""#,
+  #"names == ["x-1", "x-2"] ? "c-1" : "c-2""#,
+  #"(a, b) == ("x-1", "x-2") ? "c-1" : "c-2""#,
+  #"state >= "x-1" && state < "x-2" ? "c-1" : "c-2""#,
+  #"["x-1": "x-2"][state] == "x-3" ? "c-1" : "c-2""#,
+  #"name { "x-1" } ? "c-1" : "c-2""#,
+  #"name(of: state) { "x-1" } == "x-2" ? "c-1" : state == "x-3" ? "c-2" : "c-3""#,
+  #"on ? "c-1": "c-2""#,
+  #"state < "x-1" ? "c-1" : "c-2""#,
+  #"Div(class: ["c-1"], children: []) == other ? "c-2" : "c-3""#,
+  #"pick(state) { "x-1" } ?? "c-1""#,
+  #"table[state, default: "x-1"]"#,
+  #"pick { "x-1" } other: { "x-2" } ?? "c-1""#,
+])
+func whatAConditionAsksIsNoClass(expression: String) {
+  let words = lex(expression).filter { $0.kind == .string }.map(\.text)
+  let want = words.filter { $0.hasPrefix("c-") }
+  #expect(classes(in: "func tone() -> Class { \(expression) }") == want)
+  #expect(classes(in: "func tone() -> Class { return \(expression) }") == want)
+  #expect(classes(in: "let tone: Class = \(expression)") == want)
+  #expect(classes(in: "let box = Div(class: [\(expression)], children: [])") == want)
+}
+
+/// A list's own items stay classes through the methods that give them back.
+@Test(arguments: [
+  #"["c-1", on ? "c-2" : nil].compactMap { $0 }"#,
+  #"["c-1", on ? "c-2" : nil].compactMap(\.self).reversed()"#,
+  #"["x-1", "x-2"].compactMap { table[$0] } + ["c-1"]"#,
+  #"Set(["c-1"]).union(["x-1"]).sorted(by: earlier)"#,
+])
+func aListOfClassesIsReadThroughItsMethods(expression: String) {
+  let words = lex(expression).filter { $0.kind == .string }.map(\.text)
+  #expect(
+    classes(in: "let box = Div(class: \(expression), children: [])")
+      == words.filter { $0.hasPrefix("c-") })
+}
+
+/// A variable is the one the innermost body around it declares.
+@Test(arguments: [
+  "func a() { var parts: [Class] = [] }\nfunc b() { var parts = [String]()\n parts.append(\"x-1\")\n parts += [\"x-2\"] }",
+  "func a(out: inout [Class]) { out.append(\"c-1\") }\nfunc b(n: Int) { var out = String(n)\n out += \"x-1\" }",
+  "struct Part { var label: Class\n mutating func f() { self.label = \"c-1\"\n label = \"c-2\" }\n mutating func g(mail: Mail) { mail.label = \"x-1\" } }",
+  "var tones: [Class] = []\ntones[0] = \"c-1\"\nfunc f() { let tones = words\n tones.insert(\"x-1\", at: 0) }",
+  "enum Look { typealias Tone = Class\n static let a: Tone = \"x-1\" }\nenum Voice { typealias Tone = String\n static let a: Tone = \"x-2\" }",
+  "extension Class { static let card: Self = \"c-1\" }\nextension Words { static let name: Self = \"x-1\" }",
+  "func all(_ kinds: [Kind?]) -> [Class] {\n  for case let kind? in kinds { print(kind, \"x-1\") }\n  return [\"c-1\"]\n}",
+  "func all() -> [Class] { let word = \"x-1\"; return [\"c-1\"] }",
+  "func all() -> [Class] { let word = words ?? \"x-1\"; [\"c-1\"] }",
+  "func all() -> [Class] { if let word = words[\"x-1\"] { [\"c-1\"] } else { [\"c-2\"] } }",
+  "func all() -> [Class] {\n  guard let word = words[\"x-1\"], word != \"x-2\" else { return [\"c-1\"] }\n  return []\n}",
+  "struct Part { var tones: [Class]\n func f(log: Log?) { log?.tones.append(\"x-1\")\n log?.tones += [\"x-2\"] } }",
+  "struct Part { var tones: [Class]\n func f() { var (tones, n) = (words, 1)\n tones.append(\"x-1\") } }",
+  "func f(_ out: inout [Class]) { xs.reduce(into: []) { out, x in out.append(\"x-1\") }\n out.append(\"c-1\") }",
+  "func cell(_ a: Class) {}\nstruct Part { func cell(_ a: String) {}\n func f() { cell(\"x-1\")\n self.cell(\"x-2\") } }",
+  "func cell(_ a: Class) {}\nfunc f() { cell(\"c-1\") }\nfunc g() { let cell = { print($0) }\n cell(\"x-1\") }",
+  "struct Part { init(tone: Class) {}\n init() { self.init(tone: \"c-1\") }\n func f() { _ = Self(tone: \"c-2\") } }",
+  "func f() -> Class {\n do { try g() } catch let e where name(e) == \"x-1\" { return \"c-1\" }\n catch Oops.bad(\"x-2\") { return \"c-2\" }\n}",
+  "func f() -> Class {\n repeat { n += 1 } while name(n) != \"x-1\"\n return \"c-1\"\n}",
+  "func pick<T>(_ a: T) -> Class where T: Kind { \"c-1\" }",
+])
+func aNameIsReadWhereItIsDeclared(source: String) {
+  let words = lex(source).filter { $0.kind == .string }.map(\.text)
+  #expect(classes(in: source) == words.filter { $0.hasPrefix("c-") })
+}
+
+/// A parameter is known by the function it is of, so one label takes a class in one and a String in another.
+@Test(arguments: [
+  #"Badge(tone: "c-1", extra: ["c-2"], title: "x-1")"#,
+  #"Panel(tone: "x-1", box: "c-1")"#,
+  #"Tag(tone: "c-1")"#,
+  #"row(at: "x-1", "c-1", "x-2")"#,
+  #"List<Int>(1, row: "c-1")"#,
+  #"[Accent.tinted("c-1"), Accent.framed(with: "c-2", title: "x-1")]"#,
+  #"tone(name: "c-1")"#,
+  #"Input(name: "x-1")"#,
+  #"sized("x-1", "c-1")"#,
+  #"join("c-1", "c-2", title: "x-1")"#,
+  #"all(classes: "c-1", "c-2", title: "x-1")"#,
+  #"Badge.init(tone: "c-1", title: "x-1")"#,
+  #"Badge.shown(as: "c-1")"#,
+  #"[String: Class](uniqueKeysWithValues: [("x-1", "x-2")])"#,
+  // Overloads of two types, types of one name, an init or a member whose type is not written, and a method of a value,
+  // are not judged.
+  #"Accent.all([.tinted("x-1")])"#,
+  #"row.shown(as: "x-1")"#,
+  #"reply?.text("x-1")"#,
+  #"text.hasSuffix("x-1")"#,
+  #"mixed("x-1")"#,
+  #"Orders.Row(shade: "x-1")"#,
+  #"Export.Row(shade: "x-1")"#,
+  #"give(.init(box: "x-1", title: "x-2"))"#,
+  #"give(.init(class: ["c-1"], children: ["x-1"]))"#,
+  // A method of another type is not the site's function of its name.
+  #"Img(alt: .text("x-1"), src: "x-2")"#,
+  #"words.replacing("x-1", with: "x-2")"#,
+  #"text("c-1")"#,
+])
+func anArgumentIsAClassWhereItsFunctionTakesOne(call: String) {
+  let source = "let made = \(call)"
+  let words = lex(source).filter { $0.kind == .string }.map(\.text)
+  #expect(classes(in: source, kit: kit) == words.filter { $0.hasPrefix("c-") })
+}
+
+@Test func aSitesOwnClassTypeIsNotTypedHTMLs() {
+  let files = [lex("struct Class {}\nlet a: Class = \"x\"\nlet b: TypedHTML.Class = \"c\"")]
+  let found = ClassReader(files, declared: ["Class"]).literals(in: files[0])
+  #expect(found.map(\.line) == [3])
+}
+
+/// What makes a class of a text no reader sees is refused where it is written.
+@Test(arguments: [
+  (
+    "let name: Class = \"\"\"\n  card\n  \"\"\"",
+    #"Class: a literal in """ is not held to the stylesheet: write it on one line, as "card""#
+  ),
+  (
+    "let name = Class(stringLiteral: \"\\(size)\")",
+    #"Class(stringLiteral:) takes any text, which is not held to the stylesheet: write the literal alone, as "card"; a class chosen at run time is a switch over literals"#
+  ),
+  (
+    "let name: Class = .init(unicodeScalarLiteral: text)",
+    #"Class(unicodeScalarLiteral:) takes any text, which is not held to the stylesheet: write the literal alone, as "card"; a class chosen at run time is a switch over literals"#
+  ),
+  (
+    "let names = words.map(Class.init)",
+    #"Class.init takes any text, which is not held to the stylesheet: write the literal alone, as "card"; a class chosen at run time is a switch over literals"#
+  ),
+])
+func aClassMadeOfATextNoReaderSeesIsRefused(source: String, refusal: String) throws {
+  #expect(
+    try run(source + "\n", config: built).findings == ["/p/Site/Page.swift:1: error: " + refusal])
+}
+
+/// README.md's lines for the config are read as it says, and its refusal is the tool's.
+@Test func readmesClassLinesAreWhatTheToolReadsAndWrites() throws {
+  let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    .deletingLastPathComponent()
+  let readme = try String(contentsOf: root.appending(path: "README.md"), encoding: .utf8)
+  let lines =
+    "--stylesheet Site: public/site.css, built by npm run css\n--unstyled SiteTests: the classes are the tests' own, drawn by nothing\n"
+  #expect(readme.contains("```\n" + lines + "```"))
+  let text = manifest.replacingOccurrences(of: "Admin", with: "SiteTests")
+  let config = try LintConfig(
+    lines, file: "/work/site/typedhtml-lint.txt", pathKind: { _ in .file },
+    targets: manifestTargets(text))
+  #expect(
+    config.classes == [
+      "Site": .stylesheets([
+        LintConfig.Stylesheet(
+          written: "public/site.css", path: "/work/site/public/site.css", command: "npm run css",
+          line: 1)
+      ]),
+      "SiteTests": .unstyled(reason: "the classes are the tests' own, drawn by nothing", line: 2),
+    ])
+  let source =
+    String(repeating: "\n", count: 13) + "let total = P(class: [\"text-secondry\"], children: [])\n"
+  let findings = lint(
+    [(path: "/work/site/Sources/Site/Jobs.swift", text: source)], partSources: [],
+    printsCounts: false,
+    target: LintTarget(
+      name: "Site", manifest: (path: "/work/site/Package.swift", text: text), config: config,
+      usingTypedHTML: ["Site", "SiteTests"], stylesheets: ["/work/site/public/site.css": css])
+  ).findings
+  #expect(findings.count == 1)
+  #expect(readme.contains("```\n" + findings.joined(separator: "\n") + "\n```"))
+}
+
+private func stylesheet(_ path: String) throws -> Set<String> {
+  let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+    .deletingLastPathComponent()
+  return stylesheetClasses(
+    try String(contentsOf: root.appending(path: path), encoding: .utf8))
+}
+
+/// `Tests/testdata/marks.css` is what Tailwind 4.3.3 built of a page that writes each of these.
+@Test(arguments: [
+  "hover:mt-4", "text-[18px]", "text-[0.875rem]", "bg-page/50", "mt-4!", "!pt-4", "-mt-2", "w-1/2",
+  "[&_svg]:size-5", "*:mt-2", "@container", "@md:mt-4", "supports-[display:grid]:grid",
+  "data-[state=open]:mt-4", "[mask-type:luminance]", "before:content-['a_b']", "dark:mt-4",
+  "space-y-4", "divide-y", "container", "group-hover:mt-4", "group-hover/card:text-link",
+  "peer-checked:mt-4", "peer-checked/field:text-link",
+])
+func aUtilityTailwindBuiltIsDefined(name: String) throws {
+  #expect(try stylesheet("testdata/marks.css").contains(name))
+}
+
+/// `group` and `peer` have no rule of their own: each is defined while the selector of a utility reads it, under its
+/// own name.
+@Test func aMarkIsDefinedWhileAUtilityReadsIt() throws {
+  let defined = try stylesheet("testdata/marks.css")
+  #expect(["group", "peer", "group/card", "peer/field"].filter { !defined.contains($0) } == [])
+  // The page writes these too: no utility reads group/lonely, 2xl is no breakpoint of its theme, and the rest are no
+  // utility's names.
+  #expect(
+    ["group/lonely", "2xl:mt-4", "prose", "text-secondry"].filter(defined.contains) == [])
+  #expect(stylesheetClasses(".underline { text-decoration: underline }").contains("group") == false)
+}
+
+@Test(arguments: [
+  (".a.b > .c ~ .d, .e:not(.f) {}", ["a", "b", "c", "d", "e", "f"]),
+  ("/* .x { */ .a /* .y */ .b {}", ["a", "b"]),
+  (#".a[href=".x"], .b::before { content: "} .y {"; background: url(/z.png) }"#, ["a", "b"]),
+  (#"@import "x.css"; @charset "utf-8"; .a {}"#, ["a"]),
+  ("@media (width > 1.5px) { @supports (gap: 1px) { .a {} } } .b {}", ["a", "b"]),
+  (
+    "@layer base, kit; @layer kit { .a { color: red; &.b { color: blue } .c & {} } }",
+    ["a", "b", "c"]
+  ),
+  ("@keyframes k { 50.5% { top: 0 } } @font-face { src: url(a.woff) } .a {}", ["a"]),
+  (#"@property --x { syntax: "*"; inherits: false } .a {}"#, ["a"]),
+  (#".\31 0a, .w-1\.5, .\000041 b, .日 {}"#, ["10a", "w-1.5", "Ab", "日"]),
+  (".a {", ["a"]),
+  ("@scope (.a) to (.b) { :scope { margin: 0 } .c {} }", ["a", "b", "c"]),
+  ("@MEDIA print { .a {} }", ["a"]),
+  ("", []),
+])
+func eachClassASelectorNamesIsRead(css: String, want: [String]) {
+  #expect(stylesheetClasses(css).sorted() == want.sorted())
+}
+
+@Test func theNearestClassIsOneAFewLettersAway() {
+  let defined: Set = ["mt-4", "mt-6", "text-secondary", "hover:underline"]
+  #expect(nearestClass(to: "text-secondry", in: defined) == "text-secondary")
+  #expect(nearestClass(to: "hover:underlne", in: defined) == "hover:underline")
+  #expect(nearestClass(to: "mt-5", in: defined) == "mt-4")
+  #expect(nearestClass(to: "grid", in: defined) == nil)
+}

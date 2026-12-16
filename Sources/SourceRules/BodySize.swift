@@ -34,7 +34,7 @@ private func scan(_ tokens: [Token], builders: Set<String>) -> (
   return counter.finish()
 }
 
-struct Finding {
+struct Finding: Equatable {
   let line: Int
   let text: String
 }

@@ -58,9 +58,18 @@ func run(_ arguments: [String]) throws -> Int32 {
         LintTarget.KitPlugin(target: reach.target, package: reach.package, plugin: $0)
       }
     }
+    var stylesheets: [String: String] = [:]
+    if case .stylesheets(let named)? = config.classes[target.name] {
+      for sheet in named where pathKind(sheet.path) == .file {
+        // A byte that is no UTF-8 is in no class name a page writes, so it does not stop the run.
+        stylesheets[sheet.path] = String(
+          decoding: try Data(contentsOf: URL(fileURLWithPath: sheet.path)), as: UTF8.self)
+      }
+    }
     return LintTarget(
       name: target.name, manifest: manifest, config: config,
-      usingTypedHTML: arguments.usingTypedHTML, kitPlugins: kitPlugins)
+      usingTypedHTML: arguments.usingTypedHTML, kitPlugins: kitPlugins,
+      stylesheets: stylesheets)
   }
   let result = lint(
     files, partSources: partSources, printsCounts: arguments.printsCounts, target: target)

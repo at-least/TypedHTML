@@ -72,11 +72,11 @@ private func pathKind(_ path: String) -> LintConfig.PathKind {
 @Test(arguments: [
   (
     "--example Kit/Card.swift\n",
-    "/p/typedhtml-lint.txt:1: error: write --exclude <path>=<reason> or --unlinted <target>: <reason>"
+    "/p/typedhtml-lint.txt:1: error: write one of: --exclude <path>=<reason>; --unlinted <target>: <reason>; --stylesheet <target>: <path>, built by <command>; --unstyled <target>: <reason>"
   ),
   (
     "--counts\n",
-    "/p/typedhtml-lint.txt:1: error: write --exclude <path>=<reason> or --unlinted <target>: <reason>"
+    "/p/typedhtml-lint.txt:1: error: write one of: --exclude <path>=<reason>; --unlinted <target>: <reason>; --stylesheet <target>: <path>, built by <command>; --unstyled <target>: <reason>"
   ),
   (
     "\n--exclude Site/Big.swift\n",
@@ -110,12 +110,12 @@ func aConfigLineIsRefusedAtItsPlace(text: String, refusal: String) {
   #expect(config.excluded == ["Sources/Site/Measured.swift": "a fixture"])
 }
 
-private func site(config: LintConfig = .empty) -> LintTarget {
+private func site(config: LintConfig = .empty, stylesheets: [String: String] = [:]) -> LintTarget {
   let manifest =
     "let package = Package(name: \"site\", targets: [.target(name: \"Site\", swiftSettings: [.treatAllWarnings(as: .error)])])\n"
   return LintTarget(
     name: "Site", manifest: (path: "/p/Package.swift", text: manifest), config: config,
-    usingTypedHTML: ["Site"])
+    usingTypedHTML: ["Site"], stylesheets: stylesheets)
 }
 
 private func brs(_ count: Int) -> String {
@@ -249,12 +249,16 @@ func anExcludedPathMatchesHoweverEitherSideSpellsIt(scanned: String) throws {
     ])
 }
 
-/// A consumer's run: the plugin always gives a target. `kit` is a module it depends on (`--parts-from`).
+/// A consumer's run: the plugin always gives a target. Its stylesheet defines card and wide. `kit` is a module it depends on (`--parts-from`).
 private func consumerLint(_ source: String, target: Bool = true, kit: String? = nil) -> [String] {
-  lint(
+  let sheet = LintConfig.Stylesheet(written: "site.css", path: "/p/site.css", line: 1)
+  let styled = site(
+    config: LintConfig(classes: ["Site": .stylesheets([sheet])]),
+    stylesheets: [sheet.path: ".card, .wide {}"])
+  return lint(
     [(path: "Page.swift", text: source)],
     partSources: kit.map { [(path: "Kit/Kit.swift", text: $0)] } ?? [], printsCounts: false,
-    target: target ? site() : nil
+    target: target ? styled : nil
   ).findings
 }
 

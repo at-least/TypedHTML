@@ -119,4 +119,38 @@ until it applies that plugin too, an `--unlinted` one as well. That check is mad
 the build of the first target applying the plugin (a test target only when no other does), so it holds once one target
 does.
 
+A target that writes a class names the stylesheet that defines it, in `typedhtml-lint.txt`, with the path from that
+file's folder and the command that builds it:
+
+```
+--stylesheet Site: public/site.css, built by npm run css
+--unstyled SiteTests: the classes are the tests' own, drawn by nothing
+```
+
+A second stylesheet is a second line, one written by hand has its path alone, and `--unstyled` is for a target whose
+classes no stylesheet defines, with the reason. Then each class the target's sources write has to be named by a selector
+of one of its stylesheets, so a misspelt one fails the build:
+
+```
+/work/site/Sources/Site/Jobs.swift:14: error: Class "text-secondry": no selector of public/site.css names it: if it is new, run npm run css and build again; if it is refused again, it is misspelt (the nearest there is "text-secondary"), or a mark no rule reads: delete it, or write what a script or a test finds the element by as an id: or a dataset: attribute; a class a script styles has its rule in a stylesheet typedhtml-lint.txt names
+```
+
+The build reads the stylesheet and does not build it: a class just written is refused until the command has run, and so is
+every build while the file is missing, so a checkout builds its stylesheet first or keeps it in git, as a kit has to.
+Tailwind's `group` and `peer` (`group/card` too) are defined while a utility reads them (`group-hover:underline`). The
+classes are read from the Swift of the target and the declarations of the modules it depends on, whatever branch they are
+on and whether or not a test renders it.
+
+It does not catch:
+
+- a class that is in the stylesheet and not the one meant (`mt-40` for `mt-4` while some page uses it);
+- a class in the HTML of a `Raw`, or one a script sets;
+- a class written where the declarations do not say that it is one. The plugin reads them without the compiler's types,
+  and lets pass what they leave open, for example what is given to a name whose type is not written (`.init(tone: …)`,
+  `.tinted("card")`), to a function, a method or a type that shares its name with one that takes a `String` there, to a
+  closure after a call, or to a method of the system's (`names.union(["card"])`); what is given to a variable declared
+  without its type, or to another value's property; and the keys of a dictionary.
+
+A class in a file that a stylesheet takes by `@import` is in that file alone: name it with a line of its own.
+
 `DESIGN.md` holds the decisions and their reasons.

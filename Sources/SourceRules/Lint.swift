@@ -135,11 +135,39 @@ package struct LintConfig: Equatable, Sendable {
     package let line: Int
   }
 
-  package static let empty = LintConfig(excluded: [:], unlinted: [:])
+  /// Decision 66: what holds each target's classes, its `--stylesheet` lines or its `--unstyled` one.
+  package let classes: [String: ClassSource]
 
-  init(excluded: [String: String], unlinted: [String: Unlinted]) {
+  package enum ClassSource: Equatable, Sendable {
+    case stylesheets([Stylesheet])
+    case unstyled(reason: String, line: Int)
+  }
+
+  package struct Stylesheet: Equatable, Sendable {
+    /// The path as its line has it, from the config's folder.
+    package let written: String
+    package let path: String
+    /// What builds it; `nil` for one written by hand.
+    package let command: String?
+    package let line: Int
+
+    package init(written: String, path: String, command: String? = nil, line: Int) {
+      self.written = written
+      self.path = path
+      self.command = command
+      self.line = line
+    }
+  }
+
+  package static let empty = LintConfig()
+
+  package init(
+    excluded: [String: String] = [:], unlinted: [String: Unlinted] = [:],
+    classes: [String: ClassSource] = [:]
+  ) {
     self.excluded = excluded
     self.unlinted = unlinted
+    self.classes = classes
   }
 
   package init(
@@ -148,17 +176,38 @@ package struct LintConfig: Equatable, Sendable {
     let folder = file.lastIndex(of: "/").map { String(file[...$0]) } ?? ""
     var excluded: [String: String] = [:]
     var unlinted: [String: Unlinted] = [:]
+    var classes: [String: ClassSource] = [:]
     for (index, line) in text.split(separator: "\n", omittingEmptySubsequences: false).enumerated()
     where !line.allSatisfy(\.isWhitespace) {
       let place = "\(file):\(index + 1)"
       let words = line.split(separator: " ", maxSplits: 1).map(trimmed)
-      guard words.count == 2, ["--exclude", "--unlinted"].contains(words[0]) else {
+      guard words.count == 2,
+        ["--exclude", "--unlinted", "--stylesheet", "--unstyled"].contains(words[0])
+      else {
         throw .configLine(
-          place: place, "write --exclude <path>=<reason> or --unlinted <target>: <reason>")
+          place: place,
+          "write one of: --exclude <path>=<reason>; --unlinted <target>: <reason>; --stylesheet <target>: <path>, built by <command>; --unstyled <target>: <reason>"
+        )
       }
       if words[0] == "--unlinted" {
         let (name, reason) = try unlintedLine(words[1], place: place, targets: targets)
         unlinted[name] = Unlinted(reason: reason, line: index + 1)
+        continue
+      }
+      if words[0] != "--exclude" {
+        let (name, source) = try classLine(
+          String(words[0]), words[1], place: place, line: index + 1, folder: folder,
+          targets: targets)
+        switch (classes[name], source) {
+        case (nil, _): classes[name] = source
+        case (.stylesheets(let sheets)?, .stylesheets(let more)):
+          classes[name] = .stylesheets(sheets + more)
+        default:
+          throw .configLine(
+            place: place,
+            "\(words[0]) \(name): a line above has \(name)'s classes another way, and a target has --stylesheet lines or one --unstyled line; delete one of the two"
+          )
+        }
         continue
       }
       guard let equals = words[1].firstIndex(of: "="),
@@ -178,8 +227,50 @@ package struct LintConfig: Equatable, Sendable {
         throw .configLine(place: place, "--exclude \(written): no such file")
       }
     }
-    self.init(excluded: excluded, unlinted: unlinted)
+    self.init(excluded: excluded, unlinted: unlinted, classes: classes)
   }
+}
+
+/// Decision 66: `<target>: <path>[, built by <command>]` or `<target>: <reason>`, a target that applies the plugin.
+private func classLine(
+  _ option: String, _ value: Substring, place: String, line: Int, folder: String,
+  targets: [ManifestTarget]
+) throws(LintUsageError) -> (target: String, source: LintConfig.ClassSource) {
+  guard let colon = value.firstIndex(of: ":"),
+    case let given = trimmed(value[value.index(after: colon)...]), !given.isEmpty
+  else {
+    throw .configLine(
+      place: place,
+      option == "--unstyled"
+        ? "--unstyled takes <target>: <reason>: say why no stylesheet defines the target's classes"
+        : "--stylesheet takes <target>: <path>, built by <command>, or the path alone for a stylesheet written by hand"
+    )
+  }
+  let name = String(trimmed(value[..<colon]))
+  switch targets.first(where: { $0.name == name })?.lint {
+  case nil where !targets.contains { $0.name == nil }:
+    throw .configLine(
+      place: place,
+      "\(option) \(name): the manifest declares no .target, .executableTarget or .testTarget named \(name), which alone are checked; delete this line"
+    )
+  case .omitted:
+    throw .configLine(
+      place: place,
+      "\(option) \(name): \(name) does not apply the TypedHTMLLint plugin, which alone reads its classes; delete this line"
+    )
+  case nil, .applied, .unread: break
+  }
+  if option == "--unstyled" { return (name, .unstyled(reason: String(given), line: line)) }
+  let split = given.firstRange(of: ", built by ")
+  let written = trimmed(given[..<(split?.lowerBound ?? given.endIndex)])
+  return (
+    name,
+    .stylesheets([
+      LintConfig.Stylesheet(
+        written: String(written), path: folder + written,
+        command: split.map { String(trimmed(given[$0.upperBound...])) }, line: line)
+    ])
+  )
 }
 
 /// Decision 47: `<target>: <reason>`, a target of the manifest that does not apply the plugin.
@@ -240,6 +331,8 @@ package struct LintTarget: Sendable {
   package let usingTypedHTML: Set<String>
   /// Decision 60: each target whose dependencies reach a kit, the kit's package id, and a plugin it declares.
   package let kitPlugins: [KitPlugin]
+  /// Decision 66: the text of each stylesheet the config names for this target, by its path; none for one not there.
+  package let stylesheets: [String: String]
 
   package struct KitPlugin: Equatable, Sendable {
     package let target: String
@@ -255,13 +348,14 @@ package struct LintTarget: Sendable {
 
   package init(
     name: String, manifest: (path: String, text: String), config: LintConfig,
-    usingTypedHTML: Set<String>, kitPlugins: [KitPlugin] = []
+    usingTypedHTML: Set<String>, kitPlugins: [KitPlugin] = [], stylesheets: [String: String] = [:]
   ) {
     self.name = name
     self.manifest = manifest
     self.config = config
     self.usingTypedHTML = usingTypedHTML
     self.kitPlugins = kitPlugins
+    self.stylesheets = stylesheets
   }
 }
 
@@ -341,11 +435,19 @@ package func lint(
       settings = "target \(target.name)'s settings not read (\(manifest.path)): \(why)"
     }
   }
+  let classes = target.map {
+    readClasses(
+      of: $0, in: scanned,
+      reader: ClassReader((tokens + partTokens).map(\.tokens), declared: declared))
+  }
+  findings += classes?.targetFindings ?? []
   var sizes: [(file: String, size: BodySize)] = []
   for file in scanned {
     let found = bodyRuleFindings(file.tokens, builders: builders, example: example)
     let consumer = target == nil ? [] : consumerFindings(file.tokens, declared: declared)
-    let ordered = (found.findings + consumer).enumerated().sorted {
+    // A class no name at all is refused by both readers, in one text.
+    let undefined = (classes?.findings[file.path] ?? []).filter { !consumer.contains($0) }
+    let ordered = (found.findings + consumer + undefined).enumerated().sorted {
       ($0.element.line, $0.offset) < ($1.element.line, $1.offset)
     }
     findings += ordered.map { "\(file.path):\($0.element.line): error: \($0.element.text)" }
@@ -375,6 +477,9 @@ package func lint(
     }
     if !notJudged.isEmpty {
       summary += "; \(notJudged.count) targets not judged (\(notJudged.joined(separator: "; ")))"
+    }
+    if let held = classes?.summary {
+      summary += "; \(held)"
     }
     if let settings {
       summary += "; \(settings)"

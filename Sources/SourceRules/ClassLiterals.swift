@@ -1,0 +1,517 @@
+package struct ClassLiteral: Equatable, Sendable {
+  package enum Form: Equatable, Sendable {
+    case name(String)
+    /// A literal in `"""`, whose name is not read.
+    case severalLines
+    /// `Class(stringLiteral: …)` or another init under a literal protocol's label, which takes any text.
+    case madeByLabel(String)
+  }
+
+  package let line: Int
+  package let form: Form
+}
+
+/// Finds each string literal that is a `Class`. A `Class` is made from a literal alone (decision 50), so a class that a
+/// constant, a sum or a switch gives is a literal where it is written, and is found there by the type declared for that
+/// place. A String refused as a class would have no way out but to be written otherwise, so a place whose type the
+/// declarations do not settle passes (decision 36): a parameter two functions of its name declare otherwise, a name
+/// declared nowhere in the sources, a member whose type is not written (`.init(tone:)`, `.tinted(…)`).
+package struct ClassReader {
+  private var parameters: [String: ClassShape] = [:]
+  private var variadic: Set<String> = []
+  /// The functions, inits and methods of `parameters`.
+  private var callees: Set<String> = []
+  private var names: [String: ClassShape] = [:]
+  /// Each typealias by the last name of the type it names; one two declarations name otherwise is left out.
+  private var aliases: [String: String] = [:]
+  private let readsClass: Bool
+
+  /// `declared` is the types the sources declare: a site's own `Class` is not TypedHTML's.
+  package init(_ files: [[Token]], declared: Set<String>) {
+    readsClass = !declared.contains("Class")
+    let files = files.map(withoutInterpolations)
+    names = aliasShapes(files, readsClass: readsClass)
+    let targets = Dictionary(
+      grouping: files.flatMap(typealiases(in:)), by: \.name
+    ).mapValues { Set($0.map(\.target)) }
+    aliases = targets.compactMapValues { $0.count == 1 ? $0.first : nil }
+    var properties: [ClassDeclarations.Parameter] = []
+    for tokens in files {
+      let declarations = ClassDeclarations(tokens, names: names)
+      for parameter in declarations.parameters { add(parameter) }
+      properties += declarations.properties
+    }
+    // An init's parameter of the property's name is the one a call gives.
+    let given = Set(parameters.keys)
+    for property in properties where !given.contains(property.key) { add(property) }
+  }
+
+  private mutating func add(_ parameter: ClassDeclarations.Parameter) {
+    let known = parameters[parameter.key] ?? parameter.shape
+    parameters[parameter.key] = known == parameter.shape ? known : .other
+    callees.insert(String(parameter.key.prefix { $0 != "#" }))
+    if parameter.isVariadic { variadic.insert(parameter.key) }
+  }
+
+  /// What a string at a place is, and the depth of the bracket whose declaration says so.
+  private struct Place {
+    let shape: ClassShape
+    let origin: Int
+  }
+
+  /// What an argument of a bracket is read by.
+  private enum Call {
+    /// No call: a list, a body or a group.
+    case none
+    case tuple([ClassShape])
+    /// By the callee as `parameters` has it.
+    case function(String)
+    /// `.init(`, whose type is not written: its unlabelled argument is what the place takes.
+    case implicitInit
+    /// An init or a method whose arguments are all of the one shape.
+    case uniform
+  }
+
+  private struct Frame {
+    let call: Call
+    /// What the whole bracket stands for.
+    let whole: Place
+    /// What its argument, item or statement now read is.
+    var place: Place
+    /// The literals found before it, and before the expression in it now read.
+    let start: Int
+    var expression: Int
+    var argument = 0
+    var isLabelled = false
+    var isVariadic = false
+
+    init(_ call: Call, _ whole: Place, _ place: Place, found: Int) {
+      self.call = call
+      self.whole = whole
+      self.place = place
+      start = found
+      expression = found
+    }
+  }
+
+  /// A stretch of one bracket's tokens that its place does not hold for, until something at its depth ends it.
+  private struct Stretch {
+    let depth: Int
+    let start: Int
+    var shape = ClassShape.other
+  }
+
+  package func literals(in source: [Token]) -> [ClassLiteral] {
+    var pass = Pass(reader: self, tokens: withoutInterpolations(source))
+    return pass.read()
+  }
+
+  /// One file read from its first token to its last.
+  private struct Pass {
+    let reader: ClassReader
+    let tokens: [Token]
+    let declarations: ClassDeclarations
+    private var found: [(literal: ClassLiteral, origin: Int)] = []
+    /// The file, then each bracket now open.
+    private var frames: [Frame]
+    // The right side of an `=`; a `case`'s pattern, to its `:`; an `if`'s, a `for`'s or a `switch`'s head, to its `{`.
+    private var value: Stretch?
+    private var pattern: Stretch?
+    private var head: Stretch?
+
+    init(reader: ClassReader, tokens: [Token]) {
+      self.reader = reader
+      self.tokens = tokens
+      declarations = ClassDeclarations(tokens, names: reader.names)
+      let file = Place(shape: .other, origin: 0)
+      frames = [Frame(.none, file, file, found: 0)]
+    }
+
+    private var depth: Int { frames.count }
+
+    private var current: Place {
+      let top = frames[frames.count - 1]
+      let stretch = [value, pattern, head].compactMap(\.self).filter { $0.depth == depth }
+        .max { $0.start < $1.start }
+      return stretch.map { Place(shape: $0.shape, origin: depth) } ?? top.place
+    }
+
+    private func text(_ index: Int) -> String {
+      tokens.indices.contains(index) && tokens[index].isCode ? tokens[index].text : ""
+    }
+
+    mutating func read() -> [ClassLiteral] {
+      for (index, token) in tokens.enumerated() {
+        if index > 0, token.line > tokens[index - 1].line,
+          !continuesAStatement(tokens[index - 1]), !startsAContinuation(token)
+        {
+          if value?.depth == depth { value = nil }
+          startExpression()
+        }
+        if token.kind == .string {
+          readString(at: index)
+        } else if token.isCode {
+          readCode(at: index)
+        }
+      }
+      return found.map(\.literal)
+    }
+
+    private mutating func add(_ form: ClassLiteral.Form, line: Int, origin: Int) {
+      found.append((ClassLiteral(line: line, form: form), origin))
+    }
+
+    private mutating func startExpression() {
+      frames[frames.count - 1].expression = found.count
+    }
+
+    /// Takes back what was found from `start` on and is what a bracket of `depth` or one around it declares: the
+    /// condition of a conditional, as a comparison's sides are in a class's place, and a list whose method is called.
+    private mutating func takeBack(from start: Int, declaredAt depth: Int) {
+      guard start < found.count else { return }
+      found = found[..<start] + found[start...].filter { $0.origin > depth }
+    }
+
+    private mutating func readString(at index: Int) {
+      let place = declarations.shapes[index].map { Place(shape: $0, origin: depth + 1) } ?? current
+      // What is added to another text is a String, and so is one whose member is named.
+      guard place.shape == .classes, text(index - 1) != "+", text(index + 1) != "+",
+        !isDot(index + 1), !isKey(index)
+      else { return }
+      let token = tokens[index]
+      if token.text.contains("\n") {
+        add(.severalLines, line: token.line, origin: place.origin)
+      } else if let name = token.unescapedString() {
+        add(.name(name), line: token.line, origin: place.origin)
+      }
+    }
+
+    /// A dictionary's key: the first of a list's item, before its colon.
+    private func isKey(_ index: Int) -> Bool {
+      text(index + 1) == ":" && ["[", ","].contains(text(index - 1))
+    }
+
+    private mutating func readCode(at index: Int) {
+      switch text(index) {
+      case "(": open(call(at: index))
+      case "[":
+        let place = current
+        if let shape = declarations.shapes[index] {
+          let declared = Place(shape: shape, origin: depth + 1)
+          open((.none, declared, declared))
+        } else {
+          let item = follows(index, in: tokens) ? Place(shape: .other, origin: depth) : place
+          open((.none, item, item))
+        }
+      case "{":
+        let place = body(at: index)
+        open((.none, place, place))
+      case ")", "]", "}": close(at: index)
+      case "in":
+        if pattern?.depth == depth { pattern = nil }
+        if let shape = declarations.shapes[index] {
+          frames[frames.count - 1].place = Place(shape: shape, origin: depth)
+        }
+        startExpression()
+      case ",":
+        if value?.depth == depth { value = nil }
+        startNextItem()
+        startExpression()
+      case ":":
+        if pattern?.depth == depth { pattern = nil }
+        if ["(", ","].contains(text(index - 2)), tokens[index - 1].kind == .word {
+          startArgument(text(index - 1), line: tokens[index - 1].line)
+        }
+        startExpression()
+      case "=", "+=":
+        if pattern?.depth == depth { pattern = nil }
+        value = Stretch(
+          depth: depth, start: index,
+          shape: declarations.shapes[index] ?? assigned(before: index) ?? .other)
+        startExpression()
+      case ";":
+        if value?.depth == depth { value = nil }
+        startExpression()
+      case "return": startExpression()
+      case "?" where !touches(index - 1):
+        takeBack(from: frames[frames.count - 1].expression, declaredAt: depth)
+        startExpression()
+      case "case": pattern = Stretch(depth: depth, start: index)
+      case "while" where text(index - 1) == "}" && tokens[index].line == tokens[index - 1].line:
+        // The condition of a repeat, to its line's end.
+        value = Stretch(depth: depth, start: index)
+      case "if", "guard", "while", "switch", "for", "catch":
+        if text(index + 1) != ":", text(index - 1) != "." {
+          head = Stretch(depth: depth, start: index)
+        }
+      case "Class" where reader.readsClass && text(index + 1) == "." && text(index + 2) == "init":
+        // Class.init passed as a function makes a class of any text.
+        if text(index + 3) != "(" {
+          add(.madeByLabel("init"), line: tokens[index].line, origin: depth + 1)
+        }
+      default: break
+      }
+    }
+
+    /// Whether the token at `index` names a member of what stands before it; the lexer reads `?.` as one operator.
+    private func isDot(_ index: Int) -> Bool { [".", "?.", "!."].contains(text(index)) }
+
+    /// Whether the token at `index` ends where the next one starts.
+    private func touches(_ index: Int) -> Bool {
+      tokens.indices.contains(index) && tokens.indices.contains(index + 1)
+        && tokens[index].range.upperBound == tokens[index + 1].range.lowerBound
+    }
+
+    private mutating func open(_ bracket: (call: Call, whole: Place, place: Place)) {
+      frames.append(Frame(bracket.call, bracket.whole, bracket.place, found: found.count))
+      if case .function(let callee) = bracket.call {
+        frames[frames.count - 1].isVariadic = reader.variadic.contains("\(callee)#0")
+      }
+    }
+
+    private mutating func close(at index: Int) {
+      guard frames.count > 1 else { return }
+      let closed = frames.removeLast()
+      if let stretch = value, stretch.depth > depth { value = nil }
+      if let stretch = pattern, stretch.depth > depth { pattern = nil }
+      if let stretch = head, stretch.depth > depth { head = nil }
+      if closed.whole.origin <= depth, !keepsItsItems(after: index) {
+        takeBack(from: closed.start, declaredAt: depth)
+      }
+    }
+
+    /// Whether the members called on the bracket that ends at `close` give a list of its own items: what
+    /// `["paid", "shipped"].contains(state)` and `.map { … }` are called on is of any type.
+    private func keepsItsItems(after close: Int) -> Bool {
+      var index = close + 1
+      while isDot(index) {
+        let member = text(index + 1)
+        index += 2
+        guard ["(", "{"].contains(text(index)), let end = matchingClose(after: index, in: tokens)
+        else { return false }
+        let isItself =
+          tokens[(index + 1)..<end].map(\.text) == ["$0"]
+          || tokens[(index + 1)..<end].last?.text == "self"
+        guard listMembers.contains(member) || member == "compactMap" && isItself else {
+          return false
+        }
+        index = end + 1
+      }
+      return true
+    }
+
+    private mutating func body(at index: Int) -> Place {
+      if let start = head?.start, head?.depth == depth {
+        if let after = value?.start, after > start, value?.depth == depth { value = nil }
+        head = nil
+        return declarations.shapes[index].map { Place(shape: $0, origin: depth + 1) } ?? current
+      }
+      if let shape = declarations.shapes[index] { return Place(shape: shape, origin: depth + 1) }
+      guard index > 0 else { return current }
+      // A call's second closure after its parentheses, `} other: {`.
+      if text(index - 1) == ":", text(index - 3) == "}" {
+        return Place(shape: .other, origin: depth)
+      }
+      // A closure after a call is what the function takes it for: map's gives the items.
+      var callee = index - 1
+      if text(callee) == ")", let open = matchingOpen(before: callee, in: tokens) {
+        callee = open - 1
+      }
+      guard callee >= 0, tokens[callee].kind == .word, !wordsBeforeABody.contains(text(callee))
+      else { return current }
+      return ["map", "flatMap", "compactMap"].contains(text(callee))
+        ? current : Place(shape: .other, origin: depth)
+    }
+
+    /// The shape of the variable an `=` or a `+=` gives a value: `list`, `self.list`, `list[0]`.
+    private func assigned(before index: Int) -> ClassShape? {
+      var name = index - 1
+      if text(name) == "]", let open = matchingOpen(before: name, in: tokens) { name = open - 1 }
+      return variable(at: name)
+    }
+
+    /// The shape declared for the variable named at `index`; a member of another value is not known.
+    private func variable(at index: Int) -> ClassShape? {
+      guard tokens.indices.contains(index), tokens[index].kind == .word,
+        !["let", "var"].contains(text(index - 1)),
+        !isDot(index - 1) || text(index - 2) == "self" && !isDot(index - 3)
+      else { return nil }
+      return declarations.variable(text(index), at: index)
+    }
+
+    private func call(at index: Int) -> (Call, Place, Place) {
+      let place = current
+      if let shape = declarations.shapes[index] {
+        let declared = Place(shape: shape, origin: depth + 1)
+        return (.uniform, declared, declared)
+      }
+      guard follows(index, in: tokens) else {
+        guard case .parts(let parts) = place.shape else { return (.none, place, place) }
+        return (
+          .tuple(parts), place, Place(shape: parts.first ?? .other, origin: place.origin)
+        )
+      }
+      let other = Place(shape: .other, origin: depth + 1)
+      var name = calleeIndex(before: index, in: tokens)
+      let types = declarations.types(around: index)
+      var callee = text(name)
+      if callee == "init" {
+        guard text(name - 1) == ".", touches(name - 2), tokens[name - 2].kind == .word,
+          text(name - 2) != "super"
+        else { return (.implicitInit, place, place) }
+        name -= 2
+        callee = text(name)
+        if callee == "self" { callee = "Self" }
+      }
+      if callee == "Self" { callee = types.first ?? callee }
+      callee = reader.aliases[callee] ?? callee
+      if callee == "Class", reader.readsClass {
+        let declared = Place(shape: .classes, origin: depth + 1)
+        return (.uniform, declared, declared)
+      }
+      if ["append", "insert"].contains(callee), isDot(name - 1), let shape = variable(at: name - 2),
+        shape != .other
+      {
+        let declared = Place(shape: shape, origin: depth + 1)
+        return (.uniform, declared, declared)
+      }
+      if containerTypes.contains(callee) || callee == "some" { return (.uniform, place, place) }
+      if callee.first?.isUppercase != true {
+        // A method is known where the type that declares it is: its name, self, or a call with no owner in its body.
+        guard let function = function(callee, at: name, in: types) else {
+          return (.function(""), other, other)
+        }
+        callee = function
+      }
+      let first = reader.shape(of: "0", callee: callee)
+      return (.function(callee), other, Place(shape: first, origin: depth + 1))
+    }
+
+    /// The function a lowercase name calls, as `parameters` has it.
+    private func function(_ callee: String, at name: Int, in types: [String]) -> String? {
+      if isDot(name - 1), text(name - 2) != "self" {
+        let owner = text(name - 2) == "Self" ? types.first ?? "" : text(name - 2)
+        return "\(reader.aliases[owner] ?? owner).\(callee)"
+      }
+      if let method = types.lazy.map({ "\($0).\(callee)" }).first(where: reader.callees.contains) {
+        return method
+      }
+      // A closure a variable holds hides the function of its name.
+      return declarations.variable(callee, at: name) == nil ? callee : nil
+    }
+
+    private mutating func startArgument(_ label: String, line: Int) {
+      var frame = frames[frames.count - 1]
+      if frame.whole.shape == .classes, literalLabels.contains(label) {
+        add(.madeByLabel(label), line: line, origin: depth + 1)
+      }
+      switch frame.call {
+      case .none, .tuple: return
+      case .uniform:
+        // Set(…), Array(repeating:count:), list.append(contentsOf:), and Dictionary(uniqueKeysWithValues:), whose
+        // pairs hold keys too.
+        let isItem = literalLabels.contains(label) || ["repeating", "contentsOf"].contains(label)
+        frame.place = Place(shape: isItem ? frame.whole.shape : .other, origin: frame.place.origin)
+      case .implicitInit:
+        let shape: ClassShape =
+          label == "repeating" ? frame.whole.shape : label == "class" ? .classes : .other
+        frame.place = Place(shape: shape, origin: depth)
+      case .function(let callee):
+        frame.place = Place(shape: reader.shape(of: label, callee: callee), origin: depth)
+        frame.isVariadic = reader.variadic.contains("\(callee)#\(label)")
+        frame.isLabelled = true
+      }
+      frames[frames.count - 1] = frame
+    }
+
+    private mutating func startNextItem() {
+      var frame = frames[frames.count - 1]
+      switch frame.call {
+      case .none, .uniform: return
+      case .tuple(let parts):
+        frame.argument += 1
+        let shape = frame.argument < parts.count ? parts[frame.argument] : .other
+        frame.place = Place(shape: shape, origin: frame.place.origin)
+      case .implicitInit:
+        frame.place = Place(shape: .other, origin: depth)
+      case .function(let callee):
+        if frame.isVariadic { return }
+        if !frame.isLabelled { frame.argument += 1 }
+        frame.isLabelled = false
+        let label = String(frame.argument)
+        frame.place = Place(shape: reader.shape(of: label, callee: callee), origin: depth)
+        frame.isVariadic = reader.variadic.contains("\(callee)#\(label)")
+      }
+      frames[frames.count - 1] = frame
+    }
+  }
+
+  /// A callee the sources do not declare is TypedHTML's, whose labels are generated, or the system's.
+  private func shape(of label: String, callee: String) -> ClassShape {
+    parameters["\(callee)#\(label)"]
+      ?? (literalParameters[callee]?[label] == .classList ? .classes : .other)
+  }
+}
+
+/// What each typealias of the files names, with `Class` itself; one two declarations give two shapes is `.other`.
+private func aliasShapes(_ files: [[Token]], readsClass: Bool) -> [String: ClassShape] {
+  let start: [String: ClassShape] = readsClass ? ["Class": .classes] : [:]
+  let given = files.flatMap { tokens in typealiases(in: tokens).map { (tokens, $0) } }
+  var names = start
+  // A typealias of a typealias is known once the one it names is.
+  for _ in 0...given.count {
+    var next = start
+    for (tokens, alias) in given {
+      let shape = classShape(at: alias.start, in: tokens, names: names)
+      next[alias.name] = (next[alias.name] ?? shape) == shape ? shape : .other
+    }
+    if next == names { break }
+    names = next
+  }
+  return names
+}
+
+/// The name called by the `(` at `open`, its generic arguments passed over: `List` of `List<Item>(`.
+private func calleeIndex(before open: Int, in tokens: [Token]) -> Int {
+  var depth = 0
+  for index in stride(from: open - 1, through: 1, by: -1) {
+    let text = tokens[index].kind == .symbol && tokens[index].text != "->" ? tokens[index].text : ""
+    depth += text.filter { $0 == ">" }.count - text.filter { $0 == "<" }.count
+    if depth <= 0 { return text.contains("<") ? index - 1 : index }
+  }
+  return open - 1
+}
+
+/// The labels of the literal protocols' inits, under which a `Class` takes any text (decision 50).
+private let literalLabels: Set<String> = [
+  "stringLiteral", "unicodeScalarLiteral", "extendedGraphemeClusterLiteral",
+]
+
+/// A collection's methods that give its own items.
+private let listMembers: Set<String> = [
+  "filter", "sorted", "reversed", "shuffled", "prefix", "suffix", "dropFirst", "dropLast", "union",
+  "intersection", "subtracting",
+]
+
+/// The words a body stands right after, where any other is a function given a closure.
+private let wordsBeforeABody: Set<String> = [
+  "else", "do", "repeat", "catch", "get", "in", "return", "try", "await",
+]
+
+/// An interpolation's tokens stand inside their string's range: what they write is in the string, no place of its own.
+func withoutInterpolations(_ source: [Token]) -> [Token] {
+  var tokens: [Token] = []
+  for token in source where token.range.lowerBound >= (tokens.last?.range.upperBound ?? 0) {
+    tokens.append(token)
+  }
+  return tokens
+}
+
+private func continuesAStatement(_ token: Token) -> Bool {
+  token.kind == .symbol && ![")", "]", "}", ";", "!"].contains(token.text)
+}
+
+private func startsAContinuation(_ token: Token) -> Bool {
+  if token.kind == .word { return ["else", "as"].contains(token.text) }
+  return token.kind == .symbol && !["(", "[", "{", "}", "]", ")", ";"].contains(token.text)
+}

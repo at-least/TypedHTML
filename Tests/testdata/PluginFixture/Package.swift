@@ -25,6 +25,10 @@ let package = Package(
         .plugin(name: "TypedHTMLLint", package: "TypedHTML"),
         .plugin(name: "CardLint", package: "PluginKit"),
       ]),
+    .target(
+      name: "Styled", dependencies: [.product(name: "TypedHTML", package: "TypedHTML")],
+      swiftSettings: [.treatAllWarnings(as: .error)],
+      plugins: [.plugin(name: "TypedHTMLLint", package: "TypedHTML")]),
     .executableTarget(name: "Tool"),
     .executableTarget(
       name: "Generate", dependencies: [.product(name: "TypedHTML", package: "TypedHTML")]),

@@ -38,11 +38,7 @@ public struct SwiftInits: Equatable, Sendable {
 /// parameter's default is read as Swift reads it. A generic or failable init, or one under or holding `#if`, is
 /// unread.
 public func swiftInits(in source: String) -> SwiftInits {
-  // An interpolation's tokens stand inside their string's range: the string's own text holds them.
-  var tokens: [Token] = []
-  for token in lex(source) where token.range.lowerBound >= (tokens.last?.range.upperBound ?? 0) {
-    tokens.append(token)
-  }
+  let tokens = withoutInterpolations(lex(source))
   let bytes = Array(source.utf8)
   var scopes: [[String]] = []
   var pending: [String]?
@@ -88,7 +84,7 @@ private enum InitReading {
 
 /// The name a type keyword declares, an extension's dotted one as its parts; `nil` where the keyword is a modifier
 /// (`class func`).
-private func declaredNames(after keyword: Int, in tokens: [Token]) -> [String]? {
+func declaredNames(after keyword: Int, in tokens: [Token]) -> [String]? {
   var index = keyword + 1
   guard index < tokens.count, tokens[index].kind == .word,
     !["func", "var", "let", "subscript", "init", "deinit", "typealias", "case", "static", "final"]
@@ -219,7 +215,7 @@ private func written(_ slice: ArraySlice<Token>, bytes: [UInt8]) -> String {
   return out
 }
 
-private func matchingClose(after open: Int, in tokens: [Token]) -> Int? {
+func matchingClose(after open: Int, in tokens: [Token]) -> Int? {
   var depth = 0
   for index in open..<tokens.count where tokens[index].isCode {
     depth += nesting(tokens[index], countingAngles: false)
@@ -228,7 +224,7 @@ private func matchingClose(after open: Int, in tokens: [Token]) -> Int? {
   return nil
 }
 
-private func matchingOpen(before close: Int, in tokens: [Token]) -> Int? {
+func matchingOpen(before close: Int, in tokens: [Token]) -> Int? {
   var depth = 0
   for index in stride(from: close, through: 0, by: -1) where tokens[index].isCode {
     depth -= nesting(tokens[index], countingAngles: false)

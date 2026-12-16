@@ -24,13 +24,14 @@ written for agents.
   to a generated file is made in `Sources/generate` or `spec/` and then this; `GenerateTests` fails while one is stale.
 - `swift run typedhtml-lint [--counts] [--parts-from <path>]... [--manifest <path> --target <name>] <path>...` —
   decision 40's body size and repeated shape rules, its consumer rules when given `--target`, decision 46's
-  warnings-as-errors check of a target in its manifest and decision 47's refusal of a manifest's target without the
-  plugin; the gate runs it on `Sources/TypedHTML` and
+  warnings-as-errors check of a target in its manifest, decision 47's refusal of a manifest's target without the
+  plugin and decision 66's of a class no stylesheet of the target defines; the gate runs it on `Sources/TypedHTML` and
   `Tests/AcceptanceTests`. A consuming package runs it as the `TypedHTMLLint` build plugin on every build, configured
   by a `typedhtml-lint.txt` at its root.
 - `scripts/plugin.sh` — builds `typedhtml-lint` alone and expects no TypedHTML built, then
   `Tests/testdata/PluginFixture`, a package using the plugin, and expects each refusal its sources plant as a compiler
-  error, and none of what they plant to pass; the gate runs it on both systems.
+  error, and none of what they plant to pass, and builds one target as its stylesheet changes; the gate runs it on both
+  systems.
 - `scripts/frame-sizes.sh` — the debug test binary's largest stack frames; the gate runs it with `--check` and each
   budget of `LargePageTests`' largest parts (decision 31).
 - `scripts/link.sh` — on Linux, `Tests/LinkFixture`, a program that imports TypedHTML alone, linked and run

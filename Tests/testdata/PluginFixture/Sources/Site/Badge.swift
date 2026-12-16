@@ -28,3 +28,8 @@ func albumTitle(_ name: String) -> Head {
 func byteCount(_ text: StaticString) -> Int {
   text.withUTF8Buffer { unsafe $0.count }
 }
+
+// Decision 66: a class the target's stylesheet does not define, one letter from one it does.
+func jobs() -> P {
+  P(class: ["job-lst"], children: [])
+}

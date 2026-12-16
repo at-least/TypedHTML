@@ -613,18 +613,19 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     prints as the compiler's errors are, and its exit status fails the build. The command's inputs are those files, so
     it runs again when one changes and not on a build that changed none (seen: no run on a second `swift build`, one
     after a `touch`). A build tool plugin on the command line asks no permission; macOS runs it in a sandbox that may
-    read the package. Its one option is a file, `typedhtml-lint.txt` beside the manifest `--manifest` names, read when
-    it is there: a line each, `--exclude <path>=<reason>` or decision 47's `--unlinted <target>: <reason>`, paths from
-    its folder, compared with a scanned path with `.`, `..` and repeated `/` resolved as written (`--manifest
-    ./Package.swift` and a scan of `Sources` name one file). A file and not the manifest, as a build tool plugin takes
-    no arguments from its use site; and not a command-line option too, so a file left out is said in one place. The
-    plugin declares it an input when it is there (an input that is not fails the build), so an edit runs the command
-    again. A line naming no file or a folder is refused at that line, as written; an excluded file the run does not scan
-    is left to the run that does, as the plugin runs once a target. On a failure SwiftPM also prints the command line it
-    ran, the sandbox profile included, below the refusals. `scripts/plugin.sh` builds `Tests/testdata/PluginFixture`, a
-    package depending on this one by path, and expects each refusal and each pass its files plant, on macOS and on
-    Linux. The executable stays, for the gates that run it on paths (this package's own, as its library target
-    holds no plugin: a consumer building TypedHTML would run it on TypedHTML) and for `--counts`.
+    read files, one outside the package too. Its one option is a file, `typedhtml-lint.txt` beside the manifest
+    `--manifest` names, read when it is there: a line each, `--exclude <path>=<reason>`, decision 47's
+    `--unlinted <target>: <reason>` or decision 66's `--stylesheet` and `--unstyled`, paths from its folder, compared
+    with a scanned path with `.`, `..` and repeated `/` resolved as written (`--manifest ./Package.swift` and a scan of
+    `Sources` name one file). A file and not the manifest, as a build tool plugin takes no arguments from its use site;
+    and not a command-line option too, so a file left out is said in one place. The plugin declares it an input when it
+    is there (an input that is not fails the build), so an edit runs the command again. A line naming no file or a
+    folder is refused at that line, as written; an excluded file the run does not scan is left to the run that does, as
+    the plugin runs once a target. On a failure SwiftPM also prints the command line it ran, the sandbox profile
+    included, below the refusals. `scripts/plugin.sh` builds `Tests/testdata/PluginFixture`, a package depending on this
+    one by path, and expects each refusal and each pass its files plant, on macOS and on Linux. The executable stays,
+    for the gates that run it on paths (this package's own, as its library target holds no plugin: a consumer building
+    TypedHTML would run it on TypedHTML) and for `--counts`.
 
     The limit stays 100, where the type check's measured cost is: the largest body in the paths TypedHTML's gate scans
     is 31 elements and swift-ciderui's at af7c919 20, and a lower limit has no measured harm behind it.
@@ -863,7 +864,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     literal, interpolated or not (`Class(stringLiteral: "\(name)")`), the standard library's `unicodeScalarLiteral:` and
     `extendedGraphemeClusterLiteral:` witnesses, and a bare `ID.init` passed as a function still compile, each tried
     with the same pair and resolving to the witness; a lint rule on those labels would refuse a site's own literal type
-    too, and none was written until a site is seen taking such a route. A `Substring` given to the written-out init is
+    too. Those of a `Class`, where the type is written or declared beside it, are refused by decision 66, which rests on
+    a class being a literal. A `Substring` given to the written-out init is
     now the deprecation, where it was a type error. With this and decision 49's check in each init, `LargePageTests`'
     pages' function bodies type-check in 48 ms against 51 at the commit before both (their sum, fastest of seven,
     alternated).
@@ -1079,3 +1081,43 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     that a machine of one's own does it only before a tag. Of the pushes that wait, only the newest is run:
     `gate passed`, which asks for both systems' passes, refuses a commit passed over. The steps run one after
     another.
+
+66. **Every class a target writes is named by a selector of a stylesheet the target names.** A class is the one value of
+    a page that nothing judged: `P(class: ["text-secondry"])` compiled, rendered and passed `check()`, and drew the
+    element wrong. A server that uses TypedHTML (24) held its classes by tests that render fixtures, which see a class
+    only on a branch some fixture reaches. `typedhtml-lint` can hold them at build time because a `Class` is made from a
+    literal alone (50): each class a target can write stands in its sources, whatever branch it is on.
+
+    `typedhtml-lint.txt` says what holds a target's classes: `--stylesheet <target>: <path>, built by <command>`, a line
+    for each stylesheet (the path alone for one written by hand), or `--unstyled <target>: <reason>`. A target that
+    writes a class and has neither is refused, so the rule cannot be off unseen; an `--unstyled` line for a target that
+    writes none is refused, as its first class would pass. By target and not by package, as two targets' pages may load
+    two stylesheets, and a class only the other defines draws nothing. No class is exempt by name or pattern.
+
+    **Defined** is: some selector of the stylesheet names it, whatever its at-rule, `:is(:where(.group):hover *)`
+    included. So Tailwind's `group` and `peer`, for which it writes no rule, need no list: each is defined while a
+    utility reads it, and refused once none does. `stylesheetClasses` reads any CSS, Tailwind's
+    output, a kit's or a hand's, and knows nothing of Tailwind: asking Tailwind would need Node in each build and judge
+    only its own names.
+
+    **Read from the sources, not from rendered pages**, which show only what a test renders, and by the lexer (40),
+    which has no types: a string is a class where the type declared for its place says so. `ClassDeclarations` reads
+    those declarations in the target and the modules it depends on (the parameters of functions, inits and enum cases,
+    stored properties, variables, results, casts, through a typealias, a tuple, an optional, a dictionary's values), and
+    `ClassReader` follows them to each literal. The worst it can do is to take a `String` for a class, as the one
+    refused has no line to name it by and must be written otherwise, so a place the declarations leave open is meant to
+    pass (36), and a class there is missed; README.md gives the common ones. So a parameter is known by the function it
+    is of, and a method's by its type too, where its label alone would make every other function's `tone: "…"` a class
+    once one is declared `tone: Class`; a variable is known by the body that declares it; and what an expression asks to
+    choose a class (`["paid", "sent"].contains(state) ? … : …`) is taken back once its `?` shows what it was. Compared
+    with the compiler's syntax tree of that server's two page targets, it found each of their 350 class literals and no
+    other string. A literal in `"""` and a class made under a literal protocol's label (`Class(stringLiteral:)`, 50) are
+    refused where they stand, as their text is not read.
+
+    **The stylesheet is an input of the plugin's command**, so one built anew, or one that lost a rule, runs the lint
+    again with no source changed (`scripts/plugin.sh`). The plugin does not build it: what does is the project's own (npm,
+    a script), and may need the network. Its command is in the line so that the refusal can say it: while the stylesheet
+    is the old one, a class just written cannot be told from a misspelt one, so the refusal says to run the command
+    first and what the class is if it is refused again. A stylesheet that is missing is refused by its own target's
+    build, with the command. A build in a dependency's checkout reads the dependency's own lines and stylesheets, so a
+    kit keeps its built stylesheet in git, and a version of a kit from before this rule is refused with the fix of 62.

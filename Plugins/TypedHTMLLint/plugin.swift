@@ -1,7 +1,8 @@
 import Foundation
 import PackagePlugin
 
-/// Decisions 40, 46 and 47. `typedhtml-lint.txt` is an input so that an edit to it runs the command again.
+/// Decisions 40, 46, 47 and 66. `typedhtml-lint.txt` and each stylesheet it names for the target are inputs, so that an
+/// edit to it and a stylesheet built anew run the command again.
 @main
 struct TypedHTMLLint: BuildToolPlugin {
   func createBuildCommands(context: PluginContext, target: Target) throws -> [Command] {
@@ -36,7 +37,7 @@ struct TypedHTMLLint: BuildToolPlugin {
       + dependencies.flatMap { ["--parts-from", $0.directoryURL.path] }
     // An input that is not there fails the build ("Build input file cannot be found").
     let inputs =
-      sources + [manifest] + kits.map(\.file)
+      sources + [manifest] + (try stylesheets(of: target.name, in: config)) + kits.map(\.file)
       + (FileManager.default.fileExists(atPath: config.path) ? [config] : [])
       + dependencies.flatMap { $0.sourceFiles(withSuffix: "swift").map(\.url) }
     return [
@@ -46,4 +47,25 @@ struct TypedHTMLLint: BuildToolPlugin {
         arguments: arguments + sources.map(\.path), inputFiles: inputs, outputFiles: [])
     ]
   }
+}
+
+/// The files the config's `--stylesheet <target>: <path>[, built by <command>]` lines name for the target, read as
+/// `LintConfig` reads a line, which a plugin cannot import. One that is not there is left to the tool, which refuses it.
+private func stylesheets(of target: String, in config: URL) throws -> [URL] {
+  guard FileManager.default.fileExists(atPath: config.path) else { return [] }
+  let text = try String(contentsOf: config, encoding: .utf8)
+  return text.split(separator: "\n").compactMap { line in
+    let words = line.split(separator: " ", maxSplits: 1).map(String.init).map(trimmed)
+    guard words.count == 2, words[0] == "--stylesheet", let colon = words[1].firstIndex(of: ":"),
+      trimmed(String(words[1][..<colon])) == target
+    else { return nil }
+    let given = String(words[1][words[1].index(after: colon)...])
+    let path = trimmed(given.components(separatedBy: ", built by ")[0])
+    let file = config.deletingLastPathComponent().appending(path: path)
+    return !path.isEmpty && FileManager.default.fileExists(atPath: file.path) ? file : nil
+  }
+}
+
+private func trimmed(_ text: String) -> String {
+  text.trimmingCharacters(in: .whitespaces)
 }
