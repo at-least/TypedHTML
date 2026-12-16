@@ -373,12 +373,17 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     the table (`aria-checked` on a checkbox `input`). A focusable element is decision 36's approximation of
     html-aria.html's definition, which hangs on the browser.
 
-34. **Linux is proven by the gate.** `scripts/linux.sh` cross-compiles the library for `x86_64` and `aarch64` with the
-    swift.org toolchain and the Static Linux SDK (the binary a site deploys), into `.build/static-linux`, apart from the
-    Xcode toolchain's `.build`. It then runs the whole suite in Docker's official `swift` image (arm64 on this Mac), the
-    checkout copied but its `.build` and `Gate/` into the container, whose `.build` is a named volume, one per checkout,
-    so the Linux build is incremental and two checkouts' runs build apart. Not run on Linux: the compile-fail snippets
-    and the frame sizes, which read the Xcode toolchain's output, and `x86_64` tests, as the image runs native.
+34. **Linux is proven by the gate, on Linux.** The gate's steps run there as they do on macOS: the build, the body
+    sizes, the whole suite and the lint plugin, under glibc. One more step is Linux's alone, `static-linux`:
+    `scripts/static-linux.sh` builds the library for `x86_64` and `aarch64` with the Static Linux SDK (the binary a site
+    deploys), into `.build/static-linux`, apart from the build the tests run. An SDK builds only with the compiler of
+    its own release, so the script takes the SDK of the `swift` it finds, not of a release it names, which would fail
+    once GitHub's machine has a newer one. Before, a step on the Mac did all this, with a swift.org toolchain beside
+    Xcode's and the suite in Docker's `swift` image. GitHub's Mac has neither, and its Linux machine runs the suite
+    itself (65), so that step is gone. Not run on Linux: the compile-fail snippets and the frame sizes, which read the
+    Xcode toolchain's output, and the tests on `aarch64`, which the image on an arm64 Mac ran and GitHub's `x86_64`
+    machine does not. What is left of that: the static build compiles the library for `aarch64`, the suite runs on arm64
+    on macOS, and no source of the library holds a condition on a processor or a system.
 
 35. **A value never changes, and a render or a check reads nothing but the node.** So a page writes the same bytes
     and the same refusals in every run, and a value is safe to share across threads without a lock. Held three
@@ -611,8 +616,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     again. A line naming no file or a folder is refused at that line, as written; an excluded file the run does not scan
     is left to the run that does, as the plugin runs once a target. On a failure SwiftPM also prints the command line it
     ran, the sandbox profile included, below the refusals. `scripts/plugin.sh` builds `Tests/testdata/PluginFixture`, a
-    package depending on this one by path, and expects each refusal and each pass its files plant, on macOS and in the
-    Linux container. The executable stays, for the gates that run it on paths (this package's own, as its library target
+    package depending on this one by path, and expects each refusal and each pass its files plant, on macOS and on
+    Linux. The executable stays, for the gates that run it on paths (this package's own, as its library target
     holds no plugin: a consumer building TypedHTML would run it on TypedHTML) and for `--counts`.
 
     The limit stays 100, where the type check's measured cost is: the largest body in the paths TypedHTML's gate scans
@@ -1056,12 +1061,14 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     (65). The cost is a user's: SwiftPM refuses a package that declares an older macOS than one it depends on, so a user
     raises its own before it takes the version that has this. Linux has no such floor.
 
-65. **The gate is OneGate's, and what needs macOS is said when it is not run.** `Gate/` holds this repository's checks and
-    steps; the layout, the rules on Swift and shell and the settings of every manifest are OneGate's standard, so the
-    repository keeps no configuration and no rule of its own for them. What `sourceFindings` refuses in a library stays
-    (35), as a kit's tests apply it. The fixtures of the plugin are under `Tests/testdata`, which the standard does not
-    read: they plant what it refuses (a target without warnings as errors, a force unwrap). `Tests/CompileFail` is
-    read, as its files break the types and not the standard. On another system than macOS the gate says which steps it
-    left, for `compile-fail` too, though it would start there: its texts are those of the mini's compiler, and Swift
-    6.4.3 on Linux words one of them otherwise (`div-in-svg`). The steps run one after another; the Linux build ran
-    beside them before, which no step of OneGate's does.
+65. **The gate is OneGate's, and what needs the other system is said when it is not run.** `Gate/` holds this
+    repository's checks and steps; the layout, the rules on Swift and shell and the settings of every manifest are
+    OneGate's standard, so the repository keeps no configuration and no rule of its own for them. What `sourceFindings`
+    refuses in a library stays (35), as a kit's tests apply it. The fixtures of the plugin are under `Tests/testdata`,
+    which the standard does not read: they plant what it refuses (a target without warnings as errors, a force unwrap).
+    `Tests/CompileFail` is read, as its files break the types and not the standard. Neither system runs every step, and
+    each says which it left: Linux `frame-sizes` and `compile-fail`, though the second would start there, as its texts
+    are those of Xcode's compiler and Swift 6.4.3 on Linux words one of them otherwise (`div-in-svg`); macOS
+    `static-linux` (34). GitHub's machines run all of both at a push to main, by OneGate's workflow, so that a machine
+    of one's own does it only before a tag. Of the pushes that wait, only the newest is run: `gate passed`, which asks
+    for both systems' passes, refuses a commit passed over. The steps run one after another.

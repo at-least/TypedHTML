@@ -62,7 +62,7 @@ public let typedHTML = Part("typedhtml") { (steps) throws(PartStopped) in
     )
     steps.say(output.split(separator: "\n").joined(separator: "; "))
   }
-  // its texts are those of the mini's compiler (decision 65)
+  // its texts are those of Xcode's compiler (decision 65)
   try steps.step(
     "compile-fail", on: .macOS,
     reads: library + [
@@ -73,18 +73,17 @@ public let typedHTML = Part("typedhtml") { (steps) throws(PartStopped) in
       ["scripts/compile-fail.sh"],
       fix: "a refusal's text moved, or a row or a count of docs/compile-errors.md is wrong")
   }
-  // the macOS toolchain cross-compiles, and Docker runs the tests (decision 34)
+  // what a site deploys; the tests above run on Linux as they are, under glibc (decision 34). SwiftPM opens the
+  // executables' sources too, whichever product it builds
   try steps.step(
-    "linux", on: .macOS,
-    reads: [
-      "Package.swift", "Sources", "Plugins", "Tests", "README.md", "spec", "scripts/linux.sh",
-      "scripts/plugin.sh",
-    ]
+    "static-linux", on: .linux, reads: ["Package.swift", "Sources", "scripts/static-linux.sh"]
   ) {
     let output = try passing(
-      ["scripts/linux.sh"],
-      fix: "the library does not cross-compile, or the tests fail in Docker's swift image")
-    for line in output.split(separator: "\n") where line.contains("tests passed in") {
+      ["scripts/static-linux.sh"],
+      fix:
+        "mend what the Static Linux SDK's compiler refuses in the library, or what the script says it lacks"
+    )
+    for line in output.split(separator: "\n") where line.hasPrefix("static-linux: ") {
       steps.say(String(line))
     }
   }

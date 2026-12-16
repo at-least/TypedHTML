@@ -7,7 +7,7 @@ import TypedHTMLGate
     gateMain(
       on: [.linux, .macOS],
       test: TestCommand { _ in
-        // two checkouts' runs would share the machine's cores and its Docker
+        // two checkouts' runs would share the machine's cores
         try holdTheGateLock(named: "typedhtml")
         return [typedHTML]
       })
