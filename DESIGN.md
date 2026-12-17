@@ -546,10 +546,10 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     match, each of two elements or more: `<file>:<line>: error: <k> siblings at lines <a>–<b> have one shape (<shape>):
     write one part and map an array of their values`, the shape written `Li(A)`, and `at line <a>` for a run on one
     line. A refusal, not a note, as nothing it names was valid to leave: on TypedHTML's sources and tests and
-    swift-ciderui's at af7c919 it names nothing, and on `LargePageTests` five runs, each a list written out by hand for
-    the measurements (18 sections, 30 rows, 30 links, 4 groups of options, 24 cards). Counting single elements would
-    name 9 runs here and 1,225 in swift-ciderui (icons' paths, a row's cells, a list of badges), which differ in their
-    text alone; so two elements at least.
+    ciderui's Swift kit's at af7c919 it names nothing, and on `LargePageTests` five runs, each a list written out by
+    hand for the measurements (18 sections, 30 rows, 30 links, 4 groups of options, 24 cards). Counting single elements
+    would name 9 runs here and 1,225 in ciderui's Swift kit (icons' paths, a row's cells, a list of badges), which
+    differ in their text alone; so two elements at least.
 
     A body's or a shape's refusal ends `(see <file>:<line>)`, the first `FlowPart` or `PhrasingPart` declaration the
     run finds, in the files it scans by path, excluded ones left out, else in those of `--parts-from`; with none, no
@@ -628,7 +628,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     TypedHTML would run it on TypedHTML) and for `--counts`.
 
     The limit stays 100, where the type check's measured cost is: the largest body in the paths TypedHTML's gate scans
-    is 31 elements and swift-ciderui's at af7c919 20, and a lower limit has no measured harm behind it.
+    is 31 elements and ciderui's Swift kit's at af7c919 20, and a lower limit has no measured harm behind it.
 
 41. **A `String` is text.** `String` conforms to `Phrasing`, writing itself escaped, so a child that is text is the
     string: `P(children: ["Read ", A(href: "/x", children: ["the note"]), "."])`, and an optional `String` writes
@@ -1040,7 +1040,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
 
 62. **A refusal in a dependency's checkout names the dependency's version as its fix.** A kit's
     `typedhtml-lint.txt` and sources are linted when a site builds it, so a rule TypedHTML gained after the kit's
-    version refused a line in `.build/checkouts/<kit>/` (hush's build of ciderui 0.5.0, whose `--unlinted` lines 0.8.3
+    version refused a line in `.build/checkouts/<kit>/` (a site's build of ciderui 0.5.0, whose `--unlinted` lines 0.8.3
     refused): the error said to delete the line, which the next resolve puts back. Each refusal whose file stands under
     a `checkouts` folder of `.build` or Xcode's `SourcePackages` adds that the file is the dependency's, its version
     predates the rule, and the fix is to move the dependency to a version made for this TypedHTML.
