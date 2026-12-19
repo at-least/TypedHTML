@@ -7,8 +7,10 @@ private let library = ["Package.swift", "Sources/AttributeRules", "Sources/Typed
 let testReads: [String: [String]] = [
   // ReadmeTests compare README.md's example and refusal with the library's
   "AcceptanceTests": library + ["Tests/AcceptanceTests", "README.md"],
-  // the generated files, in Sources, against what the generator writes from spec
-  "GenerateTests": ["Package.swift", "Sources", "Tests/GenerateTests", "spec"],
+  // the generated files, in Sources, against what the generator writes from spec, and .gitattributes' marks on them
+  "GenerateTests": [
+    "Package.swift", "Sources", "Tests/GenerateTests", "spec", ".gitattributes",
+  ],
   // the rules over the sources, the plugin, the acceptance tests and a fixture's page; README.md's lint lines;
   // spec/htmx's inherited attributes
   "SourceRulesTests": ["Package.swift", "Sources", "Plugins", "Tests", "README.md", "spec"],

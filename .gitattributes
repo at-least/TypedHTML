@@ -1,0 +1,8 @@
+# What nobody here wrote by hand is marked, so that a review and GitHub's counts leave it out.
+# The pinned pages and sources, unmodified (spec/README.md, which is ours, as each .date and gomponents/versions is).
+/spec/*.html linguist-vendored
+/spec/htmx/*.html linguist-vendored
+/spec/gomponents/*.go.txt linguist-vendored
+/spec/gomponents/LICENSE linguist-vendored
+# What `swift run generate` writes; GenerateTests holds this line and the names it takes to the generator's files.
+/Sources/*/*.generated.swift linguist-generated

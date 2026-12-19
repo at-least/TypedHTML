@@ -16,6 +16,20 @@ import Testing
   }
 }
 
+/// A review leaves out what .gitattributes marks, so a file written by hand never has a name its pattern takes.
+@Test func theFilesMarkedGeneratedAreThoseTheGeneratorWrites() throws {
+  let mark = "/Sources/*/*.generated.swift linguist-generated"
+  let marks = try String(contentsOfFile: packageRoot + "/.gitattributes", encoding: .utf8)
+  #expect(
+    marks.split(separator: "\n").filter { $0.hasSuffix(" linguist-generated") } == [mark[...]],
+    ".gitattributes: its one linguist-generated line is \(mark)")
+  let named = try FileManager.default.subpathsOfDirectory(atPath: packageRoot + "/Sources")
+    .filter { $0.hasSuffix(".generated.swift") }.map { "Sources/" + $0 }
+  #expect(
+    try named.sorted() == generatedSources().keys.sorted(),
+    "a file swift run generate does not write is named *.generated.swift: give it another name")
+}
+
 /// What `swift run generate` prints first: a line for each file it wrote, with what it counted; each count is N here,
 /// as the pinned pages set the numbers.
 @Test func generateReportsEachFileWithWhatItCounted() throws {
