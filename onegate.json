@@ -1,0 +1,97 @@
+{
+  "systems": ["linux", "macOS"],
+  "lock": "typedhtml",
+  "parts": [
+    {
+      "part": "typedhtml",
+      "checks": [
+        {
+          "check": "build",
+          "run": ["swift", "build", "--build-tests"],
+          "fix": "the package does not build: mend the errors above"
+        }
+      ],
+      "steps": [
+        {
+          "step": "lint-tests",
+          "why": "the rules typedhtml-lint reads the sources by are tested before body-sizes trusts them",
+          "swift-test": { "package": ".", "targets": ["SourceRulesTests"] },
+          "reads": ["Package.swift", "Sources", "Plugins", "Tests", "README.md", "spec"]
+        },
+        {
+          "step": "body-sizes",
+          "run": ["swift", "run", "--skip-build", "typedhtml-lint", "Sources/TypedHTML", "Tests/AcceptanceTests"],
+          "tested-by": ["lint-tests"],
+          "reads": ["Package.swift", "Sources", "Tests/AcceptanceTests"],
+          "fix": "split each body typedhtml-lint names above as its line says (decision 40)"
+        },
+        {
+          "step": "acceptance",
+          "why": "ReadmeTests compare README.md's example and refusal with the library's",
+          "swift-test": { "package": ".", "targets": ["AcceptanceTests"] },
+          "reads": ["README.md"],
+          "reads-its-sources": true
+        },
+        {
+          "step": "generate",
+          "why": "its tests hold the generated files in Sources to what the generator writes from spec, and .gitattributes' marks on them",
+          "swift-test": { "package": ".", "targets": ["GenerateTests"] },
+          "reads": ["Package.swift", "Sources", "Tests/GenerateTests", "spec", ".gitattributes"]
+        },
+        {
+          "step": "plugin",
+          "run": ["scripts/plugin.sh"],
+          "reads": ["Package.swift", "Sources", "Plugins", "Tests/testdata", "scripts/plugin.sh"],
+          "fix": "the lint plugin does not refuse what Tests/testdata plants, or refuses more"
+        },
+        {
+          "step": "link",
+          "why": "Linux's libm is a library apart, which macOS's libSystem and the Static Linux SDK's libc hold (decision 13)",
+          "run": ["scripts/link.sh"],
+          "only-on": "linux",
+          "says": "link: ",
+          "reads": ["Package.swift", "Sources", "Plugins", "Tests/LinkFixture", "scripts/link.sh"],
+          "fix": "mend what the script's last line names: a program need import TypedHTML alone"
+        },
+        {
+          "step": "frame-sizes",
+          "why": "the budgets are about twice what LargePageTests' largest parts' debug frames take: an element's fields back in its struct, some 260 bytes a node, fail here (decision 31)",
+          "run": ["scripts/frame-sizes.sh", "--check", "productCard=6500", "largePart=4200", "totalsTable=2200"],
+          "only-on": "macOS",
+          "reads": [
+            "Package.swift",
+            "Sources/AttributeRules",
+            "Sources/TypedHTML",
+            "Tests/AcceptanceTests",
+            "scripts/frame-sizes.sh"
+          ],
+          "fix": "keep an element's fields in its one reference, and a part's content in its own function"
+        },
+        {
+          "step": "compile-fail",
+          "why": "its texts are those of Xcode's compiler (decision 65)",
+          "run": ["scripts/compile-fail.sh"],
+          "only-on": "macOS",
+          "reads": [
+            "Package.swift",
+            "Sources/AttributeRules",
+            "Sources/TypedHTML",
+            "Tests/CompileFail",
+            "docs/compile-errors.md",
+            "scripts/compile-fail.sh"
+          ],
+          "fix": "a refusal's text moved, or a row or a count of docs/compile-errors.md is wrong"
+        },
+        {
+          "step": "static-linux",
+          "why": "it is what a site deploys, and the tests above run under glibc (decision 34)",
+          "run": ["scripts/static-linux.sh"],
+          "only-on": "linux",
+          "says": "static-linux: ",
+          "reads": ["Package.swift", "Sources", "scripts/static-linux.sh"],
+          "fix": "mend what the Static Linux SDK's compiler refuses in the library, or what the script says it lacks"
+        }
+      ]
+    }
+  ]
+}

@@ -6,15 +6,15 @@ written for agents.
 
 ## Commands
 
-- `gate test` — the gate, `Gate/` on OneGate: OneGate's standard, the checks, and the test steps whose `reads` hold a
-  change. Run once before a commit. A step that comes to read another path has it added to its `reads`
-  (`Gate/Sources/TypedHTMLGate/TypedHTMLPart.swift`). `gate test --all`, every step on Linux and macOS, runs on GitHub's
-  machines at a push to main (`.github/workflows/gate.yml`; of the pushes that wait, the newest alone), and on no
-  machine here but once before a tag.
-- `gate passed [<commit>]` — before a tag: whether that commit passed every step on both systems, from the notes GitHub's
-  runs push. `gh run list --workflow gate.yml` lists the runs, and `git notes --ref=gate-failed show <commit>`, once
-  `git fetch origin '+refs/notes/*:refs/notes/*'` has run, says what failed.
-- `gate format` — lays out every hand-written file as the standard has it.
+- `onegate test` — the gate, which `onegate.json` describes: OneGate's standard, the checks, and the test steps whose
+  `reads` hold a change. Run once before a commit. A step that comes to read another path has it added to its `reads`
+  there. `onegate test --all`, every step of the system it runs on, runs at a push to main: Linux's on GitHub's machine
+  (`.github/workflows/gate.yml`; of the pushes that wait, the newest alone), macOS's on the mini, by its
+  `onegate test-main`; and by hand but once before a tag.
+- `onegate passed [<commit>]` — before a tag: whether that commit passed every step on both systems, from the notes
+  those runs push. `gh run list --workflow gate.yml` lists the runs, and `git notes --ref=gate-failed show <commit>`,
+  once `git fetch origin '+refs/notes/*:refs/notes/*'` has run, says what failed.
+- `onegate format` — lays out every hand-written file as the standard has it.
 - `swift run generate` — rewrites `Sources/TypedHTML/Elements.generated.swift`, `ARIA.generated.swift` and
   `Check.generated.swift` from `spec/`; `SVG.generated.swift` from `Sources/generate/SVGTable.swift`;
   `Sources/SourceRules/ElementNames.generated.swift`, the names `typedhtml-lint` counts, the part protocols it finds a
@@ -47,17 +47,18 @@ written for agents.
 
 ## On macOS
 
-- The steps given `on: .macOS` in `Gate/Sources/TypedHTMLGate/TypedHTMLPart.swift` need Xcode's compiler and `xcrun`; those
-  given `on: .linux` run on lab. `gate test` runs its own system's and its last line names the steps it left. A change to
-  what a step of macOS reads is gated on the mini, in its checkout ~/projects/TypedHTML, before its commit, any other on
-  lab. A step left out that reads the change is named in the commit's `Untested:`, and GitHub's run on main proves it.
+- The steps with `"only-on": "macOS"` in `onegate.json` need Xcode's compiler and `xcrun`; those with `"only-on":
+  "linux"` run on lab. `onegate test` runs its own system's and its last line names the steps it left. A change to what
+  a step of macOS reads is gated on the mini, in its checkout ~/projects/TypedHTML, before its commit, any other on lab.
+  A step left out that reads the change is named in the commit's `Untested:`, and the other system's run on main proves
+  it.
 - From lab, an uncommitted change is gated by `git add -A`, as a diff leaves an untracked file out, and applying its
   `git diff --cached --binary` with `git apply --index` in the mini's checkout, first seen to be clean, level with
   origin/main and in no other's use; then this command. The diff is taken out again after it (`git apply --index -R`),
   and the checkout pulled once the commit is pushed.
 
   ```
-  ssh mini 'cd ~/projects/TypedHTML && zsh -lc "gate test"'
+  ssh mini 'cd ~/projects/TypedHTML && zsh -lc "onegate test"'
   ```
 
   `ask-mini TypedHTML "<message>"` hands the work to a session there instead.
@@ -72,5 +73,5 @@ written for agents.
   opens with the change in one sentence. Then why: what went wrong without it and where it was met (a site, a fixture,
   a test), then what now holds it (the test or fixture by name). A change to a decision's behavior corrects that
   decision's text in `DESIGN.md` in the same commit.
-- The last paragraph is the two trailers, `Gate: gate test on <lab or the mini>: <its last line>` and `Untested: <what, or none>`,
+- The last paragraph is the two trailers, `Gate: onegate test on <lab or the mini>: <its last line>` and `Untested: <what, or none>`,
   then the attribution line the agent's harness gives, if it gives one.

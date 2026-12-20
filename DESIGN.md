@@ -1069,7 +1069,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     (65). The cost is a user's: SwiftPM refuses a package that declares an older macOS than one it depends on, so a user
     raises its own before it takes the version that has this. Linux has no such floor.
 
-65. **The gate is OneGate's, and what needs the other system is said when it is not run.** `Gate/` holds this
+65. **The gate is OneGate's, and what needs the other system is said when it is not run.** `onegate.json` holds this
     repository's checks and steps; the layout, the rules on Swift and shell and the settings of every manifest are
     OneGate's standard, so the repository keeps no configuration and no rule of its own for them. What `sourceFindings`
     refuses in a library stays (35), as a kit's tests apply it. The fixtures of the plugin are under `Tests/testdata`,
@@ -1077,10 +1077,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `Tests/CompileFail` is read, as its files break the types and not the standard. Neither system runs every step, and
     each says which it left: Linux `frame-sizes` and `compile-fail`, though the second would start there, as its texts
     are those of Xcode's compiler and Swift 6.4.3 on Linux words one of them otherwise (`div-in-svg`); macOS
-    `link` and `static-linux` (34). GitHub's machines run all of both at a push to main, by OneGate's workflow, so
-    that a machine of one's own does it only before a tag. Of the pushes that wait, only the newest is run:
-    `gate passed`, which asks for both systems' passes, refuses a commit passed over. The steps run one after
-    another.
+    `link` and `static-linux` (34). At a push to main GitHub's machine runs all of Linux's, by OneGate's workflow,
+    and a Mac of one's own all of macOS's. Of the pushes that wait, only the newest is run: `onegate passed`, which
+    asks for both systems' passes, refuses a commit passed over. The steps run one after another.
 
 66. **Every class a target writes is named by a selector of a stylesheet the target names.** A class is the one value of
     a page that nothing judged: `P(class: ["text-secondry"])` compiled, rendered and passed `check()`, and drew the
