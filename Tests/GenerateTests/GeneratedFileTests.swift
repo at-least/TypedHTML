@@ -150,6 +150,34 @@ func anSVGTableTheEmitterWouldWriteWrongStopsIt(element: SVGElement, want: Strin
   #expect(try nodeProtocolNames(in: sources) == ["Cell", "Flow", "Node", "Tile"])
 }
 
+/// A declaration over several lines is read whole, and one in a comment or a string is none.
+@Test func theLibrarysDeclarationsAreReadAsSwiftReadsThem() throws {
+  let sources = [
+    """
+    public protocol Node: Sendable {}
+    public protocol Flow: Node {}
+    public protocol FlowPart: Flow {}
+    public protocol PhrasingPart: Flow {}
+    public protocol Tile:
+      Flow
+    {}
+    public protocol Cell: Flow  // a cell
+    {}
+    /*
+    public protocol Gone: Node {}
+    */
+    public struct Plain: Sendable {  // no WalkedNode
+    }
+    public struct Board:
+      Flow, WalkedNode
+    {}
+    struct Hidden: WalkedNode {}
+    """
+  ]
+  #expect(try nodeProtocolNames(in: sources) == ["Cell", "Flow", "Node", "Tile"])
+  #expect(walkedTypeNames(in: sources) == ["Board"])
+}
+
 @Test func theElementNamesListThePartAndNodeProtocols() throws {
   let source = try #require(try generatedSources()[elementNamesPath])
   let names = #"""

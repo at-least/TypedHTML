@@ -14,7 +14,7 @@ import Testing
   where file.hasSuffix(".swift") {
     let tokens = lex(try String(contentsOf: sources.appending(path: file), encoding: .utf8))
     for declaration in declarations(in: tokens)
-    where declaration.keyword != "protocol" && !isUnavailable(declaration, in: tokens) {
+    where declaration.keyword != "protocol" && !declaration.isUnavailable {
       conformances[declaration.name, default: []].formUnion(declaration.inherited)
     }
   }
@@ -27,32 +27,4 @@ import Testing
   let walkedNonElements = conformances.filter { $0.value.contains("WalkedNode") }.keys
     .filter { !elementTypeNames.contains($0) }.sorted()
   #expect(walkedNonElements == ["Array", "KitRefusal", "Optional", "String", "Words"])
-}
-
-private func isUnavailable(_ declaration: Declaration, in tokens: [Token]) -> Bool {
-  guard
-    var index = tokens.firstIndex(where: {
-      $0.line == declaration.line && $0.text == declaration.keyword
-    })
-  else { return false }
-  let modifiers: Set<String> = [
-    "public", "package", "internal", "fileprivate", "private", "final", "indirect",
-  ]
-  while index > 0 {
-    index -= 1
-    let token = tokens[index]
-    if modifiers.contains(token.text) || token.text.hasPrefix("@") { continue }
-    guard token.text == ")" else { return false }
-    var depth = 1
-    var arguments: [String] = []
-    while index > 0, depth > 0 {
-      index -= 1
-      depth += tokens[index].text == ")" ? 1 : tokens[index].text == "(" ? -1 : 0
-      arguments.append(tokens[index].text)
-    }
-    if index > 0, tokens[index - 1].text == "@available", arguments.contains("unavailable") {
-      return true
-    }
-  }
-  return false
 }
