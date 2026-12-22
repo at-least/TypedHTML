@@ -22,15 +22,14 @@ private let built = "--stylesheet Site: public/site.css, built by npm run css\n"
 private let css = ".card { margin: 0 } .text-secondary { color: gray }"
 
 private func run(
-  _ source: String, config: String, stylesheets: [String: String] = ["/p/public/site.css": css],
-  kit: String? = nil
+  _ source: String, config: String, stylesheets: [String: String] = ["/p/public/site.css": css]
 ) throws -> LintResult {
   let lines = try LintConfig(
     config + "--unlinted Kit: holds no page\n", file: "/p/typedhtml-lint.txt",
     pathKind: { _ in .file }, targets: manifestTargets(manifest))
   return lint(
     [(path: "/p/Site/Page.swift", text: source)],
-    partSources: kit.map { [(path: "/k/Kit.swift", text: $0)] } ?? [], printsCounts: false,
+    partSources: [], printsCounts: false,
     target: LintTarget(
       name: "Site", manifest: (path: "/p/Package.swift", text: manifest), config: lines,
       usingTypedHTML: ["Site", "Admin", "Kit"], stylesheets: stylesheets))
