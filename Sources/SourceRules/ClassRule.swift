@@ -20,12 +20,12 @@ func readClasses(
   case nil:
     guard let first = written.first(where: { !$0.literals.isEmpty }) else { break }
     result.targetFindings = [
-      "\(first.path):\(first.literals[0].line): error: target \(target.name) writes classes (\(count)) and no line of typedhtml-lint.txt names the stylesheet that defines them: add --stylesheet \(target.name): <path>, built by <command> (the path alone for a stylesheet written by hand), or --unstyled \(target.name): <why no stylesheet defines them>; \(kitsStylesheet(for: target))"
+      "\(first.path):\(first.literals[0].line): error: target \(target.name) writes classes (\(count)) and no line of typedhtml-lint.txt names the stylesheet that defines them: add --stylesheet \(target.name): <path>, built by <command> (the path alone for a stylesheet written by hand), or --unstyled \(target.name): <why no stylesheet defines them>; \(kitStylesheetAdvice(for: target))"
     ]
   case .unstyled(let reason, let line)?:
     if count == 0 {
       result.targetFindings = [
-        "\(config):\(line): error: --unstyled \(target.name): \(target.name) writes no class; delete this line"
+        "\(config):\(line): error: --unstyled \(target.name): \(target.name) writes no class this lint reads; delete this line"
       ]
     } else {
       result.summary = "\(count) classes held to no stylesheet: \(reason)"
@@ -33,16 +33,18 @@ func readClasses(
   case .stylesheets(let sheets)?:
     guard count > 0 else {
       result.targetFindings = sheets.map {
-        "\(config):\($0.line): error: --stylesheet \(target.name): \(target.name) writes no class; delete this line"
+        "\(config):\($0.line): error: --stylesheet \(target.name): \(target.name) writes no class this lint reads; delete this line"
       }
       break
     }
     let missing = sheets.filter { target.stylesheets[$0.path] == nil }
     guard missing.isEmpty else {
+      // A target that reaches no kit has more likely mistyped a path of its own package.
+      let advice = target.kits.isEmpty ? "" : "; \(kitStylesheetAdvice(for: target))"
       result.targetFindings = missing.map { sheet in
         let fix =
           sheet.command.map { "run \($0), which builds it, and build again" }
-          ?? "correct the path, or name what builds it: --stylesheet \(target.name): \(sheet.written), built by <command>; \(kitsStylesheet(for: target))"
+          ?? "correct the path, or name what builds it: --stylesheet \(target.name): \(sheet.written), built by <command>\(advice)"
         return
           "\(config):\(sheet.line): error: --stylesheet \(target.name): no file is at \(sheet.written): \(fix)"
       }
@@ -53,7 +55,7 @@ func readClasses(
     }
     for file in written {
       result.findings[file.path] = file.literals.compactMap { literal in
-        refusal(of: literal.form, sheets: sheets, defined: defined).map {
+        refusal(of: literal.form, target: target.name, sheets: sheets, defined: defined).map {
           Finding(line: literal.line, text: $0)
         }
       }
@@ -64,23 +66,24 @@ func readClasses(
   return result
 }
 
-/// The answer for a page made of a kit's parts. The lint knows a kit's folder, and not which stylesheet there is meant,
-/// as a kit declares none. It knows the kits decision 60 finds, and a target that reaches none of them is told in general
-/// words, as it may write the classes of a kit without that file, or without its module.
-private func kitsStylesheet(for target: LintTarget) -> String {
+/// The words of a refusal that say how a kit's stylesheet is named, the answer for a page made of a kit's parts. The lint
+/// knows a kit's folder, and not which stylesheet there is meant, as a kit declares none. It knows the kits decision 60
+/// finds, and a target that reaches none of them is told in general words, as it may write the classes of a kit without
+/// that file, or without its module.
+private func kitStylesheetAdvice(for target: LintTarget) -> String {
   let line = { (kit: String, folder: String) in
     "for \(kit), --stylesheet \(target.name): \(folder)/<path in the kit>"
   }
   let lines =
     target.kits.isEmpty
-    ? [line("one swift build checks out", ".build/checkouts/<the kit>")]
+    ? [line("a kit that swift build checks out", ".build/checkouts/<the kit>")]
     : target.kits.map { line($0.package, $0.folder) }
   return
     "a stylesheet a kit ships is named by its path alone, in the kit's folder as this build has it (a plain swift build has a checkout in .build/checkouts, Xcode and --scratch-path elsewhere): \(lines.joined(separator: "; ")); which stylesheet of a kit the pages load is not known here: look in the kit's README"
 }
 
 private func refusal(
-  of form: ClassLiteral.Form, sheets: [LintConfig.Stylesheet], defined: Set<String>
+  of form: ClassLiteral.Form, target: String, sheets: [LintConfig.Stylesheet], defined: Set<String>
 ) -> String? {
   switch form {
   case .severalLines:
@@ -92,12 +95,13 @@ private func refusal(
       "\(call) takes any text, which is not held to the stylesheet: write the literal alone, as \"card\"; a class chosen at run time is a switch over literals"
   case .name(let name):
     if let refusal = classRefusal(name) { return refusal.withValue }
-    return defined.contains(name) ? nil : undefined(name, sheets: sheets, defined: defined)
+    return defined.contains(name)
+      ? nil : undefined(name, target: target, sheets: sheets, defined: defined)
   }
 }
 
 private func undefined(
-  _ name: String, sheets: [LintConfig.Stylesheet], defined: Set<String>
+  _ name: String, target: String, sheets: [LintConfig.Stylesheet], defined: Set<String>
 ) -> String {
   let place = sheets.map(\.written).joined(separator: " or ")
   let misspelt =
@@ -107,6 +111,6 @@ private func undefined(
     "a mark no rule reads: delete it, or write what a script or a test finds the element by as an id: or a dataset: attribute; a class a script styles has its rule in a stylesheet typedhtml-lint.txt names"
   let commands = sheets.compactMap(\.command)
   return commands.isEmpty
-    ? "Class \"\(name)\": no selector of \(place) names it: it is \(misspelt), or new, its rule to be written there (for a stylesheet a kit ships, in one of the package's own, named by a --stylesheet line too), or \(mark)"
+    ? "Class \"\(name)\": no selector of \(place) names it: it is \(misspelt), or new, its rule to be written there (never in a stylesheet a kit ships: write it in a stylesheet of your own package, with a line of its own, --stylesheet \(target): <path>), or \(mark)"
     : "Class \"\(name)\": no selector of \(place) names it: if it is new, run \(commands.joined(separator: " and ")) and build again; if it is refused again, it is \(misspelt), or \(mark)"
 }

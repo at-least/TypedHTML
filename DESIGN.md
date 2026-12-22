@@ -1099,13 +1099,17 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     for each stylesheet (the path alone for one written by hand or shipped by a kit), or
     `--unstyled <target>: <reason>`. A target that writes a class and has neither is refused, so the rule cannot be off
     unseen; an `--unstyled` line for a target that writes none is refused, as its first class would pass. A
-    `--stylesheet` line for a target that writes none is refused for another reason, as the first class of a target
-    without a line is refused with the lines to write: each other line that names a target is refused where it is true
-    of nothing (47, 59), and this one could stay for good. A reader takes from it that a stylesheet holds the target's
-    classes, where there are none, and the stylesheet has to be there for every build of the target, though nothing is
-    read from it. Where it is missing too, this refusal stands alone: deleting the line ends both, and the other would
-    have a stylesheet built that nothing reads. By target and not by package, as two targets' pages may load two
-    stylesheets, and a class only the other defines draws nothing. No class is exempt by name or pattern.
+    `--stylesheet` line for a target that writes none is refused too, for a reason of its own. It would let no class
+    pass, as the first class of a target without a line is refused with the lines to write; but each other line that
+    names a target is refused where it is true of nothing (47, 59), and this one could stay for good. A reader takes
+    from it that a stylesheet holds the target's classes, where there are none, and the stylesheet has to be there for
+    every build of the target, though nothing is read from it. Where it is missing too, this refusal stands alone:
+    deleting the line ends both, and the other would have a stylesheet built that nothing reads. Both refusals say that
+    the target writes no class this lint reads, as one may stand in a file `--exclude` leaves out, or where the
+    declarations do not say that it is one. A line whose stylesheet names none of the classes a target does write
+    passes, as a second stylesheet may be named before a page uses it. By target and not by package, as two targets'
+    pages may load two stylesheets, and a class only the other defines draws nothing. No class is exempt by name or
+    pattern.
 
     **Defined** is: some selector of the stylesheet names it, whatever its at-rule, `:is(:where(.group):hover *)`
     included. So Tailwind's `group` and `peer`, for which it writes no rule, need no list: each is defined while a
@@ -1146,5 +1150,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     elsewhere. Which stylesheet it is the refusal says it does not know, as `typedhtml-kit.txt` names plugins alone, and
     sends to the kit's README. A target that reaches no such kit is told in general words, as it may write the classes
     of a kit without that file, or without depending on the kit's module. A line with a path alone whose stylesheet is
-    missing is told the same, as no command of the package builds a kit's. A class such a stylesheet lacks is not to be
-    written in it, as it is the kit's, so that refusal names a stylesheet of the package's own.
+    missing is told the same where the target reaches such a kit, as no command of the package builds a kit's; where it
+    reaches none, the path is more likely a mistyped one of its own package, and the refusal says nothing of a kit. A
+    class that a kit's stylesheet lacks is not to be written there, as the stylesheet is the kit's, so the refusal of
+    that class has its rule written in a stylesheet of the reader's own package, with the line that names it.

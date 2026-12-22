@@ -59,7 +59,7 @@ private let mark =
   let unlike = page.replacingOccurrences(of: "text-secondary", with: "js-menu")
   #expect(
     try run(unlike, config: "--stylesheet Site: public/site.css\n").findings == [
-      "/p/Site/Page.swift:2: error: Class \"js-menu\": no selector of public/site.css names it: it is misspelt (none there is near it), or new, its rule to be written there (for a stylesheet a kit ships, in one of the package's own, named by a --stylesheet line too), or \(mark)"
+      "/p/Site/Page.swift:2: error: Class \"js-menu\": no selector of public/site.css names it: it is misspelt (none there is near it), or new, its rule to be written there (never in a stylesheet a kit ships: write it in a stylesheet of your own package, with a line of its own, --stylesheet Site: <path>), or \(mark)"
     ])
 }
 
@@ -79,6 +79,11 @@ private let mark =
       "no selector of public/site.css or kit.css names it: if it is new, run npm run css and build again;"
     )
       == true)
+  // Passes: a second stylesheet may be named before a page uses it, as the refusal of a class tells to add a line for a
+  // new one.
+  let unused = try run(
+    page, config: config, stylesheets: ["/p/public/site.css": css, "/p/kit.css": ".unused {}"])
+  #expect(unused.findings == [])
 }
 
 /// The refusal's third answer is a kit's stylesheet: the lint knows the folder of each kit the target reaches, and not
@@ -86,7 +91,7 @@ private let mark =
 @Test(arguments: [
   (
     [],
-    "for one swift build checks out, --stylesheet Site: .build/checkouts/<the kit>/<path in the kit>"
+    "for a kit that swift build checks out, --stylesheet Site: .build/checkouts/<the kit>/<path in the kit>"
   ),
   (
     [LintTarget.Kit(package: "ciderui", folder: ".build/checkouts/CiderUI")],
@@ -133,7 +138,7 @@ func aKitsFolderIsToldFromTheConfigsFolder(folder: String, want: String) {
 @Test func anUnstyledLineForATargetThatWritesNoClassIsRefused() throws {
   #expect(
     try run("func page() {}\n", config: "--unstyled Site: none yet\n").findings == [
-      "/p/typedhtml-lint.txt:1: error: --unstyled Site: Site writes no class; delete this line"
+      "/p/typedhtml-lint.txt:1: error: --unstyled Site: Site writes no class this lint reads; delete this line"
     ])
 }
 
@@ -143,7 +148,7 @@ func aKitsFolderIsToldFromTheConfigsFolder(folder: String, want: String) {
 @Test func eachStylesheetLineForATargetThatWritesNoClassIsRefused() throws {
   let config = built + "--stylesheet Admin: admin.css\n--stylesheet Site: kit.css\n"
   let refusals = [1, 3].map {
-    "/p/typedhtml-lint.txt:\($0): error: --stylesheet Site: Site writes no class; delete this line"
+    "/p/typedhtml-lint.txt:\($0): error: --stylesheet Site: Site writes no class this lint reads; delete this line"
   }
   let sheets = ["/p/public/site.css": css, "/p/kit.css": css]
   for stylesheets in [sheets, ["/p/kit.css": css], [:]] {
@@ -152,11 +157,17 @@ func aKitsFolderIsToldFromTheConfigsFolder(folder: String, want: String) {
   }
 }
 
-/// Each target's own run refuses its missing stylesheet, and no class beside it, as every class would be.
+/// Each target's own run refuses its missing stylesheet, and no class beside it, as every class would be. The
+/// refusal says how a kit's stylesheet is named only where the target reaches a kit: elsewhere the path is more likely
+/// mistyped.
 @Test func aStylesheetThatIsNotThereIsRefusedWithWhatBuildsIt() throws {
   #expect(
     try run(page, config: built, stylesheets: [:]).findings == [
       "/p/typedhtml-lint.txt:1: error: --stylesheet Site: no file is at public/site.css: run npm run css, which builds it, and build again"
+    ])
+  #expect(
+    try run(page, config: "--stylesheet Site: site.css\n", stylesheets: [:]).findings == [
+      "/p/typedhtml-lint.txt:1: error: --stylesheet Site: no file is at site.css: correct the path, or name what builds it: --stylesheet Site: site.css, built by <command>"
     ])
   #expect(
     try run(
