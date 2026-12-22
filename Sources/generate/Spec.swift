@@ -480,8 +480,3 @@ func elementTableRows(in page: String) throws -> [[Cell]] {
   }
   return rows
 }
-
-/// Decision 55: the keywords `ButtonCommand`'s cases write, in the index's order.
-let buttonCommandKeywords = [
-  "toggle-popover", "show-popover", "hide-popover", "close", "request-close", "show-modal",
-]

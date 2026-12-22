@@ -962,7 +962,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     (38's addition, for ciderui's dialog) was a `String`, so any text compiled, and ciderui kept its own enum to
     hold the button to HTML's list. It is `ButtonCommand`: form-elements.html's six keywords and `.custom`, which the
     init refuses unless it begins with "--" and holds no whitespace (a keyword HTML adds later cannot mean it). The
-    generator stops when the index's keywords are no longer the enum's (`buttonCommandKeywords`). `commandfor` was an
+    generator reads the enum's keywords from its source and stops when they are not the index's. `commandfor` was an
     `ID` already, held to the page by the check (33). A blank literal given where an init takes `Words` (`Hx(confirm:
     "")`, `Head(title: " ")`) compiled, as a literal makes `Words`, and only the init refused it: `hx-confirm=""`
     asks nothing, so the request went unasked. The generator reads each public type's init parameters that take

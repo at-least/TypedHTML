@@ -68,11 +68,12 @@ func generate(_ inputs: Inputs) throws -> Generation {
     throw SpecError(
       description: "Sources/generate/Additions.swift: " + problems.joined(separator: "; "))
   }
+  let commandKeywords = buttonCommandKeywords(in: inputs.librarySources)
   for row in spec.attributeRows {
-    if case .command(let keywords) = row.kind, keywords != buttonCommandKeywords {
+    if case .command(let keywords) = row.kind, keywords.sorted() != commandKeywords {
       throw SpecError(
         description:
-          "the command keywords are now \(keywords): give Sources/TypedHTML/ButtonCommand.swift each, then buttonCommandKeywords in Sources/generate/Spec.swift"
+          "spec: indices.html's command keywords are \(keywords.sorted()), where Sources/TypedHTML/ButtonCommand.swift writes \(commandKeywords): give the enum a case for each, written as the page has it"
       )
     }
   }
@@ -162,6 +163,17 @@ func elementNamesSource(librarySources: [String], emitter: Emitter, svg: SVGEmit
   out += "package let nodeProtocolNames: Set<String> = ["
   out += nodeProtocols.map { "\"\($0)\"" }.joined(separator: ", ") + "]\n"
   return out
+}
+
+/// Decision 55: the keyword each case of the hand-written `ButtonCommand` writes, `case .close: "close"`, sorted.
+private func buttonCommandKeywords(in sources: [String]) -> [String] {
+  let file = sources.map(lex).first { tokens in
+    declarations(in: tokens).contains { $0.keyword == "enum" && $0.name == "ButtonCommand" }
+  }
+  guard let tokens = file else { return [] }
+  return tokens.indices.dropFirst(4).filter {
+    tokens[$0].kind == .string && tokens[$0 - 1].text == ":" && tokens[$0 - 4].text == "case"
+  }.map { tokens[$0].text }.sorted()
 }
 
 func walkedTypeNames(in sources: [String]) -> [String] {
