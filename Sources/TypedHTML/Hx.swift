@@ -370,7 +370,8 @@ public enum HxSelector: Hashable, Sendable {
 
 private let htmxKeywords: [String: String] = [
   "this": ".this", "closest": ".closest", "find": ".find", "next": ".next or .nextSibling",
-  "previous": ".previous or .previousSibling", "inherit": ".inherit",
+  "previous": ".previous or .previousSibling",
+  "inherit": ".inherit, which stands only in include, indicator or disabledElt",
 ]
 
 public struct HxSwap: Sendable {
@@ -476,7 +477,13 @@ public struct HxTrigger: Sendable {
     if let filterText, let refusal = hxTriggerFilterRefusal(filterText) {
       found.refuse(refusal)
     }
-    if case .element(let selector) = from { selector.check(into: &found) }
+    if case .element(let selector) = from {
+      found.require(
+        selector != .inherit,
+        "HxTrigger from: .inherit names what an ancestor's list names, so it stands only in include, indicator or disabledElt"
+      )
+      selector.check(into: &found)
+    }
     target?.check(into: &found)
     var words = [event.name + (filterText.map { "[" + $0 + "]" } ?? "")]
     if once { words.append("once") }

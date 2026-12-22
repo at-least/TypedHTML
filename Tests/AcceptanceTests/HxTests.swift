@@ -106,6 +106,14 @@ import TypedHTML
   #expect(missingRefusal(div, line: line, holding: "stands only in include") == nil)
 }
 
+/// hx-trigger.html: "hx-trigger is not inherited"; htmx would listen on elements named <inherit>.
+@Test func aTriggerFromInheritIsRefusedAndLeftOut() {
+  let line = #line + 1
+  let div = Div(hx: Hx(trigger: [HxTrigger(.click, from: .element(.inherit))]), children: [])
+  #expect(missingRefusal(div, line: line, holding: "stands only in include") == nil)
+  #expect(div.render().html == "<div></div>")
+}
+
 @Test func thisInAListOfDisabledElementsIsRefused() {
   let line = #line + 1
   let div = Div(hx: Hx(disabledElt: [.this, .find("button")]), children: [])
