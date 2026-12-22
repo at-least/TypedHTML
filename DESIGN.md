@@ -1115,7 +1115,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     refused has no line to name it by and must be written otherwise, so a place the declarations leave open is meant to
     pass (36), and a class there is missed; README.md gives the common ones. So a parameter is known by the function it
     is of, and a method's by its type too, where its label alone would make every other function's `tone: "…"` a class
-    once one is declared `tone: Class`; a variable is known by the body that declares it; and what an expression asks to
+    once one is declared `tone: Class`; a property is known in the whole of its type, a file's own variable in the whole
+    file, a parameter in its function's body, a local variable from its declaration to the end of the body it stands in,
+    and a name that an `if`, a `while`, a `for` or a `catch` binds in that block alone; and what an expression asks to
     choose a class (`["paid", "sent"].contains(state) ? … : …`) is taken back once its `?` shows what it was. Compared
     with the compiler's syntax tree of that server's two page targets, it found each of their 350 class literals and no
     other string. A literal in `"""` and a class made under a literal protocol's label (`Class(stringLiteral:)`, 50) are
