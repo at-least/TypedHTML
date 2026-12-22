@@ -215,14 +215,14 @@ struct ClassDeclarations {
   /// The shape of the variable a name stands for at a token, by the innermost body that declares it; `.other` where
   /// that body declares it two ways, `nil` where none declares it.
   func variable(_ name: String, at index: Int) -> ClassShape? {
-    let around = (variables[name] ?? []).filter { $0.body.contains(index) }
+    let around = (variables[unquoted(name)] ?? []).filter { $0.body.contains(index) }
     guard let inner = around.map(\.body.lowerBound).max() else { return nil }
     let shapes = around.filter { $0.body.lowerBound == inner }.map(\.shape)
     return shapes.allSatisfy { $0 == shapes[0] } ? shapes[0] : .other
   }
 
   private mutating func name(_ variable: String, _ shape: ClassShape, in body: Range<Int>) {
-    variables[variable, default: []].append((body, shape))
+    variables[unquoted(variable), default: []].append((body, shape))
   }
 
   private mutating func readHead(at keyword: Int) {
@@ -275,7 +275,7 @@ struct ClassDeclarations {
       let variable = text(position - 2)
       let (shape, end, isVariadic) = type(at: position)
       if text(position - 1) == ":", let body { name(variable, shape, in: body) }
-      let place = label == "_" ? String(unlabelled) : label
+      let place = label == "_" ? String(unlabelled) : unquoted(label)
       unlabelled += label == "_" ? 1 : 0
       parameters.append(
         Parameter(key: "\(callee)#\(place)", shape: shape, isVariadic: isVariadic))
@@ -329,7 +329,7 @@ struct ClassDeclarations {
       !Modifiers(before: keyword, in: tokens).isStatic
     else { return }
     properties.append(
-      Parameter(key: "\(type)#\(text(keyword + 1))", shape: shape, isVariadic: false))
+      Parameter(key: "\(type)#\(unquoted(text(keyword + 1)))", shape: shape, isVariadic: false))
   }
 
   /// What a closure's parameters and a `for`'s pattern name hides a variable around it of that name.
@@ -370,6 +370,13 @@ struct ClassDeclarations {
     let (shape, end, _) = type(at: index)
     if shape != .other, text(end) == "(", follows(end, in: tokens) { shapes[end] = shape }
   }
+}
+
+/// A name without the backticks a declaration spelled as a keyword is written in: `` let `class`: String `` is what
+/// `class:` gives.
+func unquoted(_ name: String) -> String {
+  name.count > 2 && name.hasPrefix("`") && name.hasSuffix("`")
+    ? String(name.dropFirst().dropLast()) : name
 }
 
 /// Whether the `while` at `index` is a `repeat`'s, whose condition ends with its line and opens no block.

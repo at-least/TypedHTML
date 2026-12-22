@@ -59,13 +59,22 @@ package struct ClassReader {
     let origin: Int
   }
 
+  /// What a called type is written as a member of, which says whose it is.
+  private enum Owner {
+    /// Nothing: a type of the sources where they declare the label, or TypedHTML's.
+    case unwritten
+    case typedHTML
+    /// Another module, or a type it is nested in: TypedHTML's type of that name is another one.
+    case other
+  }
+
   /// What an argument of a bracket is read by.
   private enum Call {
     /// No call: a list, a body or a group.
     case none
     case tuple([ClassShape])
     /// By the callee as `parameters` has it.
-    case function(String)
+    case function(String, of: Owner)
     /// `.init(`, whose type is not written: its unlabelled argument is what the place takes.
     case implicitInit
     /// An init or a method whose arguments are all of the one shape.
@@ -221,7 +230,7 @@ package struct ClassReader {
       case ":":
         if pattern?.depth == depth { pattern = nil }
         if ["(", ","].contains(text(index - 2)), tokens[index - 1].kind == .word {
-          startArgument(text(index - 1), line: tokens[index - 1].line)
+          startArgument(unquoted(text(index - 1)), line: tokens[index - 1].line)
         }
         startExpression()
       case "=", "+=":
@@ -262,7 +271,7 @@ package struct ClassReader {
 
     private mutating func open(_ bracket: (call: Call, whole: Place, place: Place)) {
       frames.append(Frame(bracket.call, bracket.whole, bracket.place, found: found.count))
-      if case .function(let callee) = bracket.call {
+      if case .function(let callee, _) = bracket.call {
         frames[frames.count - 1].isVariadic = reader.variadic.contains("\(callee)#0")
       }
     }
@@ -362,7 +371,12 @@ package struct ClassReader {
         if callee == "self" { callee = "Self" }
       }
       if callee == "Self" { callee = types.first ?? callee }
-      callee = reader.aliases[callee] ?? callee
+      var owner = Owner.unwritten
+      if let target = reader.aliases[callee] {
+        callee = target
+      } else if isDot(name - 1) {
+        owner = text(name - 2) == "TypedHTML" ? .typedHTML : .other
+      }
       if callee == "Class", reader.readsClass {
         let declared = Place(shape: .classes, origin: depth + 1)
         return (.uniform, declared, declared)
@@ -377,12 +391,12 @@ package struct ClassReader {
       if callee.first?.isUppercase != true {
         // A method is known where the type that declares it is: its name, self, or a call with no owner in its body.
         guard let function = function(callee, at: name, in: types) else {
-          return (.function(""), other, other)
+          return (.function("", of: .other), other, other)
         }
         callee = function
       }
-      let first = reader.shape(of: "0", callee: callee)
-      return (.function(callee), other, Place(shape: first, origin: depth + 1))
+      let first = reader.shape(of: "0", callee: callee, owner: owner)
+      return (.function(callee, of: owner), other, Place(shape: first, origin: depth + 1))
     }
 
     /// The function a lowercase name calls, as `parameters` has it.
@@ -414,8 +428,9 @@ package struct ClassReader {
         let shape: ClassShape =
           label == "repeating" ? frame.whole.shape : label == "class" ? .classes : .other
         frame.place = Place(shape: shape, origin: depth)
-      case .function(let callee):
-        frame.place = Place(shape: reader.shape(of: label, callee: callee), origin: depth)
+      case .function(let callee, let owner):
+        frame.place = Place(
+          shape: reader.shape(of: label, callee: callee, owner: owner), origin: depth)
         frame.isVariadic = reader.variadic.contains("\(callee)#\(label)")
         frame.isLabelled = true
       }
@@ -432,22 +447,29 @@ package struct ClassReader {
         frame.place = Place(shape: shape, origin: frame.place.origin)
       case .implicitInit:
         frame.place = Place(shape: .other, origin: depth)
-      case .function(let callee):
+      case .function(let callee, let owner):
         if frame.isVariadic { return }
         if !frame.isLabelled { frame.argument += 1 }
         frame.isLabelled = false
         let label = String(frame.argument)
-        frame.place = Place(shape: reader.shape(of: label, callee: callee), origin: depth)
+        frame.place = Place(
+          shape: reader.shape(of: label, callee: callee, owner: owner), origin: depth)
         frame.isVariadic = reader.variadic.contains("\(callee)#\(label)")
       }
       frames[frames.count - 1] = frame
     }
   }
 
-  /// A callee the sources do not declare is TypedHTML's, whose labels are generated, or the system's.
-  private func shape(of label: String, callee: String) -> ClassShape {
-    parameters["\(callee)#\(label)"]
-      ?? (literalParameters[callee]?[label] == .classList ? .classes : .other)
+  private func shape(of label: String, callee: String, owner: Owner) -> ClassShape {
+    let declared = parameters["\(callee)#\(label)"]
+    let generated = (literalParameters[callee]?[label]).map { value -> ClassShape in
+      value == .classList ? .classes : .other
+    }
+    return switch owner {
+    case .unwritten: declared ?? generated ?? .other
+    case .typedHTML: generated ?? declared ?? .other
+    case .other: declared ?? .other
+    }
   }
 }
 

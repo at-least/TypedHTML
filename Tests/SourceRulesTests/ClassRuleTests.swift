@@ -378,6 +378,23 @@ func aPropertyThatIsNoStructsOwnValueIsNoArgumentOfAnInit(declaration: String) {
   #expect(classes(in: declaration + "\nlet made = Badge(title: \"x-1\")") == ["c-0"])
 }
 
+/// A type is read as whose it is written: another module's of an element's name is not TypedHTML's, TypedHTML's is not
+/// the site's, and a property in backticks is given by the label without them.
+@Test(arguments: [
+  #"let d = Kit.Div(class: "x-1")"#,
+  "struct Div { let `class`: String }\nlet d = Div(class: \"x-1\")",
+  "struct Card { let `class`: Class }\nlet d = Card(class: \"c-1\")",
+  "func f(`in`: Class) {}\nfunc g() { f(in: \"c-1\") }",
+  "struct Div { init(class: String) {} }\nlet d = TypedHTML.Div(class: [\"c-1\"], children: [])",
+  "extension Div { init(tone: Class) {} }\nlet d = TypedHTML.Div(tone: \"c-1\")",
+  "enum Kit { typealias Box = TypedHTML.Div }\nlet d = Kit.Box(class: [\"c-1\"], children: [])",
+  "enum Kit { struct Row { let tone: Class } }\nlet d = Kit.Row(tone: \"c-1\")",
+])
+func aTypeIsReadAsWhoseItIsWritten(source: String) {
+  let words = lex(source).filter { $0.kind == .string }.map(\.text)
+  #expect(classes(in: source) == words.filter { $0.hasPrefix("c-") })
+}
+
 @Test func aSitesOwnClassTypeIsNotTypedHTMLs() {
   let files = [lex("struct Class {}\nlet a: Class = \"x\"\nlet b: TypedHTML.Class = \"c\"")]
   let found = ClassReader(files, declared: ["Class"]).literals(in: files[0])
