@@ -1,18 +1,22 @@
 import Foundation
 import SourceRules
 
-func swiftFiles(under path: String) throws -> [String] {
+/// The Swift files under a path; a folder's in the order of their names, a link read as what it leads to. `around` is
+/// the folders being read, where a link back to one of them would never end.
+func swiftFiles(under path: String, around: [String] = []) throws -> [String] {
   switch pathKind(path) {
-  case .missing: throw LintUsageError.commandLine("\(path): no such file or directory")
+  case .missing: throw missing(path)
   case .file: return [path]
   case .folder: break
   }
+  let folder = followed(path)
+  if around.contains(folder) { return [] }
   var files: [String] = []
   for entry in try FileManager.default.contentsOfDirectory(atPath: path).sorted()
   where !entry.hasPrefix(".") {
     let child = path.hasSuffix("/") ? path + entry : path + "/" + entry
     if pathKind(child) == .folder {
-      files += try swiftFiles(under: child)
+      files += try swiftFiles(under: child, around: around + [folder])
     } else if entry.hasSuffix(".swift") {
       files.append(child)
     }
@@ -20,17 +24,38 @@ func swiftFiles(under path: String) throws -> [String] {
   return files
 }
 
+/// The path with each link in it replaced by what it leads to; one that leads nowhere stays.
+func followed(_ path: String) -> String {
+  URL(fileURLWithPath: path).resolvingSymlinksInPath().path
+}
+
 func pathKind(_ path: String) -> LintConfig.PathKind {
-  // fileExists(atPath:isDirectory:) takes a pointer, which strict memory safety refuses unmarked (decision 54).
-  guard let attributes = try? FileManager.default.attributesOfItem(atPath: path) else {
-    return .missing
+  // fileExists(atPath:isDirectory:) takes a pointer, which strict memory safety refuses unmarked (decision 54), and
+  // attributesOfItem says of a link that it is one, not what it leads to.
+  let attributes = try? FileManager.default.attributesOfItem(atPath: followed(path))
+  switch attributes?[.type] as? FileAttributeType {
+  case nil, .typeSymbolicLink?: return .missing
+  case .typeDirectory?: return .folder
+  default: return .file
   }
-  return attributes[.type] as? FileAttributeType == .typeDirectory ? .folder : .file
+}
+
+/// What a link says it leads to, whether or not anything is there; `nil` for what is no link.
+func linkTarget(_ path: String) -> String? {
+  try? FileManager.default.destinationOfSymbolicLink(atPath: path)
+}
+
+func missing(_ path: String) -> LintUsageError {
+  guard let target = linkTarget(path) else {
+    return .commandLine("\(path): no such file or directory")
+  }
+  return .commandLine(
+    "\(path): a link to \(target), where no file is: write that file, or delete the link")
 }
 
 func read(_ path: String) throws -> (path: String, text: String) {
   switch pathKind(path) {
-  case .missing: throw LintUsageError.commandLine("\(path): no such file or directory")
+  case .missing: throw missing(path)
   case .folder: throw LintUsageError.commandLine("\(path): a folder, where a file is read")
   case .file: return (path, try String(contentsOfFile: path, encoding: .utf8))
   }
@@ -38,13 +63,15 @@ func read(_ path: String) throws -> (path: String, text: String) {
 
 func run(_ arguments: [String]) throws -> Int32 {
   let arguments = try LintArguments(arguments)
-  let files = try arguments.paths.flatMap(swiftFiles(under:)).map(read)
-  let partSources = try arguments.partsFrom.flatMap(swiftFiles(under:)).map(read)
+  let files = try arguments.paths.flatMap { try swiftFiles(under: $0) }.map(read)
+  let partSources = try arguments.partsFrom.flatMap { try swiftFiles(under: $0) }.map(read)
   let target = try arguments.target.map { target in
     let manifest = try read(target.manifestPath)
     var config = LintConfig.empty
-    if pathKind(configPath(manifest: target.manifestPath)) != .missing {
-      let file = try read(configPath(manifest: target.manifestPath))
+    let written = configPath(manifest: target.manifestPath)
+    // A link that leads nowhere is read, and so refused: the lines it was to give are not left out unsaid.
+    if pathKind(written) != .missing || linkTarget(written) != nil {
+      let file = try read(written)
       config = try LintConfig(
         file.text, file: file.path, pathKind: pathKind, targets: manifestTargets(manifest.text))
     }

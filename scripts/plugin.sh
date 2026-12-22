@@ -8,7 +8,8 @@
 # Decision 60: on a target reaching a kit (Tests/testdata/PluginKit, whose typedhtml-kit.txt names CardLint) without its plugin.
 # Decision 66: on a class the target's stylesheet does not define, and, with no source changed, again when the stylesheet
 # is built, loses a rule or gets it back, as it is an input of the command; on one that is missing, with what builds it.
-# The tool itself builds without TypedHTML, and refuses a file it reads that is missing or a folder at its path.
+# The tool itself builds without TypedHTML, refuses a file it reads that is missing or a folder at its path, and follows
+# links.
 set -euo pipefail
 cd -P "$(dirname "$0")/.."
 fixture="Tests/testdata/PluginFixture"
@@ -26,20 +27,49 @@ odd=$(mktemp -d "${TMPDIR:-/tmp}/plugin-odd.XXXXXX")
 trap 'rm -rf "$odd"' EXIT
 mkdir "$odd/typedhtml-lint.txt"
 touch "$odd/Package.swift"
+# refuse <the exit status> <what it says> <the tool's arguments>…
 refuse() {
-  local want=$1 said code=0
-  shift
+  local status=$1 want=$2 said code=0
+  shift 2
   said=$("$lint" "$@" 2>&1 >/dev/null) || code=$?
-  [[ $code == 2 && $said == "$want" ]] || {
-    echo "plugin: typedhtml-lint $* exited $code saying \"${said//$'\n'/; }\", not 2 saying \"$want\"" >&2
+  [[ $code == "$status" && $said == "$want" ]] || {
+    echo "plugin: typedhtml-lint $* exited $code saying \"${said//$'\n'/; }\", not $status saying \"$want\"" >&2
     exit 1
   }
 }
-refuse "typedhtml-lint: $odd/Missing.swift: no such file or directory" "$odd/Missing.swift"
-refuse "typedhtml-lint: $odd/None.swift: no such file or directory" \
+refuse 2 "typedhtml-lint: $odd/Missing.swift: no such file or directory" "$odd/Missing.swift"
+refuse 2 "typedhtml-lint: $odd/None.swift: no such file or directory" \
   "$odd/Package.swift" --manifest "$odd/None.swift" --target Site
-refuse "typedhtml-lint: $odd/typedhtml-lint.txt: a folder, where a file is read" \
+refuse 2 "typedhtml-lint: $odd/typedhtml-lint.txt: a folder, where a file is read" \
   "$odd/Package.swift" --manifest "$odd/Package.swift" --target Site
+# A link is read as what it leads to: a folder's files are read through it, but not those of a folder it stands in, and a
+# stylesheet's that leads nowhere is one not built yet.
+mkdir -p "$odd/kept" "$odd/site/Sources"
+printf 'func page() -> P {\n  P(children: [%s])\n}\n' "$(printf 'Br(), %.0s' {1..100})" >"$odd/kept/Page.swift"
+ln -s ../../kept "$odd/site/Sources/linked"
+ln -s . "$odd/site/Sources/itself"
+over="error: page builds 101 elements in one body (limit 100): split it into parts, each its own function"
+refuse 1 "$odd/site/Sources/linked/Page.swift:1: $over" "$odd/site/Sources"
+ln -s "$odd/site/Sources" "$odd/sources"
+refuse 1 "$odd/sources/linked/Page.swift:1: $over" "$odd/sources"
+cat >"$odd/site/Package.swift" <<'EOS'
+let package = Package(
+  name: "site",
+  targets: [
+    .target(
+      name: "Site", swiftSettings: [.treatAllWarnings(as: .error)],
+      plugins: [.plugin(name: "TypedHTMLLint", package: "TypedHTML")])
+  ])
+EOS
+echo "--stylesheet Site: site.css, built by npm run css" >"$odd/site/typedhtml-lint.txt"
+ln -s built.css "$odd/site/site.css"
+refuse 1 "$odd/site/typedhtml-lint.txt:1: error: --stylesheet Site: no file is at site.css: run npm run css, which builds it, and build again" \
+  "$odd/Package.swift" --manifest "$odd/site/Package.swift" --target Site
+# A config that is a link leading nowhere is not one that is not there: its lines would be left out with nothing said.
+rm "$odd/site/typedhtml-lint.txt"
+ln -s kept.txt "$odd/site/typedhtml-lint.txt"
+refuse 2 "typedhtml-lint: $odd/site/typedhtml-lint.txt: a link to kept.txt, where no file is: write that file, or delete the link" \
+  "$odd/Package.swift" --manifest "$odd/site/Package.swift" --target Site
 # One build a target: under Linux's SwiftPM a build stops at the first target that fails, before the next one's lint.
 # Its stderr alone: the progress lines go to stdout, and in one pipe one was once written inside a diagnostic line.
 out=
