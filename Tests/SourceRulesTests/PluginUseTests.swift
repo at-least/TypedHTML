@@ -448,6 +448,7 @@ private func runWithKit(config: String = "") throws -> LintResult {
 
 @Test(arguments: [
   ("--plugin CiderLint\n\n--plugin Other\n", ["CiderLint", "Other"]),
+  ("--plugin CiderLint\r\n--plugin Other\r\n", ["CiderLint", "Other"]),
   ("", []),
 ])
 func aKitFileNamesItsPlugins(text: String, plugins: [String]) throws {

@@ -128,6 +128,14 @@ private let mark =
     "--stylesheet takes <target>: <path>, built by <command>, or the path alone for a stylesheet written by hand"
   ),
   (
+    "--stylesheet Site: , built by npm run css\n",
+    "--stylesheet takes <target>: <path>, built by <command>, or the path alone for a stylesheet written by hand"
+  ),
+  (
+    "--stylesheet Site: public/site.css, built by \n",
+    "--stylesheet takes <target>: <path>, built by <command>, or the path alone for a stylesheet written by hand"
+  ),
+  (
     "--unstyled Site:\n",
     "--unstyled takes <target>: <reason>: say why no stylesheet defines the target's classes"
   ),
@@ -161,6 +169,23 @@ func aTargetsClassesAreGivenOneWay(second: String) {
   #expect(
     try run(page, config: "--stylesheet  Site :  public/site.css , built by  npm run css \n")
       .findings == [])
+}
+
+/// A file written on Windows ends its lines in \r\n, which Swift reads as one character.
+@Test func aConfigsLinesEndInAnyNewline() throws {
+  let lines =
+    "--stylesheet Site: public/site.css, built by npm run css\r\n\r\n--unstyled Admin: none\r\n"
+  let config = try LintConfig(
+    lines, file: "/p/typedhtml-lint.txt", pathKind: { _ in .file },
+    targets: manifestTargets(manifest))
+  #expect(
+    config.classes == [
+      "Site": .stylesheets([
+        LintConfig.Stylesheet(
+          written: "public/site.css", path: "/p/public/site.css", command: "npm run css", line: 1)
+      ]),
+      "Admin": .unstyled(reason: "none", line: 3),
+    ])
 }
 
 @Test func aClassNameTheCheckRefusesIsRefusedOnceInItsOwnText() throws {

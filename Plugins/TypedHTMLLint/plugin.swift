@@ -49,23 +49,13 @@ struct TypedHTMLLint: BuildToolPlugin {
   }
 }
 
-/// The files the config's `--stylesheet <target>: <path>[, built by <command>]` lines name for the target, read as
-/// `LintConfig` reads a line, which a plugin cannot import. One that is not there is left to the tool, which refuses it.
+/// The files the config's `--stylesheet` lines name for the target. One that is not there is left to the tool, which
+/// refuses it.
 private func stylesheets(of target: String, in config: URL) throws -> [URL] {
   guard FileManager.default.fileExists(atPath: config.path) else { return [] }
-  let text = try String(contentsOf: config, encoding: .utf8)
-  return text.split(separator: "\n").compactMap { line in
-    let words = line.split(separator: " ", maxSplits: 1).map(String.init).map(trimmed)
-    guard words.count == 2, words[0] == "--stylesheet", let colon = words[1].firstIndex(of: ":"),
-      trimmed(String(words[1][..<colon])) == target
-    else { return nil }
-    let given = String(words[1][words[1].index(after: colon)...])
-    let path = trimmed(given.components(separatedBy: ", built by ")[0])
-    let file = config.deletingLastPathComponent().appending(path: path)
-    return !path.isEmpty && FileManager.default.fileExists(atPath: file.path) ? file : nil
-  }
-}
-
-private func trimmed(_ text: String) -> String {
-  text.trimmingCharacters(in: .whitespaces)
+  return configLines(try String(contentsOf: config, encoding: .utf8))
+    .compactMap { $0.option == "--stylesheet" ? StylesheetLine($0.value) : nil }
+    .filter { $0.target == target }
+    .map { config.deletingLastPathComponent().appending(path: $0.path) }
+    .filter { FileManager.default.fileExists(atPath: $0.path) }
 }

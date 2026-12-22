@@ -101,15 +101,13 @@ package struct LintResult: Equatable, Sendable {
 /// Decision 60: the plugins a kit's `typedhtml-kit.txt` names, one `--plugin <name>` a line.
 package func kitPlugins(_ text: String, file: String) throws(LintUsageError) -> [String] {
   var plugins: [String] = []
-  for (index, line) in text.split(separator: "\n", omittingEmptySubsequences: false).enumerated()
-  where !line.allSatisfy(\.isWhitespace) {
-    let words = line.split(separator: " ")
-    guard words.count == 2, words[0] == "--plugin" else {
+  for line in configLines(text) {
+    guard line.option == "--plugin", !line.value.isEmpty, !line.value.contains(" ") else {
       throw .configLine(
-        place: "\(file):\(index + 1)",
+        place: "\(file):\(line.number)",
         "a kit's typedhtml-kit.txt takes --plugin <name>, the name of the kit's lint plugin")
     }
-    plugins.append(String(words[1]))
+    plugins.append(String(line.value))
   }
   return plugins
 }
@@ -177,26 +175,25 @@ package struct LintConfig: Equatable, Sendable {
     var excluded: [String: String] = [:]
     var unlinted: [String: Unlinted] = [:]
     var classes: [String: ClassSource] = [:]
-    for (index, line) in text.split(separator: "\n", omittingEmptySubsequences: false).enumerated()
-    where !line.allSatisfy(\.isWhitespace) {
-      let place = "\(file):\(index + 1)"
-      let words = line.split(separator: " ", maxSplits: 1).map(trimmed)
-      guard words.count == 2,
-        ["--exclude", "--unlinted", "--stylesheet", "--unstyled"].contains(words[0])
+    for line in configLines(text) {
+      let place = "\(file):\(line.number)"
+      let value = line.value
+      guard !value.isEmpty,
+        ["--exclude", "--unlinted", "--stylesheet", "--unstyled"].contains(line.option)
       else {
         throw .configLine(
           place: place,
           "write one of: --exclude <path>=<reason>; --unlinted <target>: <reason>; --stylesheet <target>: <path>, built by <command>; --unstyled <target>: <reason>"
         )
       }
-      if words[0] == "--unlinted" {
-        let (name, reason) = try unlintedLine(words[1], place: place, targets: targets)
-        unlinted[name] = Unlinted(reason: reason, line: index + 1)
+      if line.option == "--unlinted" {
+        let (name, reason) = try unlintedLine(value, place: place, targets: targets)
+        unlinted[name] = Unlinted(reason: reason, line: line.number)
         continue
       }
-      if words[0] != "--exclude" {
+      if line.option != "--exclude" {
         let (name, source) = try classLine(
-          String(words[0]), words[1], place: place, line: index + 1, folder: folder,
+          line.option, value, place: place, line: line.number, folder: folder,
           targets: targets)
         switch (classes[name], source) {
         case (nil, _): classes[name] = source
@@ -205,22 +202,22 @@ package struct LintConfig: Equatable, Sendable {
         default:
           throw .configLine(
             place: place,
-            "\(words[0]) \(name): a line above has \(name)'s classes another way, and a target has --stylesheet lines or one --unstyled line; delete one of the two"
+            "\(line.option) \(name): a line above has \(name)'s classes another way, and a target has --stylesheet lines or one --unstyled line; delete one of the two"
           )
         }
         continue
       }
-      guard let equals = words[1].firstIndex(of: "="),
-        !words[1][words[1].index(after: equals)...].allSatisfy(\.isWhitespace)
+      guard let equals = value.firstIndex(of: "="),
+        !value[value.index(after: equals)...].allSatisfy(\.isWhitespace)
       else {
         throw .configLine(
           place: place, "--exclude takes <path>=<reason>: say why the file is left out")
       }
-      let written = trimmed(words[1][..<equals])
+      let written = trimmed(value[..<equals])
       let path = folder + written
       switch pathKind(path) {
       case .file:
-        excluded[standardized(path)] = String(words[1][words[1].index(after: equals)...])
+        excluded[standardized(path)] = String(value[value.index(after: equals)...])
       case .folder:
         throw .configLine(place: place, "--exclude \(written) is a folder; name each file")
       case .missing:
@@ -236,8 +233,10 @@ private func classLine(
   _ option: String, _ value: Substring, place: String, line: Int, folder: String,
   targets: [ManifestTarget]
 ) throws(LintUsageError) -> (target: String, source: LintConfig.ClassSource) {
+  let sheet = option == "--stylesheet" ? StylesheetLine(value) : nil
   guard let colon = value.firstIndex(of: ":"),
-    case let given = trimmed(value[value.index(after: colon)...]), !given.isEmpty
+    case let given = trimmed(value[value.index(after: colon)...]), !given.isEmpty,
+    option == "--unstyled" || sheet != nil
   else {
     throw .configLine(
       place: place,
@@ -260,15 +259,12 @@ private func classLine(
     )
   case nil, .applied, .unread: break
   }
-  if option == "--unstyled" { return (name, .unstyled(reason: String(given), line: line)) }
-  let split = given.firstRange(of: ", built by ")
-  let written = trimmed(given[..<(split?.lowerBound ?? given.endIndex)])
+  guard let sheet else { return (name, .unstyled(reason: String(given), line: line)) }
   return (
     name,
     .stylesheets([
       LintConfig.Stylesheet(
-        written: String(written), path: folder + written,
-        command: split.map { String(trimmed(given[$0.upperBound...])) }, line: line)
+        written: sheet.path, path: folder + sheet.path, command: sheet.command, line: line)
     ])
   )
 }
@@ -300,13 +296,6 @@ private func unlintedLine(_ value: Substring, place: String, targets: [ManifestT
   case .omitted, .unread:
     return (name, reason)
   }
-}
-
-/// A config line's word without the space around it, which no name or path of it holds.
-private func trimmed(_ text: Substring) -> Substring {
-  let start = text.firstIndex { !$0.isWhitespace } ?? text.endIndex
-  let end = text.lastIndex { !$0.isWhitespace }.map(text.index(after:)) ?? start
-  return text[start..<end]
 }
 
 func standardized(_ path: String) -> String {
