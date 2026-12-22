@@ -3,6 +3,9 @@
 # with the compiler of its own release, so the SDK is the one of the swift on PATH: where it is not installed, swift.org
 # is asked for its version and checksum, and it is installed for the user, some 290 MB to download.
 set -euo pipefail
+(($# == 0)) || {
+  echo "static-linux: unknown argument \"$1\"; usage: scripts/static-linux.sh" >&2; exit 2
+}
 cd "$(dirname "$0")/.."
 compiler=$(swift --version)
 release=$(grep -oE 'swift-[0-9.]+-RELEASE' <<<"$compiler" | head -n 1) || {

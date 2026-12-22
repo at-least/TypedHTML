@@ -10,6 +10,9 @@
 # is built, loses a rule or gets it back, as it is an input of the command; on one that is missing, with what builds it.
 # The tool itself builds without TypedHTML, and refuses a file it reads that is missing or a folder at its path.
 set -euo pipefail
+(($# == 0)) || {
+  echo "plugin: unknown argument \"$1\"; usage: scripts/plugin.sh" >&2; exit 2
+}
 cd -P "$(dirname "$0")/.."
 fixture="Tests/testdata/PluginFixture"
 # Decision 40: the tool the plugin builds for the host shares the name rules through AttributeRules, not TypedHTML.
