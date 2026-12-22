@@ -87,7 +87,8 @@ private enum InitReading {
 func declaredNames(after keyword: Int, in tokens: [Token]) -> [String]? {
   var index = keyword + 1
   guard !isName(at: keyword, in: tokens), index < tokens.count, tokens[index].kind == .word,
-    !declarationStarts.union(["static", "final"]).contains(tokens[index].code)
+    tokens[keyword].code != "class"
+      || declarationStarts.union(modifierWords).isDisjoint(with: [tokens[index].code])
   else { return nil }
   var names = [tokens[index].text]
   while tokens[keyword].code == "extension", index + 2 < tokens.count,
@@ -103,28 +104,8 @@ func declaredNames(after keyword: Int, in tokens: [Token]) -> [String]? {
 private func readInit(at index: Int, in tokens: [Token], bytes: [UInt8], typePath: [String])
   -> InitReading
 {
-  var start = index
-  var position = index - 1
-  var isPublic = false
-  var isUnavailable = false
-  while position >= 0 {
-    let text = tokens[position].code
-    if initModifiers.contains(text) || text.hasPrefix("@") {
-      isPublic = isPublic || ["public", "open"].contains(text)
-      start = position
-      position -= 1
-    } else if text == ")", let open = matchingOpen(before: position, in: tokens), open > 0,
-      tokens[open - 1].code.hasPrefix("@")
-    {
-      isUnavailable =
-        isUnavailable || tokens[open...position].contains { $0.code == "unavailable" }
-      start = open - 1
-      position = open - 2
-    } else {
-      break
-    }
-  }
-  guard isPublic else { return .notPublic }
+  let modifiers = Modifiers(before: index, in: tokens)
+  guard modifiers.isPublic else { return .notPublic }
   guard index + 1 < tokens.count else { return .unread("it has no parameter list") }
   let next = tokens[index + 1].code
   if next.hasPrefix("?") || next.hasPrefix("!") { return .unread("it is failable (init?)") }
@@ -142,16 +123,11 @@ private func readInit(at index: Int, in tokens: [Token], bytes: [UInt8], typePat
     SwiftInit(
       typePath: typePath, line: tokens[index].line,
       declaration: String(
-        decoding: bytes[tokens[start].range.lowerBound..<tokens[end].range.upperBound],
+        decoding: bytes[tokens[modifiers.start].range.lowerBound..<tokens[end].range.upperBound],
         as: UTF8.self),
-      isUnavailable: isUnavailable,
+      isUnavailable: modifiers.isUnavailable,
       parameters: parameters(tokens[(index + 2)..<close], in: tokens, bytes: bytes)))
 }
-
-private let initModifiers: Set<String> = [
-  "public", "open", "package", "internal", "fileprivate", "private", "convenience", "required",
-  "override", "nonisolated",
-]
 
 private func parameters(_ list: ArraySlice<Token>, in tokens: [Token], bytes: [UInt8])
   -> [SwiftParameter]

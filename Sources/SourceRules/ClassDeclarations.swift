@@ -131,7 +131,7 @@ struct ClassDeclarations {
   }
 
   private(set) var parameters: [Parameter] = []
-  /// Each stored property a memberwise init takes, as a parameter of its type's init.
+  /// Each property a struct's memberwise init may take, those of its values that are stored, as a parameter of it.
   private(set) var properties: [Parameter] = []
   /// By a token's index: the `=` before a value, the `{` of a body, the `in` of a closure, the bracket or the literal
   /// before an `as`, the `(` of a list type's init.
@@ -145,8 +145,9 @@ struct ClassDeclarations {
   private var types: [(name: String, body: Range<Int>)] = []
 
   private struct Scope {
+    /// The keyword and the name of the type whose body it is; none for a function's, a closure's or a block's.
+    var keyword = ""
     var type: String?
-    var isEnum = false
     var body = 0..<Int.max
   }
 
@@ -166,7 +167,7 @@ struct ClassDeclarations {
       case "}": _ = scopes.popLast()
       case _ where typeKeywords.contains(token.code):
         guard let type = declaredNames(after: index, in: tokens)?.last else { break }
-        pending = Scope(type: type, isEnum: token.code == "enum")
+        pending = Scope(keyword: token.code, type: type)
       case "func":
         guard index + 1 < tokens.count else { break }
         let name = tokens[index + 1].text
@@ -174,7 +175,7 @@ struct ClassDeclarations {
       case "init":
         guard let type = scopes.last?.type else { break }
         readParameters(of: type, after: index)
-      case "case" where scopes.last?.isEnum == true: readCases(after: index)
+      case "case" where scopes.last?.keyword == "enum": readCases(after: index)
       case "let", "var": readVariable(at: index)
       case "->": readResult(after: index)
       case "in": readNames(before: index)
@@ -294,8 +295,10 @@ struct ClassDeclarations {
     let next = text(end)
     if ["=", "{"].contains(next) { shapes[end] = shape }
     name(text(keyword + 1), shape)
-    // One with a body is computed, which no init takes.
-    guard let type = scopes.last?.type, next != "{" else { return }
+    // One with a body is computed; an extension's, an enum's, a class's or a static one is no struct's own value.
+    guard let scope = scopes.last, scope.keyword == "struct", let type = scope.type, next != "{",
+      !Modifiers(before: keyword, in: tokens).isStatic
+    else { return }
     properties.append(
       Parameter(key: "\(type)#\(text(keyword + 1))", shape: shape, isVariadic: false))
   }

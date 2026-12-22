@@ -358,6 +358,18 @@ func anArgumentIsAClassWhereItsFunctionTakesOne(call: String) {
   #expect(classes(in: source, kit: kit) == words.filter { $0.hasPrefix("c-") })
 }
 
+/// A memberwise init takes a struct's own values: a static property, an extension's or a class's is no label of an init
+/// whose parameter is a String.
+@Test(arguments: [
+  "extension Badge { static let title: Class = \"c-0\" }",
+  "struct Badge { static let title: Class = \"c-0\" }",
+  "extension Badge { public static nonisolated let title: Class = \"c-0\" }",
+  "class Badge { let title: Class = \"c-0\" }",
+])
+func aPropertyThatIsNoStructsOwnValueIsNoArgumentOfAnInit(declaration: String) {
+  #expect(classes(in: declaration + "\nlet made = Badge(title: \"x-1\")") == ["c-0"])
+}
+
 @Test func aSitesOwnClassTypeIsNotTypedHTMLs() {
   let files = [lex("struct Class {}\nlet a: Class = \"x\"\nlet b: TypedHTML.Class = \"c\"")]
   let found = ClassReader(files, declared: ["Class"]).literals(in: files[0])

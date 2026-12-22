@@ -166,6 +166,8 @@ func anExemptionFromTheConcurrencyCheckIsRefused(source: String, want: String) {
   ("public class A {}", "1: public class A"),
   ("open class A {}", "1: public class A"),
   ("@_spi(Raw) public actor A {}", "1: public actor A"),
+  ("public distributed actor A {}", "1: public actor A"),
+  ("public @available(macOS 26, *) final class A {}", "1: public class A"),
 ])
 func aPublicClassOrActorIsRefused(source: String, want: String) {
   #expect(problems(source) == [want])
@@ -176,6 +178,17 @@ func aPublicClassOrActorIsRefused(source: String, want: String) {
     problems(
       "public struct A {}\npublic enum B {}\nfinal class Storage: Sendable {\n  let x: Int\n}")
       == [])
+}
+
+/// What a modifier takes in parentheses hides none before it, and a noncopyable struct's own `var` passes still.
+@Test func aStaticVarIsRefusedPastAModifiersParentheses() {
+  let source = """
+    struct Buffer: ~Copyable {
+      static unowned(safe) var shared: AnyObject = box
+      unowned(safe) var owner: AnyObject = box
+    }
+    """
+  #expect(problems(source) == ["2: static var shared in Buffer, state every caller shares"])
 }
 
 @Test(arguments: [

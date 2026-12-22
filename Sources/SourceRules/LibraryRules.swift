@@ -60,9 +60,8 @@ public func sourceFindings(_ tokens: [Token], allowedImports: Set<String> = []) 
       let name = names.joined(separator: ".")
       pendingType = .type(
         name: name, isNoncopyable: suppressesCopyable(afterName: index + 1, in: tokens))
-      let modifiers = modifiers(before: index, in: tokens)
       if ["class", "actor"].contains(token.code)
-        && (modifiers.contains("public") || modifiers.contains("open"))
+        && Modifiers(before: index, in: tokens).isPublic
       {
         findings.append(
           SourceFinding(
@@ -166,31 +165,10 @@ private enum Scope: Equatable {
   case block
 }
 
-private let modifierWords: Set<String> = [
-  "public", "open", "package", "internal", "fileprivate", "private", "set", "static", "class",
-  "final",
-  "override", "lazy", "weak", "unowned", "nonisolated", "unsafe", "mutating", "nonmutating",
-  "dynamic",
-  "(", ")",
-]
-
-private func modifiers(before index: Int, in tokens: [Token]) -> Set<String> {
-  var words: Set<String> = []
-  var position = index - 1
-  while position >= 0,
-    modifierWords.contains(tokens[position].code) || tokens[position].code.hasPrefix("@")
-  {
-    words.insert(tokens[position].text)
-    position -= 1
-  }
-  return words
-}
-
 /// A noncopyable struct's instance `var` passes: its one owner is the only one to see it change.
 private func storedVarFinding(at index: Int, in tokens: [Token], scope: Scope) -> SourceFinding? {
   if scope == .block { return nil }
-  let modifiers = modifiers(before: index, in: tokens)
-  let isStatic = modifiers.contains("static") || modifiers.contains("class")
+  let isStatic = Modifiers(before: index, in: tokens).isStatic
   if !isStatic, case .type(_, isNoncopyable: true) = scope { return nil }
   guard isStored(after: index, in: tokens) else { return nil }
   let name = index + 1 < tokens.count ? tokens[index + 1].text : ""

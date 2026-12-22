@@ -5,6 +5,48 @@ let declarationStarts = typeKeywords.union([
   "var", "let", "func", "init", "deinit", "subscript", "case", "typealias",
 ])
 
+/// The words that stand before a declaration's keyword, each with or without what it takes in parentheses
+/// (`private(set)`, `unowned(safe)`).
+let modifierWords: Set<String> = [
+  "public", "open", "package", "internal", "fileprivate", "private", "static", "class", "final",
+  "override", "required", "convenience", "lazy", "weak", "unowned", "nonisolated", "isolated",
+  "mutating", "nonmutating", "borrowing", "consuming", "dynamic", "distributed", "indirect",
+  "optional", "prefix", "postfix", "infix",
+]
+
+/// What stands before a declaration's keyword.
+struct Modifiers {
+  /// Each modifier, and each attribute with its `@`, without what either takes in parentheses.
+  private(set) var words: Set<String> = []
+  /// Where the first of them stands, or the keyword where there is none.
+  private(set) var start: Int
+  /// `@available(…, unavailable, …)` is one of them.
+  private(set) var isUnavailable = false
+
+  var isPublic: Bool { !words.isDisjoint(with: ["public", "open"]) }
+  /// A property or a method of the type and not of its values.
+  var isStatic: Bool { !words.isDisjoint(with: ["static", "class"]) }
+
+  init(before keyword: Int, in tokens: [Token]) {
+    start = keyword
+    while start > 0 {
+      var word = start - 1
+      if tokens[word].code == ")" {
+        guard let open = matchingOpen(before: word, in: tokens), open > 0 else { return }
+        word = open - 1
+      }
+      let text = tokens[word].code
+      guard text.hasPrefix("@") || modifierWords.contains(text), !isName(at: word, in: tokens)
+      else { return }
+      if text == "@available", tokens[word..<start].contains(where: { $0.code == "unavailable" }) {
+        isUnavailable = true
+      }
+      words.insert(text)
+      start = word
+    }
+  }
+}
+
 /// The lexer reads the dot after an optional or a forced value and its mark as one operator.
 let memberDots: Set<String> = [".", "?.", "!."]
 
