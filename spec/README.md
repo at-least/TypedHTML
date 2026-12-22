@@ -33,7 +33,7 @@ What `swift run generate` reads and what the hand-written code cites; nothing is
   ids approximates (decision 36).
 - `browsing-the-web.html`: a URL's indicated part, for an `href` of `#id` (decision 36); `url.html`,
   percent-decoding.
-- `interaction.html`: `hidden` and inert subtrees, which take no focus (decision 36).
+- `interaction.html`: `hidden` and inert subtrees and what is disabled, which take no focus (decision 36).
 - `htmx/`, its provenance and htmx's version in `htmx.date`: htmx's reference and the pages of the attributes `Hx`
   types (decision 27).
 - `gomponents/`: maragu.dev/gomponents' `html` package (`html-elements.go.txt`, `html-attributes.go.txt`) and

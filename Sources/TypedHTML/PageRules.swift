@@ -494,7 +494,7 @@ private func ariaRules(_ visit: Visit) -> [Broken] {
 }
 
 /// html-aria.html's focusable element. Not `details` (its `summary` takes the focus) nor `img` (a usemap's areas take
-/// it); `hidden` and `inert` by interaction.html.
+/// it); `hidden`, `inert` and what is actually disabled, whatever its `tabindex`, by interaction.html's focusable area.
 private func isFocusable(_ visit: Visit) -> Bool {
   let element = visit.element
   if ([element] + visit.ancestorsNearestFirst).contains(where: {
@@ -502,24 +502,33 @@ private func isFocusable(_ visit: Visit) -> Bool {
   }) {
     return false
   }
+  if isDisabled([element] + visit.ancestorsNearestFirst) { return false }
   if element.has("tabindex")
     || (element.has("contenteditable") && element["contenteditable"] != "false")
   {
     return true
   }
-  if isDisabled(visit) { return false }
   if element.name == "summary" { return true }
   return isInteractive(element) && !["label", "details", "img"].contains(element.name)
 }
 
-/// form-control-infrastructure.html: "is a descendant of a fieldset element whose disabled attribute is specified,
-/// and is not a descendant of that fieldset element's first legend element child".
-private func isDisabled(_ visit: Visit) -> Bool {
-  let element = visit.element
-  guard ["button", "input", "select", "textarea"].contains(element.name) else { return false }
+/// semantics-other.html's "actually disabled", of the first element of `path`, its ancestors after it, nearest first.
+/// An option or optgroup is by its own attribute, or as the optgroup or select it stands in is. A control or a fieldset
+/// is by its own, or by form-control-infrastructure.html: "is a descendant of a fieldset element whose disabled
+/// attribute is specified, and is not a descendant of that fieldset element's first legend element child".
+private func isDisabled(_ path: [CheckedElement]) -> Bool {
+  guard let element = path.first else { return false }
+  let ancestors = path.dropFirst()
+  if ["option", "optgroup"].contains(element.name) {
+    return element.has("disabled")
+      || ["optgroup", "select"].contains(ancestors.first?.name) && isDisabled(Array(ancestors))
+  }
+  guard ["button", "input", "select", "textarea", "fieldset"].contains(element.name) else {
+    return false
+  }
   if element.has("disabled") { return true }
   var below = element
-  for ancestor in visit.ancestorsNearestFirst {
+  for ancestor in ancestors {
     if ancestor.name == "fieldset" && ancestor.has("disabled")
       && ancestor.children.first(where: { $0.name == "legend" }) !== below
     {

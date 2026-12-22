@@ -99,6 +99,19 @@ private func missing(_ id: String, _ attribute: String = "for", path: String = "
     Div(inert: true, children: [Button(aria: hidden, children: [])]),
     Div(hidden: true, children: [A(href: "/jobs", aria: hidden, children: [])]),
     Fieldset(disabled: true, children: [Input(name: "q", aria: hidden)]),
+    // interaction.html: a focusable area "is not actually disabled", whatever its tabindex.
+    Button(disabled: true, tabindex: -1, aria: hidden, children: []),
+    Fieldset(disabled: true, children: [Button(tabindex: 0, aria: hidden, children: [])]),
+    Fieldset(disabled: true, tabindex: 0, aria: hidden, children: []),
+    Fieldset(disabled: true, children: [Fieldset(tabindex: 0, aria: hidden, children: [])]),
+    Select(options: [
+      Option(disabled: true, tabindex: 0, aria: hidden, text: "a"),
+      Optgroup(
+        disabled: true, label: "b", options: [Option(tabindex: 0, aria: hidden, text: "c")]),
+    ]),
+    Fieldset(
+      disabled: true,
+      children: [Select(options: [Option(tabindex: 0, aria: hidden, text: "d")])]),
     Img(
       alt: .text("Floor plan"), src: "/plan.png", aria: hidden,
       attributes: [Attribute(name: "usemap", value: "#rooms")]),
@@ -118,6 +131,17 @@ private func missing(_ id: String, _ attribute: String = "for", path: String = "
   #expect(
     lines(page) == [
       "Pages/Jobs.swift:42: fieldset > legend > input: aria-hidden=\"true\" on a focusable <input>: drop it, or take the element out of the focus order"
+    ])
+}
+
+@Test func ariaHiddenOnAnOptionThatTakesFocusIsRefused() {
+  let page = Select(options: [
+    Option(
+      tabindex: 0, aria: ARIA(hidden: true), text: "a", fileID: "Pages/Jobs.swift", line: 42)
+  ])
+  #expect(
+    lines(page) == [
+      "Pages/Jobs.swift:42: select > option: aria-hidden=\"true\" on a focusable <option>: drop it, or take the element out of the focus order"
     ])
 }
 
