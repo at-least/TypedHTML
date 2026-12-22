@@ -27,6 +27,9 @@ func markupIDs(_ html: String) -> [String] {
     while let byte = at(0), !stop(byte) { position += 1 }
     return Array(bytes[start..<position])
   }
+  func endsTagName(_ byte: UInt8) -> Bool {
+    isASCIIWhitespace(byte) || byte == UInt8(ascii: ">") || byte == UInt8(ascii: "/")
+  }
   func skipSpace() {
     while let byte = at(0), isASCIIWhitespace(byte) { position += 1 }
   }
@@ -49,16 +52,12 @@ func markupIDs(_ html: String) -> [String] {
       skip(past: ">")
     } else if starts("</") {
       position += 2
-      let name = word(until: {
-        isASCIIWhitespace($0) || $0 == UInt8(ascii: ">") || $0 == UInt8(ascii: "/")
-      })
+      let name = word(until: endsTagName)
       if asciiLowercasedString(name) == "template" { templateDepth = max(0, templateDepth - 1) }
       skip(past: ">")
     } else if let next = at(1), isASCIILetter(next) {
       position += 1
-      let name = asciiLowercasedString(
-        word(until: { isASCIIWhitespace($0) || $0 == UInt8(ascii: ">") || $0 == UInt8(ascii: "/") })
-      )
+      let name = asciiLowercasedString(word(until: endsTagName))
       var id: String?
       while let byte = at(0), byte != UInt8(ascii: ">") {
         if isASCIIWhitespace(byte) || byte == UInt8(ascii: "/") {
@@ -96,7 +95,10 @@ func markupIDs(_ html: String) -> [String] {
       } else if name == "plaintext" {
         position = bytes.count
       } else if rawTextElements.contains(name) {
-        skip(past: "</" + name, caseInsensitive: true)
+        // "</textarea-end>" is the element's text (parsing.html, the RCDATA and RAWTEXT end tag name states).
+        repeat {
+          skip(past: "</" + name, caseInsensitive: true)
+        } while at(0).map { !endsTagName($0) } ?? false
       }
     } else {
       position += 1

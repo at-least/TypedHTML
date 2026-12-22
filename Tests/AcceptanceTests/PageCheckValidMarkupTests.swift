@@ -43,6 +43,20 @@ private func missing(_ id: String, _ attribute: String = "for", path: String = "
   #expect(lines(page) == [])
 }
 
+/// parsing.html, the RCDATA and RAWTEXT end tag name states: a name that only starts with the element's ends nothing.
+@Test func anIDInTheTextOfARawTextElementAfterALongerEndTagIsNotOne() {
+  let page = document([
+    Div(id: "sample", children: []),
+    Raw(
+      reason: "a vendor's example",
+      html:
+        #"<textarea>a </textarea-end> <i id="sample"></i></TextArea ><script>'</scripts><i id="sample">'</script/><b id="after"></b>"#
+    ),
+    Label(for: "after", children: []),
+  ])
+  #expect(lines(page) == [])
+}
+
 @Test func anIDInRawsCommentScriptOrTemplateIsNotOne() {
   let page = document([
     Raw(
