@@ -18,13 +18,15 @@ func theLibraryBreaksNoSourceRule(target: String, allowedImports: Set<String>) t
   var findings: [String] = []
   for file in files.sorted() {
     let source = try String(contentsOf: sources.appendingPathComponent(file), encoding: .utf8)
-    findings += sourceFindings(lex(source), allowedImports: allowedImports).map {
+    let tokens = lex(source)
+    findings += sourceFindings(tokens, allowedImports: allowedImports).map {
       "Sources/\(target)/\(file):\($0)"
     }
     // A consumer of TypedHTML never imports the module or sees its names.
-    for line in source.split(separator: "\n") where line.contains("import AttributeRules") {
+    for (index, token) in tokens.enumerated() where token.kind == .word && token.text == "import" {
       #expect(
-        line == "internal import AttributeRules", "\(file): write internal import AttributeRules")
+        tokens[..<index].last?.text == "internal",
+        "\(file):\(token.line): write internal import AttributeRules")
     }
   }
   #expect(findings == [])
@@ -297,24 +299,45 @@ func aLiteralOrACommentIsNotRead(source: String) {
 @Test func theAcceptanceTestsImportOnlyWhatASiteImports() throws {
   let tests = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
     .deletingLastPathComponent().appending(path: "AcceptanceTests")
-  let allowed: Set<String> = [
-    "import TypedHTML", "@_spi(Raw) import TypedHTML", "import Testing", "import Foundation",
-    "import Synchronization",
-  ]
   var refused: [String] = []
   for file in try FileManager.default.contentsOfDirectory(atPath: tests.path).sorted()
   where file.hasSuffix(".swift") {
     let source = try String(contentsOf: tests.appending(path: file), encoding: .utf8)
-    for (index, line) in source.split(separator: "\n", omittingEmptySubsequences: false)
-      .enumerated()
-    where line.contains("import ") && !line.hasPrefix("//") && !line.hasPrefix(" ")
-      && !allowed.contains(String(line))
-    {
-      refused.append("Tests/AcceptanceTests/\(file):\(index + 1): \(line)")
-    }
+    refused += importsNoSiteWrites(source).map { "Tests/AcceptanceTests/\(file):\($0)" }
   }
   #expect(
     refused == [],
     "an acceptance test imports what a site imports: TypedHTML (or its Raw SPI), Testing, Foundation, Synchronization; move a test of an internal to a unit test target"
   )
+}
+
+/// Each import a site does not write, by the line it stands on, whatever its layout.
+@Test(arguments: [
+  (
+    "import TypedHTML\n@_spi(Raw) import TypedHTML\nimport Testing\n// @testable import TypedHTML",
+    []
+  ),
+  ("#if os(Linux)\n  @testable import TypedHTML\n#endif", ["2: @testable"]),
+  ("@testable\nimport TypedHTML", ["1: @testable"]),
+  ("import\tSourceRules", ["1: import SourceRules"]),
+  ("@_spi(Other) import TypedHTML", ["1: @_spi(Other)"]),
+])
+func anImportNoSiteWritesIsFound(source: String, want: [String]) {
+  #expect(importsNoSiteWrites(source) == want)
+}
+
+private func importsNoSiteWrites(_ source: String) -> [String] {
+  let modules: Set<String> = ["TypedHTML", "Testing", "Foundation", "Synchronization"]
+  let tokens = lex(source).filter { $0.kind != .string }
+  return tokens.enumerated().compactMap { index, token in
+    let next = tokens.dropFirst(index + 1).prefix(3).map(\.text)
+    switch token.text {
+    case "@testable": return "\(token.line): @testable"
+    case "@_spi" where next != ["(", "Raw", ")"]:
+      return "\(token.line): @_spi\(next.joined())"
+    case "import" where !modules.contains(next.first ?? ""):
+      return "\(token.line): import \(next.first ?? "")"
+    default: return nil
+    }
+  }
 }
