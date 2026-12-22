@@ -491,7 +491,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `PhrasingPart` (a part's init builds its content where it is called). A closure is a body of its own, as it is its
     own frame. Part names are gathered over all the paths of one run and the files of `--parts-from`, so a part a target
     calls from a module it depends on counts too; so are the type names they declare, which the consumer rules below
-    read as the site's own, so `--parts-from` never names TypedHTML.
+    read as the site's own, so neither it nor `--parts-from-list` ever names TypedHTML.
 
     Its need: decisions 31 and 37 measured that a one-expression page costs a debug frame and a type check that grow
     with its size, the type check faster than linearly, and that parts are the remedy; nothing refused the large
@@ -608,8 +608,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     fails when building it builds TypedHTML).
 
     **The plugin.** A SwiftPM build tool plugin runs `typedhtml-lint` over the target's Swift files as one build
-    command, every module it depends on given with `--parts-from` but TypedHTML (it declares no part, and its names read
-    from a module would be the site's own); each refusal is a line `<file>:<line>: error: <message>`, which the build
+    command, each source file of the modules it depends on named in the file `--parts-from-list` gives but TypedHTML's
+    (it declares no part, and its names read from a module would be the site's own; by file, as a manifest's `exclude:`
+    leaves files out of a module's folder, whose names are not the site's); each refusal is a line `<file>:<line>: error: <message>`, which the build
     prints as the compiler's errors are, and its exit status fails the build. The command's inputs are those files, so
     it runs again when one changes and not on a build that changed none (seen: no run on a second `swift build`, one
     after a `touch`). A build tool plugin on the command line asks no permission; macOS runs it in a sandbox that may

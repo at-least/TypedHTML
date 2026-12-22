@@ -9,7 +9,7 @@ struct TypedHTMLLint: BuildToolPlugin {
     guard let module = target.sourceModule else { return [] }
     let sources = module.sourceFiles(withSuffix: "swift").map(\.url)
     guard !sources.isEmpty else { return [] }
-    // Not TypedHTML: a module given to --parts-from declares the site's own names, which the consumer rules let pass.
+    // Not TypedHTML: a module given to --parts-from-list declares the site's own names, which the consumer rules let pass.
     let dependencies = module.recursiveTargetDependencies.compactMap(\.sourceModule).filter {
       $0.name != "TypedHTML"
     }
@@ -30,16 +30,25 @@ struct TypedHTMLLint: BuildToolPlugin {
         return module.recursiveTargetDependencies.contains { ids.contains($0.id) }
       }.flatMap { ["--reaches", "\(module.name)=\($0.package.id)"] }
     }
+    // By file, as the manifest may leave files of a module's folder out. In a file of its own, as the paths of all a
+    // site depends on may be more than a command line holds, and SwiftPM prints the command of a run that refuses.
+    // Written only where it changes, as an input written anew runs the command again.
+    let partFiles = dependencies.flatMap { $0.sourceFiles(withSuffix: "swift").map(\.url) }
+    let parts = context.pluginWorkDirectoryURL.appending(path: "parts-from.txt")
+    let listed = partFiles.map { $0.path + "\n" }.joined()
+    if (try? String(contentsOf: parts, encoding: .utf8)) != listed {
+      try listed.write(to: parts, atomically: true, encoding: .utf8)
+    }
     let arguments =
       ["--manifest", manifest.path, "--target", target.name]
       + using.flatMap { ["--uses-typedhtml", $0.name] }
       + kits.flatMap { ["--kit", "\($0.package.id)=\($0.file.path)"] } + reaches
-      + dependencies.flatMap { ["--parts-from", $0.directoryURL.path] }
+      + ["--parts-from-list", parts.path]
     // An input that is not there fails the build ("Build input file cannot be found").
     let inputs =
       sources + [manifest] + stylesheets(of: target.name, in: config) + kits.map(\.file)
       + (FileManager.default.fileExists(atPath: config.path) ? [config] : [])
-      + dependencies.flatMap { $0.sourceFiles(withSuffix: "swift").map(\.url) }
+      + [parts] + partFiles
     return [
       .buildCommand(
         displayName: "typedhtml-lint \(target.name)",

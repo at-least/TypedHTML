@@ -6,6 +6,7 @@
 # with them; decision 47: on a target without the plugin, once a build, and not on one typedhtml-lint.txt names --unlinted;
 # decision 59: only on a target whose dependencies reach TypedHTML, and on an --unlinted line naming one that does not.
 # Decision 60: on a target reaching a kit (Tests/testdata/PluginKit, whose typedhtml-kit.txt names CardLint) without its plugin.
+# Its manifest leaves Kit's Excluded.swift out, whose Div is therefore not the site's: Badge.swift's are TypedHTML's.
 # Decision 66: on a class the target's stylesheet does not define, and, with no source changed, again when the stylesheet
 # is built, loses a rule or gets it back, as it is an input of the command; on one that is missing, with what builds it.
 # The tool itself builds without TypedHTML, refuses a file it reads that is missing or a folder at its path, and follows
@@ -142,7 +143,7 @@ sheet="$fixture/.build/styled.css"
 mkdir -p "$(dirname "$sheet")"
 # styled <what the stylesheet is> <the line the build must say, or nothing where it must pass>
 styled() {
-  local said code=0
+  local code=0
   said=$(swift build --package-path "$fixture" --scratch-path .build/plugin-fixture --target Styled 2>&1) || code=$?
   if [[ -z $2 ]]; then
     [[ $code == 0 ]] || {
@@ -164,4 +165,15 @@ printf '.card{margin:0}' >"$sheet"
 styled "without .wide" "Sources/Styled/Styled.swift:5: error: Class \"wide\": no selector of .build/styled.css names it: if it is new, run scripts/plugin.sh and build again"
 printf '.card{margin:0}.wide{width:100%%}' >"$sheet"
 styled "whole again" ""
+# The list of files the plugin writes is an input too, so one written at each build would run the lint at each.
+ran="typedhtml-lint: 1 files, largest body"
+grep -qF "$ran" <<<"$said" || {
+  echo "plugin: the build of a changed stylesheet prints no \"$ran\", the tool's summary, by which the next check knows a run" >&2
+  exit 1
+}
+styled "as it was" ""
+grep -qF "$ran" <<<"$said" && {
+  echo "plugin: a build of Styled with nothing changed ran typedhtml-lint again: an input of its command is written at each build" >&2
+  exit 1
+}
 echo "plugin: the fixture's build failed on Page.swift's and Cut.swift's bodies, Shapes.swift's siblings, Badge.swift's node, literals, force unwrap, unsafe and undefined class, Site's settings, Kit without the plugin, Site without PluginKit's CardLint, and Tool's needless --unlinted line; Styled was refused with its stylesheet missing and without a rule, and built with it whole"

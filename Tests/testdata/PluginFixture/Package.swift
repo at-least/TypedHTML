@@ -6,7 +6,7 @@ let package = Package(
   platforms: [.macOS(.v15)],
   dependencies: [.package(name: "TypedHTML", path: "../../.."), .package(path: "../PluginKit")],
   targets: [
-    .target(name: "Kit", dependencies: [.product(name: "TypedHTML", package: "TypedHTML")]),
+    .target(name: "Kit", dependencies: [.product(name: "TypedHTML", package: "TypedHTML")], exclude: ["Excluded.swift"]),
     .target(
       name: "Site",
       dependencies: [

@@ -20,6 +20,8 @@ package struct LintArguments: Sendable {
   package let paths: [String]
   package let printsCounts: Bool
   package let partsFrom: [String]
+  /// Files that name such a path a line, as the plugin gives each source file of the modules a target depends on.
+  package let partsFromLists: [String]
   package let target: (name: String, manifestPath: String)?
   /// Decision 59: the plugin names each target of the package whose dependencies reach TypedHTML.
   package let usingTypedHTML: Set<String>
@@ -32,6 +34,7 @@ package struct LintArguments: Sendable {
     var paths: [String] = []
     var printsCounts = false
     var partsFrom: [String] = []
+    var partsFromLists: [String] = []
     var manifest: String?
     var target: String?
     var usingTypedHTML: Set<String> = []
@@ -55,6 +58,7 @@ package struct LintArguments: Sendable {
       }
       switch argument {
       case "--parts-from": partsFrom.append(value)
+      case "--parts-from-list": partsFromLists.append(value)
       case "--manifest": manifest = value
       case "--uses-typedhtml": usingTypedHTML.insert(value)
       case "--kit", "--reaches":
@@ -75,6 +79,7 @@ package struct LintArguments: Sendable {
     self.paths = paths
     self.printsCounts = printsCounts
     self.partsFrom = partsFrom
+    self.partsFromLists = partsFromLists
     self.usingTypedHTML = usingTypedHTML
     self.kits = kits
     self.reaches = reaches
@@ -83,6 +88,7 @@ package struct LintArguments: Sendable {
 
 private let optionValues = [
   "--parts-from": "the path of a file or folder whose parts and type names count",
+  "--parts-from-list": "the path of a file that names, a line each, what --parts-from takes",
   "--manifest": "the path of the package's Package.swift",
   "--target": "the name of the target the files are",
   "--uses-typedhtml": "the name of a target whose dependencies reach TypedHTML",

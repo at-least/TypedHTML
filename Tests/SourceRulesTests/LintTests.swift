@@ -31,11 +31,12 @@ func anOptionWithoutItsValueIsRefused(arguments: [String]) {
   #expect(plain.target == nil)
   let plugin = try LintArguments([
     "--counts", "--manifest", "/p/Package.swift", "--parts-from", "/p/Kit", "--target", "Site",
-    "--parts-from", "/p/Util", "/p/Site",
+    "--parts-from", "/p/Util", "--parts-from-list", "/p/parts.txt", "/p/Site",
   ])
   #expect(plugin.paths == ["/p/Site"])
   #expect(plugin.printsCounts == true)
   #expect(plugin.partsFrom == ["/p/Kit", "/p/Util"])
+  #expect(plugin.partsFromLists == ["/p/parts.txt"])
   #expect(plugin.target?.name == "Site")
   #expect(plugin.target?.manifestPath == "/p/Package.swift")
 }

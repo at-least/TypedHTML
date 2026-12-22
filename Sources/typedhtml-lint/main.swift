@@ -64,7 +64,11 @@ func read(_ path: String) throws -> (path: String, text: String) {
 func run(_ arguments: [String]) throws -> Int32 {
   let arguments = try LintArguments(arguments)
   let files = try arguments.paths.flatMap { try swiftFiles(under: $0) }.map(read)
-  let partSources = try arguments.partsFrom.flatMap { try swiftFiles(under: $0) }.map(read)
+  let listed = try arguments.partsFromLists.flatMap {
+    try read($0).text.split(separator: "\n").map(String.init)
+  }
+  let partSources = try (arguments.partsFrom + listed).flatMap { try swiftFiles(under: $0) }.map(
+    read)
   let target = try arguments.target.map { target in
     let manifest = try read(target.manifestPath)
     var config = LintConfig.empty
