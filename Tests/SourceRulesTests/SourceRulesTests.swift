@@ -341,3 +341,17 @@ private func importsNoSiteWrites(_ source: String) -> [String] {
     }
   }
 }
+
+/// The compiler's words README.md quotes are those the fixtures hold the compiler to (decision 15).
+@Test(arguments: ["div-in-p", "li-in-div"])
+func readmesCompileErrorsAreTheFixtures(fixture: String) throws {
+  let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    .deletingLastPathComponent()
+  let readme = try String(contentsOf: root.appending(path: "README.md"), encoding: .utf8)
+    .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+  let source = try String(
+    contentsOf: root.appending(path: "Tests/CompileFail/\(fixture).swift"), encoding: .utf8)
+  let first = try #require(source.split(separator: "\n").first)
+  let words = first.replacing(/^\/\/ error: (is unavailable: )?/, with: "")
+  #expect(readme.contains("\"\(words)\""), "README.md quotes no \"\(words)\"")
+}
