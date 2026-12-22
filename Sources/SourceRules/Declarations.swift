@@ -52,16 +52,34 @@ let memberDots: Set<String> = [".", "?.", "!."]
 
 /// Whether the word at `index` is a name there, whatever keyword it is spelled as: a member after a dot (`x.init`), or
 /// an argument's or a parameter's label, before its `:` (`class: tones`) or before the name the body knows the
-/// parameter by (`class tones: [Class]`). Swift takes every keyword but `let`, `var` and `inout` as a label. Each
-/// reader that looks for a keyword asks this first.
+/// parameter by (`class tones: [Class]`), with the parameter's attributes before it or none. Swift takes every keyword
+/// but `let`, `var` and `inout` as a label. Each reader that looks for a keyword asks this first.
 func isName(at index: Int, in tokens: [Token]) -> Bool {
   guard tokens[index].kind == .word else { return false }
   let before = index > 0 ? tokens[index - 1].code : ""
   if memberDots.contains(before) { return true }
   guard index + 1 < tokens.count else { return false }
   if tokens[index + 1].code == ":" { return true }
-  return ["(", ","].contains(before) && !["let", "var", "inout"].contains(tokens[index].code)
-    && tokens[index + 1].kind == .word && index + 2 < tokens.count && tokens[index + 2].code == ":"
+  guard !["let", "var", "inout"].contains(tokens[index].code), tokens[index + 1].kind == .word,
+    index + 2 < tokens.count, tokens[index + 2].code == ":"
+  else { return false }
+  let start = beforeAttributes(of: index, in: tokens)
+  return start > 0 && ["(", ","].contains(tokens[start - 1].code)
+}
+
+/// The first token of the attributes that stand before the one at `index`, or `index` where there is none.
+private func beforeAttributes(of index: Int, in tokens: [Token]) -> Int {
+  var start = index
+  while start > 0 {
+    var word = start - 1
+    if tokens[word].code == ")" {
+      guard let open = matchingOpen(before: word, in: tokens), open > 0 else { return start }
+      word = open - 1
+    }
+    guard tokens[word].code.hasPrefix("@") else { return start }
+    start = word
+  }
+  return start
 }
 
 struct Declaration {

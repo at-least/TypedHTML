@@ -352,6 +352,7 @@ func aListOfClassesIsReadThroughItsMethods(expression: String) {
   "struct Part { var label: String\n func f() { label = \"x-1\"\n var label: Class = \"c-1\"\n label = \"c-2\" } }",
   "struct Part { func f() { tone = \"c-1\" }\n var tone: Class }",
   "struct Part { var label: Class\n func f() { if all({ let label = words; return label == \"x-1\" }) { label = \"c-1\" } } }",
+  "struct Part { var tones: [Class]\n func f(tones: inout [String]) -> (case: Int, x: Int) { tones.append(\"x-1\") } }",
 ])
 func aNameIsReadWhereItIsDeclared(source: String) {
   let words = lex(source).filter { $0.kind == .string }.map(\.text)
