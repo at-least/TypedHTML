@@ -101,7 +101,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     runtime's, which Foundation re-exports). Attributes with one list share the enum of the shortest-named
     (`formmethod` takes `FormMethod`, `formenctype` `Enctype`), so an enum belongs to no element to nest in, and
     `Input.Type` would be the metatype. "The empty string", which the index lists beside the keyword it stands for,
-    is no case; a list the index leaves open (`button`'s `command`, `script`'s `type`) is `String`.
+    is no case; a list the index leaves open (`script`'s `type`) is `String`, but for `button`'s `command` (55).
 17. **Where the index is not followed exactly yet**, each a simplification a later stage may lift: the transparent
     elements but `a`, `ins` and `del` (`canvas`, `object`, `slot`) take and are `Phrasing`; a starred category,
     which holds under a condition (`link` and `meta` are phrasing only in the body), is not typed; `hidden` is a `Bool`
@@ -402,8 +402,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
       which a consumer would download and build for one test), so a package building parts on TypedHTML applies them to
       its own library from its tests, naming the modules it may import and adding its own rules over the same tokens (a
       string or regex token keeps its literal's text, which the rules do not read as code, and any bytes lex without a
-      trap). That is the product's public surface, `lex`, `Token`, `SourceFinding` and `sourceFindings` (what ciderui's
-      Swift kit uses); what only `typedhtml-lint` and this package's tests use is `package`, so it can change with them.
+      trap). That and decision 63's init reader are the product's public surface, which
+      `thePublicSurfaceIsTheLexerTheRulesAndTheInitReader` holds; what only `typedhtml-lint` and this package's tests
+      use is `package`, so it can change with them.
       No compile-time check was found: the compiler accepts a stored `var` in a `Sendable` struct. Swift 6 already
       refuses a stored `static var`, so that rule only says why earlier.
     - The one exception is by shape, not by name: a stored `var` stands in a struct whose own inheritance clause is `~Copyable` (not a generic
@@ -646,7 +647,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
 42. **Text a name requires is `Words`; a link or button with no name is refused.** `Words` is text that names or
     stands for something: made from a literal, interpolated or not, as `ID` is, or from text made at run time by
     `Words(text)`, `nil` when it is blank (52), and refused where an element or
-    `ARIA` takes it, at that line (32, 53), when it is empty or ASCII whitespace alone. It is the type of each
+    `ARIA` takes it, at that line (32, 53), when it is blank (57). It is the type of each
     parameter whose specification gives the text no meaning empty: `ARIA(label:)` (accname-1.2.html skips an
     aria-label that is empty "when trimmed of whitespace") and `roledescription:` (wai-aria-1.2.html: not exposed
     when "empty or contains only whitespace characters"), `Alt.text` (`alt=""` is `.decorative`, so an empty `.text`
@@ -799,9 +800,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     reads settings, or a `for <t> in package.targets { <t>.plugins = … }` gives it to the target. It refuses each that
     does not, at its `name:` line: `<path>/Package.swift:<line>: error: target <T> builds without the TypedHTMLLint
     plugin: add .plugin(name: "TypedHTMLLint", package: "TypedHTML") to its plugins:, or name it in
-    typedhtml-lint.txt as --unlinted <T>: <why it builds no page>` (one fix for a target with a `plugins:` list and one
-    without). A target that builds no page (a generator, the lint's own tests) is a line of `typedhtml-lint.txt`,
-    `--unlinted <target>: <reason>`, refused at its line without a reason, naming no `.target`, `.executableTarget` or
+    typedhtml-lint.txt as --unlinted <T>: <why it builds no page>`. A target that builds no page (a generator, the lint's
+    own tests) is a line of `typedhtml-lint.txt`, `--unlinted <target>: <reason>`, refused at its line without a reason, naming no `.target`, `.executableTarget` or
     `.testTarget` of the manifest (a target removed, or a `.binaryTarget`, which is not checked; taken when a target's
     name is not read, as it may be that one), or naming one that applies the plugin (a line no longer true); a passing
     run's summary adds `; <n> unlinted (<T>: <reason>; …)`, as it does the excluded files.
