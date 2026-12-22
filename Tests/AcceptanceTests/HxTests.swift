@@ -170,6 +170,16 @@ import TypedHTML
     "htmx reads target: up to a space unless the selector is in parentheses")
 }
 
+/// CSS.escape writes a leading digit as "\31 ", whose space would end the modifier.
+@Test func aTriggerFromAnIDWhoseEscapeHoldsASpaceIsParenthesized() {
+  #expect(
+    Div(
+      hx: Hx(trigger: [
+        HxTrigger(.click, from: .element(.id("1a"))), HxTrigger(.click, from: .element(.id("a1"))),
+      ]), children: []
+    ).render().html == ##"<div hx-trigger="click from:(#\31 a), click from:#a1"></div>"##)
+}
+
 @Test func anIDStartingWithADashAndADigitIsEscaped() {
   #expect(
     Div(hx: Hx(target: .id("-1x")), children: []).render().html

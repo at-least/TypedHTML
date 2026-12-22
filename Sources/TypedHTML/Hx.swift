@@ -288,12 +288,12 @@ public struct CSSSelector: Hashable, Sendable, ExpressibleByStringInterpolation 
     value.hasPrefix("#") && !value.contains(where: \.isWhitespace)
       && value.utf8.dropFirst().allSatisfy { $0 >= 0x80 || isCSSNameByte($0) }
   }
+}
 
-  /// As a trigger modifier's value, parenthesized where it holds whitespace (hx-trigger.html: "from:(form input) or
-  /// from:closest (form input)").
-  var modifierText: String {
-    value.contains(where: \.isWhitespace) ? "(\(value))" : value
-  }
+/// A selector as a trigger modifier's value, parenthesized where it holds whitespace (hx-trigger.html: "from:(form
+/// input) or from:closest (form input)").
+private func modifierText(_ selector: String) -> String {
+  selector.contains(where: \.isWhitespace) ? "(\(selector))" : selector
 }
 
 /// htmx's extended CSS selector.
@@ -317,14 +317,17 @@ public enum HxSelector: Hashable, Sendable {
     if case .id(let id) = self { [id] } else { [] }
   }
 
-  /// `parenthesized`: as a trigger modifier's value, each selector its `modifierText`.
+  /// `parenthesized`: as a trigger modifier's value, each selector its `modifierText`, an id's too, whose escape may
+  /// hold a space.
   func text(parenthesized: Bool) -> String {
     func css(_ selector: CSSSelector) -> String {
-      parenthesized ? selector.modifierText : selector.value
+      parenthesized ? modifierText(selector.value) : selector.value
     }
     switch self {
     case .this: return "this"
-    case .id(let id): return "#" + cssIdentifier(id.value)
+    case .id(let id):
+      let selector = "#" + cssIdentifier(id.value)
+      return parenthesized ? modifierText(selector) : selector
     case .css(let selector): return css(selector)
     case .closest(let selector): return "closest " + css(selector)
     case .find(let selector): return "find " + css(selector)
@@ -481,7 +484,7 @@ public struct HxTrigger: Sendable {
     if let delay, let text = timing(delay, into: &found) { words.append("delay:" + text) }
     if let throttle, let text = timing(throttle, into: &found) { words.append("throttle:" + text) }
     if let from { words.append("from:" + from.text) }
-    if let target { words.append("target:" + target.modifierText) }
+    if let target { words.append("target:" + modifierText(target.value)) }
     if consume { words.append("consume") }
     if let queue { words.append("queue:" + queue.rawValue) }
     // Decision 53: a refused trigger is left out, as a custom event's "[" would start a filter htmx runs as script.
