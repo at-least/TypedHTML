@@ -83,8 +83,10 @@ func nestedLevels(of value: Any) -> Int {
   (value as? any Nested)?.levels ?? 0
 }
 
-let nestedTooDeep: Wording =
-  "nested deeper than \(nestingLimit) elements: build the deep levels as a list of siblings; its children are left out"
+/// `field`: the label of the one left out, as the call that made the element writes it.
+func nestedTooDeep(leavingOut field: StaticString) -> Wording {
+  "nested deeper than \(nestingLimit) elements: build the deep levels as a list of siblings; what \(field) holds is left out"
+}
 
 extension Optional: WalkedNode where Wrapped: Node {
   var levels: Int {

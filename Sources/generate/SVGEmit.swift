@@ -134,7 +134,8 @@ struct SVGEmitter {
     out += checks.map { "    \($0)\n" }.joined()
     out +=
       element.content == .children
-      ? "    let levels = nestedLevels(children) + 1\n" + capSource : "    let levels = 1\n"
+      ? "    let levels = nestedLevels(children) + 1\n" + capSource(leavingOut: ["children"])
+      : "    let levels = 1\n"
     out += "    let refused = found.list\n"
     out += "    storage = Storage(\n"
     out += stored.map { field in

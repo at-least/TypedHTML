@@ -67,7 +67,7 @@ private func nested(_ depth: Int) -> any Flow {
   #expect(tree.render().html == "<div></div>")
   #expect(
     tree.check().map(\.withValue) == [
-      "AcceptanceTests/StackTests.swift:\(nestedLine): div: nested deeper than 128 elements: build the deep levels as a list of siblings; its children are left out"
+      "AcceptanceTests/StackTests.swift:\(nestedLine): div: nested deeper than 128 elements: build the deep levels as a list of siblings; what children: holds is left out"
     ])
 }
 
@@ -96,27 +96,41 @@ private func depth(_ html: String) -> Int {
 }
 
 /// An element of fields nested by each field that holds others: `Div`'s children are the plain case.
-private let nestings: [(name: String, nest: @Sendable (any Phrasing) -> any Phrasing)] = [
-  ("video fallback", { Video(resource: .src("/v"), fallback: [$0]) }),
-  ("audio fallback", { Audio(resource: .src("/a"), fallback: [$0]) }),
-  ("ruby base", { Ruby(base: [$0], annotation: Rt()) }),
-  ("ruby annotation", { Ruby(base: [], annotation: Rt(children: [$0])) }),
-]
+/// `cut` is the field left out past the cap: nested through its annotation, a ruby's `Rt` is the one cut here.
+private let nestings:
+  [(name: String, cut: String, nest: @Sendable (any Phrasing) -> any Phrasing)] = [
+    ("video fallback", "fallback:", { Video(resource: .src("/v"), fallback: [$0]) }),
+    ("audio fallback", "fallback:", { Audio(resource: .src("/a"), fallback: [$0]) }),
+    ("ruby base", "base:", { Ruby(base: [$0], annotation: Rt()) }),
+    ("ruby annotation", "children:", { Ruby(base: [], annotation: Rt(children: [$0])) }),
+  ]
 
 /// Decision 53: whichever field holds the deep tree, it is refused, and what is kept is the cap and the one level a
-/// field that is kept adds, at most.
+/// field that is kept adds, at most. The refusal names the field left out.
 @Test(.timeLimit(.minutes(1)), arguments: nestings.map(\.name))
 func aTreeNestedThroughAnyFieldIsBounded(name: String) throws {
-  let nest = try #require(nestings.first { $0.name == name }?.nest)
+  let (_, cut, nest) = try #require(nestings.first { $0.name == name })
   let (rendered, refusals) = try #require(
     onThread(stackSize: muslThreadStack) {
       var tree: any Phrasing = "leaf"
       for _ in 0..<200 { tree = nest(tree) }
       let rendered = tree.render()
-      return (rendered.html, rendered.refusals.count)
+      return (rendered.html, rendered.refusals.map(\.rule))
     }, "the thread's result")
   #expect(depth(rendered) <= 129)
-  #expect(refusals > 0)
+  #expect(!refusals.isEmpty)
+  #expect(refusals.allSatisfy { $0.hasSuffix("; what \(cut) holds is left out") }, "\(refusals)")
+}
+
+/// The field left out is not always the one that nests: a ruby's annotation is kept, as it cannot be left out.
+@Test func aRubyTooDeepThroughItsAnnotationLeavesOutItsBase() {
+  var spans: any Phrasing = "leaf"
+  for _ in 0..<127 { spans = Span(children: [spans]) }
+  let rendered = Ruby(base: ["base"], annotation: Rt(children: [spans])).render()
+  #expect(depth(rendered.html) == 129)
+  #expect(!rendered.html.contains("base"))
+  #expect(rendered.refusals.count == 1)
+  #expect(rendered.refusals.first?.rule.hasSuffix("; what base: holds is left out") == true)
 }
 
 @Test(.timeLimit(.minutes(1))) func aTreeNestedThroughCaptionsIsBounded() throws {
@@ -153,7 +167,7 @@ func aTreeNestedThroughAnyFieldIsBounded(name: String) throws {
   #expect(rendered.html == "<div></div>")
   #expect(
     rendered.refusals.map(\.withValue) == [
-      "AcceptanceTests/StackTests.swift:\(nestedLine): nested deeper than 128 elements: build the deep levels as a list of siblings; its children are left out"
+      "AcceptanceTests/StackTests.swift:\(nestedLine): nested deeper than 128 elements: build the deep levels as a list of siblings; what children: holds is left out"
     ])
 }
 

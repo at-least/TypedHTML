@@ -522,8 +522,9 @@ struct Emitter {
   /// left out, and its levels still count, so the element that holds this one is cut in turn: an element of fields is a
   /// level or a few (a table's body, row and cell) past the cap at most.
   private func levelsSource(_ content: Content) -> String {
-    "    let levels = \(levels(of: nestedFields(content)))\n"
-      + (childLists(content).isEmpty ? "" : capSource)
+    let children = childLists(content)
+    return "    let levels = \(levels(of: nestedFields(content)))\n"
+      + (children.isEmpty ? "" : capSource(leavingOut: children.map(\.label)))
   }
 
   private func nestedFields(_ content: Content) -> [Field] {
@@ -636,12 +637,16 @@ let wrappedElements: [String: [String: String]] = [
   "RubyParentheses": ["Rp": "RubyParentheses(open:close:)"],
 ]
 
-/// Decision 53: past the cap the children are left out, and the element's levels are those of what it keeps.
-let capSource = """
-      let isTooDeep = levels > nestingLimit
-      if isTooDeep { found.refuse(nestedTooDeep) }
+/// Decision 53: past the cap the children, the fields `labels`, are left out, and the element's levels are those of what
+/// it keeps.
+func capSource(leavingOut labels: [String]) -> String {
+  let fields = labels.map { $0 + ":" }.joined(separator: " and ")
+  return """
+        let isTooDeep = levels > nestingLimit
+        if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "\(fields)")) }
 
-  """
+    """
+}
 
 let walkedFieldTypes: Set<String> = ["DlGroup", "DlGroups", "TableRows"]
 
