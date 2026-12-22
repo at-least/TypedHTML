@@ -47,6 +47,23 @@ func aClosureIsABodyOfItsOwn(source: String, want: [String]) {
   #expect(sizes(source) == ["Page.swift:1: icon: 3", "Page.swift:2: a closure in icon: 1"])
 }
 
+/// A label before the parameter's own name is one too, and leaves the function's body its name.
+@Test func aKeywordLabellingAParameterIsALabel() {
+  let source = """
+    func badge(class classes: [Class], for items: [Int]) -> Div { Div(children: []) }
+    func other(in box: Int, init first: Int) -> Div { Div(children: []) }
+    """
+  #expect(sizes(source) == ["Page.swift:1: badge: 1", "Page.swift:2: other: 1"])
+}
+
+/// A `class:` starts no declaration, so the elements after it still count in the stored value's body.
+@Test func aStoredValuesBodyRunsPastAKeywordLabel() {
+  #expect(
+    sizes("let page = Div(class: [\"card\"], children: [Hr(), Hr()])\n") == [
+      "Page.swift:1: page: 3"
+    ])
+}
+
 @Test func aBlockBelongsToTheBodyAroundIt() {
   let source = """
     func f(a: Int?, items: [Int]) -> [any Flow] {

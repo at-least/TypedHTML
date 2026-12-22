@@ -156,6 +156,7 @@ struct ClassDeclarations {
     var pending: Scope?
     for (index, token) in tokens.enumerated() where token.isCode {
       switch token.code {
+      case let word where !containerTypes.contains(word) && isName(at: index, in: tokens): break
       case "{":
         var scope = pending ?? Scope()
         scope.body = index..<(matchingClose(after: index, in: tokens) ?? tokens.count)
@@ -170,7 +171,7 @@ struct ClassDeclarations {
         guard index + 1 < tokens.count else { break }
         let name = tokens[index + 1].text
         readParameters(of: member(name), after: index + 1)
-      case "init" where index > 0 && tokens[index - 1].code != ".":
+      case "init":
         guard let type = scopes.last?.type else { break }
         readParameters(of: type, after: index)
       case "case" where scopes.last?.isEnum == true: readCases(after: index)
@@ -225,7 +226,7 @@ struct ClassDeclarations {
       tokens[open].code == "(", let close = matchingClose(after: open, in: tokens)
     else { return }
     let after = tokens[close...].firstIndex {
-      $0.code == "{" || $0.code == "}" || wordsOfTheNextDeclaration.contains($0.code)
+      $0.code == "{" || $0.code == "}" || declarationStarts.contains($0.code)
     }
     let body = after.flatMap { start in
       text(start) == "{" ? matchingClose(after: start, in: tokens).map { start..<$0 } : nil
@@ -337,11 +338,6 @@ struct ClassDeclarations {
     if shape != .other, text(end) == "(", follows(end, in: tokens) { shapes[end] = shape }
   }
 }
-
-/// The words that start a declaration after one with no body.
-private let wordsOfTheNextDeclaration: Set<String> = [
-  "func", "var", "let", "init", "case", "struct", "enum", "class", "extension", "protocol",
-]
 
 /// Whether the bracket at `open` stands right after an expression, so that it calls it or subscripts it.
 func follows(_ open: Int, in tokens: [Token]) -> Bool {

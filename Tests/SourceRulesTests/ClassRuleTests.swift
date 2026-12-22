@@ -313,6 +313,7 @@ func aListOfClassesIsReadThroughItsMethods(expression: String) {
   "func f() -> Class {\n do { try g() } catch let e where name(e) == \"x-1\" { return \"c-1\" }\n catch Oops.bad(\"x-2\") { return \"c-2\" }\n}",
   "func f() -> Class {\n repeat { n += 1 } while name(n) != \"x-1\"\n return \"c-1\"\n}",
   "func pick<T>(_ a: T) -> Class where T: Kind { \"c-1\" }",
+  "extension Part { func paint(_ label: Class, in box: Box) {}\n func f() { label = \"x-1\" } }",
 ])
 func aNameIsReadWhereItIsDeclared(source: String) {
   let words = lex(source).filter { $0.kind == .string }.map(\.text)

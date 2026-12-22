@@ -56,18 +56,17 @@ public func sourceFindings(_ tokens: [Token], allowedImports: Set<String> = []) 
     case "}":
       if scopes.count > 1 { scopes.removeLast() }
     case _ where typeKeywords.contains(token.code):
-      guard let next, next.kind == .word, !keywordsAfterModifierClass.contains(next.code) else {
-        break
-      }
+      guard let names = declaredNames(after: index, in: tokens) else { break }
+      let name = names.joined(separator: ".")
       pendingType = .type(
-        name: next.text, isNoncopyable: suppressesCopyable(afterName: index + 1, in: tokens))
+        name: name, isNoncopyable: suppressesCopyable(afterName: index + 1, in: tokens))
       let modifiers = modifiers(before: index, in: tokens)
       if ["class", "actor"].contains(token.code)
         && (modifiers.contains("public") || modifiers.contains("open"))
       {
         findings.append(
           SourceFinding(
-            line: token.line, problem: "public \(token.text) \(next.text)",
+            line: token.line, problem: "public \(token.text) \(name)",
             fix:
               "every public type is a struct or an enum: make it a struct, holding a class of lets inside if it needs one reference (TypedHTML's decision 31)"
           ))
@@ -98,7 +97,7 @@ public func sourceFindings(_ tokens: [Token], allowedImports: Set<String> = []) 
             "write = nil: a .none default is a value each debug frame of each call keeps a slot for (TypedHTML's decision 37)"
         ))
     case "import"
-    where (index == 0 || tokens[index - 1].code != ".")
+    where !isName(at: index, in: tokens)
       && !allowedImports.contains(next?.code ?? ""):
       let allowed = ["the standard library"] + allowedImports.sorted()
       findings.append(
@@ -166,10 +165,6 @@ private enum Scope: Equatable {
   case type(name: String, isNoncopyable: Bool)
   case block
 }
-
-private let keywordsAfterModifierClass: Set<String> = [
-  "func", "var", "let", "subscript", "init", "deinit", "typealias", "case", "static", "final",
-]
 
 private let modifierWords: Set<String> = [
   "public", "open", "package", "internal", "fileprivate", "private", "set", "static", "class",

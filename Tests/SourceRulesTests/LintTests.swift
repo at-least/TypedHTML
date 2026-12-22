@@ -370,6 +370,17 @@ func aNameTheSiteDeclaresIsItsOwn(source: String, kit: String?, want: [String]) 
   #expect(consumerLint(source, kit: kit) == want)
 }
 
+/// `class` before a parameter's own name is its label: the parameters after it are no inheritance clause.
+@Test func aKeywordLabellingAParameterDeclaresNoType() {
+  #expect(
+    consumerLint(
+      """
+      func badge(class classes: [Class] = [], children: [any Flow]) -> Div {
+        Div(class: classes, children: children)
+      }
+      """) == [])
+}
+
 private func literalRefusals(_ expression: String) -> [String] {
   consumerLint("func page() {\n  _ = \(expression)\n}\n")
 }
@@ -700,6 +711,7 @@ func anUnsafeConstructIsRefusedInASite(expression: String, what: String) {
 @Test(arguments: [
   "{ for unsafe in [\"x\"] { print(unsafe) } }", "{ let unsafe = 1; return unsafe + 1 }",
   "f(unsafe: 1)", "[unsafe, 2]", "x.unsafe", "unsafe(1)",
+  "{ func g(unsafe flag: Bool, _ n: Int) {} }",
 ])
 func aNameUnsafeIsNoMarker(expression: String) {
   #expect(literalRefusals(expression) == [])

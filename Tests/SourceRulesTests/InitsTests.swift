@@ -85,6 +85,14 @@ private func onlyInit(_ source: String) throws -> SwiftInit {
   #expect(read.typePaths == ["GlobalNav", "GlobalNav.Link", "GlobalNav.Kind"])
 }
 
+/// `class` before a parameter's own name is its label, and declares no type.
+@Test func aKeywordLabellingAParameterDeclaresNoTypePath() throws {
+  let read = swiftInits(
+    in: "public struct Badge {\n  public init(class classes: [Class] = [], in box: Box) {}\n}\n")
+  #expect(read.typePaths == ["Badge"])
+  #expect(read.inits.map { $0.parameters.map(\.label) } == [["class", "in"]])
+}
+
 /// A generic or failable public init, or one under or holding `#if`, is unread with its line and reason; a call of
 /// `.init` or `self.init` is no declaration.
 @Test func anInitTheReaderCannotReadIsUnreadAtItsLine() {

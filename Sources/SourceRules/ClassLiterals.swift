@@ -193,6 +193,7 @@ package struct ClassReader {
 
     private mutating func readCode(at index: Int) {
       switch text(index) {
+      case let word where word != "Class" && isName(at: index, in: tokens): break
       case "(": open(call(at: index))
       case "[":
         let place = current
@@ -241,9 +242,7 @@ package struct ClassReader {
         // The condition of a repeat, to its line's end.
         value = Stretch(depth: depth, start: index)
       case "if", "guard", "while", "switch", "for", "catch":
-        if text(index + 1) != ":", text(index - 1) != "." {
-          head = Stretch(depth: depth, start: index)
-        }
+        head = Stretch(depth: depth, start: index)
       case "Class" where reader.readsClass && text(index + 1) == "." && text(index + 2) == "init":
         // Class.init passed as a function makes a class of any text.
         if text(index + 3) != "(" {
@@ -253,8 +252,8 @@ package struct ClassReader {
       }
     }
 
-    /// Whether the token at `index` names a member of what stands before it; the lexer reads `?.` as one operator.
-    private func isDot(_ index: Int) -> Bool { [".", "?.", "!."].contains(text(index)) }
+    /// Whether the token at `index` is the dot before a member's name.
+    private func isDot(_ index: Int) -> Bool { memberDots.contains(text(index)) }
 
     /// Whether the token at `index` ends where the next one starts.
     private func touches(_ index: Int) -> Bool {

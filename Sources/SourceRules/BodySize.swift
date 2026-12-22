@@ -209,10 +209,6 @@ private let accessors: Set<String> = ["get", "set", "willSet", "didSet", "_read"
 
 private let patternBefore: Set<String> = ["if", "guard", "while", "case", ",", "catch", "(", "for"]
 
-private let declarationStarts = typeKeywords.union([
-  "var", "let", "func", "init", "deinit", "subscript", "case", "typealias",
-])
-
 private struct BodyCounter: ~Copyable {
   enum Frame {
     case body(index: Int)
@@ -321,14 +317,14 @@ private struct BodyCounter: ~Copyable {
       if let property = pending, property.isProperty, token.line > property.line {
         pending = nil
       }
-      if initializer != nil, declarationStarts.contains(token.code), previous != ".",
+      let isName = isName(at: index, in: tokens)
+      if initializer != nil, declarationStarts.contains(token.code), !isName,
         initializer?.frames == frames.count
       {
         initializer = nil
       }
-      let isName = next?.code == ":" || previous == "."
       switch token.code {
-      case _ where isName && token.kind == .word && !builders.contains(token.code):
+      case _ where isName && !builders.contains(token.code):
         break
       case "(", "[":
         depth += 1

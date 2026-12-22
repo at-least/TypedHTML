@@ -279,3 +279,16 @@ func aLiteralOrACommentIsNotRead(source: String) {
     "an acceptance test imports what a site imports: TypedHTML (or its Raw SPI), Testing, Foundation, Synchronization; move a test of an internal to a unit test target"
   )
 }
+
+/// A keyword before a parameter's own name is its label: an init's body is no type's, and `import` there imports nothing.
+@Test func aKeywordLabellingAParameterIsNoDeclaration() {
+  let source = """
+    public struct Badge {
+      public init(class classes: [Class] = [], import name: String) {
+        var count = 0
+        count += 1
+      }
+    }
+    """
+  #expect(sourceFindings(lex(source)) == [])
+}

@@ -61,7 +61,7 @@ public func swiftInits(in source: String) -> SwiftInits {
       if token.code != "extension" {
         typePaths.insert((scopes.flatMap(\.self) + names).joined(separator: "."))
       }
-    case "init" where index > 0 && tokens[index - 1].code != ".":
+    case "init" where !isName(at: index, in: tokens):
       let path = scopes.flatMap(\.self)
       switch readInit(at: index, in: tokens, bytes: bytes, typePath: path) {
       case .read(let found) where conditionDepth == 0: inits.append(found)
@@ -83,12 +83,11 @@ private enum InitReading {
 }
 
 /// The name a type keyword declares, an extension's dotted one as its parts; `nil` where the keyword is a modifier
-/// (`class func`).
+/// (`class func`) or a label (`class tones: [Class]`).
 func declaredNames(after keyword: Int, in tokens: [Token]) -> [String]? {
   var index = keyword + 1
-  guard index < tokens.count, tokens[index].kind == .word,
-    !["func", "var", "let", "subscript", "init", "deinit", "typealias", "case", "static", "final"]
-      .contains(tokens[index].code)
+  guard !isName(at: keyword, in: tokens), index < tokens.count, tokens[index].kind == .word,
+    !declarationStarts.union(["static", "final"]).contains(tokens[index].code)
   else { return nil }
   var names = [tokens[index].text]
   while tokens[keyword].code == "extension", index + 2 < tokens.count,

@@ -1,5 +1,27 @@
 let typeKeywords: Set<String> = ["struct", "enum", "class", "actor", "extension", "protocol"]
 
+/// The words a declaration starts with, after its modifiers.
+let declarationStarts = typeKeywords.union([
+  "var", "let", "func", "init", "deinit", "subscript", "case", "typealias",
+])
+
+/// The lexer reads the dot after an optional or a forced value and its mark as one operator.
+let memberDots: Set<String> = [".", "?.", "!."]
+
+/// Whether the word at `index` is a name there, whatever keyword it is spelled as: a member after a dot (`x.init`), or
+/// an argument's or a parameter's label, before its `:` (`class: tones`) or before the name the body knows the
+/// parameter by (`class tones: [Class]`). Swift takes every keyword but `let`, `var` and `inout` as a label. Each
+/// reader that looks for a keyword asks this first.
+func isName(at index: Int, in tokens: [Token]) -> Bool {
+  guard tokens[index].kind == .word else { return false }
+  let before = index > 0 ? tokens[index - 1].code : ""
+  if memberDots.contains(before) { return true }
+  guard index + 1 < tokens.count else { return false }
+  if tokens[index + 1].code == ":" { return true }
+  return ["(", ","].contains(before) && !["let", "var", "inout"].contains(tokens[index].code)
+    && tokens[index + 1].kind == .word && index + 2 < tokens.count && tokens[index + 2].code == ":"
+}
+
 struct Declaration {
   let keyword: String
   let name: String
@@ -14,20 +36,9 @@ struct Declaration {
 func declarations(in tokens: [Token]) -> [Declaration] {
   var found: [Declaration] = []
   for (index, keyword) in tokens.enumerated()
-  where keyword.kind == .word && typeKeywords.contains(keyword.code)
-    && (index == 0 || tokens[index - 1].code != ".")
-  {
-    var position = index + 1
-    guard position < tokens.count, tokens[position].kind == .word else { continue }
-    var name = tokens[position].text
-    position += 1
-    while position + 1 < tokens.count, tokens[position].code == ".",
-      tokens[position + 1].kind == .word
-    {
-      name += "." + tokens[position + 1].text
-      position += 2
-    }
-    position = afterAngles(from: position, in: tokens)
+  where typeKeywords.contains(keyword.code) {
+    guard let names = declaredNames(after: index, in: tokens) else { continue }
+    var position = afterAngles(from: index + 2 * names.count, in: tokens)
     guard position < tokens.count, [":", "where", "{"].contains(tokens[position].code) else {
       continue
     }
@@ -50,7 +61,9 @@ func declarations(in tokens: [Token]) -> [Declaration] {
       }
     }
     found.append(
-      Declaration(keyword: keyword.text, name: name, line: keyword.line, inherited: inherited))
+      Declaration(
+        keyword: keyword.text, name: names.joined(separator: "."), line: keyword.line,
+        inherited: inherited))
   }
   return found
 }
@@ -119,12 +132,12 @@ func unsafeUse(at index: Int, in tokens: [Token]) -> String? {
 }
 
 /// Whether the `unsafe` at `index` is the marker, which an expression follows on its line, or a name, as Swift reads
-/// it: after a `.`, before `in`, `is` or `as`, a closer, `,`, `:` or `=`, a binary operator (spaced on both sides or
+/// it: a member or a label (`isName`), before `in`, `is` or `as`, a closer, `,`, `:` or `=`, a binary operator (spaced on both sides or
 /// on neither) or a call's `(` or `[` with no space before, it is a name; before a word, a literal, or a symbol with
 /// space before it and none after (a prefix operator, a leading-dot member, a `(` or `[` starting an expression), the
 /// marker.
 private func isUnsafeMarker(at index: Int, in tokens: [Token]) -> Bool {
-  if index > 0, tokens[index - 1].code == "." { return false }
+  if isName(at: index, in: tokens) { return false }
   guard index + 1 < tokens.count, tokens[index + 1].line == tokens[index].line else { return false }
   let next = tokens[index + 1]
   switch next.kind {
