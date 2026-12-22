@@ -49,20 +49,20 @@ public func sourceFindings(_ tokens: [Token], allowedImports: Set<String> = []) 
   var pendingType: Scope?
   for (index, token) in tokens.enumerated() where token.isCode {
     let next = index + 1 < tokens.count ? tokens[index + 1] : nil
-    switch token.text {
+    switch token.code {
     case "{":
       scopes.append(pendingType ?? .block)
       pendingType = nil
     case "}":
       if scopes.count > 1 { scopes.removeLast() }
-    case _ where typeKeywords.contains(token.text):
-      guard let next, next.kind == .word, !keywordsAfterModifierClass.contains(next.text) else {
+    case _ where typeKeywords.contains(token.code):
+      guard let next, next.kind == .word, !keywordsAfterModifierClass.contains(next.code) else {
         break
       }
       pendingType = .type(
         name: next.text, isNoncopyable: suppressesCopyable(afterName: index + 1, in: tokens))
       let modifiers = modifiers(before: index, in: tokens)
-      if ["class", "actor"].contains(token.text)
+      if ["class", "actor"].contains(token.code)
         && (modifiers.contains("public") || modifiers.contains("open"))
       {
         findings.append(
@@ -82,15 +82,15 @@ public func sourceFindings(_ tokens: [Token], allowedImports: Set<String> = []) 
           line: token.line, problem: "@unchecked Sendable",
           fix: "hold only Sendable lets, so the compiler checks the conformance"))
     case "nonisolated"
-    where next?.text == "(" && index + 2 < tokens.count && tokens[index + 2].text == "unsafe":
+    where next?.code == "(" && index + 2 < tokens.count && tokens[index + 2].code == "unsafe":
       findings.append(
         SourceFinding(
           line: token.line, problem: "nonisolated(unsafe)",
           fix: "make the value a let of a Sendable type, which needs no exemption"))
     case "none"
-    where [",", ")"].contains(next?.text ?? "") && index >= 3
-      && tokens[index - 1].text.hasSuffix(".")
-      && (tokens[index - 2].text == "=" || tokens[index - 3].text == "="):
+    where [",", ")"].contains(next?.code ?? "") && index >= 3
+      && tokens[index - 1].code.hasSuffix(".")
+      && (tokens[index - 2].code == "=" || tokens[index - 3].code == "="):
       findings.append(
         SourceFinding(
           line: token.line, problem: "a parameter defaulted to .none",
@@ -98,8 +98,8 @@ public func sourceFindings(_ tokens: [Token], allowedImports: Set<String> = []) 
             "write = nil: a .none default is a value each debug frame of each call keeps a slot for (TypedHTML's decision 37)"
         ))
     case "import"
-    where (index == 0 || tokens[index - 1].text != ".")
-      && !allowedImports.contains(next?.text ?? ""):
+    where (index == 0 || tokens[index - 1].code != ".")
+      && !allowedImports.contains(next?.code ?? ""):
       let allowed = ["the standard library"] + allowedImports.sorted()
       findings.append(
         SourceFinding(
@@ -111,8 +111,8 @@ public func sourceFindings(_ tokens: [Token], allowedImports: Set<String> = []) 
     // exemption from the concurrency check is refused below, as shared state.
     case _
     where unsafeUse(at: index, in: tokens).map { $0 != "nonisolated(unsafe)" } == true
-      && !(token.text == "unsafe" && index >= 2 && tokens[index - 1].text == "{"
-        && tokens[index - 2].text == "withUTF8Buffer"):
+      && !(token.code == "unsafe" && index >= 2 && tokens[index - 1].code == "{"
+        && tokens[index - 2].code == "withUTF8Buffer"):
       findings.append(
         SourceFinding(
           line: token.line, problem: unsafeUse(at: index, in: tokens) ?? "",
@@ -130,9 +130,9 @@ public func sourceFindings(_ tokens: [Token], allowedImports: Set<String> = []) 
     // Swift.precondition is the same call; another type's method of the name is not. An unavailable init's body,
     // fatalError("unavailable"), never runs.
     case _
-    where traps.contains(token.text) && next?.text == "("
-      && (index < 2 || tokens[index - 1].text != "." || tokens[index - 2].text == "Swift")
-      && !(token.text == "fatalError" && index + 2 < tokens.count
+    where traps.contains(token.code) && next?.code == "("
+      && (index < 2 || tokens[index - 1].code != "." || tokens[index - 2].code == "Swift")
+      && !(token.code == "fatalError" && index + 2 < tokens.count
         && tokens[index + 2].kind == .string && tokens[index + 2].text == "unavailable"):
       findings.append(
         SourceFinding(
@@ -143,8 +143,8 @@ public func sourceFindings(_ tokens: [Token], allowedImports: Set<String> = []) 
     default:
       // A declaration of the name is not a use of it: Lucide has an icon named shuffle.
       guard token.kind == .word, let what = impureNames[token.text],
-        token.text != "open" || next?.text == "(",
-        index == 0 || !["let", "var", "func", "case"].contains(tokens[index - 1].text)
+        token.code != "open" || next?.code == "(",
+        index == 0 || !["let", "var", "func", "case"].contains(tokens[index - 1].code)
       else { break }
       findings.append(
         SourceFinding(
@@ -183,7 +183,7 @@ private func modifiers(before index: Int, in tokens: [Token]) -> Set<String> {
   var words: Set<String> = []
   var position = index - 1
   while position >= 0,
-    modifierWords.contains(tokens[position].text) || tokens[position].text.hasPrefix("@")
+    modifierWords.contains(tokens[position].code) || tokens[position].code.hasPrefix("@")
   {
     words.insert(tokens[position].text)
     position -= 1
@@ -226,18 +226,18 @@ private func isStored(after index: Int, in tokens: [Token]) -> Bool {
   for position in (index + 1)..<tokens.count {
     let token = tokens[position]
     if depth == 0 && token.isCode {
-      if token.line > previousLine && !["{", "=", ".", "->", "&"].contains(token.text) {
+      if token.line > previousLine && !["{", "=", ".", "->", "&"].contains(token.code) {
         return true
       }
-      switch token.text {
+      switch token.code {
       case "=", ";", "}": return true
       case "{":
-        let first = position + 1 < tokens.count ? tokens[position + 1].text : ""
+        let first = position + 1 < tokens.count ? tokens[position + 1].code : ""
         return first == "willSet" || first == "didSet"
       default: break
       }
     }
-    switch token.text {
+    switch token.code {
     case "(", "[": depth += 1
     case ")", "]": depth -= 1
     default: break
@@ -251,9 +251,9 @@ private func isStored(after index: Int, in tokens: [Token]) -> Bool {
 /// a generic parameter's `~Copyable` makes no noncopyable type of the one declared.
 private func suppressesCopyable(afterName name: Int, in tokens: [Token]) -> Bool {
   var index = afterAngles(from: name + 1, in: tokens)
-  guard index < tokens.count, tokens[index].text == ":" else { return false }
-  while index + 1 < tokens.count, !["{", "where"].contains(tokens[index].text) {
-    if tokens[index].text == "~" && tokens[index + 1].text == "Copyable" { return true }
+  guard index < tokens.count, tokens[index].code == ":" else { return false }
+  while index + 1 < tokens.count, !["{", "where"].contains(tokens[index].code) {
+    if tokens[index].code == "~" && tokens[index + 1].code == "Copyable" { return true }
     index += 1
   }
   return false

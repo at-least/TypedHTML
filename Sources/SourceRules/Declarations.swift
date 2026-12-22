@@ -14,36 +14,36 @@ struct Declaration {
 func declarations(in tokens: [Token]) -> [Declaration] {
   var found: [Declaration] = []
   for (index, keyword) in tokens.enumerated()
-  where keyword.kind == .word && typeKeywords.contains(keyword.text)
-    && (index == 0 || tokens[index - 1].text != ".")
+  where keyword.kind == .word && typeKeywords.contains(keyword.code)
+    && (index == 0 || tokens[index - 1].code != ".")
   {
     var position = index + 1
     guard position < tokens.count, tokens[position].kind == .word else { continue }
     var name = tokens[position].text
     position += 1
-    while position + 1 < tokens.count, tokens[position].text == ".",
+    while position + 1 < tokens.count, tokens[position].code == ".",
       tokens[position + 1].kind == .word
     {
       name += "." + tokens[position + 1].text
       position += 2
     }
     position = afterAngles(from: position, in: tokens)
-    guard position < tokens.count, [":", "where", "{"].contains(tokens[position].text) else {
+    guard position < tokens.count, [":", "where", "{"].contains(tokens[position].code) else {
       continue
     }
     var inherited: [String] = []
-    if tokens[position].text == ":" {
+    if tokens[position].code == ":" {
       position += 1
-      while position < tokens.count, !["{", "where"].contains(tokens[position].text) {
+      while position < tokens.count, !["{", "where"].contains(tokens[position].code) {
         let token = tokens[position]
-        if token.text == ".", position + 1 < tokens.count, tokens[position + 1].kind == .word,
+        if token.code == ".", position + 1 < tokens.count, tokens[position + 1].kind == .word,
           !inherited.isEmpty
         {
           inherited[inherited.count - 1] += "." + tokens[position + 1].text
           position += 2
           continue
         }
-        if token.kind == .word, !token.text.hasPrefix("@") {
+        if token.kind == .word, !token.code.hasPrefix("@") {
           inherited.append(token.text)
         }
         position = afterAngles(from: position + 1, in: tokens)
@@ -64,7 +64,7 @@ func typedHTMLName(_ written: String, declared: Set<String>) -> String? {
 /// The lexer joins `>>` into one symbol, so each symbol's `<`s and `>`s are counted.
 func afterAngles(from position: Int, in tokens: [Token]) -> Int {
   guard position < tokens.count, tokens[position].kind == .symbol,
-    tokens[position].text.hasPrefix("<")
+    tokens[position].code.hasPrefix("<")
   else { return position }
   var depth = 0
   var current = position
@@ -85,19 +85,19 @@ func afterAngles(from position: Int, in tokens: [Token]) -> Int {
 /// prefix. After `try`, the `!` is try! only with no space between them: `try !g()` negates what g returns.
 func forced(at index: Int, in tokens: [Token]) -> String? {
   let token = tokens[index]
-  guard token.kind == .symbol, token.text.hasPrefix("!"), !token.text.hasPrefix("!="), index > 0
+  guard token.kind == .symbol, token.code.hasPrefix("!"), !token.code.hasPrefix("!="), index > 0
   else { return nil }
   let before = tokens[index - 1]
   guard before.line == token.line else { return nil }
   let isPostfix =
     switch before.kind {
-    case .word where before.text == "try": before.range.upperBound == token.range.lowerBound
-    case .word: !keywordsBeforeAnExpression.contains(before.text)
-    case .symbol: [")", "]"].contains(before.text)
+    case .word where before.code == "try": before.range.upperBound == token.range.lowerBound
+    case .word: !keywordsBeforeAnExpression.contains(before.code)
+    case .symbol: [")", "]"].contains(before.code)
     case .string, .regex: false
     }
   guard isPostfix else { return nil }
-  return ["as", "try"].contains(before.text) ? "\(before.text)!" : "a force unwrap (!)"
+  return ["as", "try"].contains(before.code) ? "\(before.text)!" : "a force unwrap (!)"
 }
 
 /// Decision 56: the unsafe construct the token at `index` names: the `unsafe` marker or attribute (and
@@ -106,16 +106,16 @@ func forced(at index: Int, in tokens: [Token]) -> String? {
 func unsafeUse(at index: Int, in tokens: [Token]) -> String? {
   let token = tokens[index]
   guard token.kind == .word else { return nil }
-  if token.text == "@unsafe" { return token.text }
-  if token.text == "unsafe" {
+  if token.code == "@unsafe" { return token.text }
+  if token.code == "unsafe" {
     let isExemption =
-      index >= 2 && tokens[index - 1].text == "(" && tokens[index - 2].text == "nonisolated"
+      index >= 2 && tokens[index - 1].code == "(" && tokens[index - 2].code == "nonisolated"
     if isExemption { return "nonisolated(unsafe)" }
     return isUnsafeMarker(at: index, in: tokens) ? "unsafe" : nil
   }
   let isPointerType =
-    token.text.hasPrefix("Unsafe") && token.text.dropFirst(6).first?.isUppercase == true
-  return isPointerType || unsafeFunctions.contains(token.text) ? token.text : nil
+    token.code.hasPrefix("Unsafe") && token.text.dropFirst(6).first?.isUppercase == true
+  return isPointerType || unsafeFunctions.contains(token.code) ? token.text : nil
 }
 
 /// Whether the `unsafe` at `index` is the marker, which an expression follows on its line, or a name, as Swift reads
@@ -124,14 +124,14 @@ func unsafeUse(at index: Int, in tokens: [Token]) -> String? {
 /// space before it and none after (a prefix operator, a leading-dot member, a `(` or `[` starting an expression), the
 /// marker.
 private func isUnsafeMarker(at index: Int, in tokens: [Token]) -> Bool {
-  if index > 0, tokens[index - 1].text == "." { return false }
+  if index > 0, tokens[index - 1].code == "." { return false }
   guard index + 1 < tokens.count, tokens[index + 1].line == tokens[index].line else { return false }
   let next = tokens[index + 1]
   switch next.kind {
   case .string, .regex: return true
-  case .word: return !["in", "is", "as"].contains(next.text)
+  case .word: return !["in", "is", "as"].contains(next.code)
   case .symbol:
-    guard ![")", "]", "}", ",", ":", "="].contains(next.text) else { return false }
+    guard ![")", "]", "}", ",", ":", "="].contains(next.code) else { return false }
     let spacedBefore = next.range.lowerBound > tokens[index].range.upperBound
     let tightAfter =
       index + 2 < tokens.count && tokens[index + 2].range.lowerBound == next.range.upperBound

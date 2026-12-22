@@ -47,7 +47,7 @@ public func swiftInits(in source: String) -> SwiftInits {
   var unread: [UnreadInit] = []
   var typePaths: Set<String> = []
   for (index, token) in tokens.enumerated() where token.isCode {
-    switch token.text {
+    switch token.code {
     case "#if": conditionDepth += 1
     case "#endif": conditionDepth -= 1
     case "{":
@@ -55,13 +55,13 @@ public func swiftInits(in source: String) -> SwiftInits {
       pending = nil
     case "}":
       _ = scopes.popLast()
-    case _ where typeKeywords.contains(token.text):
+    case _ where typeKeywords.contains(token.code):
       guard let names = declaredNames(after: index, in: tokens) else { break }
       pending = names
-      if token.text != "extension" {
+      if token.code != "extension" {
         typePaths.insert((scopes.flatMap(\.self) + names).joined(separator: "."))
       }
-    case "init" where index > 0 && tokens[index - 1].text != ".":
+    case "init" where index > 0 && tokens[index - 1].code != ".":
       let path = scopes.flatMap(\.self)
       switch readInit(at: index, in: tokens, bytes: bytes, typePath: path) {
       case .read(let found) where conditionDepth == 0: inits.append(found)
@@ -88,11 +88,11 @@ func declaredNames(after keyword: Int, in tokens: [Token]) -> [String]? {
   var index = keyword + 1
   guard index < tokens.count, tokens[index].kind == .word,
     !["func", "var", "let", "subscript", "init", "deinit", "typealias", "case", "static", "final"]
-      .contains(tokens[index].text)
+      .contains(tokens[index].code)
   else { return nil }
   var names = [tokens[index].text]
-  while tokens[keyword].text == "extension", index + 2 < tokens.count,
-    tokens[index + 1].text == ".",
+  while tokens[keyword].code == "extension", index + 2 < tokens.count,
+    tokens[index + 1].code == ".",
     tokens[index + 2].kind == .word
   {
     names.append(tokens[index + 2].text)
@@ -109,16 +109,16 @@ private func readInit(at index: Int, in tokens: [Token], bytes: [UInt8], typePat
   var isPublic = false
   var isUnavailable = false
   while position >= 0 {
-    let text = tokens[position].text
+    let text = tokens[position].code
     if initModifiers.contains(text) || text.hasPrefix("@") {
       isPublic = isPublic || ["public", "open"].contains(text)
       start = position
       position -= 1
     } else if text == ")", let open = matchingOpen(before: position, in: tokens), open > 0,
-      tokens[open - 1].text.hasPrefix("@")
+      tokens[open - 1].code.hasPrefix("@")
     {
       isUnavailable =
-        isUnavailable || tokens[open...position].contains { $0.text == "unavailable" }
+        isUnavailable || tokens[open...position].contains { $0.code == "unavailable" }
       start = open - 1
       position = open - 2
     } else {
@@ -127,16 +127,16 @@ private func readInit(at index: Int, in tokens: [Token], bytes: [UInt8], typePat
   }
   guard isPublic else { return .notPublic }
   guard index + 1 < tokens.count else { return .unread("it has no parameter list") }
-  let next = tokens[index + 1].text
+  let next = tokens[index + 1].code
   if next.hasPrefix("?") || next.hasPrefix("!") { return .unread("it is failable (init?)") }
   if next.hasPrefix("<") { return .unread("it has generic parameters") }
   guard next == "(", let close = matchingClose(after: index + 1, in: tokens) else {
     return .unread("it has no parameter list")
   }
-  guard let open = tokens[(close + 1)...].firstIndex(where: { $0.text == "{" }),
+  guard let open = tokens[(close + 1)...].firstIndex(where: { $0.code == "{" }),
     let end = matchingClose(after: open, in: tokens)
   else { return .unread("it has no body") }
-  if tokens[index...end].contains(where: { ["#if", "#endif"].contains($0.text) }) {
+  if tokens[index...end].contains(where: { ["#if", "#endif"].contains($0.code) }) {
     return .unread("it holds #if")
   }
   return .read(
@@ -161,7 +161,7 @@ private func parameters(_ list: ArraySlice<Token>, in tokens: [Token], bytes: [U
   var position = list.startIndex
   while position < list.endIndex {
     var names: [String] = []
-    while position < list.endIndex, tokens[position].text != ":" {
+    while position < list.endIndex, tokens[position].code != ":" {
       if tokens[position].kind == .word { names.append(tokens[position].text) }
       position += 1
     }
@@ -170,19 +170,19 @@ private func parameters(_ list: ArraySlice<Token>, in tokens: [Token], bytes: [U
     var depth = 0
     while position < list.endIndex {
       let token = tokens[position]
-      if depth == 0 && [",", "="].contains(token.text) { break }
+      if depth == 0 && [",", "="].contains(token.code) { break }
       depth += nesting(token, countingAngles: true)
       position += 1
     }
     let type = written(tokens[typeStart..<position], bytes: bytes)
     var defaultValue: String?
-    if position < list.endIndex, tokens[position].text == "=" {
+    if position < list.endIndex, tokens[position].code == "=" {
       position += 1
       let valueStart = position
       depth = 0
       while position < list.endIndex {
         let token = tokens[position]
-        if depth == 0 && token.text == "," { break }
+        if depth == 0 && token.code == "," { break }
         depth += nesting(token, countingAngles: false)
         position += 1
       }
@@ -197,9 +197,9 @@ private func parameters(_ list: ArraySlice<Token>, in tokens: [Token], bytes: [U
 /// A type's `<` and `>` nest too, but not an arrow's, nor a default's comparison.
 private func nesting(_ token: Token, countingAngles: Bool) -> Int {
   guard token.kind == .symbol else { return 0 }
-  if ["(", "[", "{"].contains(token.text) { return 1 }
-  if [")", "]", "}"].contains(token.text) { return -1 }
-  guard countingAngles, token.text != "->" else { return 0 }
+  if ["(", "[", "{"].contains(token.code) { return 1 }
+  if [")", "]", "}"].contains(token.code) { return -1 }
+  guard countingAngles, token.code != "->" else { return 0 }
   return token.text.filter { $0 == "<" }.count - token.text.filter { $0 == ">" }.count
 }
 

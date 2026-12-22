@@ -87,14 +87,14 @@ private func literalFindings(_ tokens: [Token], declared: Set<String>) -> [Findi
       }
       continue
     }
-    switch token.text {
+    switch token.code {
     case "(":
       open.append(
         OpenBracket(
           index: index, callee: callee(before: index, in: tokens, declared: declared), label: nil))
     case "[":
       let label =
-        index >= 2 && tokens[index - 1].text == ":" ? tokens[index - 2].text : nil
+        index >= 2 && tokens[index - 1].code == ":" ? tokens[index - 2].code : nil
       open.append(OpenBracket(index: index, callee: nil, label: label))
     case ")", "]":
       _ = open.popLast()
@@ -107,30 +107,30 @@ private func literalFindings(_ tokens: [Token], declared: Set<String>) -> [Findi
 
 private func callee(before index: Int, in tokens: [Token], declared: Set<String>) -> String? {
   guard index >= 1, tokens[index - 1].kind == .word else { return nil }
-  guard index >= 2, tokens[index - 2].text == "." else {
+  guard index >= 2, tokens[index - 2].code == "." else {
     return typedHTMLName(tokens[index - 1].text, declared: declared)
   }
-  return index >= 3 && tokens[index - 3].text == "TypedHTML" ? tokens[index - 1].text : nil
+  return index >= 3 && tokens[index - 3].code == "TypedHTML" ? tokens[index - 1].text : nil
 }
 
 private func isListItem(call index: Int, in tokens: [Token]) -> Bool {
-  let before = index >= 2 && tokens[index - 2].text == "." ? index - 4 : index - 2
-  return before >= 0 && ["[", ","].contains(tokens[before].text)
+  let before = index >= 2 && tokens[index - 2].code == "." ? index - 4 : index - 2
+  return before >= 0 && ["[", ","].contains(tokens[before].code)
 }
 
 private func isAltTextCall(
   at call: Int, in tokens: [Token], open: [OpenBracket], declared: Set<String>
 ) -> Bool {
-  guard call >= 2, tokens[call - 1].text == "text", tokens[call - 2].text == "." else {
+  guard call >= 2, tokens[call - 1].code == "text", tokens[call - 2].code == "." else {
     return false
   }
-  if call >= 3, tokens[call - 3].text == "Alt" {
-    if call >= 5 && tokens[call - 4].text == "." {
-      return tokens[call - 5].text == "TypedHTML"
+  if call >= 3, tokens[call - 3].code == "Alt" {
+    if call >= 5 && tokens[call - 4].code == "." {
+      return tokens[call - 5].code == "TypedHTML"
     }
     return !declared.contains("Alt")
   }
-  return call >= 4 && tokens[call - 3].text == ":" && tokens[call - 4].text == "alt"
+  return call >= 4 && tokens[call - 3].code == ":" && tokens[call - 4].code == "alt"
     && open.count >= 2 && open[open.count - 2].callee == "Img"
 }
 
@@ -140,16 +140,16 @@ private func literalRefusal(
   guard let text = tokens[index].unescapedString(), index >= 3, index + 1 < tokens.count,
     let top = open.last
   else { return nil }
-  let previous = tokens[index - 1].text
-  let next = tokens[index + 1].text
+  let previous = tokens[index - 1].code
+  let next = tokens[index + 1].code
   if previous == "(" && next == ")" && top.label == nil
     && isAltTextCall(at: top.index, in: tokens, open: open, declared: declared)
   {
     return wordsRefusal(text)
   }
-  let label = tokens[index - 2].text
+  let label = tokens[index - 2].code
   let isArgument =
-    previous == ":" && ["(", ","].contains(tokens[index - 3].text) && [",", ")"].contains(next)
+    previous == ":" && ["(", ","].contains(tokens[index - 3].code) && [",", ")"].contains(next)
   if isArgument, top.label == nil, let kind = literalParameters[top.callee ?? ""]?[label] {
     return kind.refusal(text)
   }
@@ -163,7 +163,7 @@ private func literalRefusal(
   {
     return kind.itemRefusal(text)
   }
-  guard label == "name", isArgument, tokens[index - 3].text == "(", next == "," else { return nil }
+  guard label == "name", isArgument, tokens[index - 3].code == "(", next == "," else { return nil }
   if top.callee == "DataAttribute" {
     return dataAttributeNameRefusal(text)
       ?? enclosingElement(of: top, listed: "dataset", in: tokens, open: open).flatMap {

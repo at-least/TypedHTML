@@ -28,6 +28,24 @@ private func read(_ manifest: String) -> [String] {
   #expect(read(text) == ["Kit:4 omitted", "Server:5 applied", "SiteTests:7 applied"])
 }
 
+/// A string's text is no bracket and no word of the manifest: neither ends or skips a target's arguments.
+@Test(arguments: [")", "]", "{", ",", "#if", "for"])
+func aStringSpelledAsAMarkIsReadAsNone(value: String) {
+  let manifest = """
+    let package = Package(
+      name: "site",
+      targets: [
+        .target(
+          name: "Site",
+          swiftSettings: [.define("MARK", to: "\(value)"), .treatAllWarnings(as: .error)],
+          plugins: [.plugin(name: "TypedHTMLLint", package: "TypedHTML")])
+      ]
+    )
+    """
+  #expect(manifestTargets(manifest).map(\.lint) == [.applied])
+  #expect(warningsAsErrors(manifest: manifest, target: "Site") == .set)
+}
+
 /// A constant `plugins:` names is read, and the constants it is built from.
 @Test func aPluginsConstantIsRead() {
   let text = """

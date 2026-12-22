@@ -51,7 +51,7 @@ package func warningsAsErrors(manifest: String, target: String) -> WarningsAsErr
 /// Any `.swiftSettings` but the `swiftSettings:` label: a change through the loop's variable or another way.
 private func changesSwiftSettings(_ body: ArraySlice<Token>, in tokens: [Token]) -> Bool {
   body.indices.dropFirst().contains {
-    tokens[$0].text == "swiftSettings" && tokens[$0 - 1].text == "." && tokens[$0 + 1].text != ":"
+    tokens[$0].code == "swiftSettings" && tokens[$0 - 1].code == "." && tokens[$0 + 1].code != ":"
   }
 }
 
@@ -69,22 +69,22 @@ private func targetCalls(_ tokens: [Token]) -> [TargetCall] {
   var calls: [TargetCall] = []
   var conditionDepth = 0
   for index in tokens.indices.dropFirst().dropLast() {
-    if tokens[index].text == "#if" { conditionDepth += 1 }
-    if tokens[index].text == "#endif" { conditionDepth -= 1 }
-    guard let kind = callKinds[tokens[index].text], tokens[index - 1].text == ".",
-      tokens[index + 1].text == "(", !isDependency(call: index + 1, in: tokens)
+    if tokens[index].code == "#if" { conditionDepth += 1 }
+    if tokens[index].code == "#endif" { conditionDepth -= 1 }
+    guard let kind = callKinds[tokens[index].code], tokens[index - 1].code == ".",
+      tokens[index + 1].code == "(", !isDependency(call: index + 1, in: tokens)
     else { continue }
     var arguments: [String: ArraySlice<Token>] = [:]
     var depth = 0
     for position in (index + 1)..<max(index + 1, tokens.count - 2) {
-      let text = tokens[position].text
+      let text = tokens[position].code
       if ["(", "[", "{"].contains(text) { depth += 1 }
       if [")", "]", "}"].contains(text) {
         depth -= 1
         if depth == 0 { break }
       }
-      guard depth == 1, tokens[position + 1].text == ":",
-        ["(", ","].contains(tokens[position - 1].text)
+      guard depth == 1, tokens[position + 1].code == ":",
+        ["(", ","].contains(tokens[position - 1].code)
       else { continue }
       arguments[text] = expression(tokens, from: position + 2)
     }
@@ -119,13 +119,13 @@ private func targetLoops(_ tokens: [Token]) -> [TargetLoop] {
   var loops: [TargetLoop] = []
   var conditionDepth = 0
   for index in tokens.indices.dropLast(6) {
-    if tokens[index].text == "#if" { conditionDepth += 1 }
-    if tokens[index].text == "#endif" { conditionDepth -= 1 }
+    if tokens[index].code == "#if" { conditionDepth += 1 }
+    if tokens[index].code == "#endif" { conditionDepth -= 1 }
     let isFor =
-      tokens[index].text == "for" && tokens[index + 2].text == "in"
-      && tokens[(index + 3)..<(index + 6)].map(\.text) == ["package", ".", "targets"]
+      tokens[index].code == "for" && tokens[index + 2].code == "in"
+      && tokens[(index + 3)..<(index + 6)].map(\.code) == ["package", ".", "targets"]
     let isForEach =
-      tokens[index..<(index + 6)].map(\.text) == ["package", ".", "targets", ".", "forEach", "{"]
+      tokens[index..<(index + 6)].map(\.code) == ["package", ".", "targets", ".", "forEach", "{"]
     guard isFor || isForEach else { continue }
     let variable = isFor ? tokens[index + 1].text : "$0"
     guard let open = loopBody(tokens, from: isFor ? index + 6 : index + 5) else { continue }
@@ -143,15 +143,15 @@ private func targetLoops(_ tokens: [Token]) -> [TargetLoop] {
 private func isDependency(call open: Int, in tokens: [Token]) -> Bool {
   var depth = 0
   for index in tokens.indices[..<open].reversed() {
-    let text = tokens[index].text
+    let text = tokens[index].code
     if [")", "]", "}"].contains(text) { depth += 1 }
     if ["(", "[", "{"].contains(text) {
       if depth > 0 {
         depth -= 1
         continue
       }
-      return text == "[" && index >= 2 && tokens[index - 1].text == ":"
-        && tokens[index - 2].text == "dependencies"
+      return text == "[" && index >= 2 && tokens[index - 1].code == ":"
+        && tokens[index - 2].code == "dependencies"
     }
   }
   return false
@@ -161,7 +161,7 @@ private func expression(_ tokens: [Token], from start: Int) -> ArraySlice<Token>
   var depth = 0
   var end = start
   while end < tokens.count {
-    let text = tokens[end].text
+    let text = tokens[end].code
     if depth == 0 && (text == "," || (end > start && statementKeywords.contains(text))) { break }
     if ["(", "[", "{"].contains(text) { depth += 1 }
     if [")", "]", "}"].contains(text) {
@@ -201,17 +201,17 @@ private func resolved(_ value: ArraySlice<Token>, in tokens: [Token]) -> (
     for index in value.indices {
       let token = tokens[index]
       guard token.kind == .word, index > 1, !isImplicitMember(index, in: tokens),
-        !(index + 1 < tokens.count && tokens[index + 1].text == ":"
-          && ["(", ","].contains(tokens[index - 1].text))
+        !(index + 1 < tokens.count && tokens[index + 1].code == ":"
+          && ["(", ","].contains(tokens[index - 1].code))
       else {
         written += token.kind == .string ? "\"\(token.text)\"" : token.text
         continue
       }
-      guard !reaching.contains(token.text),
+      guard !reaching.contains(token.code),
         let declared = tokens.indices.dropFirst().first(where: {
-          ["let", "var"].contains(tokens[$0 - 1].text) && tokens[$0].text == token.text
+          ["let", "var"].contains(tokens[$0 - 1].code) && tokens[$0].code == token.text
         }),
-        let equals = tokens[declared...].firstIndex(where: { $0.text == "=" })
+        let equals = tokens[declared...].firstIndex(where: { $0.code == "=" })
       else {
         unread = true
         written += token.text
@@ -228,7 +228,7 @@ private func resolved(_ value: ArraySlice<Token>, in tokens: [Token]) -> (
 
 private func isImplicitMember(_ index: Int, in tokens: [Token]) -> Bool {
   let before = tokens[index - 2]
-  return tokens[index - 1].text == "." && before.kind != .word && ![")", "]"].contains(before.text)
+  return tokens[index - 1].code == "." && before.kind != .word && ![")", "]"].contains(before.code)
 }
 
 private func unconditionedFlags(in settingsText: String) -> String {
@@ -322,7 +322,7 @@ private func pluginLoops(_ loops: [TargetLoop], tokens: [Token], lintPluginText:
     let read = resolved(loop.body, in: tokens)
     // Any `.plugins` but the `plugins:` label: a change through the loop's variable or another way to the target.
     let named = loop.body.indices.dropFirst().contains {
-      tokens[$0].text == "plugins" && tokens[$0 - 1].text == "." && tokens[$0 + 1].text != ":"
+      tokens[$0].code == "plugins" && tokens[$0 - 1].code == "." && tokens[$0 + 1].code != ":"
     }
     guard named, read.text.contains(lintPluginText) || namesAnUnreadPlugin(read.text) else {
       return nil
@@ -347,12 +347,12 @@ private func loopBody(_ tokens: [Token], from start: Int) -> Int? {
   var depth = 0
   var index = start
   while index < tokens.count {
-    let text = tokens[index].text
+    let text = tokens[index].code
     if ["(", "["].contains(text) { depth += 1 }
     if [")", "]"].contains(text) { depth -= 1 }
     if text == "{" && depth == 0 {
       let close = blockEnd(tokens, from: index)
-      guard close + 1 < tokens.count, tokens[close + 1].text == "{" else { return index }
+      guard close + 1 < tokens.count, tokens[close + 1].code == "{" else { return index }
       index = close
     }
     index += 1
@@ -364,8 +364,8 @@ private func loopBody(_ tokens: [Token], from start: Int) -> Int? {
 private func blockEnd(_ tokens: [Token], from open: Int) -> Int {
   var depth = 0
   for position in open..<tokens.count {
-    if tokens[position].text == "{" { depth += 1 }
-    if tokens[position].text == "}" { depth -= 1 }
+    if tokens[position].code == "{" { depth += 1 }
+    if tokens[position].code == "}" { depth -= 1 }
     if depth == 0 { return position }
   }
   return tokens.count - 1
@@ -393,7 +393,7 @@ private func conditions(_ head: ArraySlice<Token>, variable: String) -> [(
       ["==", "!="].contains(word(head, at: position + 3))
     else { return nil }
     let field = head[position + 2].text
-    let equal = head[position + 3].text == "=="
+    let equal = head[position + 3].code == "=="
     if field == "type", word(head, at: position + 4) == ".", position + 5 < head.endIndex,
       head[position + 5].kind == .word
     {
@@ -412,7 +412,7 @@ private func conditions(_ head: ArraySlice<Token>, variable: String) -> [(
 }
 
 private func word(_ slice: ArraySlice<Token>, at index: Int) -> String? {
-  slice.indices.contains(index) ? slice[index].text : nil
+  slice.indices.contains(index) ? slice[index].code : nil
 }
 
 /// The RHS of `<variable>.<property> = …` at the body's own level when the body holds no statement that skips it.
@@ -422,14 +422,14 @@ private func unconditionalAssignment(
   let conditional: Set<String> = [
     "if", "#if", "guard", "switch", "continue", "break", "return", "?",
   ]
-  guard !body.contains(where: { conditional.contains($0.text) }) else { return nil }
+  guard !body.contains(where: { conditional.contains($0.code) }) else { return nil }
   var depth = 0
   for index in body.indices.dropLast(3) {
-    let text = tokens[index].text
+    let text = tokens[index].code
     if ["(", "[", "{"].contains(text) { depth += 1 }
     if [")", "]", "}"].contains(text) { depth -= 1 }
-    if depth == 0 && text == variable && tokens[index + 1].text == "."
-      && tokens[index + 2].text == property && tokens[index + 3].text == "="
+    if depth == 0 && text == variable && tokens[index + 1].code == "."
+      && tokens[index + 2].code == property && tokens[index + 3].code == "="
     {
       return statement(tokens, from: index + 4)
     }
@@ -445,11 +445,11 @@ private func statement(_ tokens: [Token], from start: Int) -> ArraySlice<Token> 
   for index in whole.indices.dropFirst() {
     let before = tokens[index - 1]
     let token = tokens[index]
-    if ["(", "[", "{"].contains(before.text) { depth += 1 }
-    if [")", "]", "}"].contains(before.text) { depth -= 1 }
+    if ["(", "[", "{"].contains(before.code) { depth += 1 }
+    if [")", "]", "}"].contains(before.code) { depth -= 1 }
     let joined =
-      before.kind == .symbol && ![")", "]", "}"].contains(before.text)
-      || token.kind == .symbol && !["(", "[", "{"].contains(token.text)
+      before.kind == .symbol && ![")", "]", "}"].contains(before.code)
+      || token.kind == .symbol && !["(", "[", "{"].contains(token.code)
     if depth == 0 && token.line > before.line && !joined { return tokens[start..<index] }
   }
   return whole

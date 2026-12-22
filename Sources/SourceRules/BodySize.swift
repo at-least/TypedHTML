@@ -94,11 +94,11 @@ private func see(_ example: String?) -> String {
 private func nameLiteral(_ tokens: ArraySlice<Token>) -> (attribute: String, value: String)? {
   for attribute in ["class", "id"] {
     for index in tokens.indices.dropLast(2)
-    where tokens[index].kind == .word && tokens[index].text == attribute
-      && tokens[index + 1].text == ":"
+    where tokens[index].kind == .word && tokens[index].code == attribute
+      && tokens[index + 1].code == ":"
     {
       var value = index + 2
-      if tokens[value].text == "[", value + 1 < tokens.endIndex { value += 1 }
+      if tokens[value].code == "[", value + 1 < tokens.endIndex { value += 1 }
       let token = tokens[value]
       if token.kind == .string, !token.text.isEmpty, !token.text.contains("\\") {
         return (attribute, token.text)
@@ -260,8 +260,8 @@ private struct BodyCounter: ~Copyable {
 
   private mutating func open(_ token: Token, at index: Int) {
     let label =
-      token.text == "[" && index >= 2 && tokens[index - 1].text == ":"
-      ? tokens[index - 2].text : nil
+      token.code == "[" && index >= 2 && tokens[index - 1].code == ":"
+      ? tokens[index - 2].code : nil
     brackets.append(Bracket(id: openedBrackets, call: calledNext, label: label))
     openedBrackets += 1
     calledNext = nil
@@ -297,12 +297,12 @@ private struct BodyCounter: ~Copyable {
     var name = ""
     var open = 0
     for token in tokens[start...] where token.isCode {
-      switch token.text {
+      switch token.code {
       case "(": open += 1
       case ")": open -= 1
       default: break
       }
-      name += [",", ":"].contains(token.text) ? token.text + " " : token.text
+      name += [",", ":"].contains(token.code) ? token.text + " " : token.text
       if open == 0 { return (name, token.line) }
     }
     return (name, tokens[start].line)
@@ -316,19 +316,19 @@ private struct BodyCounter: ~Copyable {
 
   mutating func countElements() {
     for (index, token) in tokens.enumerated() where token.isCode {
-      let previous = index > 0 ? tokens[index - 1].text : ""
+      let previous = index > 0 ? tokens[index - 1].code : ""
       let next = index + 1 < tokens.count ? tokens[index + 1] : nil
       if let property = pending, property.isProperty, token.line > property.line {
         pending = nil
       }
-      if initializer != nil, declarationStarts.contains(token.text), previous != ".",
+      if initializer != nil, declarationStarts.contains(token.code), previous != ".",
         initializer?.frames == frames.count
       {
         initializer = nil
       }
-      let isName = next?.text == ":" || previous == "."
-      switch token.text {
-      case _ where isName && token.kind == .word && !builders.contains(token.text):
+      let isName = next?.code == ":" || previous == "."
+      switch token.code {
+      case _ where isName && token.kind == .word && !builders.contains(token.code):
         break
       case "(", "[":
         depth += 1
@@ -362,27 +362,27 @@ private struct BodyCounter: ~Copyable {
       case "func" where next != nil:
         pending = Pending(
           body: (next?.text ?? "", token.line), depth: depth, isProperty: false, line: token.line)
-      case _ where ["init", "deinit", "subscript"].contains(token.text):
+      case _ where ["init", "deinit", "subscript"].contains(token.code):
         pending = Pending(
           body: (token.text, token.line), depth: depth, isProperty: false, line: token.line)
       case _
-      where ["var", "let"].contains(token.text) && !patternBefore.contains(previous)
+      where ["var", "let"].contains(token.code) && !patternBefore.contains(previous)
         && next?.kind == .word:
         pending = Pending(
           body: (next?.text ?? "", token.line), depth: depth, isProperty: true, line: token.line)
       case _
-      where ["var", "let"].contains(token.text) && !patternBefore.contains(previous)
-        && next?.text == "(":
+      where ["var", "let"].contains(token.code) && !patternBefore.contains(previous)
+        && next?.code == "(":
         let pattern = tuplePattern(at: index + 1)
         pending = Pending(
           body: (pattern.name, token.line), depth: depth, isProperty: true, line: pattern.endLine)
-      case _ where blockKeywords.contains(token.text):
+      case _ where blockKeywords.contains(token.code):
         pending = Pending(body: nil, depth: depth, isProperty: false, line: token.line)
-      case _ where accessors.contains(token.text) && next?.text == "{":
+      case _ where accessors.contains(token.code) && next?.code == "{":
         pending = Pending(body: nil, depth: depth, isProperty: false, line: token.line)
       default:
-        guard token.kind == .word, builders.contains(token.text), next?.text == "(",
-          previous != "." || (index >= 2 && tokens[index - 2].text == "TypedHTML"),
+        guard token.kind == .word, builders.contains(token.code), next?.code == "(",
+          previous != "." || (index >= 2 && tokens[index - 2].code == "TypedHTML"),
           let body = currentBody
         else { break }
         counts[body] += 1

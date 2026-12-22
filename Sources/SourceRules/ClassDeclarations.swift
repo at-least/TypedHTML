@@ -65,7 +65,7 @@ private struct TypeReader {
     while position < tokens.count, !take(")") {
       let start = position
       while isWord, position + 1 < tokens.count,
-        tokens[position + 1].kind == .word || tokens[position + 1].text == ":",
+        tokens[position + 1].kind == .word || tokens[position + 1].code == ":",
         !rest.hasPrefix("@"), !typeModifiers.contains(String(rest))
       {
         advance()
@@ -155,7 +155,7 @@ struct ClassDeclarations {
     self.names = names
     var pending: Scope?
     for (index, token) in tokens.enumerated() where token.isCode {
-      switch token.text {
+      switch token.code {
       case "{":
         var scope = pending ?? Scope()
         scope.body = index..<(matchingClose(after: index, in: tokens) ?? tokens.count)
@@ -163,14 +163,14 @@ struct ClassDeclarations {
         if let type = scope.type { types.append((type, scope.body)) }
         pending = nil
       case "}": _ = scopes.popLast()
-      case _ where typeKeywords.contains(token.text):
+      case _ where typeKeywords.contains(token.code):
         guard let type = declaredNames(after: index, in: tokens)?.last else { break }
-        pending = Scope(type: type, isEnum: token.text == "enum")
+        pending = Scope(type: type, isEnum: token.code == "enum")
       case "func":
         guard index + 1 < tokens.count else { break }
         let name = tokens[index + 1].text
         readParameters(of: member(name), after: index + 1)
-      case "init" where index > 0 && tokens[index - 1].text != ".":
+      case "init" where index > 0 && tokens[index - 1].code != ".":
         guard let type = scopes.last?.type else { break }
         readParameters(of: type, after: index)
       case "case" where scopes.last?.isEnum == true: readCases(after: index)
@@ -179,7 +179,7 @@ struct ClassDeclarations {
       case "in": readNames(before: index)
       case "as": readCast(at: index)
       case "[": readListInit(at: index)
-      case _ where containerTypes.contains(token.text): readListInit(at: index)
+      case _ where containerTypes.contains(token.code): readListInit(at: index)
       default: break
       }
     }
@@ -195,7 +195,7 @@ struct ClassDeclarations {
   }
 
   private func text(_ index: Int) -> String {
-    tokens.indices.contains(index) && tokens[index].isCode ? tokens[index].text : ""
+    tokens.indices.contains(index) ? tokens[index].code : ""
   }
 
   private func type(at index: Int) -> (shape: ClassShape, end: Int, isVariadic: Bool) {
@@ -221,11 +221,11 @@ struct ClassDeclarations {
 
   private mutating func readParameters(of callee: String, after index: Int) {
     guard
-      let open = tokens[index...].firstIndex(where: { $0.isCode && ["(", "{"].contains($0.text) }),
-      tokens[open].text == "(", let close = matchingClose(after: open, in: tokens)
+      let open = tokens[index...].firstIndex(where: { ["(", "{"].contains($0.code) }),
+      tokens[open].code == "(", let close = matchingClose(after: open, in: tokens)
     else { return }
     let after = tokens[close...].firstIndex {
-      $0.isCode && ($0.text == "{" || $0.text == "}" || wordsOfTheNextDeclaration.contains($0.text))
+      $0.code == "{" || $0.code == "}" || wordsOfTheNextDeclaration.contains($0.code)
     }
     let body = after.flatMap { start in
       text(start) == "{" ? matchingClose(after: start, in: tokens).map { start..<$0 } : nil
@@ -253,7 +253,7 @@ struct ClassDeclarations {
       position = max(end, position)
       while position < close, text(position) != "," || tokens[position].kind != .symbol {
         position =
-          ["(", "[", "{"].contains(text(position)) && tokens[position].isCode
+          ["(", "[", "{"].contains(text(position))
           ? (matchingClose(after: position, in: tokens) ?? close) + 1 : position + 1
       }
       position += 1
@@ -313,7 +313,7 @@ struct ClassDeclarations {
   private mutating func readResult(after arrow: Int) {
     var (shape, end, _) = type(at: arrow + 1)
     if text(end) == "where" {
-      end = tokens[end...].firstIndex { $0.isCode && $0.text == "{" } ?? end
+      end = tokens[end...].firstIndex { $0.code == "{" } ?? end
     }
     if ["{", "in"].contains(text(end)) { shapes[end] = shape }
   }
@@ -349,18 +349,18 @@ func follows(_ open: Int, in tokens: [Token]) -> Bool {
     return false
   }
   let previous = tokens[open - 1]
-  return previous.kind == .word || [")", "]", "}"].contains(previous.text)
-    || previous.text.hasSuffix(">") || previous.text.hasSuffix("?")
+  return previous.kind == .word || [")", "]", "}"].contains(previous.code)
+    || previous.code.hasSuffix(">") || previous.code.hasSuffix("?")
 }
 
 /// The type names a file gives another type, each with the last name of that type and where it starts.
 func typealiases(in tokens: [Token]) -> [(name: String, target: String, start: Int)] {
   tokens.indices.compactMap { index in
-    guard tokens[index].kind == .word, tokens[index].text == "typealias", index + 3 < tokens.count,
-      tokens[index + 2].text == "="
+    guard tokens[index].kind == .word, tokens[index].code == "typealias", index + 3 < tokens.count,
+      tokens[index + 2].code == "="
     else { return nil }
     var last = index + 3
-    while last + 2 < tokens.count, tokens[last + 1].text == ".", tokens[last + 2].kind == .word {
+    while last + 2 < tokens.count, tokens[last + 1].code == ".", tokens[last + 2].kind == .word {
       last += 2
     }
     return (tokens[index + 1].text, tokens[last].text, index + 3)

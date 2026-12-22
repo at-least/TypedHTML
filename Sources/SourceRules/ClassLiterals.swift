@@ -137,7 +137,7 @@ package struct ClassReader {
     }
 
     private func text(_ index: Int) -> String {
-      tokens.indices.contains(index) && tokens[index].isCode ? tokens[index].text : ""
+      tokens.indices.contains(index) ? tokens[index].code : ""
     }
 
     mutating func read() -> [ClassLiteral] {
@@ -290,8 +290,8 @@ package struct ClassReader {
         guard ["(", "{"].contains(text(index)), let end = matchingClose(after: index, in: tokens)
         else { return false }
         let isItself =
-          tokens[(index + 1)..<end].map(\.text) == ["$0"]
-          || tokens[(index + 1)..<end].last?.text == "self"
+          tokens[(index + 1)..<end].map(\.code) == ["$0"]
+          || tokens[(index + 1)..<end].last?.code == "self"
         guard listMembers.contains(member) || member == "compactMap" && isItself else {
           return false
         }
@@ -475,7 +475,7 @@ private func aliasShapes(_ files: [[Token]], readsClass: Bool) -> [String: Class
 private func calleeIndex(before open: Int, in tokens: [Token]) -> Int {
   var depth = 0
   for index in stride(from: open - 1, through: 1, by: -1) {
-    let text = tokens[index].kind == .symbol && tokens[index].text != "->" ? tokens[index].text : ""
+    let text = tokens[index].kind == .symbol && tokens[index].code != "->" ? tokens[index].text : ""
     depth += text.filter { $0 == ">" }.count - text.filter { $0 == "<" }.count
     if depth <= 0 { return text.contains("<") ? index - 1 : index }
   }
@@ -508,10 +508,10 @@ func withoutInterpolations(_ source: [Token]) -> [Token] {
 }
 
 private func continuesAStatement(_ token: Token) -> Bool {
-  token.kind == .symbol && ![")", "]", "}", ";", "!"].contains(token.text)
+  token.kind == .symbol && ![")", "]", "}", ";", "!"].contains(token.code)
 }
 
 private func startsAContinuation(_ token: Token) -> Bool {
-  if token.kind == .word { return ["else", "as"].contains(token.text) }
-  return token.kind == .symbol && !["(", "[", "{", "}", "]", ")", ";"].contains(token.text)
+  if token.kind == .word { return ["else", "as"].contains(token.code) }
+  return token.kind == .symbol && !["(", "[", "{", "}", "]", ")", ";"].contains(token.code)
 }

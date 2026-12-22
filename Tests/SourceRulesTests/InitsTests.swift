@@ -42,6 +42,26 @@ private func onlyInit(_ source: String) throws -> SwiftInit {
   #expect(found.declaration.hasSuffix("self.text = text\n  }"))
 }
 
+/// A string's text is no mark and no word of the code, whatever it is spelled as: a default of `","`, a body holding
+/// `"#if"`, a deprecation whose message is `"unavailable"`.
+@Test func aStringIsReadAsNoMarkOfAnInit() {
+  let read = swiftInits(
+    in: """
+      public struct Widget {
+        public init(separator: String = ",", close: String = ")", items: [String] = []) {}
+        public init() { print("#if", "}") }
+        @available(*, deprecated, message: "unavailable")
+        public init(label: Words) {}
+      }
+      """)
+  #expect(read.unread == [])
+  #expect(
+    read.inits.map { $0.parameters.map { "\($0.label) = \($0.defaultValue ?? "none")" } } == [
+      [#"separator = ",""#, #"close = ")""#, "items = []"], [], ["label = none"],
+    ])
+  #expect(read.inits.map(\.isUnavailable) == [false, false, false])
+}
+
 /// A nested type's init carries its path, an extension's name counts as its type's, and every declared type's path is
 /// listed; an attribute above the init is part of its declaration, and `unavailable` in one marks it.
 @Test func aNestedInitCarriesItsTypePath() {
