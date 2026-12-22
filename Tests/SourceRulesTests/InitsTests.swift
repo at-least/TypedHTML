@@ -62,10 +62,11 @@ private func onlyInit(_ source: String) throws -> SwiftInit {
   #expect(read.inits.map(\.isUnavailable) == [false, false, false])
 }
 
-/// A parameter's attribute is no part of its label.
-@Test func aParametersAttributeIsNotItsLabel() throws {
+/// A parameter's attribute is no part of its label, by its own name or by its module's too.
+@Test(arguments: [("@Wrapped", "@Clamped(to: 1)"), ("@Kit.Wrapped", "@Kit.Clamped<Int>(to: 1)")])
+func aParametersAttributeIsNotItsLabel(wrapped: String, clamped: String) throws {
   let found = try onlyInit(
-    "public struct A {\n  public init(@Wrapped label: Words, @Clamped(to: 1) _ width: Int) {}\n}\n")
+    "public struct A {\n  public init(\(wrapped) label: Words, \(clamped) _ width: Int) {}\n}\n")
   #expect(found.parameters.map { "\($0.label): \($0.type)" } == ["label: Words", "_: Int"])
 }
 

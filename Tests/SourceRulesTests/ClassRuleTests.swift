@@ -265,6 +265,7 @@ private let kit = """
   public func sized(_ text: String, _ width: Class) {}
   public func join(_ classes: Class..., title: String) -> [Class] { classes }
   public func clamped(@Clamped(to: 1) tone: Class, title: String) {}
+  public func bounded(@Kit.Clamped(to: 1) tone: Class, title: String) {}
   public func all(classes: Class..., title: String) -> [Class] { classes }
   public func mixed(_ value: Class) {}
   public func mixed(_ value: String) {}
@@ -373,6 +374,7 @@ func aNameIsReadWhereItIsDeclared(source: String) {
   #"join("c-1", "c-2", title: "x-1")"#,
   #"all(classes: "c-1", "c-2", title: "x-1")"#,
   #"clamped(tone: "c-1", title: "x-1")"#,
+  #"bounded(tone: "c-1", title: "x-1")"#,
   #"Badge.init(tone: "c-1", title: "x-1")"#,
   #"Badge.shown(as: "c-1")"#,
   #"[String: Class](uniqueKeysWithValues: [("x-1", "x-2")])"#,
@@ -426,6 +428,7 @@ func aPropertyThatIsNoStructsOwnValueIsNoArgumentOfAnInit(declaration: String) {
   "let a = School.Class(\"x-1\")\nlet b = TypedHTML.Class(\"c-1\")\nlet c = all.map(School.Class.init)",
   "typealias Course = School.Class\nlet a = Course(\"x-1\")",
   "typealias Tone = Class\nlet a = Tone(\"c-1\")",
+  "let tone: @Kit.Shown () -> Class = { \"c-1\" }",
   "struct `Default` { let tone: Class }\nlet a = Default(tone: \"c-1\")\nlet b = `Default`(tone: \"c-2\")",
   "typealias `Default` = Class\nlet a: `Default` = \"c-1\"\nlet b: Default = \"c-2\"",
   "enum Tone { case `default`(Class)\n static func `in`(_ a: Class) {} }\nlet a = Tone.default(\"c-1\")\nlet b = Tone.in(\"c-2\")",

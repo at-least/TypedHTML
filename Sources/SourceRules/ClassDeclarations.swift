@@ -25,8 +25,8 @@ private struct TypeReader {
 
   private var isWord: Bool { position < tokens.count && tokens[position].kind == .word }
 
-  private mutating func advance() {
-    position += 1
+  private mutating func advance(to next: Int? = nil) {
+    position = next ?? position + 1
     rest = position < tokens.count ? tokens[position].text[...] : ""
   }
 
@@ -40,7 +40,15 @@ private struct TypeReader {
   }
 
   mutating func read() -> ClassShape {
-    while isWord, rest.hasPrefix("@") || typeModifiers.contains(String(rest)) { advance() }
+    while isWord {
+      if let next = endOfAttribute(at: position, in: tokens) {
+        advance(to: next)
+      } else if typeModifiers.contains(String(rest)) {
+        advance()
+      } else {
+        break
+      }
+    }
     var shape = ClassShape.other
     if take("[") {
       shape = read()

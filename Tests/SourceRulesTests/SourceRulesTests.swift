@@ -229,6 +229,8 @@ func anExemptionFromTheConcurrencyCheckIsRefused(source: String, want: String) {
   ("@_spi(Raw) public actor A {}", "1: public actor A"),
   ("public distributed actor A {}", "1: public actor A"),
   ("public @available(macOS 26, *) final class A {}", "1: public class A"),
+  ("public @Kit.Traced final class A {}", "1: public class A"),
+  ("public @Kit.Traced<Int>(by: 2) final class A {}", "1: public class A"),
 ])
 func aPublicClassOrActorIsRefused(source: String, want: String) {
   #expect(problems(source) == [want])

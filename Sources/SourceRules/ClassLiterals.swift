@@ -528,7 +528,7 @@ private func aliasShapes(_ files: [[Token]], readsClass: Bool) -> [String: Class
 }
 
 /// The name called by the `(` at `open`, its generic arguments passed over: `List` of `List<Item>(`.
-private func calleeIndex(before open: Int, in tokens: [Token]) -> Int {
+func calleeIndex(before open: Int, in tokens: [Token]) -> Int {
   var depth = 0
   for index in stride(from: open - 1, through: 1, by: -1) {
     let text = tokens[index].kind == .symbol && tokens[index].code != "->" ? tokens[index].text : ""

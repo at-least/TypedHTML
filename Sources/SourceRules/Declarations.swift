@@ -16,9 +16,9 @@ let modifierWords: Set<String> = [
 
 /// What stands before a declaration's keyword.
 struct Modifiers {
-  /// Each modifier, and each attribute with its `@`, without what either takes in parentheses.
-  private(set) var words: Set<String> = []
-  /// Where the first of them stands, or the keyword where there is none.
+  /// Each modifier, without what it takes in parentheses.
+  private var words: Set<String> = []
+  /// Where the first modifier or attribute stands, or the keyword where there is none.
   private(set) var start: Int
   /// `@available(…, unavailable, …)` is one of them.
   private(set) var isUnavailable = false
@@ -30,18 +30,23 @@ struct Modifiers {
   init(before keyword: Int, in tokens: [Token]) {
     start = keyword
     while start > 0 {
+      if let attribute = startOfAttribute(endingAt: start, in: tokens) {
+        if tokens[attribute].code == "@available",
+          tokens[attribute..<start].contains(where: { $0.code == "unavailable" })
+        {
+          isUnavailable = true
+        }
+        start = attribute
+        continue
+      }
       var word = start - 1
       if tokens[word].code == ")" {
         guard let open = matchingOpen(before: word, in: tokens), open > 0 else { return }
         word = open - 1
       }
-      let text = tokens[word].code
-      guard text.hasPrefix("@") || modifierWords.contains(text), !isName(at: word, in: tokens)
+      guard modifierWords.contains(tokens[word].code), !isName(at: word, in: tokens)
       else { return }
-      if text == "@available", tokens[word..<start].contains(where: { $0.code == "unavailable" }) {
-        isUnavailable = true
-      }
-      words.insert(text)
+      words.insert(tokens[word].code)
       start = word
     }
   }
@@ -63,23 +68,9 @@ func isName(at index: Int, in tokens: [Token]) -> Bool {
   guard !["let", "var", "inout"].contains(tokens[index].code), tokens[index + 1].kind == .word,
     index + 2 < tokens.count, tokens[index + 2].code == ":"
   else { return false }
-  let start = beforeAttributes(of: index, in: tokens)
-  return start > 0 && ["(", ","].contains(tokens[start - 1].code)
-}
-
-/// The first token of the attributes that stand before the one at `index`, or `index` where there is none.
-private func beforeAttributes(of index: Int, in tokens: [Token]) -> Int {
   var start = index
-  while start > 0 {
-    var word = start - 1
-    if tokens[word].code == ")" {
-      guard let open = matchingOpen(before: word, in: tokens), open > 0 else { return start }
-      word = open - 1
-    }
-    guard tokens[word].code.hasPrefix("@") else { return start }
-    start = word
-  }
-  return start
+  while let attribute = startOfAttribute(endingAt: start, in: tokens) { start = attribute }
+  return start > 0 && ["(", ","].contains(tokens[start - 1].code)
 }
 
 package struct Declaration {
@@ -108,6 +99,8 @@ package func declarations(in tokens: [Token]) -> [Declaration] {
     if tokens[position].code == ":" {
       position += 1
       while position < tokens.count, !["{", "where"].contains(tokens[position].code) {
+        position = afterAttributes(from: position, in: tokens)
+        guard position < tokens.count else { break }
         let token = tokens[position]
         if token.code == ".", position + 1 < tokens.count, tokens[position + 1].kind == .word,
           !inherited.isEmpty
@@ -116,9 +109,7 @@ package func declarations(in tokens: [Token]) -> [Declaration] {
           position += 2
           continue
         }
-        if token.kind == .word, !token.code.hasPrefix("@") {
-          inherited.append(token.text)
-        }
+        if token.kind == .word { inherited.append(token.text) }
         position = afterAngles(from: position + 1, in: tokens)
       }
     }
@@ -137,18 +128,40 @@ func typedHTMLName(_ written: String, declared: Set<String>) -> String? {
   return parts.count == 2 && parts[0] == "TypedHTML" ? String(parts[1]) : nil
 }
 
-/// The first token at or after `position` that is no attribute, nor what one takes in the parentheses touching it
-/// (`@Clamped(to: 1) width: Int`).
+/// The first token at or after `position` that is no part of an attribute.
 func afterAttributes(from position: Int, in tokens: [Token]) -> Int {
   var current = position
-  while current < tokens.count, tokens[current].code.hasPrefix("@") {
-    let next = current + 1
-    let takes =
-      next < tokens.count && tokens[next].code == "("
-      && tokens[next].range.lowerBound == tokens[current].range.upperBound
-    current = takes ? (matchingClose(after: next, in: tokens) ?? next) + 1 : next
-  }
+  while let next = endOfAttribute(at: current, in: tokens) { current = next }
   return current
+}
+
+/// The first token after the attribute that starts at `position`; `nil` where none does. It is a name with its `@`, a
+/// module's or an outer type's before it or not, then its generic arguments and what it takes in parentheses, each
+/// touching what stands before it: `@Kit.Clamped<Int>(to: 1)`.
+func endOfAttribute(at position: Int, in tokens: [Token]) -> Int? {
+  guard position < tokens.count, tokens[position].code.hasPrefix("@") else { return nil }
+  var end = position + 1
+  while end + 1 < tokens.count, tokens[end].code == ".", tokens[end + 1].kind == .word { end += 2 }
+  func touches(_ mark: String) -> Bool {
+    end < tokens.count && tokens[end].code.hasPrefix(mark)
+      && tokens[end].range.lowerBound == tokens[end - 1].range.upperBound
+  }
+  if touches("<") { end = afterAngles(from: end, in: tokens) }
+  if touches("(") { end = (matchingClose(after: end, in: tokens) ?? end) + 1 }
+  return end
+}
+
+/// The attribute that ends right before the token at `end`, by the `@` it starts with; `nil` where none does.
+private func startOfAttribute(endingAt end: Int, in tokens: [Token]) -> Int? {
+  var start = end
+  if end > 0, tokens[end - 1].code == ")" {
+    guard let open = matchingOpen(before: end - 1, in: tokens) else { return nil }
+    start = open
+  }
+  guard start > 0 else { return nil }
+  start = calleeIndex(before: start, in: tokens)
+  while start >= 2, tokens[start - 1].code == ".", tokens[start - 2].kind == .word { start -= 2 }
+  return endOfAttribute(at: start, in: tokens) == end ? start : nil
 }
 
 /// The lexer joins `>>` into one symbol, so each symbol's `<`s and `>`s are counted.

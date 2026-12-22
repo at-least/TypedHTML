@@ -372,7 +372,9 @@ func aNameTheSiteDeclaresIsItsOwn(source: String, kit: String?, want: [String]) 
 }
 
 /// `class` before a parameter's own name is its label: the parameters after it are no inheritance clause.
-@Test(arguments: ["", "@Kept ", "@Kept(to: 1) @Shown "])
+@Test(arguments: [
+  "", "@Kept ", "@Kept(to: 1) @Shown ", "@Kit.Kept ", "@Kit.Kept<Int>(to: 1) @Kit.Shown ",
+])
 func aKeywordLabellingAParameterDeclaresNoType(attributes: String) {
   #expect(
     consumerLint(
