@@ -319,8 +319,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     10, 215 died in 6 of 10, and past that a run sometimes passed, the overflow landing in memory that was mapped.
     Freeing children in a loop needs a `deinit` that takes them out of a stored `var`, which decision 35 refuses in a
     class, or a queue of releases outside the node, a cost on every element of every page; instead each element's
-    init bounds the tree below it (53): it records the levels its children hold, and keeps none of them when they
-    hold 128, so no tree is taller than the cap, a tree from data of any depth included.
+    init bounds the tree below it (53): it records the levels its fields hold, and keeps none of its children when
+    they hold 128, so no tree is taller than the cap but by the level or few that fields add (a `Details` over a
+    `Summary` at the cap, a `Table` over a cell), a tree from data of any depth included.
 
     **So the render and the check stop at 128 levels**, an element and a part each a level (`nestingLimit`). Real
     pages are far below: ciderui's 74 example fragments nest at most 8 deep (console-table/selected, footer/directory),
@@ -335,8 +336,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     elements and parts: Comments contains itself; give its content a case that holds no Comments`, or `A and B contain
     each other` for two. A part records no line (it is a site's own type), so for a part whose content is itself, with
     no element between, the refusal names the part where a file stands, at line 0. The check's walk counts every
-    element it enters, so an empty element one level past the cap, below a part, is refused; a built tree alone does
-    not reach it, as its inits cut it at the cap (53); a site's own node that renders elements the walk cannot see is
+    element it enters, so an empty element one level past the cap, below a part, is refused; a built tree alone
+    reaches it only by the level or few its fields add, as its inits cut it at the cap (53); a site's own node that renders elements the walk cannot see is
     written whole and refused nothing (36). The count cost
     nothing measured: 1,000 renders 103.9, 41.5 and 28.3 ms against 105.9, 41.8 and 27.7, 100 checks 71.7, 43.2 and 34.5
     against 74.3, 43.6 and 34.1 (best of two runs of three, alternated).
@@ -917,9 +918,12 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     one given twice); a script's or style's source that would end its element (29), stored empty; an htmx timing
     refused (negative, part of a millisecond, past a browser timer's 24.8 days), whose milliseconds would overflow or
     wrap; an `HxTrigger` refused whole, as `every 0s` polls with no gap and a custom event's `[` starts a filter htmx
-    runs as script; and an element's children when they hold 128 levels (31's cap), so no tree a page holds is taller,
-    and freeing one, which recurses, fits a 128 KB thread whatever the data (a tree 1,000 deep keeps its top 104
-    levels, the rest cut where each 128 ended). Past the cap the render enters no part's content, which ends a part
+    runs as script; and an element's children when it holds 128 levels (31's cap), so freeing a tree, which recurses,
+    fits a 128 KB thread whatever the data (a tree 1,000 deep keeps its top 104 levels, the rest cut where each 128
+    ended). Its children are the field of a whole content category, by which a tree of any depth nests: a `Video`'s
+    `fallback` and a `Ruby`'s `base` as much as a `Div`'s `children`. Its other fields (a `caption`, a `summary`) are
+    kept, as a required one cannot be left out, and their levels still count, so the element around it is cut in
+    turn: counted as one level, a chain of `Figure`s through their captions had no bound. Past the cap the render enters no part's content, which ends a part
     that contains itself.
 
     `render()` returns `Rendered`: the HTML, and what the inits of the nodes it wrote refused (and a part past the

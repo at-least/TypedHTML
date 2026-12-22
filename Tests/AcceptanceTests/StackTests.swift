@@ -84,6 +84,79 @@ private func nested(_ depth: Int) -> any Flow {
   #expect(refusals == 1)
 }
 
+/// How deep the elements of `html`, which holds no void element, nest.
+private func depth(_ html: String) -> Int {
+  var open = 0
+  var deepest = 0
+  for tag in html.split(separator: "<").dropFirst(html.hasPrefix("<") ? 0 : 1) {
+    open += tag.hasPrefix("/") ? -1 : 1
+    deepest = max(deepest, open)
+  }
+  return deepest
+}
+
+/// An element of fields nested by each field that holds others: `Div`'s children are the plain case.
+private let nestings: [(name: String, nest: @Sendable (any Phrasing) -> any Phrasing)] = [
+  ("video fallback", { Video(resource: .src("/v"), fallback: [$0]) }),
+  ("audio fallback", { Audio(resource: .src("/a"), fallback: [$0]) }),
+  ("ruby base", { Ruby(base: [$0], annotation: Rt()) }),
+  ("ruby annotation", { Ruby(base: [], annotation: Rt(children: [$0])) }),
+]
+
+/// Decision 53: whichever field holds the deep tree, it is refused, and what is kept is the cap and the one level a
+/// field that is kept adds, at most.
+@Test(.timeLimit(.minutes(1)), arguments: nestings.map(\.name))
+func aTreeNestedThroughAnyFieldIsBounded(name: String) throws {
+  let nest = try #require(nestings.first { $0.name == name }?.nest)
+  let (rendered, refusals) = try #require(
+    onThread(stackSize: muslThreadStack) {
+      var tree: any Phrasing = "leaf"
+      for _ in 0..<200 { tree = nest(tree) }
+      let rendered = tree.render()
+      return (rendered.html, rendered.refusals.count)
+    }, "the thread's result")
+  #expect(depth(rendered) <= 129)
+  #expect(refusals > 0)
+}
+
+@Test(.timeLimit(.minutes(1))) func aTreeNestedThroughCaptionsIsBounded() throws {
+  let rendered = try #require(
+    onThread(stackSize: muslThreadStack) {
+      var tree: any Flow = Div(children: ["leaf"])
+      for _ in 0..<200 { tree = Figure(caption: .first(Figcaption(children: [tree]))) }
+      return tree.render().html
+    }, "the thread's result")
+  #expect(depth(rendered) <= 129)
+}
+
+/// A summary or a legend at the cap is kept, and its levels are counted, so the elements around it are cut.
+@Test func aDeepSummaryOrLegendIsCounted() {
+  var spans: any Phrasing = "leaf"
+  for _ in 0..<127 { spans = Span(children: [spans]) }
+  let kept: [any Flow] = [
+    Details(summary: Summary(children: [spans]), children: ["body"]),
+    Fieldset(legend: Legend(children: [spans]), children: ["body"]),
+  ]
+  for element in kept {
+    let html = element.render().html
+    #expect(depth(html) == 129)
+    #expect(!html.contains("body"))
+    #expect(Div(children: [element]).render().html == "<div></div>")
+  }
+}
+
+/// A video's sources are a level as its other children are: 127 divs, the video and its source are 129.
+@Test func aVideosSourcesAreCounted() {
+  var tree: any Flow = Video(resource: .sources([MediaSource(src: "/a.mp4")]))
+  for _ in 0..<127 { tree = Div(children: [tree], line: nestedLine) }
+  let rendered = tree.render()
+  #expect(rendered.html == "<div></div>")
+  #expect(
+    rendered.refusals.map(\.withValue) == [
+      "AcceptanceTests/StackTests.swift:\(nestedLine): nested deeper than 128 elements: build the deep levels as a list of siblings; its children are left out"
+    ])
+}
+
 private struct Comments: FlowPart {
   var content: [any Flow] {
     [Div(children: [Comments()])]
