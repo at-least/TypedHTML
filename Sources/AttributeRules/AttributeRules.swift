@@ -137,7 +137,7 @@ private func attributeRule(_ name: String, element: String?) -> String? {
   }
   if name.hasPrefix("aria-") || name == "role" {
     return read?.row.ariaRefusal.map { "\(who) give \(name), but \($0)" }
-      ?? "\(who) give \(name): pass it as role: or aria: ARIA(…)"
+      ?? "\(who) give \(name): pass it as \(name == "role" ? "role:" : "aria: ARIA(…)")"
   }
   let takesHx = takesHx(read?.row)
   if hxAttributeNames.contains(name) {

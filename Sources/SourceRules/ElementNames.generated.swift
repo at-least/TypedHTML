@@ -194,7 +194,6 @@ package let literalParameters: [String: [String: LiteralValue]] = [
   "Header": ["class": .classList, "id": .id, "lang": .languageTag, "title": .words],
   "Hgroup": ["class": .classList, "id": .id, "lang": .languageTag, "title": .words],
   "Hr": ["class": .classList, "id": .id, "lang": .languageTag, "title": .words],
-  "Html": ["lang": .languageTag],
   "Hx": ["confirm": .words],
   "I": ["class": .classList, "id": .id, "lang": .languageTag, "title": .words],
   "Iframe": ["class": .classList, "id": .id, "lang": .languageTag, "title": .words],

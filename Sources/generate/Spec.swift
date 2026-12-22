@@ -337,8 +337,9 @@ struct Spec {
       return quoted.isEmpty ? .text : .keywords(quoted)
     }
     if value.hasPrefix("\"") {
-      // `"a"; "b"; the empty string`: the empty string is a synonym of one keyword and is left out. Any other
-      // item (`a custom command keyword`) opens the list, which is then text.
+      // `"a"; "b"; the empty string`: the empty string is a synonym of one keyword and is left out. `a
+      // custom command keyword` last is `ButtonCommand`'s list (decision 55); any other item opens the list, which is
+      // then text.
       let items = value.split(separator: ";").map { $0.trimmingCharacters(in: .whitespaces) }.filter
       {
         !$0.isEmpty && $0 != "the empty string"
@@ -480,8 +481,3 @@ func elementTableRows(in page: String) throws -> [[Cell]] {
   }
   return rows
 }
-
-/// Decision 55: the keywords `ButtonCommand`'s cases write, in the index's order.
-let buttonCommandKeywords = [
-  "toggle-popover", "show-popover", "hide-popover", "close", "request-close", "show-modal",
-]

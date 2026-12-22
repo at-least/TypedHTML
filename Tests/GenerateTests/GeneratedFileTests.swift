@@ -21,7 +21,9 @@ import Testing
   let mark = "/Sources/*/*.generated.swift linguist-generated"
   let marks = try String(contentsOfFile: packageRoot + "/.gitattributes", encoding: .utf8)
   #expect(
-    marks.split(separator: "\n").filter { $0.hasSuffix(" linguist-generated") } == [mark[...]],
+    marks.split(separator: "\n").filter {
+      !$0.hasPrefix("#") && $0.contains("linguist-generated")
+    } == [mark[...]],
     ".gitattributes: its one linguist-generated line is \(mark)")
   let named = try FileManager.default.subpathsOfDirectory(atPath: packageRoot + "/Sources")
     .filter { $0.hasSuffix(".generated.swift") }.map { "Sources/" + $0 }
@@ -150,6 +152,34 @@ func anSVGTableTheEmitterWouldWriteWrongStopsIt(element: SVGElement, want: Strin
   #expect(try nodeProtocolNames(in: sources) == ["Cell", "Flow", "Node", "Tile"])
 }
 
+/// A declaration over several lines is read whole, and one in a comment or a string is none.
+@Test func theLibrarysDeclarationsAreReadAsSwiftReadsThem() throws {
+  let sources = [
+    """
+    public protocol Node: Sendable {}
+    public protocol Flow: Node {}
+    public protocol FlowPart: Flow {}
+    public protocol PhrasingPart: Flow {}
+    public protocol Tile:
+      Flow
+    {}
+    public protocol Cell: Flow  // a cell
+    {}
+    /*
+    public protocol Gone: Node {}
+    */
+    public struct Plain: Sendable {  // no WalkedNode
+    }
+    public struct Board:
+      Flow, WalkedNode
+    {}
+    struct Hidden: WalkedNode {}
+    """
+  ]
+  #expect(try nodeProtocolNames(in: sources) == ["Cell", "Flow", "Node", "Tile"])
+  #expect(walkedTypeNames(in: sources) == ["Board"])
+}
+
 @Test func theElementNamesListThePartAndNodeProtocols() throws {
   let source = try #require(try generatedSources()[elementNamesPath])
   let names = #"""
@@ -247,6 +277,10 @@ func anAttributesValueColumnGivesItsKind(value: String, want: ValueKind) {
     "Roles: button or link. (img or image is also allowed, but NOT RECOMMENDED.) DPub Role: doc-cover",
     "el-img", #".only(["button", "image", "img", "link"])"#
   ),
+  (
+    "Roles: alert or status. (role=region is also allowed, but NOT RECOMMENDED. role=generic SHOULD NOT be used.) DPub Roles: doc-toc Global aria-* attributes.",
+    "el-section", #".only(["alert", "generic", "region", "status"])"#
+  ),
   ("No role other than link, which is NOT RECOMMENDED.", "el-area", #".only(["link"])"#),
   ("No role Naming Prohibited Otherwise, global aria-* attributes.", "el-legend", ".noRole"),
   ("Roles: doc-cover or img", "el-x", #".only(["img"])"#),
@@ -254,6 +288,24 @@ func anAttributesValueColumnGivesItsKind(value: String, want: ValueKind) {
 ])
 func anARIAInHTMLCellGivesItsAllowedRoles(cell: String, row: String, want: String) throws {
   #expect(try allowedRoles(cell, row: row) == want)
+}
+
+/// An implicit role is the cell's first, or, where a list or a table decides it, the one that supports what the others do.
+@Test(arguments: [
+  ("role=button", "el-button", "button"), ("No corresponding role", "el-dl", nil),
+  ("If a child of a list: role=listitem. Otherwise, role=generic", "el-li", "listitem"),
+  ("role=cell if in a table role=gridcell if in a grid", "el-td", "gridcell"),
+])
+func anARIAInHTMLCellGivesItsImplicitRole(cell: String, row: String, want: String?) throws {
+  #expect(try implicitRole(cell, row: row) == want)
+}
+
+@Test func anImplicitRoleGoneFromItsRowStopsTheGenerator() {
+  let error = #expect(throws: SpecError.self) { try implicitRole("role=cell", row: "el-td") }
+  #expect(
+    error?.description
+      == #"spec: html-aria.html: row el-td's implicit role "role=cell" names no gridcell: correct widestImplicitRoles in Sources/generate/CheckTables.swift"#
+  )
 }
 
 /// A cell whose roles the generator does not read stops it, where the page check would judge nothing.

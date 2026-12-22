@@ -77,10 +77,9 @@
             "Sources/AttributeRules",
             "Sources/TypedHTML",
             "Tests/CompileFail",
-            "docs/compile-errors.md",
             "scripts/compile-fail.sh"
           ],
-          "fix": "a refusal's text moved, or a row or a count of docs/compile-errors.md is wrong"
+          "fix": "a refusal's text moved, or its fixture's first line is not the end of its first error"
         },
         {
           "step": "static-linux",

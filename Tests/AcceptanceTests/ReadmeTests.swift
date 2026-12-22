@@ -52,3 +52,16 @@ import TypedHTML
     ])
   #expect(readme.contains("```\n" + lines.joined(separator: "\n") + "\n```"))
 }
+
+/// The levels a page may nest are read from the refusal of one past them.
+@Test func readmesNestingLimitIsTheOneThePageIsRefusedAt() throws {
+  let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    .deletingLastPathComponent().path
+  let readme = try String(contentsOfFile: root + "/README.md", encoding: .utf8)
+  let deep = (0..<200).reduce(Div(children: [])) { inner, _ in Div(children: [inner]) }
+  let limits = deep.check().compactMap {
+    $0.rule.firstMatch(of: /nested deeper than ([0-9]+) elements/).map { String($0.output.1) }
+  }
+  let limit = try #require(limits.first)
+  #expect(readme.contains(try Regex("nested past\\s+\(limit) levels")), "it is \(limit)")
+}

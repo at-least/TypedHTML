@@ -81,7 +81,41 @@ import TypedHTML
 @Test func anARIAAttributeThroughAttributesIsRefused() {
   let line = #line + 1
   let div = Div(attributes: [Attribute(name: "aria-label", value: "x")], children: [])
-  #expect(missingRefusal(div, line: line, holding: "pass it as role: or aria:") == nil)
+  #expect(
+    missingRefusal(
+      div, line: line, ending: "Div's attributes give aria-label: pass it as aria: ARIA(…)") == nil)
+}
+
+@Test func aRoleThroughAttributesIsRefusedNamingRole() {
+  let line = #line + 1
+  let div = Div(attributes: [Attribute(name: "role", value: "note")], children: [])
+  #expect(
+    missingRefusal(div, line: line, ending: "Div's attributes give role: pass it as role:") == nil)
+}
+
+/// Decision 28: the elements that take `aria:` and no `role:`, whose refusal names no parameter they lack.
+@Test func aRoleOnAnElementThatTakesNoRoleIsRefusedWithoutNamingRole() {
+  let role = [Attribute(name: "role", value: "note")]
+  let elements: [(name: String, node: any Node)] = [
+    ("Body", Body(attributes: role, children: [])),
+    ("Caption", Caption(attributes: role, children: [])),
+    ("Dd", Dd(attributes: role, children: [])),
+    ("Details", Details(attributes: role, summary: Summary(children: ["More"]), children: [])),
+    ("Legend", Legend(attributes: role, children: [])),
+    ("Main", Main(attributes: role, children: [])),
+    ("Meter", Meter(value: "0.5", attributes: role, children: [])),
+    ("Optgroup", Optgroup(label: "Paid", attributes: role, options: [])),
+    ("Option", Option(attributes: role, text: "Pro")),
+    ("Picture", Picture(attributes: role, sources: [], img: Img(alt: .decorative, src: "/a.png"))),
+    ("ProgressElement", ProgressElement(attributes: role, children: [])),
+    ("Textarea", Textarea(attributes: role, text: "")),
+  ]
+  for (name, node) in elements {
+    #expect(
+      node.check().map(\.rule) == [
+        "\(name)'s attributes give role, which TypedHTML decides for \(name): ARIA in HTML allows \(name) no role but its own: leave it out"
+      ])
+  }
 }
 
 @Test func aTypedHtmxAttributeThroughAttributesIsRefused() {

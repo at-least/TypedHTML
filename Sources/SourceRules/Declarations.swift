@@ -1,17 +1,19 @@
 let typeKeywords: Set<String> = ["struct", "enum", "class", "actor", "extension", "protocol"]
 
-struct Declaration {
-  let keyword: String
-  let name: String
+package struct Declaration {
+  package let keyword: String
+  package let name: String
   let line: Int
-  let inherited: [String]
+  package let inherited: [String]
+  package let isPublic: Bool
+  let isUnavailable: Bool
 
   var callName: String {
     String(name.split(separator: ".").last ?? Substring(name))
   }
 }
 
-func declarations(in tokens: [Token]) -> [Declaration] {
+package func declarations(in tokens: [Token]) -> [Declaration] {
   var found: [Declaration] = []
   for (index, keyword) in tokens.enumerated()
   where keyword.kind == .word && typeKeywords.contains(keyword.text)
@@ -49,8 +51,11 @@ func declarations(in tokens: [Token]) -> [Declaration] {
         position = afterAngles(from: position + 1, in: tokens)
       }
     }
+    let head = declarationHead(at: index, in: tokens)
     found.append(
-      Declaration(keyword: keyword.text, name: name, line: keyword.line, inherited: inherited))
+      Declaration(
+        keyword: keyword.text, name: name, line: keyword.line, inherited: inherited,
+        isPublic: head.isPublic, isUnavailable: head.isUnavailable))
   }
   return found
 }

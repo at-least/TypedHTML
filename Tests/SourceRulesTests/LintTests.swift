@@ -425,7 +425,7 @@ func anAttributeNameLiteralTheCheckRefusesIsRefusedByTheLint(expression: String,
 @Test(arguments: [
   (
     "Div(attributes: [Attribute(name: \"aria-label\", value: \"x\")])",
-    "Div's attributes give aria-label: pass it as role: or aria: ARIA(…)"
+    "Div's attributes give aria-label: pass it as aria: ARIA(…)"
   ),
   (
     "Path(attributes: [Attribute(name: \"role\", value: \"img\")])",
@@ -580,7 +580,7 @@ func aLiteralTheRenderTakesOrTheRuleCannotReadPasses(expression: String) throws 
   #expect(
     consumerLint(source) == [
       "Page.swift:1: error: " + node("Badge", "Phrasing"),
-      "Page.swift:2: error: Div's attributes give aria-label: pass it as role: or aria: ARIA(…)",
+      "Page.swift:2: error: Div's attributes give aria-label: pass it as aria: ARIA(…)",
     ])
 }
 
@@ -643,13 +643,21 @@ func aLiteralTheRenderTakesOrTheRuleCannotReadPasses(expression: String) throws 
       let text = html.replacing(#/<[^>]*>/#, with: "")
       return text.contains("\(name) is inherited") ? name : nil
     }
-  let written = Div(
-    hx: Hx(
-      disinherit: .only([
-        .target, .swap, .select, .vals, .confirm, .indicator, .pushURL, .boost, .disabledElt,
-        .include, .params, .headers, .sync,
-      ])), children: []
-  ).render().html
+  let cases: [HxInherited] = [
+    .target, .swap, .select, .vals, .confirm, .indicator, .pushURL, .boost, .disabledElt,
+    .include, .params, .headers, .sync,
+  ]
+  let library = pages.deletingLastPathComponent().deletingLastPathComponent()
+    .appending(path: "Sources/TypedHTML/Hx.swift")
+  let tokens = lex(try String(contentsOf: library, encoding: .utf8))
+  let name = try #require(
+    tokens.indices.dropFirst().first {
+      tokens[$0 - 1].text == "enum" && tokens[$0].text == "HxInherited"
+    })
+  let declared = tokens[name...].prefix { $0.text != "var" }.split { $0.text == "case" }
+    .dropFirst().compactMap(\.first?.text)
+  #expect(cases.map { "\($0)" } == declared, "give cases each case HxInherited declares")
+  let written = Div(hx: Hx(disinherit: .only(cases)), children: []).render().html
   let names = written.split(separator: "\"")[1].split(separator: " ").map(String.init)
   #expect(names.sorted() == inherited.sorted())
 }
@@ -664,6 +672,11 @@ func aBlankWordsLiteralIsRefused(expression: String, holding: String) {
   let found = literalRefusals(expression)
   #expect(found.count == 1, "\(found)")
   #expect(found.first?.contains(holding) == true, "\(found)")
+}
+
+/// TypedHTML's own `Html` only names a fix and never compiles, so an `Html` that does is another module's.
+@Test func aLiteralOfAnUnavailableTypesNameIsNotJudged() {
+  #expect(literalRefusals("Html(lang: \"not a tag\")") == [])
 }
 
 /// `DataAttribute(name:value:)` takes a String as well, which a literal is, and `data-x=""` is valid.

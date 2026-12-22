@@ -43,12 +43,16 @@ refuse "typedhtml-lint: $odd/typedhtml-lint.txt: a folder, where a file is read"
 # One build a target: under Linux's SwiftPM a build stops at the first target that fails, before the next one's lint.
 # Its stderr alone: the progress lines go to stdout, and in one pipe one was once written inside a diagnostic line.
 out=
+exits=
 for target in Site Settled; do
-  if built=$(swift build --package-path "$fixture" --scratch-path .build/plugin-fixture --target "$target" 2>&1 >/dev/null); then
+  code=0
+  built=$(swift build --package-path "$fixture" --scratch-path .build/plugin-fixture --target "$target" 2>&1 >/dev/null) || code=$?
+  if [[ $code == 0 ]]; then
     echo "plugin: the fixture's $target built, where it holds refusals" >&2
     exit 1
   fi
   out+=$built$'\n'
+  exits+="${exits:+, }$target's build exited $code"
 done
 want=(
   "$fixture/Sources/Site/Page.swift:5: error: page builds 120 elements in one body (limit 100): split it into parts, each its own function (see $PWD/$fixture/Sources/Kit/Card.swift:3)"
@@ -72,8 +76,9 @@ for line in "${want[@]}"; do
   grep -qxF "$PWD/$line" <<<"$out" || {
     log=$(mktemp "${TMPDIR:-/tmp}/plugin-fixture-build.XXXXXX")
     printf '%s' "$out" >"$log"
-    grep -E 'error|warning' <<<"$out" | cut -c1-400 >&2
-    echo "plugin: no line \"$PWD/$line\" in the fixture's build; its whole output is $log" >&2
+    # not grep, which ends the script here where a build that was killed wrote no such line
+    sed -nE '/error|warning/p' <<<"$out" | cut -c1-400 >&2
+    echo "plugin: no line \"$PWD/$line\" in the fixture's builds ($exits); their whole output is $log" >&2
     exit 1
   }
 done

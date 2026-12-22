@@ -18,13 +18,15 @@ func theLibraryBreaksNoSourceRule(target: String, allowedImports: Set<String>) t
   var findings: [String] = []
   for file in files.sorted() {
     let source = try String(contentsOf: sources.appendingPathComponent(file), encoding: .utf8)
-    findings += sourceFindings(lex(source), allowedImports: allowedImports).map {
+    let tokens = lex(source)
+    findings += sourceFindings(tokens, allowedImports: allowedImports).map {
       "Sources/\(target)/\(file):\($0)"
     }
     // A consumer of TypedHTML never imports the module or sees its names.
-    for line in source.split(separator: "\n") where line.contains("import AttributeRules") {
+    for (index, token) in tokens.enumerated() where token.kind == .word && token.text == "import" {
       #expect(
-        line == "internal import AttributeRules", "\(file): write internal import AttributeRules")
+        tokens[..<index].last?.text == "internal",
+        "\(file):\(token.line): write internal import AttributeRules")
     }
   }
   #expect(findings == [])
@@ -59,24 +61,63 @@ func theLibraryBreaksNoSourceRule(target: String, allowedImports: Set<String>) t
     ])
 }
 
+/// Decision 53: a kit refuses a value its part writes into no element by `KitRefusal(refusing:)`, so each type an
+/// element's init takes and refuses has one, or is named here with why it has none.
 @Test func everyElementValueTypeWithRefusalsHasAKitRefusalInit() throws {
-  let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-    .deletingLastPathComponent().deletingLastPathComponent()
-  let part = try String(
-    contentsOf: root.appending(path: "Sources/TypedHTML/Part.swift"), encoding: .utf8)
-  let tokens = lex(part)
-  var refusedTypes: Set<String> = []
-  for index in tokens.indices.dropLast(5)
-  where tokens[index].text == "init" && tokens[index + 1].text == "("
-    && tokens[index + 2].text == "refusing" && tokens[index + 4].text == ":"
-  {
-    refusedTypes.insert(tokens[index + 5].text)
-  }
-  let want: Set<String> = [
-    "Words", "ID", "Class", "FormName", "LanguageTag", "Alt", "Hx", "ARIA", "ButtonCommand",
-    "Attribute", "DataAttribute",
+  let withoutOne: Set<String> = [
+    // Decision 39: an operation for kits comes with its need, and no kit's part takes one of SVG's values.
+    "Paint", "SVGLength", "ViewBox",
   ]
-  #expect(refusedTypes == want, "missing or unexpected KitRefusal(refusing:) inits")
+  let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+    .deletingLastPathComponent().deletingLastPathComponent().appending(path: "Sources/TypedHTML")
+  func source(_ file: String) throws -> String {
+    try String(contentsOf: sources.appending(path: file), encoding: .utf8)
+  }
+  func parameterTypes(_ file: String, where isWanted: (SwiftParameter) -> Bool) throws
+    -> Set<String>
+  {
+    let parameters = swiftInits(in: try source(file)).inits.filter { !$0.isUnavailable }
+      .flatMap(\.parameters)
+    return Set(parameters.filter(isWanted).map { $0.type.filter { !"[]?".contains($0) } })
+  }
+  let elementFiles = ["Elements.generated.swift", "SVG.generated.swift"]
+  let taken = try elementFiles.reduce(into: Set<String>()) {
+    $0.formUnion(try parameterTypes($1) { _ in true })
+  }
+  var refusing: Set<String> = []
+  for file in try FileManager.default.contentsOfDirectory(atPath: sources.path)
+  where file.hasSuffix(".swift") && !elementFiles.contains(file) {
+    refusing.formUnion(typesWithRefusals(in: lex(try source(file))))
+  }
+  let have = try parameterTypes("Part.swift") { $0.label == "refusing" }
+  #expect(
+    taken.intersection(refusing).subtracting(withoutOne) == have,
+    "give Part.swift's KitRefusal an init(refusing:) for the type, or name it in withoutOne with why"
+  )
+  #expect(withoutOne.subtracting(taken.intersection(refusing)) == [], "no longer one: delete it")
+}
+
+/// Each type declared at the file's top with a `check(…into:)` of its own or a stored `refused`.
+private func typesWithRefusals(in tokens: [Token]) -> Set<String> {
+  var found: Set<String> = []
+  var depth = 0
+  var type = ""
+  for (index, token) in tokens.enumerated().dropLast(2) where [.word, .symbol].contains(token.kind)
+  {
+    let next = tokens[index + 1].text
+    switch token.text {
+    case "{": depth += 1
+    case "}": depth -= 1
+    case "struct", "enum", "extension": if depth == 0 { type = next }
+    case "func" where next == "check":
+      if tokens[index...].prefix(while: { $0.text != "{" }).contains(where: { $0.text == "into" }) {
+        found.insert(type)
+      }
+    case "let" where next == "refused": found.insert(type)
+    default: break
+    }
+  }
+  return found
 }
 
 private func problems(_ source: String) -> [String] {
@@ -258,24 +299,59 @@ func aLiteralOrACommentIsNotRead(source: String) {
 @Test func theAcceptanceTestsImportOnlyWhatASiteImports() throws {
   let tests = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
     .deletingLastPathComponent().appending(path: "AcceptanceTests")
-  let allowed: Set<String> = [
-    "import TypedHTML", "@_spi(Raw) import TypedHTML", "import Testing", "import Foundation",
-    "import Synchronization",
-  ]
   var refused: [String] = []
   for file in try FileManager.default.contentsOfDirectory(atPath: tests.path).sorted()
   where file.hasSuffix(".swift") {
     let source = try String(contentsOf: tests.appending(path: file), encoding: .utf8)
-    for (index, line) in source.split(separator: "\n", omittingEmptySubsequences: false)
-      .enumerated()
-    where line.contains("import ") && !line.hasPrefix("//") && !line.hasPrefix(" ")
-      && !allowed.contains(String(line))
-    {
-      refused.append("Tests/AcceptanceTests/\(file):\(index + 1): \(line)")
-    }
+    refused += importsNoSiteWrites(source).map { "Tests/AcceptanceTests/\(file):\($0)" }
   }
   #expect(
     refused == [],
     "an acceptance test imports what a site imports: TypedHTML (or its Raw SPI), Testing, Foundation, Synchronization; move a test of an internal to a unit test target"
   )
+}
+
+/// Each import a site does not write, by the line it stands on, whatever its layout.
+@Test(arguments: [
+  (
+    "import TypedHTML\n@_spi(Raw) import TypedHTML\nimport Testing\n// @testable import TypedHTML",
+    []
+  ),
+  ("#if os(Linux)\n  @testable import TypedHTML\n#endif", ["2: @testable"]),
+  ("@testable\nimport TypedHTML", ["1: @testable"]),
+  ("import\tSourceRules", ["1: import SourceRules"]),
+  ("@_spi(Other) import TypedHTML", ["1: @_spi(Other)"]),
+])
+func anImportNoSiteWritesIsFound(source: String, want: [String]) {
+  #expect(importsNoSiteWrites(source) == want)
+}
+
+private func importsNoSiteWrites(_ source: String) -> [String] {
+  let modules: Set<String> = ["TypedHTML", "Testing", "Foundation", "Synchronization"]
+  let tokens = lex(source).filter { $0.kind != .string }
+  return tokens.enumerated().compactMap { index, token in
+    let next = tokens.dropFirst(index + 1).prefix(3).map(\.text)
+    switch token.text {
+    case "@testable": return "\(token.line): @testable"
+    case "@_spi" where next != ["(", "Raw", ")"]:
+      return "\(token.line): @_spi\(next.joined())"
+    case "import" where !modules.contains(next.first ?? ""):
+      return "\(token.line): import \(next.first ?? "")"
+    default: return nil
+    }
+  }
+}
+
+/// The compiler's words README.md quotes are those the fixtures hold the compiler to (decision 15).
+@Test(arguments: ["div-in-p", "li-in-div"])
+func readmesCompileErrorsAreTheFixtures(fixture: String) throws {
+  let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    .deletingLastPathComponent()
+  let readme = try String(contentsOf: root.appending(path: "README.md"), encoding: .utf8)
+    .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+  let source = try String(
+    contentsOf: root.appending(path: "Tests/CompileFail/\(fixture).swift"), encoding: .utf8)
+  let first = try #require(source.split(separator: "\n").first)
+  let words = first.replacing(/^\/\/ error: (is unavailable: )?/, with: "")
+  #expect(readme.contains("\"\(words)\""), "README.md quotes no \"\(words)\"")
 }

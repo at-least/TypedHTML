@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Decision 15. A fixture names an unavailable init's message without the init's labels, which every new parameter
-# changes.
+# Decisions 15 and 45: the first error of each Tests/CompileFail/*.swift ends with the text its first line gives, the fix
+# included; one whose error names no fix says why on its second line. What the error has before the text is not
+# compared: an unavailable init's labels, which every new parameter changes.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 swift build --product TypedHTML >/dev/null
@@ -18,16 +19,16 @@ check() {
     echo "$snippet: compiled, want error: $want"
     return
   fi
-  # without the compiler's excerpt of the source, which may quote the first line and so hold any text wanted
-  errors=$(grep -vE '^ *[0-9]+ \|' <<<"$got" | grep 'error: ' || true)
-  if [[ $errors != *"$want"* ]]; then
-    echo "$snippet: want error: $want; got:"
-    if [[ -n $errors ]]; then
-      sort -u <<<"$errors"
-    else
-      # the compiler did not run
-      echo "$got"
-    fi
+  first=$(sed -nE '/^[^|]*:[0-9]+:[0-9]+: error: /{s///p;q;}' <<<"$got")
+  # the name of the compiler's group of warnings, on one that is an error under warnings as errors
+  first=$(sed -E 's/ \[#[A-Za-z]+\]$//' <<<"$first")
+  if [[ -z $first ]]; then
+    echo "$snippet: want error: $want; the compiler gave no error at a line of it:"
+    echo "$got"
+  elif [[ $first != *"$want" ]]; then
+    echo "$snippet: its first error does not end with the text of its first line. The error: $first"
+    echo "  the text: $want"
+    echo "  write the text to the error's end if the error names the fix; else mend the refusal in Sources"
   fi
 }
 export -f check
@@ -35,32 +36,9 @@ export modules
 snippets=(Tests/CompileFail/*.swift)
 processors=$(getconf _NPROCESSORS_ONLN)
 failures=$(printf '%s\0' "${snippets[@]}" | xargs -0 -P "$processors" -I {} bash -c 'check "$1"' _ {})
-# Decision 45: each refusal is a row of the table of mistakes.
-for snippet in "${snippets[@]}"; do
-  name=$(basename "$snippet" .swift)
-  [[ $name =~ ^[a-z0-9-]+$ ]] ||
-    failures+=$'\n'"$snippet: name it in lowercase letters, digits and -"
-  grep -q "^| $name |" docs/compile-errors.md ||
-    failures+=$'\n'"$snippet: no row in docs/compile-errors.md"
-done
-# Decision 45: the counts above the table are the table's.
-rows=$(grep -E '^\| [a-z0-9-]+ \|' docs/compile-errors.md || true)
-count() { grep -c -- "$1" <<<"$2" || true; }
-first8=$(head -n 8 <<<"$rows")
-total=$(count . "$rows")
-before=$(count '| yes →' "$rows")
-now=$(count '→ yes |' "$rows")
-before8=$(count '| yes →' "$first8")
-now8=$(count '→ yes |' "$first8")
-((total > 0)) || failures+=$'\n'"docs/compile-errors.md: no table rows of the form | <mistake> | …"
-counts="Named the fix: $before of $total before, $now of $total now; of the prototype's 8 (the first 8 rows),"
-counts+=" $before8 before and $now8 now."
-text=$(tr '\n' ' ' <docs/compile-errors.md)
-[[ $text == *"$counts"* ]] ||
-  failures+=$'\n'"docs/compile-errors.md: its counts are not its table's; write: $counts"
-failures=${failures#$'\n'}
 if [[ -n $failures ]]; then
   echo "$failures" >&2
   exit 1
 fi
-echo "compile-fail: ${#snippets[@]} refusals held"
+unnamed=$(grep -lE '^// names no fix: .' "${snippets[@]}" | sed -E 's|.*/(.*)\.swift|\1|' | paste -sd ' ' - || true)
+echo "compile-fail: ${#snippets[@]} refusals held; the error names no fix, for the reason on the second line, of: ${unnamed:-none}"
