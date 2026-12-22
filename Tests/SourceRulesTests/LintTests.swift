@@ -425,7 +425,7 @@ func anAttributeNameLiteralTheCheckRefusesIsRefusedByTheLint(expression: String,
 @Test(arguments: [
   (
     "Div(attributes: [Attribute(name: \"aria-label\", value: \"x\")])",
-    "Div's attributes give aria-label: pass it as role: or aria: ARIA(…)"
+    "Div's attributes give aria-label: pass it as aria: ARIA(…)"
   ),
   (
     "Path(attributes: [Attribute(name: \"role\", value: \"img\")])",
@@ -580,7 +580,7 @@ func aLiteralTheRenderTakesOrTheRuleCannotReadPasses(expression: String) throws 
   #expect(
     consumerLint(source) == [
       "Page.swift:1: error: " + node("Badge", "Phrasing"),
-      "Page.swift:2: error: Div's attributes give aria-label: pass it as role: or aria: ARIA(…)",
+      "Page.swift:2: error: Div's attributes give aria-label: pass it as aria: ARIA(…)",
     ])
 }
 
