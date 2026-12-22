@@ -1098,8 +1098,14 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `typedhtml-lint.txt` says what holds a target's classes: `--stylesheet <target>: <path>, built by <command>`, a line
     for each stylesheet (the path alone for one written by hand), or `--unstyled <target>: <reason>`. A target that
     writes a class and has neither is refused, so the rule cannot be off unseen; an `--unstyled` line for a target that
-    writes none is refused, as its first class would pass. By target and not by package, as two targets' pages may load
-    two stylesheets, and a class only the other defines draws nothing. No class is exempt by name or pattern.
+    writes none is refused, as its first class would pass. A `--stylesheet` line for a target that writes none is refused
+    for another reason, as the first class of a target without a line is refused with the lines to write: each other line
+    that names a target is refused where it is true of nothing (47, 59), and this one could stay for good. A reader takes
+    from it that a stylesheet holds the target's classes, where there are none, and the stylesheet has to be there for
+    every build of the target, though nothing is read from it. Where it is missing too, this refusal stands alone:
+    deleting the line ends both, and the other would have a stylesheet built that nothing reads. By target and not by
+    package, as two targets' pages may load two stylesheets, and a class only the other defines draws nothing. No class
+    is exempt by name or pattern.
 
     **Defined** is: some selector of the stylesheet names it, whatever its at-rule, `:is(:where(.group):hover *)`
     included. So Tailwind's `group` and `peer`, for which it writes no rule, need no list: each is defined while a

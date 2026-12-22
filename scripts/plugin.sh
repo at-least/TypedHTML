@@ -67,8 +67,9 @@ let package = Package(
 EOS
 echo "--stylesheet Site: site.css, built by npm run css" >"$odd/site/typedhtml-lint.txt"
 ln -s built.css "$odd/site/site.css"
+echo 'let card = P(class: ["card"], children: [])' >"$odd/site/Card.swift"
 refuse 1 "$odd/site/typedhtml-lint.txt:1: error: --stylesheet Site: no file is at site.css: run npm run css, which builds it, and build again" \
-  "$odd/Package.swift" --manifest "$odd/site/Package.swift" --target Site
+  "$odd/site/Card.swift" --manifest "$odd/site/Package.swift" --target Site
 # A config that is a link leading nowhere is not one that is not there: its lines would be left out with nothing said.
 rm "$odd/site/typedhtml-lint.txt"
 ln -s kept.txt "$odd/site/typedhtml-lint.txt"

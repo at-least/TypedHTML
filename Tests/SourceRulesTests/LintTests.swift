@@ -250,14 +250,16 @@ func anExcludedPathMatchesHoweverEitherSideSpellsIt(scanned: String) throws {
     ])
 }
 
-/// A consumer's run: the plugin always gives a target. Its stylesheet defines card and wide. `kit` is a module it depends on (`--parts-from`).
+/// A consumer's run: the plugin always gives a target. Its stylesheet defines card and wide, and a file of its own
+/// writes a class, without which the stylesheet's line is refused. `kit` is a module it depends on (`--parts-from`).
 private func consumerLint(_ source: String, target: Bool = true, kit: String? = nil) -> [String] {
   let sheet = LintConfig.Stylesheet(written: "site.css", path: "/p/site.css", line: 1)
   let styled = site(
     config: LintConfig(classes: ["Site": .stylesheets([sheet])]),
     stylesheets: [sheet.path: ".card, .wide {}"])
+  let classed = (path: "Classed.swift", text: "let card: TypedHTML.Class = \"card\"\n")
   return lint(
-    [(path: "Page.swift", text: source)],
+    [(path: "Page.swift", text: source), classed],
     partSources: kit.map { [(path: "Kit/Kit.swift", text: $0)] } ?? [], printsCounts: false,
     target: target ? styled : nil
   ).findings

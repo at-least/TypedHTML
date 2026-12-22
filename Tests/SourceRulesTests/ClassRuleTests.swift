@@ -104,6 +104,21 @@ private let mark =
     ])
 }
 
+/// A line true of nothing goes, as an `--unlinted` one does: a reader takes from it that a stylesheet holds the
+/// target's classes, and each build of the target needs that stylesheet for nothing. One that is missing is not refused
+/// as missing too, which would have an agent build a stylesheet nothing reads.
+@Test func eachStylesheetLineForATargetThatWritesNoClassIsRefused() throws {
+  let config = built + "--stylesheet Admin: admin.css\n--stylesheet Site: kit.css\n"
+  let refusals = [1, 3].map {
+    "/p/typedhtml-lint.txt:\($0): error: --stylesheet Site: Site writes no class; delete this line"
+  }
+  let sheets = ["/p/public/site.css": css, "/p/kit.css": css]
+  for stylesheets in [sheets, ["/p/kit.css": css], [:]] {
+    #expect(
+      try run("func page() {}\n", config: config, stylesheets: stylesheets).findings == refusals)
+  }
+}
+
 /// Each target's own run refuses its missing stylesheet, and no class beside it, as every class would be.
 @Test func aStylesheetThatIsNotThereIsRefusedWithWhatBuildsIt() throws {
   #expect(

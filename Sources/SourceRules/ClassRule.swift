@@ -31,6 +31,12 @@ func readClasses(
       result.summary = "\(count) classes held to no stylesheet: \(reason)"
     }
   case .stylesheets(let sheets)?:
+    guard count > 0 else {
+      result.targetFindings = sheets.map {
+        "\(config):\($0.line): error: --stylesheet \(target.name): \(target.name) writes no class; delete this line"
+      }
+      break
+    }
     let missing = sheets.filter { target.stylesheets[$0.path] == nil }
     guard missing.isEmpty else {
       result.targetFindings = missing.map { sheet in
@@ -52,10 +58,8 @@ func readClasses(
         }
       }
     }
-    if count > 0 {
-      result.summary =
-        "\(count) classes, each in \(sheets.map(\.written).joined(separator: " or "))"
-    }
+    result.summary =
+      "\(count) classes, each in \(sheets.map(\.written).joined(separator: " or "))"
   }
   return result
 }
