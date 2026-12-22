@@ -5,8 +5,13 @@ let declarationStarts = typeKeywords.union([
   "var", "let", "func", "init", "deinit", "subscript", "case", "typealias",
 ])
 
+/// The words a type's or a statement's block follows.
+let blockKeywords = typeKeywords.union([
+  "if", "guard", "else", "for", "while", "repeat", "do", "catch", "switch", "defer",
+])
+
 /// The words that stand before a declaration's keyword, each with or without one of `modifierArguments` in parentheses.
-let modifierWords: Set<String> = [
+private let modifierWords: Set<String> = [
   "public", "open", "package", "internal", "fileprivate", "private", "static", "class", "final",
   "override", "required", "convenience", "lazy", "weak", "unowned", "nonisolated", "isolated",
   "mutating", "nonmutating", "borrowing", "consuming", "dynamic", "distributed", "indirect",
@@ -97,6 +102,15 @@ func isCaseName(at index: Int, in tokens: [Token]) -> Bool {
   return false
 }
 
+/// Whether the token at `index` is the word a declaration starts with, and no name spelled as it is.
+func startsADeclaration(at index: Int, in tokens: [Token]) -> Bool {
+  guard declarationStarts.contains(tokens[index].code), !isName(at: index, in: tokens) else {
+    return false
+  }
+  return !typeKeywords.contains(tokens[index].code)
+    || declaredNames(after: index, in: tokens) != nil
+}
+
 package struct Declaration {
   package let keyword: String
   package let name: String
@@ -116,9 +130,6 @@ package func declarations(in tokens: [Token]) -> [Declaration] {
   where typeKeywords.contains(keyword.code) {
     guard let names = declaredNames(after: index, in: tokens) else { continue }
     var position = afterAngles(from: index + 2 * names.count, in: tokens)
-    guard position < tokens.count, [":", "where", "{"].contains(tokens[position].code) else {
-      continue
-    }
     var inherited: [String] = []
     if tokens[position].code == ":" {
       position += 1

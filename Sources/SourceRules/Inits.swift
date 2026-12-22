@@ -84,13 +84,16 @@ private enum InitReading {
   case notPublic
 }
 
-/// The name a type keyword declares, an extension's dotted one as its parts; `nil` where the keyword is a modifier
-/// (`class func`) or a label (`class tones: [Class]`).
+/// The words a `{` or a `:` may follow that are no type's name.
+private let wordsBeforeABlock = blockKeywords.union(["in", "return", "default"])
+
+/// The name a type keyword declares, an extension's dotted one as its parts; `nil` where it declares none: a modifier
+/// (`class func`), a label (`class tones: [Class]`) or a variable (`{ actor in actor.films }`). A type's name is followed
+/// by its `{`, its `:` or its `where`, and is no word that may itself stand before one of these.
 func declaredNames(after keyword: Int, in tokens: [Token]) -> [String]? {
   var index = keyword + 1
   guard !isName(at: keyword, in: tokens), index < tokens.count, tokens[index].kind == .word,
-    tokens[keyword].code != "class"
-      || declarationStarts.union(modifierWords).isDisjoint(with: [tokens[index].code])
+    !wordsBeforeABlock.contains(tokens[index].code)
   else { return nil }
   var names = [tokens[index].text]
   while tokens[keyword].code == "extension", index + 2 < tokens.count,
@@ -100,7 +103,8 @@ func declaredNames(after keyword: Int, in tokens: [Token]) -> [String]? {
     names.append(tokens[index + 2].text)
     index += 2
   }
-  return names
+  let next = afterAngles(from: index + 1, in: tokens)
+  return next < tokens.count && ["{", ":", "where"].contains(tokens[next].code) ? names : nil
 }
 
 private func readInit(

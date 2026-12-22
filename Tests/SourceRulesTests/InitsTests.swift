@@ -80,6 +80,18 @@ func aParametersAttributeIsNotItsLabel(wrapped: String, clamped: String) throws 
   #expect(found.parameters.map { "\($0.label): \($0.type)" } == ["label: Words", "_: Int"])
 }
 
+/// Swift keeps `actor` as a name, so a variable of that name declares no type, whatever word follows it.
+@Test(arguments: [
+  "let all = cast.map { actor in { actor } }",
+  "func f() { guard let actor else { return } }",
+  "func f() {\n  let lead = actor\n  return { lead }\n}",
+  "func f() {\n  let lead = actor\n  do { try g(lead) } catch {}\n}",
+  "func f() {\n  switch n {\n  case 1: lead = actor\n  default: break\n  }\n}",
+])
+func aVariableNamedActorDeclaresNoType(source: String) {
+  #expect(swiftInits(in: source).typePaths == [])
+}
+
 /// A nested type's init carries its path, an extension's name counts as its type's, and every declared type's path is
 /// listed; an attribute above the init is part of its declaration, and `unavailable` in one marks it.
 @Test func aNestedInitCarriesItsTypePath() {

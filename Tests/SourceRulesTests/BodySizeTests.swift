@@ -56,12 +56,11 @@ func aClosureIsABodyOfItsOwn(source: String, want: [String]) {
   #expect(sizes(source) == ["Page.swift:1: badge: 1", "Page.swift:2: other: 1"])
 }
 
-/// A `class:` starts no declaration, so the elements after it still count in the stored value's body.
-@Test func aStoredValuesBodyRunsPastAKeywordLabel() {
-  #expect(
-    sizes("let page = Div(class: [\"card\"], children: [Hr(), Hr()])\n") == [
-      "Page.swift:1: page: 3"
-    ])
+/// A `class:` or a variable named `actor` starts no declaration, so the elements after it still count in the stored
+/// value's body.
+@Test(arguments: ["class: [\"card\"], children: [Hr(), Hr()]", "children: [actor, Hr(), Hr()]"])
+func aStoredValuesBodyRunsPastAKeywordThatStartsNoDeclaration(arguments: String) {
+  #expect(sizes("let page = Div(\(arguments))\n") == ["Page.swift:1: page: 3"])
 }
 
 @Test func aBlockBelongsToTheBodyAroundIt() {
@@ -106,11 +105,27 @@ func aClosureIsABodyOfItsOwn(source: String, want: [String]) {
   "repeat { n += 1 } while rows.contains(where: { $0 == n })",
   "repeat {\n n += 1\n }\n while rows.contains(where: { $0 == n })",
   "let actor = actors.first(where: { $0.lead })",
+  "let lead = actor as Lead",
+  "let isLead = actor is Lead",
+  "let lead = actor",
 ])
 func aWordThatOpensNoBlockLeavesTheClosureAfterIt(statement: String) {
   let source =
     "func list() -> [Li] {\n \(statement)\n return rows.map { _ in Li(children: [Hr()]) }\n}"
   #expect(sizes(source).map { $0.drop { $0 != " " } } == [" a closure in list: 2"])
+}
+
+/// The closure in a closure whose parameter is named `actor` is a body of its own.
+@Test func aClosureTakingAnActorLeavesTheOneInItAClosure() {
+  let source = """
+    func list() -> [[any Flow]] {
+      cast.map { actor in [Hr()] + actor.films.map { film in Br() } }
+    }
+    """
+  #expect(
+    sizes(source) == [
+      "Page.swift:2: a closure in list: 1", "Page.swift:2: a closure in list: 1",
+    ])
 }
 
 @Test func eachDeclarationIsItsBody() {

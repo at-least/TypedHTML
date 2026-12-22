@@ -201,10 +201,6 @@ struct CallTree {
   }
 }
 
-private let blockKeywords = typeKeywords.union([
-  "if", "guard", "else", "for", "while", "repeat", "do", "catch", "switch", "defer",
-])
-
 private let accessors: Set<String> = ["get", "set", "willSet", "didSet", "_read", "_modify"]
 
 private let patternBefore: Set<String> = ["if", "guard", "while", "case", ",", "catch", "(", "for"]
@@ -319,8 +315,8 @@ private struct BodyCounter: ~Copyable {
         pending = nil
       }
       let isName = isName(at: index, in: tokens)
-      if initializer != nil, declarationStarts.contains(token.code), !isName,
-        initializer?.frames == frames.count
+      if initializer != nil, initializer?.frames == frames.count,
+        startsADeclaration(at: index, in: tokens)
       {
         initializer = nil
       }

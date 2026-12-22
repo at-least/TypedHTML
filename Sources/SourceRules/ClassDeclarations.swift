@@ -266,7 +266,7 @@ struct ClassDeclarations {
     else { return }
     let after = (close..<tokens.count).first {
       ["{", "}"].contains(text($0))
-        || declarationStarts.contains(text($0)) && !isName(at: $0, in: tokens)
+        || startsADeclaration(at: $0, in: tokens)
     }
     let body = after.flatMap { start in
       text(start) == "{" ? matchingClose(after: start, in: tokens).map { start..<$0 } : nil
