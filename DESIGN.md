@@ -582,7 +582,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `[Class]` list, read by the generator from each type's inits (`literalParameters`, leaving out a label another init
     of the type takes as another type, a `String` among them), so `Label(for:)`, `Button(commandfor:)` and
     `ARIA(labelledby: [`'s items are judged as `id:` is; a blank literal in `Alt.text("…")`; an `HxTrigger(_:filter:)` filter that is blank or holds `]` (58); an `Attribute(name:` the init
-    refuses (a space, quote, `>`, `/` or `=`; a capital), and one the element's `attributes:` refuses where the call is
+    refuses (`attributeNameRefusal`), and one the element's `attributes:` refuses where the call is
     an item of an element's `attributes: [` (the names it types,
     `Sources/AttributeRules/AttributeNames.generated.swift`, from the generator's tables, and `HxAttribute`'s, with
     whether the element takes `aria:` and `hx:` and the words its refusal says when not; `aria-*` and `role`; htmx's
