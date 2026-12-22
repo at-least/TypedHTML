@@ -1,10 +1,12 @@
 # Pinned sources
 
-What `swift run generate` reads and the pages the code's comments name by file; nothing is fetched when it runs. Each
-page's `.date` file names its URL, when it was downloaded and the date the page or its server gives. Each page that a
-comment of a Swift file under `Sources` or `Tests` names by its file, as `popover.html`, is held here:
-`eachPageACommentCitesIsPinnedInSpec` (`Tests/SourceRulesTests/SourceRulesTests.swift`) fails with each that is not. It
-reads no other text, so a page that DESIGN.md alone names may have no file here.
+What `swift run generate` reads and what the code's comments cite: a page by its file's name, htmx's pages by their
+folder too; nothing is fetched when `swift run generate` runs. Each page's `.date` file, one for all of htmx's, names
+its URL, when it was downloaded and the date the page or its server gives. Each page that a comment of a Swift file
+under `Sources` or `Tests` cites by a file's name ending in `.html`, as `popover.html`, is held here under that name:
+`eachPageACommentCitesIsPinnedInSpec` (`Tests/SourceRulesTests/SourceRulesTests.swift`) fails with each that is not.
+It reads no other text and no citation without such a name, so a page that DESIGN.md alone cites, or a source a
+comment cites by its title, as RFC 5646, may have no file here.
 
 - `indices.html`: the elements table, the attributes table, and the element content categories table, which the
   generator reads for the page check's interactive (with its conditions), sectioning, heading and labelable elements

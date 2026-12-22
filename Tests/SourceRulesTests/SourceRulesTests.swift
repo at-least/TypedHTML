@@ -408,52 +408,71 @@ private func importsNoSiteWrites(_ source: String) -> [String] {
   }
 }
 
-/// spec/README.md: a page a comment names is pinned, so a reader finds there what the code follows.
+/// spec/README.md: a page a comment cites by its file's name is pinned, so a reader finds there what the code follows.
 @Test func eachPageACommentCitesIsPinnedInSpec() throws {
   let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     .deletingLastPathComponent()
   let pinned = Set(
     try FileManager.default.subpathsOfDirectory(atPath: root.appending(path: "spec").path)
       .compactMap { $0.split(separator: "/").last.map(String.init) })
-  var places: [String: [String]] = [:]
+  var places: [String: [(file: String, line: Int)]] = [:]
   for folder in ["Sources", "Tests"] {
     let paths = try FileManager.default.subpathsOfDirectory(
       atPath: root.appending(path: folder).path)
-    for path in paths.sorted() where path.hasSuffix(".swift") && !path.contains("/.build/") {
+    for path in paths.sorted() where path.hasSuffix(".swift") {
       let source = try String(
         contentsOf: root.appending(path: folder).appending(path: path), encoding: .utf8)
-      for citation in pagesCited(source) {
-        places[citation.page, default: []].append("\(folder)/\(path):\(citation.line)")
+      for citation in pagesCited(in: source) {
+        places[citation.page, default: []].append(("\(folder)/\(path)", citation.line))
       }
     }
   }
-  #expect(!places.isEmpty, "no comment of Sources or Tests was read to cite a page")
-  for (page, citing) in places.sorted(by: { $0.key < $1.key }) where !pinned.contains(page) {
+  let citing = Set(places.values.joined().map(\.file))
+  for file in [
+    "Sources/TypedHTML/PageRules.swift", "Tests/GenerateTests/GeneratedFileTests.swift",
+  ] {
+    #expect(
+      citing.contains(file),
+      """
+      this test read no citation in \(file), which it names as a file whose comments cite a page: where the file is \
+      there and cites one, mend the folders or the filter of this test's walk, which passed it over; where it moved, \
+      write its new path here; where its comments cite no page any more, name here another file of its folder, Sources \
+      or Tests, whose comments do
+      """)
+  }
+  for (page, citations) in places.sorted(by: { $0.key < $1.key }) where !pinned.contains(page) {
+    let name = page.dropLast(".html".count)
     Issue.record(
       """
-      \(citing.joined(separator: ", ")): a comment cites \(page), and spec/ holds no file of that name, where each \
-      page a comment cites is pinned: download the page into spec/ as \(page), with a .date beside it as \
-      spec/README.md describes one, or, a page of htmx's, into spec/htmx/, with its download told in spec/htmx.date. \
-      The name does not tell which site the page is of (the HTML standard, a W3C page, htmx's): read the comment and \
-      its neighbours for it. Where they show that it is no page but a Swift value's html, reword the comment
+      \(citations.map { "\($0.file):\($0.line)" }.joined(separator: ", ")): a comment cites \(page), and spec/ holds \
+      no file of that name, where each page a comment cites by its file's name is pinned. The name does not tell which \
+      site the page is of (the HTML standard, a W3C page, htmx's): read the comment and its neighbours for it. Download \
+      the page into spec/ as \(page), write spec/\(name).date as spec/README.md describes one, and add to the list in \
+      spec/README.md the line "- `\(page)`: <what the code follows it for>". A page of htmx's goes into spec/htmx/, with \
+      its download told in spec/htmx.date, and the list has the folder's line already. Where the comment means no page \
+      but the html of a Swift value, write "the html of \(name)" there, which cites nothing
       """)
   }
 }
 
-/// A page is read from a comment alone, by its whole name and the line it stands on: a URL in a string cites nothing.
 @Test(arguments: [
   ("let a = 0\n\n\n/// films.html, the cast.\nlet b = 0", ["4: films.html"]),
   ("let a = 0  // films.html and cast-1.2.html's", ["1: films.html", "1: cast-1.2.html"]),
-  ("/* The cast:\n   https://example.com/films.html#cast */", ["2: films.html"]),
+  (
+    "/* https://example.com/films.html#cast\n   and cast.html */",
+    ["1: films.html", "2: cast.html"]
+  ),
   ("// Overview.html, my_films.html", ["1: Overview.html", "1: my_films.html"]),
+  ("// films.htmlx, inputs.htmlARIA", []),
   ("let a = \"https://example.com/films.html\"  // cast.html", ["1: cast.html"]),
+  ("let a = \"\"\"\n  b\n  \"\"\"  // films.html", ["3: films.html"]),
   ("let a = \"\"\"\n  // films.html\n  \"\"\"\nlet b = page.html", []),
 ])
 func aPageIsReadFromACommentByItsLine(source: String, want: [String]) {
-  #expect(pagesCited(source).map { "\($0.line): \($0.page)" } == want)
+  #expect(pagesCited(in: source).map { "\($0.line): \($0.page)" } == want)
 }
 
-private func pagesCited(_ source: String) -> [(line: Int, page: String)] {
+private func pagesCited(in source: String) -> [(line: Int, page: String)] {
   // The lexer gives a comment no token, so what no token covers is the comments, each still on its line.
   var comments = Array(source.utf8)
   for token in lex(source) {
