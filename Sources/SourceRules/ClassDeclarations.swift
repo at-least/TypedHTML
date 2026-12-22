@@ -106,7 +106,7 @@ private struct TypeReader {
     if name == "Class", path.count > 1 {
       return path == ["TypedHTML", "Class"] ? .classes : .other
     }
-    return names[name] ?? .other
+    return names[unquoted(name)] ?? .other
   }
 }
 
@@ -169,7 +169,7 @@ struct ClassDeclarations {
         pending = nil
       case "}": _ = scopes.popLast()
       case _ where typeKeywords.contains(token.code):
-        guard let type = declaredNames(after: index, in: tokens)?.last else { break }
+        guard let type = declaredNames(after: index, in: tokens)?.last.map(unquoted) else { break }
         pending = Scope(keyword: token.code, type: type)
       case "func":
         guard index + 1 < tokens.count else { break }
@@ -197,7 +197,7 @@ struct ClassDeclarations {
   }
 
   private func member(_ name: String) -> String {
-    scopes.last?.type.map { "\($0).\(name)" } ?? name
+    scopes.last?.type.map { "\($0).\(unquoted(name))" } ?? unquoted(name)
   }
 
   private func text(_ index: Int) -> String {
@@ -400,17 +400,20 @@ func follows(_ open: Int, in tokens: [Token]) -> Bool {
     || previous.code.hasSuffix(">") || previous.code.hasSuffix("?")
 }
 
-/// The type names a file gives another type, each with the last name of that type and where it starts.
-func typealiases(in tokens: [Token]) -> [(name: String, target: String, start: Int)] {
+/// The type names a file gives another type, each with that type's names, a member's after its owner's, and where it
+/// starts.
+func typealiases(in tokens: [Token]) -> [(name: String, path: [String], start: Int)] {
   tokens.indices.compactMap { index in
     guard tokens[index].kind == .word, tokens[index].code == "typealias", index + 3 < tokens.count,
       tokens[index + 2].code == "="
     else { return nil }
     var last = index + 3
+    var path = [unquoted(tokens[last].text)]
     while last + 2 < tokens.count, tokens[last + 1].code == ".", tokens[last + 2].kind == .word {
       last += 2
+      path.append(unquoted(tokens[last].text))
     }
-    return (tokens[index + 1].text, tokens[last].text, index + 3)
+    return (unquoted(tokens[index + 1].text), path, index + 3)
   }
 }
 

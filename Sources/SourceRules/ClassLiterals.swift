@@ -22,8 +22,8 @@ package struct ClassReader {
   /// The functions, inits and methods of `parameters`.
   private var callees: Set<String> = []
   private var names: [String: ClassShape] = [:]
-  /// Each typealias by the last name of the type it names; one two declarations name otherwise is left out.
-  private var aliases: [String: String] = [:]
+  /// The type each typealias names; one two declarations name otherwise is left out.
+  private var aliases: [String: NamedType] = [:]
   private let readsClass: Bool
 
   /// `declared` is the types the sources declare: a site's own `Class` is not TypedHTML's.
@@ -33,7 +33,7 @@ package struct ClassReader {
     names = aliasShapes(files, readsClass: readsClass)
     let targets = Dictionary(
       grouping: files.flatMap(typealiases(in:)), by: \.name
-    ).mapValues { Set($0.map(\.target)) }
+    ).mapValues { Set($0.map { NamedType(path: $0.path) }) }
     aliases = targets.compactMapValues { $0.count == 1 ? $0.first : nil }
     var properties: [ClassDeclarations.Parameter] = []
     for tokens in files {
@@ -59,7 +59,18 @@ package struct ClassReader {
     let origin: Int
   }
 
-  /// What a called type is written as a member of, which says whose it is.
+  /// A type by its last name, as `parameters` has it.
+  private struct NamedType: Hashable {
+    let name: String
+    let owner: Owner
+
+    init(path: [String]) {
+      name = path.last ?? ""
+      owner = path.count < 2 ? .unwritten : path == ["TypedHTML", name] ? .typedHTML : .other
+    }
+  }
+
+  /// What a type is written as a member of, which says whose it is.
   private enum Owner {
     /// Nothing: a type of the sources where they declare the label, or TypedHTML's.
     case unwritten
@@ -261,7 +272,9 @@ package struct ClassReader {
         value = Stretch(depth: depth, start: index)
       case "if", "guard", "while", "switch", "for", "catch":
         head = Stretch(depth: depth, start: index)
-      case "Class" where reader.readsClass && text(index + 1) == "." && text(index + 2) == "init":
+      case "Class"
+      where reader.isClass(type(at: index)) && text(index + 1) == "."
+        && text(index + 2) == "init":
         // Class.init passed as a function makes a class of any text.
         if text(index + 3) != "(" {
           add(.madeByLabel("init"), line: tokens[index].line, origin: depth + 1)
@@ -356,6 +369,12 @@ package struct ClassReader {
       return declarations.variable(text(index), at: index)
     }
 
+    /// The type written at `index`, whatever stands there: a caller asks it of a name it reads as one.
+    private func type(at index: Int) -> NamedType {
+      let name = unquoted(text(index))
+      return reader.type(isDot(index - 1) ? [text(index - 2), name] : [name])
+    }
+
     private func call(at index: Int) -> (Call, Place, Place) {
       let place = current
       if let shape = declarations.shapes[index] {
@@ -371,23 +390,17 @@ package struct ClassReader {
       let other = Place(shape: .other, origin: depth + 1)
       var name = calleeIndex(before: index, in: tokens)
       let types = declarations.types(around: index)
-      var callee = text(name)
-      if callee == "init" {
+      var isSelf = text(name) == "Self"
+      if text(name) == "init" {
         guard text(name - 1) == ".", touches(name - 2), tokens[name - 2].kind == .word,
           text(name - 2) != "super"
         else { return (.implicitInit, place, place) }
         name -= 2
-        callee = text(name)
-        if callee == "self" { callee = "Self" }
+        isSelf = ["self", "Self"].contains(text(name))
       }
-      if callee == "Self" { callee = types.first ?? callee }
-      var owner = Owner.unwritten
-      if let target = reader.aliases[callee] {
-        callee = target
-      } else if isDot(name - 1) {
-        owner = text(name - 2) == "TypedHTML" ? .typedHTML : .other
-      }
-      if callee == "Class", reader.readsClass {
+      let type = isSelf ? types.first.map { reader.type([$0]) } ?? type(at: name) : type(at: name)
+      var callee = type.name
+      if reader.isClass(type) {
         let declared = Place(shape: .classes, origin: depth + 1)
         return (.uniform, declared, declared)
       }
@@ -405,15 +418,15 @@ package struct ClassReader {
         }
         callee = function
       }
-      let first = reader.shape(of: "0", callee: callee, owner: owner)
-      return (.function(callee, of: owner), other, Place(shape: first, origin: depth + 1))
+      let first = reader.shape(of: "0", callee: callee, owner: type.owner)
+      return (.function(callee, of: type.owner), other, Place(shape: first, origin: depth + 1))
     }
 
     /// The function a lowercase name calls, as `parameters` has it.
     private func function(_ callee: String, at name: Int, in types: [String]) -> String? {
       if isDot(name - 1), text(name - 2) != "self" {
         let owner = text(name - 2) == "Self" ? types.first ?? "" : text(name - 2)
-        return "\(reader.aliases[owner] ?? owner).\(callee)"
+        return "\(reader.type([unquoted(owner)]).name).\(callee)"
       }
       if let method = types.lazy.map({ "\($0).\(callee)" }).first(where: reader.callees.contains) {
         return method
@@ -470,6 +483,17 @@ package struct ClassReader {
       }
       frames[frames.count - 1] = frame
     }
+  }
+
+  /// The type a path of names stands for, through a typealias of the last.
+  private func type(_ path: [String]) -> NamedType {
+    let written = NamedType(path: path)
+    return aliases[written.name] ?? written
+  }
+
+  /// Whether the type is TypedHTML's `Class`.
+  private func isClass(_ type: NamedType) -> Bool {
+    type.name == "Class" && (type.owner == .typedHTML || type.owner == .unwritten && readsClass)
   }
 
   private func shape(of label: String, callee: String, owner: Owner) -> ClassShape {

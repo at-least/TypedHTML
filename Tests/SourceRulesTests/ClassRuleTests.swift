@@ -421,6 +421,15 @@ func aPropertyThatIsNoStructsOwnValueIsNoArgumentOfAnInit(declaration: String) {
   "extension Div { init(tone: Class) {} }\nlet d = TypedHTML.Div(tone: \"c-1\")",
   "enum Kit { typealias Box = TypedHTML.Div }\nlet d = Kit.Box(class: [\"c-1\"], children: [])",
   "enum Kit { struct Row { let tone: Class } }\nlet d = Kit.Row(tone: \"c-1\")",
+  "typealias Box = Kit.Div\nlet d = Box(class: \"x-1\")",
+  "struct Div { init(class: String) {} }\ntypealias Box = TypedHTML.Div\nlet d = Box(class: [\"c-1\"], children: [])",
+  "let a = School.Class(\"x-1\")\nlet b = TypedHTML.Class(\"c-1\")\nlet c = all.map(School.Class.init)",
+  "typealias Course = School.Class\nlet a = Course(\"x-1\")",
+  "typealias Tone = Class\nlet a = Tone(\"c-1\")",
+  "struct `Default` { let tone: Class }\nlet a = Default(tone: \"c-1\")\nlet b = `Default`(tone: \"c-2\")",
+  "typealias `Default` = Class\nlet a: `Default` = \"c-1\"\nlet b: Default = \"c-2\"",
+  "enum Tone { case `default`(Class)\n static func `in`(_ a: Class) {} }\nlet a = Tone.default(\"c-1\")\nlet b = Tone.in(\"c-2\")",
+  "struct Badge { var kind = Kind.static\n let tone: Class }\nlet d = Badge(tone: \"c-1\")",
 ])
 func aTypeIsReadAsWhoseItIsWritten(source: String) {
   let words = lex(source).filter { $0.kind == .string }.map(\.text)
