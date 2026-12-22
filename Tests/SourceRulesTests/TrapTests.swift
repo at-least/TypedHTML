@@ -56,8 +56,8 @@ import Testing
     ])
 }
 
-/// Decision 53: what traps on a value it did not expect, and the prefix "!" and "!=" that do not. A "try !g()" reads
-/// as try!, as the lexer keeps no spaces; no source has needed one.
+/// Decision 53: what traps on a value it did not expect, and the prefix "!" and "!=" that do not. That
+/// "try !g()" is a prefix one is `tryBeforeAPrefixNotIsNoTryBang`'s.
 @Test func aForcedUnwrapCastOrTryIsRefused() {
   let source = """
     func f(x: Int?, y: Any) throws -> Int {
