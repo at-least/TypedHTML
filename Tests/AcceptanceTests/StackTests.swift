@@ -9,9 +9,19 @@ import TypedHTML
 /// musl's default thread stack (musl 1.2.5 of the Static Linux SDK 0.1.0, decision 31).
 let muslThreadStack = 131_072
 
-/// nil when the thread ended without a result.
-func onThread<Result: Sendable>(stackSize: Int, _ body: @escaping @Sendable () -> Result) -> Result?
-{
+/// A thread cannot be stopped from outside, so one that has not ended runs on beside the other tests until the run ends.
+struct ThreadDidNotEnd: Error, CustomStringConvertible {
+  let stackSize: Int
+  let limit: Duration
+
+  var description: String {
+    "the thread with a stack of \(stackSize) bytes did not end within \(limit): what it runs never returns, or waits for something that never comes"
+  }
+}
+
+func onThread<Result: Sendable>(
+  stackSize: Int, limit: Duration = .seconds(30), _ body: @escaping @Sendable () -> Result
+) throws -> Result {
   let finished = DispatchSemaphore(value: 0)
   let result = Mutex<Result?>(nil)
   let thread = Thread {
@@ -22,8 +32,22 @@ func onThread<Result: Sendable>(stackSize: Int, _ body: @escaping @Sendable () -
   }
   thread.stackSize = stackSize
   thread.start()
-  finished.wait()
-  return result.withLock { $0 }
+  let end = DispatchTime.now() + .milliseconds(Int(limit / .milliseconds(1)))
+  guard finished.wait(timeout: end) == .success, let value = result.withLock({ $0 }) else {
+    throw ThreadDidNotEnd(stackSize: stackSize, limit: limit)
+  }
+  return value
+}
+
+@Test func aThreadThatDoesNotEndIsReported() {
+  let never = DispatchSemaphore(value: 0)
+  let error = #expect(throws: ThreadDidNotEnd.self) {
+    try onThread(stackSize: muslThreadStack, limit: .milliseconds(10)) { never.wait() }
+  }
+  never.signal()
+  #expect(
+    error?.description.hasPrefix(
+      "the thread with a stack of 131072 bytes did not end within 0.01 seconds: ") == true)
 }
 
 private let nestedLine: UInt = #line
@@ -37,23 +61,21 @@ private func nested(_ depth: Int) -> any Flow {
 }
 
 @Test func theLargePagesRenderAndCheckOnMuslsThreadStack() throws {
-  let got = try #require(
-    onThread(stackSize: muslThreadStack) {
-      [largePage(), structuredPage(), interactivePage()].map {
-        [$0.render().html] + $0.check().map(\.withValue)
-      }
-    }, "the thread's result")
+  let got = try onThread(stackSize: muslThreadStack) {
+    [largePage(), structuredPage(), interactivePage()].map {
+      [$0.render().html] + $0.check().map(\.withValue)
+    }
+  }
   let want = [largePage(), structuredPage(), interactivePage()].map { [$0.render().html] }
   #expect(got == want)
 }
 
 /// Freeing is what still recurses: a tree at the nesting cap is built, rendered, checked and freed there.
 @Test func aTreeAtTheNestingCapIsBuiltRenderedCheckedAndFreedOnMuslsThreadStack() throws {
-  let (rendered, refusals) = try #require(
-    onThread(stackSize: muslThreadStack) {
-      let tree = nested(128)
-      return (tree.render().html, tree.check().map(\.withValue))
-    }, "the thread's result")
+  let (rendered, refusals) = try onThread(stackSize: muslThreadStack) {
+    let tree = nested(128)
+    return (tree.render().html, tree.check().map(\.withValue))
+  }
   #expect(
     rendered == String(repeating: "<div>", count: 128) + "leaf"
       + String(repeating: "</div>", count: 128))
@@ -73,11 +95,10 @@ private func nested(_ depth: Int) -> any Flow {
 
 /// Each element past the cap from the one below is cut, so a tree of any height keeps its top levels.
 @Test(.timeLimit(.minutes(1))) func aTreeOfAnyHeightIsFreedOnMuslsThreadStack() throws {
-  let (rendered, refusals) = try #require(
-    onThread(stackSize: muslThreadStack) {
-      let tree = nested(1_000)
-      return (tree.render().html, tree.check().count)
-    }, "the thread's result")
+  let (rendered, refusals) = try onThread(stackSize: muslThreadStack) {
+    let tree = nested(1_000)
+    return (tree.render().html, tree.check().count)
+  }
   // Cut at the 129th, 257th, … 897th div from the leaf: the 104 above the last are kept.
   #expect(
     rendered == String(repeating: "<div>", count: 104) + String(repeating: "</div>", count: 104))
@@ -110,13 +131,12 @@ private let nestings:
 @Test(.timeLimit(.minutes(1)), arguments: nestings.map(\.name))
 func aTreeNestedThroughAnyFieldIsBounded(name: String) throws {
   let (_, cut, nest) = try #require(nestings.first { $0.name == name })
-  let (rendered, refusals) = try #require(
-    onThread(stackSize: muslThreadStack) {
-      var tree: any Phrasing = "leaf"
-      for _ in 0..<200 { tree = nest(tree) }
-      let rendered = tree.render()
-      return (rendered.html, rendered.refusals.map(\.rule))
-    }, "the thread's result")
+  let (rendered, refusals) = try onThread(stackSize: muslThreadStack) {
+    var tree: any Phrasing = "leaf"
+    for _ in 0..<200 { tree = nest(tree) }
+    let rendered = tree.render()
+    return (rendered.html, rendered.refusals.map(\.rule))
+  }
   #expect(depth(rendered) <= 129)
   #expect(!refusals.isEmpty)
   #expect(refusals.allSatisfy { $0.hasSuffix("; what \(cut) holds is left out") }, "\(refusals)")
@@ -134,12 +154,11 @@ func aTreeNestedThroughAnyFieldIsBounded(name: String) throws {
 }
 
 @Test(.timeLimit(.minutes(1))) func aTreeNestedThroughCaptionsIsBounded() throws {
-  let rendered = try #require(
-    onThread(stackSize: muslThreadStack) {
-      var tree: any Flow = Div(children: ["leaf"])
-      for _ in 0..<200 { tree = Figure(caption: .first(Figcaption(children: [tree]))) }
-      return tree.render().html
-    }, "the thread's result")
+  let rendered = try onThread(stackSize: muslThreadStack) {
+    var tree: any Flow = Div(children: ["leaf"])
+    for _ in 0..<200 { tree = Figure(caption: .first(Figcaption(children: [tree]))) }
+    return tree.render().html
+  }
   #expect(depth(rendered) <= 129)
 }
 
