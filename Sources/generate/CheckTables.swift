@@ -118,7 +118,7 @@ extension CheckTablesEmitter {
       globals: roleTables.globals,
       rows: try htmlARIARows.map {
         HTMLARIARow(
-          id: $0.id, key: $0.key, implicitRole: implicitRole($0.implicitRole),
+          id: $0.id, key: $0.key, implicitRole: try implicitRole($0.implicitRole, row: $0.id),
           roles: try allowedRoles($0.rules, row: $0.id), aria: try allowedARIA($0.rules, row: $0.id)
         )
       }.sorted { $0.id < $1.id })
@@ -172,7 +172,21 @@ private func ariaRoleTables(in page: String) throws -> (
   return (tables, globals)
 }
 
-private func implicitRole(_ text: String) -> String? {
+/// Rows whose implicit role is their list's or table's to decide, which the check does not model: of the roles the
+/// cell names, the one that supports every `aria-*` the others do, so none valid under one of them is refused
+/// (decision 36). A `th`'s first, `columnheader`, is that one already.
+private let widestImplicitRoles: [String: String] = ["el-li": "listitem", "el-td": "gridcell"]
+
+func implicitRole(_ text: String, row: String) throws -> String? {
+  if let role = widestImplicitRoles[row] {
+    guard text.contains("role=\(role)") else {
+      throw SpecError(
+        description:
+          "spec: html-aria.html: row \(row)'s implicit role \"\(text)\" names no \(role): correct widestImplicitRoles in Sources/generate/CheckTables.swift"
+      )
+    }
+    return role
+  }
   guard text.hasPrefix("role=") else { return nil }
   let role = text.dropFirst(5).prefix { $0.isLetter || $0 == "-" }
   return role.isEmpty ? nil : String(role)

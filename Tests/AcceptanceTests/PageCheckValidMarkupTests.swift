@@ -180,3 +180,19 @@ private func missing(_ id: String, _ attribute: String = "for", path: String = "
     ]))
   #expect(lines(page) == [])
 }
+
+/// A list's item is a listitem, though one under a `ul` of another role is not.
+@Test func anItemsPlaceInItsSetIsTaken() {
+  let list = Ul(items: [Li(aria: ARIA(level: 1, posinset: 1, setsize: 3), children: ["One"])])
+  #expect(lines(list) == [])
+}
+
+/// A `td` is a gridcell in a table of role grid or treegrid, and a cell in another.
+@Test func aGridsCellTakesWhatAGridcellDoes() {
+  let grid = Table(
+    role: .grid,
+    rows: .rows([
+      Tr(cells: [Td(aria: ARIA(expanded: false, selected: true), children: ["May"])])
+    ]))
+  #expect(lines(grid) == [])
+}

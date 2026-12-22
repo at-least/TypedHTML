@@ -497,7 +497,7 @@ let htmlARIAElementRules: [String: HTMLARIARule] = [
     roles: .noRole,
     aria: .forRole(namingProhibited: true, applicableRole: nil, extra: [])),
   "li": HTMLARIARule(
-    implicitRole: nil,
+    implicitRole: "listitem",
     roles: .notJudged,
     aria: .forRole(namingProhibited: false, applicableRole: nil, extra: [])),
   "link": HTMLARIARule(
@@ -669,7 +669,7 @@ let htmlARIAElementRules: [String: HTMLARIARule] = [
     roles: .any,
     aria: .forRole(namingProhibited: false, applicableRole: nil, extra: [])),
   "td": HTMLARIARule(
-    implicitRole: "cell",
+    implicitRole: "gridcell",
     roles: .notJudged,
     aria: .forRole(namingProhibited: false, applicableRole: nil, extra: [])),
   "template": HTMLARIARule(

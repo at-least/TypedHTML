@@ -256,6 +256,24 @@ func anARIAInHTMLCellGivesItsAllowedRoles(cell: String, row: String, want: Strin
   #expect(try allowedRoles(cell, row: row) == want)
 }
 
+/// An implicit role is the cell's first, or, where a list or a table decides it, the one that supports what the others do.
+@Test(arguments: [
+  ("role=button", "el-button", "button"), ("No corresponding role", "el-dl", nil),
+  ("If a child of a list: role=listitem. Otherwise, role=generic", "el-li", "listitem"),
+  ("role=cell if in a table role=gridcell if in a grid", "el-td", "gridcell"),
+])
+func anARIAInHTMLCellGivesItsImplicitRole(cell: String, row: String, want: String?) throws {
+  #expect(try implicitRole(cell, row: row) == want)
+}
+
+@Test func anImplicitRoleGoneFromItsRowStopsTheGenerator() {
+  let error = #expect(throws: SpecError.self) { try implicitRole("role=cell", row: "el-td") }
+  #expect(
+    error?.description
+      == #"spec: html-aria.html: row el-td's implicit role "role=cell" names no gridcell: correct widestImplicitRoles in Sources/generate/CheckTables.swift"#
+  )
+}
+
 /// A cell whose roles the generator does not read stops it, where the page check would judge nothing.
 @Test func anARIAInHTMLCellWhoseRolesAreNotReadStopsTheGenerator() {
   let error = #expect(throws: SpecError.self) {
