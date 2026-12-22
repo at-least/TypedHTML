@@ -201,16 +201,14 @@ struct PageWalker: ~Copyable {
 
   private mutating func enterPart(_ part: any Node, content: [any Node]) {
     guard !content.isEmpty else { return }
-    guard open.count + openParts.count < nestingLimit else {
-      openParts.append((part, open.count))
+    openParts.append((part, open.count))
+    guard open.count + openParts.count <= nestingLimit else {
       checkNesting()
       openParts.removeLast()
       return
     }
     visitAll(content)
     stack.append(.partEnd)
-    openParts.append((part, open.count))
-    checkNesting()
   }
 
   /// Blank text alone is no text (decision 57): accname 1.2 trims a name, and Unicode whitespace or default-ignorable
