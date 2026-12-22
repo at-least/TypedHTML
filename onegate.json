@@ -34,7 +34,7 @@
         },
         {
           "step": "generate",
-          "why": "its tests hold the generated files in Sources to what the generator writes from spec, and .gitattributes' marks on them",
+          "why": "its tests hold the generated files in Sources to what the generator writes from spec, and .gitattributes' marks to them and to the pinned files of spec",
           "swift-test": { "package": ".", "targets": ["GenerateTests"] },
           "reads": ["Package.swift", "Sources", "Tests/GenerateTests", "spec", ".gitattributes"]
         },
