@@ -309,6 +309,7 @@ func aListOfClassesIsReadThroughItsMethods(expression: String) {
   "struct Part { var tones: [Class]\n func f() { var (tones, n) = (words, 1)\n tones.append(\"x-1\") } }",
   "func f(_ out: inout [Class]) { xs.reduce(into: []) { out, x in out.append(\"x-1\") }\n out.append(\"c-1\") }",
   "func cell(_ a: Class) {}\nstruct Part { func cell(_ a: String) {}\n func f() { cell(\"x-1\")\n self.cell(\"x-2\") } }",
+  "func cell(_ a: Class) {}\nextension Kind { func cell(_ a: String) {} }\nstruct Part: Kind { func f() { self.cell(\"x-1\") } }",
   "func cell(_ a: Class) {}\nfunc f() { cell(\"c-1\") }\nfunc g() { let cell = { print($0) }\n cell(\"x-1\") }",
   "struct Part { init(tone: Class) {}\n init() { self.init(tone: \"c-1\") }\n func f() { _ = Self(tone: \"c-2\") } }",
   "func f() -> Class {\n do { try g() } catch let e where name(e) == \"x-1\" { return \"c-1\" }\n catch Oops.bad(\"x-2\") { return \"c-2\" }\n}",

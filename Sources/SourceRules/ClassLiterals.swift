@@ -408,6 +408,8 @@ package struct ClassReader {
       if let method = types.lazy.map({ "\($0).\(callee)" }).first(where: reader.callees.contains) {
         return method
       }
+      // One the sources declare for no type around it is inherited: never the function of its name.
+      if isDot(name - 1) { return nil }
       // A closure a variable holds hides the function of its name.
       return declarations.variable(callee, at: name) == nil ? callee : nil
     }
