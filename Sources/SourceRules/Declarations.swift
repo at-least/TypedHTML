@@ -116,6 +116,20 @@ func typedHTMLName(_ written: String, declared: Set<String>) -> String? {
   return parts.count == 2 && parts[0] == "TypedHTML" ? String(parts[1]) : nil
 }
 
+/// The first token at or after `position` that is no attribute, nor what one takes in the parentheses touching it
+/// (`@Clamped(to: 1) width: Int`).
+func afterAttributes(from position: Int, in tokens: [Token]) -> Int {
+  var current = position
+  while current < tokens.count, tokens[current].code.hasPrefix("@") {
+    let next = current + 1
+    let takes =
+      next < tokens.count && tokens[next].code == "("
+      && tokens[next].range.lowerBound == tokens[current].range.upperBound
+    current = takes ? (matchingClose(after: next, in: tokens) ?? next) + 1 : next
+  }
+  return current
+}
+
 /// The lexer joins `>>` into one symbol, so each symbol's `<`s and `>`s are counted.
 func afterAngles(from position: Int, in tokens: [Token]) -> Int {
   guard position < tokens.count, tokens[position].kind == .symbol,

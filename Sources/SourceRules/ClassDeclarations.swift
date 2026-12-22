@@ -235,7 +235,7 @@ struct ClassDeclarations {
     var position = open + 1
     var unlabelled = 0
     while position < close {
-      while text(position).hasPrefix("@") { position += 1 }
+      position = afterAttributes(from: position, in: tokens)
       var label = "_"
       if text(position + 1) == ":" {
         label = text(position)

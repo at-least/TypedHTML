@@ -136,6 +136,7 @@ private func parameters(_ list: ArraySlice<Token>, in tokens: [Token], bytes: [U
   var position = list.startIndex
   while position < list.endIndex {
     var names: [String] = []
+    position = afterAttributes(from: position, in: tokens)
     while position < list.endIndex, tokens[position].code != ":" {
       if tokens[position].kind == .word { names.append(tokens[position].text) }
       position += 1

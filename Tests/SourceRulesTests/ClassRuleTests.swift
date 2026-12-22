@@ -238,6 +238,7 @@ private let kit = """
   public func tone(name: Class) {}
   public func sized(_ text: String, _ width: Class) {}
   public func join(_ classes: Class..., title: String) -> [Class] { classes }
+  public func clamped(@Clamped(to: 1) tone: Class, title: String) {}
   public func all(classes: Class..., title: String) -> [Class] { classes }
   public func mixed(_ value: Class) {}
   public func mixed(_ value: String) {}
@@ -333,6 +334,7 @@ func aNameIsReadWhereItIsDeclared(source: String) {
   #"sized("x-1", "c-1")"#,
   #"join("c-1", "c-2", title: "x-1")"#,
   #"all(classes: "c-1", "c-2", title: "x-1")"#,
+  #"clamped(tone: "c-1", title: "x-1")"#,
   #"Badge.init(tone: "c-1", title: "x-1")"#,
   #"Badge.shown(as: "c-1")"#,
   #"[String: Class](uniqueKeysWithValues: [("x-1", "x-2")])"#,

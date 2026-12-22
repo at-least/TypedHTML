@@ -62,6 +62,13 @@ private func onlyInit(_ source: String) throws -> SwiftInit {
   #expect(read.inits.map(\.isUnavailable) == [false, false, false])
 }
 
+/// A parameter's attribute is no part of its label.
+@Test func aParametersAttributeIsNotItsLabel() throws {
+  let found = try onlyInit(
+    "public struct A {\n  public init(@Wrapped label: Words, @Clamped(to: 1) _ width: Int) {}\n}\n")
+  #expect(found.parameters.map { "\($0.label): \($0.type)" } == ["label: Words", "_: Int"])
+}
+
 /// A nested type's init carries its path, an extension's name counts as its type's, and every declared type's path is
 /// listed; an attribute above the init is part of its declaration, and `unavailable` in one marks it.
 @Test func aNestedInitCarriesItsTypePath() {
