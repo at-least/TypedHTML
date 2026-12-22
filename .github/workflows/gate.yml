@@ -1,4 +1,5 @@
-# Every step of the gate on GitHub's machines, by OneGate's workflow, which notes each system's pass on the commit.
+# Linux's steps of the gate, by OneGate's workflow, which notes their pass on the commit. macOS's run on a Mac of one's
+# own, by onegate test-main (DESIGN.md decision 65).
 name: gate
 on:
   push:
