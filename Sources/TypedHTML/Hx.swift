@@ -291,9 +291,9 @@ public struct CSSSelector: Hashable, Sendable, ExpressibleByStringInterpolation 
 }
 
 /// A selector as a trigger modifier's value, parenthesized where it holds whitespace (hx-trigger.html: "from:(form
-/// input) or from:closest (form input)").
+/// input) or from:closest (form input)") or a comma, which separates triggers.
 private func modifierText(_ selector: String) -> String {
-  selector.contains(where: \.isWhitespace) ? "(\(selector))" : selector
+  selector.contains { $0.isWhitespace || $0 == "," } ? "(\(selector))" : selector
 }
 
 /// htmx's extended CSS selector.

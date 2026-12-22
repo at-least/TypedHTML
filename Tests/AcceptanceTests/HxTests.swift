@@ -180,6 +180,15 @@ import TypedHTML
     ).render().html == ##"<div hx-trigger="click from:(#\31 a), click from:#a1"></div>"##)
 }
 
+/// hx-trigger.html: triggers are "separated by commas", so a comma in a selector would start another.
+@Test func aTriggerSelectorWithACommaIsParenthesized() {
+  #expect(
+    Div(
+      hx: Hx(trigger: [HxTrigger(.click, from: .element(.closest("th,td")), target: "a,b")]),
+      children: []
+    ).render().html == #"<div hx-trigger="click from:closest (th,td) target:(a,b)"></div>"#)
+}
+
 @Test func anIDStartingWithADashAndADigitIsEscaped() {
   #expect(
     Div(hx: Hx(target: .id("-1x")), children: []).render().html
