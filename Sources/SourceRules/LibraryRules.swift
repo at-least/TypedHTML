@@ -143,7 +143,9 @@ public func sourceFindings(_ tokens: [Token], allowedImports: Set<String> = []) 
       // A declaration of the name is not a use of it: Lucide has an icon named shuffle.
       guard token.kind == .word, let what = impureNames[token.text],
         token.code != "open" || next?.code == "(",
-        index == 0 || !["let", "var", "func", "case"].contains(tokens[index - 1].code)
+        index == 0
+          || !["let", "var", "func"].contains(tokens[index - 1].code)
+            && !isCaseName(at: index, in: tokens)
       else { break }
       findings.append(
         SourceFinding(

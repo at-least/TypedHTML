@@ -5,14 +5,17 @@ let declarationStarts = typeKeywords.union([
   "var", "let", "func", "init", "deinit", "subscript", "case", "typealias",
 ])
 
-/// The words that stand before a declaration's keyword, each with or without what it takes in parentheses
-/// (`private(set)`, `unowned(safe)`).
+/// The words that stand before a declaration's keyword, each with or without one of `modifierArguments` in parentheses.
 let modifierWords: Set<String> = [
   "public", "open", "package", "internal", "fileprivate", "private", "static", "class", "final",
   "override", "required", "convenience", "lazy", "weak", "unowned", "nonisolated", "isolated",
   "mutating", "nonmutating", "borrowing", "consuming", "dynamic", "distributed", "indirect",
   "optional", "prefix", "postfix", "infix",
 ]
+
+/// What a modifier takes in parentheses (`private(set)`, `unowned(safe)`). A word with anything else there is the name
+/// of a case or of a function called on the line before (`case open(Int)`, `prefix(3)`).
+private let modifierArguments: Set<String> = ["set", "safe", "unsafe", "nonsending"]
 
 /// What stands before a declaration's keyword.
 struct Modifiers {
@@ -40,11 +43,13 @@ struct Modifiers {
         continue
       }
       var word = start - 1
-      if tokens[word].code == ")" {
-        guard let open = matchingOpen(before: word, in: tokens), open > 0 else { return }
-        word = open - 1
+      if word >= 3, tokens[word].code == ")", tokens[word - 2].code == "(",
+        modifierArguments.contains(tokens[word - 1].code)
+      {
+        word -= 3
       }
-      guard modifierWords.contains(tokens[word].code), !isName(at: word, in: tokens)
+      guard modifierWords.contains(tokens[word].code), !isName(at: word, in: tokens),
+        !isCaseName(at: word, in: tokens)
       else { return }
       words.insert(tokens[word].code)
       start = word
@@ -71,6 +76,25 @@ func isName(at index: Int, in tokens: [Token]) -> Bool {
   var start = index
   while let attribute = startOfAttribute(endingAt: start, in: tokens) { start = attribute }
   return start > 0 && ["(", ","].contains(tokens[start - 1].code)
+}
+
+/// Whether the word at `index` is a name an enum's `case` declares, the first of its list or a later one
+/// (`case shut, open(Int)`). Swift takes there each word that is a keyword only in some places, as `open` and `actor`.
+func isCaseName(at index: Int, in tokens: [Token]) -> Bool {
+  var name = index
+  while name > 0, tokens[name].kind == .word {
+    if tokens[name - 1].code == "case" { return true }
+    guard tokens[name - 1].code == ",", name >= 2 else { return false }
+    // The one before the comma, without its values or its raw value.
+    name -= 2
+    if tokens[name].code == ")" {
+      guard let open = matchingOpen(before: name, in: tokens), open > 0 else { return false }
+      name = open - 1
+    } else if name >= 2, tokens[name - 1].code == "=" {
+      name -= 2
+    }
+  }
+  return false
 }
 
 package struct Declaration {

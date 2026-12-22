@@ -243,6 +243,24 @@ func aPublicClassOrActorIsRefused(source: String, want: String) {
       == [])
 }
 
+/// An enum's case whose name is a modifier's word is no modifier of the declaration after it.
+@Test(arguments: [
+  "enum Door {\n  case open(Int)\n  final class Box {}\n}",
+  "enum Door {\n  case shut, open(Int)\n  final class Box {}\n}",
+  "enum Door {\n  case open\n  final class Box {}\n}",
+  "enum Door {\n  case shut, open\n  actor Box {}\n}",
+])
+func aCaseSpelledAsAModifierIsNone(source: String) {
+  #expect(problems(source) == [])
+}
+
+/// Nor is a function called on the line before: this one is the C library's, and Box is not public.
+@Test func aCallSpelledAsAModifierIsNone() {
+  #expect(
+    problems("func enter() {\n  open(door)\n  final class Box {}\n}")
+      == ["2: open reaches the file system"])
+}
+
 /// What a modifier takes in parentheses hides none before it, and a noncopyable struct's own `var` passes still.
 @Test func aStaticVarIsRefusedPastAModifiersParentheses() {
   let source = """

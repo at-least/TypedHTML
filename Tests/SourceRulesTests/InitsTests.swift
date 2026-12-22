@@ -62,6 +62,16 @@ private func onlyInit(_ source: String) throws -> SwiftInit {
   #expect(read.inits.map(\.isUnavailable) == [false, false, false])
 }
 
+/// An enum's case named `open` makes no init after it public.
+@Test(arguments: [
+  "case open(Int)", "case shut, open(Int)", "case open", "case shut, open", "case shut = 1, open",
+])
+func aCaseNamedOpenMakesNoInitPublic(cases: String) {
+  let read = swiftInits(in: "public enum Door {\n  \(cases)\n  init(raw: Int) {}\n}\n")
+  #expect(read.inits == [])
+  #expect(read.unread == [])
+}
+
 /// A parameter's attribute is no part of its label, by its own name or by its module's too.
 @Test(arguments: [("@Wrapped", "@Clamped(to: 1)"), ("@Kit.Wrapped", "@Kit.Clamped<Int>(to: 1)")])
 func aParametersAttributeIsNotItsLabel(wrapped: String, clamped: String) throws {
