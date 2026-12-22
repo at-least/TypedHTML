@@ -221,6 +221,29 @@ import TypedHTML
   #expect(alone.check() == [])
 }
 
+/// htmx would read "form:top" as a modifier of its own, one it does not know, and scroll to nothing.
+@Test func aScrollSelectorThatIsBlankOrHoldsASpaceIsRefusedAndLeftOut() {
+  let line = #line + 1
+  let scroll = Div(hx: Hx(swap: HxSwap(.innerHTML, scroll: .bottomOf("main form"))))
+  #expect(
+    missingRefusal(
+      scroll, line: line, holding: "HxSwap scroll: selector \"main form\": htmx splits hx-swap")
+      == nil
+  )
+  #expect(scroll.render().html == #"<div hx-swap="innerHTML"></div>"#)
+  let show = Div(hx: Hx(swap: HxSwap(.innerHTML, show: .topOf("main\tform"), focusScroll: true)))
+  #expect(missingRefusal(show, line: line + 7, holding: "HxSwap show: selector") == nil)
+  #expect(show.render().html == #"<div hx-swap="innerHTML focus-scroll:true"></div>"#)
+  for blank in ["", "#"] {
+    let left = Div(hx: Hx(swap: HxSwap(.innerHTML, show: .topOf("\(blank)"))))
+    #expect(left.check().count == 1)
+    #expect(left.render().html == #"<div hx-swap="innerHTML"></div>"#)
+  }
+  let child = Div(hx: Hx(swap: HxSwap(.innerHTML, show: .topOf("main>form"))))
+  #expect(child.render().html == #"<div hx-swap="innerHTML show:main>form:top"></div>"#)
+  #expect(child.check() == [])
+}
+
 @Test func anIDStartingWithADashAndADigitIsEscaped() {
   #expect(
     Div(hx: Hx(target: .id("-1x")), children: []).render().html

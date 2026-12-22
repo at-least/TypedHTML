@@ -407,12 +407,6 @@ public struct HxSwap: Sendable {
     line: UInt = #line
   ) {
     var found = Refusals(CallSite(fileID: fileID, line: line))
-    for place in [scroll, show] {
-      switch place {
-      case .topOf(let selector), .bottomOf(let selector): selector.check(into: &found)
-      default: break
-      }
-    }
     var words = [style.rawValue]
     if let transition { words.append("transition:\(transition)") }
     if let swapDelay, let delay = timing(swapDelay, into: &found) { words.append("swap:" + delay) }
@@ -420,12 +414,34 @@ public struct HxSwap: Sendable {
       words.append("settle:" + delay)
     }
     if let ignoreTitle { words.append("ignoreTitle:\(ignoreTitle)") }
-    if let scroll { words.append("scroll:" + scroll.text) }
-    if let show { words.append("show:" + show.text) }
+    if let scroll, let text = scrollModifier("scroll:", scroll, into: &found) { words.append(text) }
+    if let show, let text = scrollModifier("show:", show, into: &found) { words.append(text) }
     if let focusScroll { words.append("focus-scroll:\(focusScroll)") }
     text = words.joined(separator: " ")
     refused = found.list
   }
+}
+
+/// nil when refused, and left out (decision 53): htmx 2.0.11 splits `hx-swap` at whitespace and reads what follows it in
+/// a selector as a modifier it does not know, so it scrolls to nothing; at a lone "#" its querySelectorAll throws.
+private func scrollModifier(
+  _ name: StaticString, _ place: HxScroll, into found: inout Refusals
+) -> String? {
+  switch place {
+  case .topOf(let selector), .bottomOf(let selector):
+    guard !selector.value.contains(where: \.isWhitespace) else {
+      found.refuse(
+        "HxSwap \(name) selector", .quoted(selector.value),
+        ": htmx splits hx-swap at each space: give a selector holding none, such as the element's id (\"#results\"), a class or \"main>form\""
+      )
+      return nil
+    }
+    let refusedBefore = found.list.count
+    selector.check(into: &found)
+    guard found.list.count == refusedBefore else { return nil }
+  case .top, .bottom, .windowTop, .windowBottom, .noScroll: break
+  }
+  return name.description + place.text
 }
 
 /// `none` is `noSwap` (decision 26).

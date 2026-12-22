@@ -919,7 +919,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `attributes:` or `dataset:` refuses (a name that could end the tag, one a parameter writes or that runs a script,
     one given twice); a script's or style's source that would end its element (29), stored empty; an htmx timing
     refused (negative, part of a millisecond, past a browser timer's 24.8 days), whose milliseconds would overflow or
-    wrap; an `HxTrigger` refused whole, as `every 0s` polls with no gap and a custom event's `[` starts a filter htmx
+    wrap; an `HxSwap`'s `scroll:` or `show:` whose selector is blank or holds a space, at which htmx splits `hx-swap`; an
+    `HxTrigger` refused whole, as `every 0s` polls with no gap and a custom event's `[` starts a filter htmx
     runs as script; and an element's children when it holds 128 levels (31's cap), so freeing a tree, which recurses,
     fits a 128 KB thread whatever the data (a tree 1,000 deep keeps its top 104 levels, the rest cut where each 128
     ended). Its children are the field of a whole content category, by which a tree of any depth nests: a `Video`'s

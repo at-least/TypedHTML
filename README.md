@@ -77,7 +77,7 @@ not one token, an attribute name the syntax refuses.
 
 A mistake never stops the server: `render()` writes the page as well as it can, each value as it was given and
 escaped, leaving out only what could break the markup or run what was refused (an attribute `attributes:` refuses, a
-script's source that would end its element, an htmx trigger or timing refused, the children of an element nested past
+script's source that would end its element, an htmx trigger, timing or scroll selector refused, the children of an element nested past
 128 levels). It returns with the HTML what the inits refused, each at its line, for the server to log; a refusal's
 description (`"\(refusal)"`) names no value it refused (an empty name, an id holding a space), which a page's data
 may have given: `refusal.value` holds it, and `refusal.withValue` and `refusal.path` (which names an element by its
