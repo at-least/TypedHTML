@@ -94,6 +94,17 @@ import TypedHTML
       == nil)
 }
 
+/// "#" names no id, so the fix is no `.id`: it is a selector that says nothing, as a blank one is.
+@Test func aCSSSelectorOfAHashAloneIsRefusedAsNoSelector() {
+  let line = #line + 1
+  let div = Div(hx: Hx(target: .css("#"), select: "#", include: [.closest(" #")]), children: [])
+  #expect(
+    div.check().map(\.withValue)
+      == ["#", " #", "#"].map {
+        ##"AcceptanceTests/HxTests.swift:\##(line): div: CSSSelector "\##($0)": give the selector, as in "tr""##
+      })
+}
+
 @Test func aCSSSelectorStartingWithAnHtmxKeywordIsRefused() {
   let line = #line + 1
   let div = Div(hx: Hx(target: .css("closest tr")), children: [])

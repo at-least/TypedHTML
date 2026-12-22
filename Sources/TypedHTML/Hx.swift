@@ -275,7 +275,8 @@ public struct CSSSelector: Hashable, Sendable, ExpressibleByStringInterpolation 
 
   func check(into found: inout Refusals) {
     found.require(
-      !value.allSatisfy(\.isWhitespace), "CSSSelector", .quoted(value),
+      ![[], ["#"]].contains(value.split(whereSeparator: \.isWhitespace)), "CSSSelector",
+      .quoted(value),
       ": give the selector, as in \"tr\"")
   }
 
@@ -285,7 +286,7 @@ public struct CSSSelector: Hashable, Sendable, ExpressibleByStringInterpolation 
 
   /// A selector that is `#id` alone: an element an `ID` names (decision 6).
   var namesOneID: Bool {
-    value.hasPrefix("#") && !value.contains(where: \.isWhitespace)
+    value.hasPrefix("#") && value != "#" && !value.contains(where: \.isWhitespace)
       && value.utf8.dropFirst().allSatisfy { $0 >= 0x80 || isCSSNameByte($0) }
   }
 }
