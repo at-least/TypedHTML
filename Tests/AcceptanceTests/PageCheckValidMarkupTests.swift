@@ -11,10 +11,8 @@ private func document(_ body: [any Flow]) -> Document {
   Document(lang: "en", head: Head(title: "Jobs"), body: Body(children: body))
 }
 
-private func missing(_ id: String, _ attribute: String = "for", path: String = "body > label")
-  -> String
-{
-  "Pages/Jobs.swift:42: \(path): \(attribute) names id \"\(id)\", which no element has: give the element it means that id, or drop the reference"
+private func missing(_ id: String, path: String) -> String {
+  "Pages/Jobs.swift:42: \(path): for names id \"\(id)\", which no element has: give the element it means that id, or drop the reference"
 }
 
 @Test func anIDRawWritesIsOneAReferenceFinds() {
