@@ -2,14 +2,19 @@ import AttributeRules
 import Testing
 
 private let unparsable =
-  "a name holds no space, quote, \">\", \"/\" or \"=\"; write it as the parser reads it"
+  "a name holds no space, quote, \"<\", \">\", \"/\", \"=\", control character or noncharacter; write it as the parser reads it"
 
-@Test(arguments: ["", "a\u{7F}", "a=b", "a<b", "a b"])
-func anAttributeNameTheParserCannotReadIsRefused(name: String) {
-  #expect(attributeNameRefusal(name)?.withValue == "Attribute name \"\(name)\": \(unparsable)")
+/// syntax.html: no control, C1's U+0080 to U+009F included, and no noncharacter. The refusal writes the name as a
+/// literal does, as a control character shows nothing.
+@Test(arguments: [
+  ("", ""), ("a\u{7F}", #"a\u{7F}"#), ("a=b", "a=b"), ("a<b", "a<b"), ("a b", "a b"),
+  ("a\u{85}b", #"a\u{0085}b"#), ("a\u{FFFF}b", #"a\u{FFFF}b"#), ("\u{1FFFE}", #"\u{0001FFFE}"#),
+])
+func anAttributeNameTheParserCannotReadIsRefused(name: String, written: String) {
+  #expect(attributeNameRefusal(name)?.withValue == "Attribute name \"\(written)\": \(unparsable)")
 }
 
-@Test(arguments: [("Z", "z"), ("pathLength", "pathlength")])
+@Test(arguments: [("Z", "z"), ("pathLength", "pathlength"), ("ÜA", "Üa")])
 func anAttributeNameWithACapitalIsRefusedNamingItsLowercase(name: String, lowercase: String) {
   #expect(
     attributeNameRefusal(name)?.withValue

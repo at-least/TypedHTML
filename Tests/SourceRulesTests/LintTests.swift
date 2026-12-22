@@ -405,7 +405,7 @@ func anIDOrClassLiteralTheCheckRefusesIsRefusedByTheLint(expression: String, wan
 @Test(arguments: [
   (
     "Attribute(name: \"x y\", value: nil)",
-    #"Attribute name "x y": a name holds no space, quote, ">", "/" or "="; write it as the parser reads it"#
+    #"Attribute name "x y": a name holds no space, quote, "<", ">", "/", "=", control character or noncharacter; write it as the parser reads it"#
   ),
   (
     "Attribute(name: \"pathLength\", value: \"1\")",
