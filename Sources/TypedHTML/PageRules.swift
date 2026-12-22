@@ -639,16 +639,16 @@ func referenceRule(_ visit: Visit, ids: Set<String>) -> [Broken] {
   return broken
 }
 
-/// url.html's percent-decode, its bytes then read as UTF-8.
+/// url.html's percent-decode ("%" and two ASCII hex digits), its bytes then read as UTF-8.
 private func percentDecoded(_ text: String) -> String {
   let bytes = Array(text.utf8)
   var out: [UInt8] = []
   var index = 0
   while index < bytes.count {
     if bytes[index] == UInt8(ascii: "%"), index + 2 < bytes.count,
-      let byte = UInt8(String(decoding: bytes[(index + 1)...(index + 2)], as: UTF8.self), radix: 16)
+      let high = hexDigitValue(bytes[index + 1]), let low = hexDigitValue(bytes[index + 2])
     {
-      out.append(byte)
+      out.append(high << 4 | low)
       index += 3
     } else {
       out.append(bytes[index])

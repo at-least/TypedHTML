@@ -165,6 +165,19 @@ private func missing(_ id: String, _ attribute: String = "for", path: String = "
   #expect(lines(page) == [])
 }
 
+/// url.html's percent-decode reads two ASCII hex digits: a sign is none.
+@Test func aLinkWhosePercentIsNoEncodedByteNamesTheIDAsItIsWritten() {
+  let page = document([
+    H2(id: "a\u{1}", children: []),
+    A(href: "#a%+1", children: ["Go"], fileID: "Pages/Jobs.swift", line: 42),
+    H2(id: "b%+1", children: []), A(href: "#b%+1", children: ["Go"]),
+  ])
+  #expect(
+    lines(page) == [
+      "Pages/Jobs.swift:42: body > a:nth-of-type(1): href \"#a%+1\" names an id no element has: give the element it means the id it names, percent-decoded, or link elsewhere"
+    ])
+}
+
 @Test func aMediaHoldingOnlyNonASCIISpaceAroundAllPasses() {
   let page = Picture(
     sources: [
