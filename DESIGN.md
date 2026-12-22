@@ -655,8 +655,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `title`. dom.html gives `title=""` a
     meaning, "no advisory information", hiding an ancestor's; it is not written, as decision 19 does not write
     `lang=""`: no site needs it. `Words` is `Phrasing` too, so a kit's label stands as a child (`Button(children:
-    [label])`), and every element's init checks the `Words` among its children; a `String` child stays text that may
-    be empty. The rest of the strings stay `String`: their empty value is no name (`aria-placeholder`,
+    [label])`), and every element's init checks the `Words` among its children, those in a list or an optional that
+    stands as one child (8) too; a `String` child stays text that may be empty. The rest of the strings stay `String`: their empty value is no name (`aria-placeholder`,
     `aria-valuetext`, `value`, `placeholder`). Not checked: `Words` standing bare in a part's content, outside any
     element, as no init takes it there and a part has no line; the page check below catches its usual harm.
 
