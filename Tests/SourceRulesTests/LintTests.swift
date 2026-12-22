@@ -643,13 +643,21 @@ func aLiteralTheRenderTakesOrTheRuleCannotReadPasses(expression: String) throws 
       let text = html.replacing(#/<[^>]*>/#, with: "")
       return text.contains("\(name) is inherited") ? name : nil
     }
-  let written = Div(
-    hx: Hx(
-      disinherit: .only([
-        .target, .swap, .select, .vals, .confirm, .indicator, .pushURL, .boost, .disabledElt,
-        .include, .params, .headers, .sync,
-      ])), children: []
-  ).render().html
+  let cases: [HxInherited] = [
+    .target, .swap, .select, .vals, .confirm, .indicator, .pushURL, .boost, .disabledElt,
+    .include, .params, .headers, .sync,
+  ]
+  let library = pages.deletingLastPathComponent().deletingLastPathComponent()
+    .appending(path: "Sources/TypedHTML/Hx.swift")
+  let tokens = lex(try String(contentsOf: library, encoding: .utf8))
+  let name = try #require(
+    tokens.indices.dropFirst().first {
+      tokens[$0 - 1].text == "enum" && tokens[$0].text == "HxInherited"
+    })
+  let declared = tokens[name...].prefix { $0.text != "var" }.split { $0.text == "case" }
+    .dropFirst().compactMap(\.first?.text)
+  #expect(cases.map { "\($0)" } == declared, "give cases each case HxInherited declares")
+  let written = Div(hx: Hx(disinherit: .only(cases)), children: []).render().html
   let names = written.split(separator: "\"")[1].split(separator: " ").map(String.init)
   #expect(names.sorted() == inherited.sorted())
 }
