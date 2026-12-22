@@ -90,6 +90,10 @@ package struct ClassReader {
     /// The literals found before it, and before the expression in it now read.
     let start: Int
     var expression: Int
+    /// The literals found before the list's item now read, and the conditionals of it whose `:` is still to come.
+    var item: Int
+    var conditionals = 0
+    var isList = false
     var argument = 0
     var isLabelled = false
     var isVariadic = false
@@ -100,6 +104,7 @@ package struct ClassReader {
       self.place = place
       start = found
       expression = found
+      item = found
     }
   }
 
@@ -185,7 +190,7 @@ package struct ClassReader {
       let place = declarations.shapes[index].map { Place(shape: $0, origin: depth + 1) } ?? current
       // What is added to another text is a String, and so is one whose member is named.
       guard place.shape == .classes, text(index - 1) != "+", text(index + 1) != "+",
-        !isDot(index + 1), !isKey(index)
+        !isDot(index + 1)
       else { return }
       let token = tokens[index]
       if token.text.contains("\n") {
@@ -193,11 +198,6 @@ package struct ClassReader {
       } else if let name = token.unescapedString() {
         add(.name(name), line: token.line, origin: place.origin)
       }
-    }
-
-    /// A dictionary's key: the first of a list's item, before its colon.
-    private func isKey(_ index: Int) -> Bool {
-      text(index + 1) == ":" && ["[", ","].contains(text(index - 1))
     }
 
     private mutating func readCode(at index: Int) {
@@ -213,6 +213,7 @@ package struct ClassReader {
           let item = follows(index, in: tokens) ? Place(shape: .other, origin: depth) : place
           open((.none, item, item))
         }
+        frames[frames.count - 1].isList = true
       case "{":
         let place = body(at: index)
         open((.none, place, place))
@@ -227,8 +228,16 @@ package struct ClassReader {
         if value?.depth == depth { value = nil }
         startNextItem()
         startExpression()
+        frames[frames.count - 1].item = found.count
+        frames[frames.count - 1].conditionals = 0
       case ":":
         if pattern?.depth == depth { pattern = nil }
+        if frames[frames.count - 1].conditionals > 0 {
+          frames[frames.count - 1].conditionals -= 1
+        } else if frames[frames.count - 1].isList {
+          // What the item held so far was a dictionary's key.
+          takeBack(from: frames[frames.count - 1].item, declaredAt: depth)
+        }
         if ["(", ","].contains(text(index - 2)), tokens[index - 1].kind == .word {
           startArgument(unquoted(text(index - 1)), line: tokens[index - 1].line)
         }
@@ -245,6 +254,7 @@ package struct ClassReader {
       case "return": startExpression()
       case "?" where !touches(index - 1):
         takeBack(from: frames[frames.count - 1].expression, declaredAt: depth)
+        frames[frames.count - 1].conditionals += 1
         startExpression()
       case "case": pattern = Stretch(depth: depth, start: index)
       case "while" where endsARepeat(at: index, in: tokens):
