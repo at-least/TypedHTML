@@ -129,13 +129,15 @@ private func targetLoops(_ tokens: [Token]) -> [TargetLoop] {
     guard isFor || isForEach else { continue }
     let variable = isFor ? tokens[index + 1].text : "$0"
     guard let open = loopBody(tokens, from: isFor ? index + 6 : index + 5) else { continue }
+    // The loop a cut manifest ends in has no body when its `{` is the last token.
+    let body = tokens[(open + 1)..<max(open + 1, blockEnd(tokens, from: open))]
     loops.append(
       TargetLoop(
         variable: variable,
         // A loop under #if reaches the targets of some builds alone.
         conditions: isFor && conditionDepth == 0
           ? conditions(tokens[(index + 6)..<open], variable: variable) : nil,
-        body: tokens[(open + 1)..<blockEnd(tokens, from: open)]))
+        body: body))
   }
   return loops
 }

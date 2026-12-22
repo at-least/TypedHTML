@@ -286,3 +286,18 @@ func aLoopUnderIfDoesNotSetWarningsAsErrors(loop: String) {
     warningsAsErrors(manifest: manifest("") + "\n" + loop + "\n", target: "Site")
       == .refused(line: 9, text: refusal))
 }
+
+/// Every prefix of a manifest, cut anywhere, is read without trapping, as a source is: the compiler, not the lint, says
+/// that a manifest is no Swift.
+@Test func everyPrefixOfAManifestIsRead() {
+  let text = """
+    let package = Package(targets: [.target(name: "Site", plugins: lint)])
+    for t in package.targets where t.type != .test { t.plugins = lint }
+    package.targets.forEach { $0.swiftSettings = strict }
+    """
+  for end in text.indices {
+    let cut = String(text[..<end])
+    _ = manifestTargets(cut)
+    _ = warningsAsErrors(manifest: cut, target: "Site")
+  }
+}
