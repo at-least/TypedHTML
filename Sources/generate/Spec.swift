@@ -425,8 +425,7 @@ let handSkipped: [String: String] = [
     "the subset of SVG sites draw, chosen by hand in Sources/generate/SVGTable.swift (decision 30)",
 ]
 
-/// https://html.spec.whatwg.org/multipage/syntax.html#void-elements, not pinned: the index says only that their
-/// children are empty.
+/// syntax.html's void elements: the index says only that their children are empty.
 let voidElements: Set<String> = [
   "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track",
   "wbr",
