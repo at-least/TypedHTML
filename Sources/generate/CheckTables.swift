@@ -233,6 +233,13 @@ func allowedRoles(_ text: String, row: String) throws -> String {
     }
     roles += roleList(String(named))
   }
+  // el-section's "(… role=generic SHOULD NOT be used.)", which allows the role as the other rows' "is also allowed,
+  // but SHOULD NOT be used" does.
+  for piece in text.components(separatedBy: " SHOULD NOT be used").dropLast() {
+    if let named = piece.split(separator: " ").last, named.hasPrefix("role=") {
+      roles += roleList(String(named))
+    }
+  }
   roles = roles.filter { !$0.hasPrefix("doc-") }
   return ".only(" + literal(Array(Set(roles)).sorted()) + ")"
 }

@@ -610,7 +610,7 @@ let htmlARIAElementRules: [String: HTMLARIARule] = [
     aria: .forRole(namingProhibited: false, applicableRole: nil, extra: [])),
   "section": HTMLARIARule(
     implicitRole: "region",
-    roles: .only(["alert", "alertdialog", "application", "banner", "complementary", "contentinfo", "dialog", "document", "feed", "group", "log", "main", "marquee", "navigation", "none", "note", "presentation", "region", "search", "status", "tabpanel"]),
+    roles: .only(["alert", "alertdialog", "application", "banner", "complementary", "contentinfo", "dialog", "document", "feed", "generic", "group", "log", "main", "marquee", "navigation", "none", "note", "presentation", "region", "search", "status", "tabpanel"]),
     aria: .forRole(namingProhibited: false, applicableRole: nil, extra: [])),
   "select": HTMLARIARule(
     implicitRole: "combobox",

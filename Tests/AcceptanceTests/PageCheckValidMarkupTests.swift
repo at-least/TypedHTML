@@ -196,3 +196,8 @@ private func missing(_ id: String, _ attribute: String = "for", path: String = "
     ]))
   #expect(lines(grid) == [])
 }
+
+/// ARIA in HTML says of a section's `generic` that it "SHOULD NOT be used", which allows it.
+@Test func aSectionOfRoleGenericIsTaken() {
+  #expect(lines(Section(role: .generic, children: [])) == [])
+}

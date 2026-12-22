@@ -247,6 +247,10 @@ func anAttributesValueColumnGivesItsKind(value: String, want: ValueKind) {
     "Roles: button or link. (img or image is also allowed, but NOT RECOMMENDED.) DPub Role: doc-cover",
     "el-img", #".only(["button", "image", "img", "link"])"#
   ),
+  (
+    "Roles: alert or status. (role=region is also allowed, but NOT RECOMMENDED. role=generic SHOULD NOT be used.) DPub Roles: doc-toc Global aria-* attributes.",
+    "el-section", #".only(["alert", "generic", "region", "status"])"#
+  ),
   ("No role other than link, which is NOT RECOMMENDED.", "el-area", #".only(["link"])"#),
   ("No role Naming Prohibited Otherwise, global aria-* attributes.", "el-legend", ".noRole"),
   ("Roles: doc-cover or img", "el-x", #".only(["img"])"#),
