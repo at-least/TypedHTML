@@ -33,3 +33,8 @@ func byteCount(_ text: StaticString) -> Int {
 func jobs() -> P {
   P(class: ["job-lst"], children: [])
 }
+
+// A class the kit's stylesheet alone defines, which passes by the line that names it in the kit's folder.
+func kitCard() -> P {
+  P(class: ["kit-card"], children: [])
+}

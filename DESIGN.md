@@ -1096,16 +1096,16 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     literal alone (50): each class a target can write stands in its sources, whatever branch it is on.
 
     `typedhtml-lint.txt` says what holds a target's classes: `--stylesheet <target>: <path>, built by <command>`, a line
-    for each stylesheet (the path alone for one written by hand), or `--unstyled <target>: <reason>`. A target that
-    writes a class and has neither is refused, so the rule cannot be off unseen; an `--unstyled` line for a target that
-    writes none is refused, as its first class would pass. A `--stylesheet` line for a target that writes none is refused
-    for another reason, as the first class of a target without a line is refused with the lines to write: each other line
-    that names a target is refused where it is true of nothing (47, 59), and this one could stay for good. A reader takes
-    from it that a stylesheet holds the target's classes, where there are none, and the stylesheet has to be there for
-    every build of the target, though nothing is read from it. Where it is missing too, this refusal stands alone:
-    deleting the line ends both, and the other would have a stylesheet built that nothing reads. By target and not by
-    package, as two targets' pages may load two stylesheets, and a class only the other defines draws nothing. No class
-    is exempt by name or pattern.
+    for each stylesheet (the path alone for one written by hand or shipped by a kit), or
+    `--unstyled <target>: <reason>`. A target that writes a class and has neither is refused, so the rule cannot be off
+    unseen; an `--unstyled` line for a target that writes none is refused, as its first class would pass. A
+    `--stylesheet` line for a target that writes none is refused for another reason, as the first class of a target
+    without a line is refused with the lines to write: each other line that names a target is refused where it is true
+    of nothing (47, 59), and this one could stay for good. A reader takes from it that a stylesheet holds the target's
+    classes, where there are none, and the stylesheet has to be there for every build of the target, though nothing is
+    read from it. Where it is missing too, this refusal stands alone: deleting the line ends both, and the other would
+    have a stylesheet built that nothing reads. By target and not by package, as two targets' pages may load two
+    stylesheets, and a class only the other defines draws nothing. No class is exempt by name or pattern.
 
     **Defined** is: some selector of the stylesheet names it, whatever its at-rule, `:is(:where(.group):hover *)`
     included. So Tailwind's `group` and `peer`, for which it writes no rule, need no list: each is defined while a
@@ -1136,3 +1136,15 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     first and what the class is if it is refused again. A stylesheet that is missing is refused by its own target's
     build, with the command. A build in a dependency's checkout reads the dependency's own lines and stylesheets, so a
     kit keeps its built stylesheet in git, and a version of a kit from before this rule is refused with the fix of 62.
+
+    **A kit's stylesheet is named by its path in the kit's folder**, for pages made of the kit's parts:
+    `--stylesheet Site: .build/checkouts/CiderUI/dist/site.css`. A server whose pages are made of a kit's parts was told
+    of a stylesheet that is built and of one written by hand, and found this answer in the kit's README alone. So the
+    refusal of a target without a line gives it for each kit decision 60 finds the target to reach (a package depended
+    on directly that holds `typedhtml-kit.txt`), with the kit's folder as a path from the package's root, from `--kit`
+    and `--reaches`. The folder is this build's, which the refusal says: Xcode, or a `--scratch-path`, has a checkout
+    elsewhere. Which stylesheet it is the refusal says it does not know, as `typedhtml-kit.txt` names plugins alone, and
+    sends to the kit's README. A target that reaches no such kit is told in general words, as it may write the classes
+    of a kit without that file, or without depending on the kit's module. A line with a path alone whose stylesheet is
+    missing is told the same, as no command of the package builds a kit's. A class such a stylesheet lacks is not to be
+    written in it, as it is the kit's, so that refusal names a stylesheet of the package's own.

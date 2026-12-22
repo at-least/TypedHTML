@@ -151,7 +151,7 @@ package struct LintConfig: Equatable, Sendable {
     /// The path as its line has it, from the config's folder.
     package let written: String
     package let path: String
-    /// What builds it; `nil` for one written by hand.
+    /// What builds it; `nil` for one written by hand or shipped by a kit.
     package let command: String?
     package let line: Int
 
@@ -248,7 +248,7 @@ private func classLine(
       place: place,
       option == "--unstyled"
         ? "--unstyled takes <target>: <reason>: say why no stylesheet defines the target's classes"
-        : "--stylesheet takes <target>: <path>, built by <command>, or the path alone for a stylesheet written by hand"
+        : "--stylesheet takes <target>: <path>, built by <command>, or the path alone for a stylesheet written by hand or shipped by a kit"
     )
   }
   let name = String(trimmed(value[..<colon]))
@@ -318,6 +318,16 @@ func standardized(_ path: String) -> String {
   return joined.isEmpty ? "." : joined
 }
 
+/// The path that leads from the folder `base` to `folder`, both absolute.
+package func relativePath(of folder: String, from base: String) -> String {
+  let (to, from) = (
+    standardized(folder).split(separator: "/"), standardized(base).split(separator: "/")
+  )
+  let shared = zip(to, from).prefix { $0 == $1 }.count
+  return (Array(repeating: "..", count: from.count - shared) + to.dropFirst(shared))
+    .joined(separator: "/")
+}
+
 package struct LintTarget: Sendable {
   package let name: String
   package let manifest: (path: String, text: String)
@@ -326,6 +336,8 @@ package struct LintTarget: Sendable {
   package let usingTypedHTML: Set<String>
   /// Decision 60: each target whose dependencies reach a kit, the kit's package id, and a plugin it declares.
   package let kitPlugins: [KitPlugin]
+  /// Decision 66: each kit this target's dependencies reach, for the refusal that says where a kit's stylesheet is.
+  package let kits: [Kit]
   /// Decision 66: the text of each stylesheet the config names for this target, by its path; none for one not there.
   package let stylesheets: [String: String]
 
@@ -341,15 +353,29 @@ package struct LintTarget: Sendable {
     }
   }
 
+  package struct Kit: Equatable, Sendable {
+    /// The id of its package.
+    package let package: String
+    /// Its folder in this build, as a path from the config's folder.
+    package let folder: String
+
+    package init(package: String, folder: String) {
+      self.package = package
+      self.folder = folder
+    }
+  }
+
   package init(
     name: String, manifest: (path: String, text: String), config: LintConfig,
-    usingTypedHTML: Set<String>, kitPlugins: [KitPlugin] = [], stylesheets: [String: String] = [:]
+    usingTypedHTML: Set<String>, kitPlugins: [KitPlugin] = [], kits: [Kit] = [],
+    stylesheets: [String: String] = [:]
   ) {
     self.name = name
     self.manifest = manifest
     self.config = config
     self.usingTypedHTML = usingTypedHTML
     self.kitPlugins = kitPlugins
+    self.kits = kits
     self.stylesheets = stylesheets
   }
 }

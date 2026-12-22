@@ -128,8 +128,10 @@ file's folder and the command that builds it:
 ```
 
 A second stylesheet is a second line, one written by hand has its path alone, and `--unstyled` is for a target whose
-classes no stylesheet defines, with the reason. Then each class the target's sources write has to be named by a selector
-of one of its stylesheets, so a misspelt one fails the build:
+classes no stylesheet defines, with the reason. A stylesheet a kit ships, for pages made of the kit's parts, has its path
+alone too, in the folder the build has the kit in, as `--stylesheet Site: .build/checkouts/CiderUI/dist/site.css`; the
+kit's README says which of its stylesheets a page loads. Then each class the target's sources write has to be named by a
+selector of one of its stylesheets, so a misspelt one fails the build:
 
 ```
 /work/site/Sources/Site/Jobs.swift:14: error: Class "text-secondry": no selector of public/site.css names it: if it is new, run npm run css and build again; if it is refused again, it is misspelt (the nearest there is "text-secondary"), or a mark no rule reads: delete it, or write what a script or a test finds the element by as an id: or a dataset: attribute; a class a script styles has its rule in a stylesheet typedhtml-lint.txt names

@@ -9,6 +9,8 @@
 # Its manifest leaves Kit's Excluded.swift out, whose Div is therefore not the site's: Badge.swift's are TypedHTML's.
 # Decision 66: on a class the target's stylesheet does not define, and, with no source changed, again when the stylesheet
 # is built, loses a rule or gets it back, as it is an input of the command; on one that is missing, with what builds it.
+# A target with no line for its classes is told the folder of the kit it reaches, as the path by which the line of
+# another target finds a stylesheet in that folder.
 # The tool itself builds without TypedHTML, refuses a file it reads that is missing or a folder at its path, and follows
 # links; the plugin leaves a config that is a folder (Tests/testdata/PluginFolder) to the tool.
 set -euo pipefail
@@ -108,8 +110,9 @@ want=(
   "$fixture/Sources/Site/Badge.swift:17: error: Div's attributes give title, which TypedHTML decides for Div: pass it as title:"
   "$fixture/Sources/Site/Badge.swift:24: error: a force unwrap (!): it ends the server's process on a value it did not expect, and every request with it: unwrap with if let or ?? (Words(text) ?? \"what shows when it is blank\"), cast with as?, and catch a throw (TypedHTML's decision 53)"
   "$fixture/Sources/Site/Badge.swift:29: error: unsafe: a page handles no pointer, and strict memory safety only asks that one be marked: use the safe API (an Array, a String's utf8, a Span), or exclude a file that must, as --exclude <path>=<reason> in typedhtml-lint.txt (TypedHTML's decision 56)"
-  "$fixture/Sources/Site/Badge.swift:34: error: Class \"job-lst\": no selector of site.css names it: it is misspelt (the nearest there is \"job-list\"), or new, its rule to be written there, or a mark no rule reads: delete it, or write what a script or a test finds the element by as an id: or a dataset: attribute; a class a script styles has its rule in a stylesheet typedhtml-lint.txt names"
+  "$fixture/Sources/Site/Badge.swift:34: error: Class \"job-lst\": no selector of site.css or ../PluginKit/cards.css names it: it is misspelt (the nearest there is \"job-list\"), or new, its rule to be written there (for a stylesheet a kit ships, in one of the package's own, named by a --stylesheet line too), or a mark no rule reads: delete it, or write what a script or a test finds the element by as an id: or a dataset: attribute; a class a script styles has its rule in a stylesheet typedhtml-lint.txt names"
   "$fixture/Sources/Settled/Settled.swift:5: error: Class \"two words\": a Class is one class name; write each as its own value, as in [\"card\", \"wide\"]"
+  "$fixture/Sources/Settled/Settled.swift:5: error: target Settled writes classes (1) and no line of typedhtml-lint.txt names the stylesheet that defines them: add --stylesheet Settled: <path>, built by <command> (the path alone for a stylesheet written by hand), or --unstyled Settled: <why no stylesheet defines them>; a stylesheet a kit ships is named by its path alone, in the kit's folder as this build has it (a plain swift build has a checkout in .build/checkouts, Xcode and --scratch-path elsewhere): for pluginkit, --stylesheet Settled: ../PluginKit/<path in the kit>; which stylesheet of a kit the pages load is not known here: look in the kit's README"
   "$fixture/Package.swift:9: error: target Kit builds without the TypedHTMLLint plugin: add .plugin(name: \"TypedHTMLLint\", package: \"TypedHTML\") to its plugins:, or name it in typedhtml-lint.txt as --unlinted Kit: <why it builds no page>"
   "$fixture/typedhtml-lint.txt:2: error: --unlinted Tool: Tool's dependencies do not reach TypedHTML, so it builds no page and is not judged; delete this line"
   "$fixture/Package.swift:11: error: target Site depends on pluginkit, whose kit is checked by its CardLint plugin: add .plugin(name: \"CardLint\", package: \"pluginkit\") to its plugins:"
@@ -136,6 +139,7 @@ passes=(
   "Measured.swift:excluded in typedhtml-lint.txt"
   "AtLimit.swift:its body is at the limit"
   "Own.swift:its Node is the site's own protocol"
+  "Class \"kit-card\":PluginKit's cards.css, which a line of Site's names in the kit's folder, defines it"
   "target Settled must build:Settled builds with warnings as errors"
   "target Settled depends:Settled applies PluginKit's CardLint"
   "target Generate:Generate reaches TypedHTML and is named --unlinted in typedhtml-lint.txt"
@@ -185,4 +189,4 @@ grep -qF "$ran" <<<"$said" && {
   echo "plugin: a build of Styled with nothing changed ran typedhtml-lint again: an input of its command is written at each build" >&2
   exit 1
 }
-echo "plugin: the fixture's build failed on Page.swift's and Cut.swift's bodies, Shapes.swift's siblings, Badge.swift's node, literals, force unwrap, unsafe and undefined class, Site's settings, Kit without the plugin, Site without PluginKit's CardLint, and Tool's needless --unlinted line; Styled was refused with its stylesheet missing and without a rule, and built with it whole"
+echo "plugin: the fixture's build failed on Page.swift's and Cut.swift's bodies, Shapes.swift's siblings, Badge.swift's node, literals, force unwrap, unsafe and undefined class, Site's settings, Kit without the plugin, Site without PluginKit's CardLint, Settled's classes without a line, and Tool's needless --unlinted line; a class of PluginKit's stylesheet passed by its line; Styled was refused with its stylesheet missing and without a rule, and built with it whole"

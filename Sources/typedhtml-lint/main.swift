@@ -45,6 +45,11 @@ func linkTarget(_ path: String) -> String? {
   try? FileManager.default.destinationOfSymbolicLink(atPath: path)
 }
 
+/// The folder a file is in, as an absolute path.
+func folder(of path: String) -> String {
+  URL(fileURLWithPath: path).deletingLastPathComponent().path
+}
+
 func missing(_ path: String) -> LintUsageError {
   guard let target = linkTarget(path) else {
     return .commandLine("\(path): no such file or directory")
@@ -89,6 +94,13 @@ func run(_ arguments: [String]) throws -> Int32 {
         LintTarget.KitPlugin(target: reach.target, package: reach.package, plugin: $0)
       }
     }
+    let kits = arguments.reaches.filter { $0.target == target.name }.compactMap { reach in
+      arguments.kits[reach.package].map { file in
+        LintTarget.Kit(
+          package: reach.package,
+          folder: relativePath(of: folder(of: file), from: folder(of: target.manifestPath)))
+      }
+    }
     var stylesheets: [String: String] = [:]
     if case .stylesheets(let named)? = config.classes[target.name] {
       for sheet in named where pathKind(sheet.path) == .file {
@@ -99,7 +111,7 @@ func run(_ arguments: [String]) throws -> Int32 {
     }
     return LintTarget(
       name: target.name, manifest: manifest, config: config,
-      usingTypedHTML: arguments.usingTypedHTML, kitPlugins: kitPlugins,
+      usingTypedHTML: arguments.usingTypedHTML, kitPlugins: kitPlugins, kits: kits,
       stylesheets: stylesheets)
   }
   let result = lint(

@@ -2,5 +2,5 @@
 --unlinted Tool: builds no page, only prints a line
 --unlinted Generate: writes a file of text, builds no page
 --stylesheet Site: site.css
---unstyled Settled: its class is planted for its name alone
+--stylesheet Site: ../PluginKit/cards.css
 --stylesheet Styled: .build/styled.css, built by scripts/plugin.sh
