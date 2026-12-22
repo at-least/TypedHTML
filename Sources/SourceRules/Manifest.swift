@@ -143,20 +143,9 @@ private func targetLoops(_ tokens: [Token]) -> [TargetLoop] {
 }
 
 private func isDependency(call open: Int, in tokens: [Token]) -> Bool {
-  var depth = 0
-  for index in tokens.indices[..<open].reversed() {
-    let text = tokens[index].code
-    if [")", "]", "}"].contains(text) { depth += 1 }
-    if ["(", "[", "{"].contains(text) {
-      if depth > 0 {
-        depth -= 1
-        continue
-      }
-      return text == "[" && index >= 2 && tokens[index - 1].code == ":"
-        && tokens[index - 2].code == "dependencies"
-    }
-  }
-  return false
+  guard let list = enclosingOpen(of: open, in: tokens), list >= 2 else { return false }
+  return tokens[list].code == "[" && tokens[list - 1].code == ":"
+    && tokens[list - 2].code == "dependencies"
 }
 
 private func expression(_ tokens: [Token], from start: Int) -> ArraySlice<Token> {

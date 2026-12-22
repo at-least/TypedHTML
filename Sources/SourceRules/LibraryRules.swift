@@ -88,7 +88,8 @@ public func sourceFindings(_ tokens: [Token], allowedImports: Set<String> = []) 
     case "none"
     where [",", ")"].contains(next?.code ?? "") && index >= 3
       && tokens[index - 1].code.hasSuffix(".")
-      && (tokens[index - 2].code == "=" || tokens[index - 3].code == "="):
+      && (tokens[index - 2].code == "=" || tokens[index - 3].code == "=")
+      && enclosingOpen(of: index, in: tokens).map { tokens[$0].code } == "(":
       findings.append(
         SourceFinding(
           line: token.line, problem: "a parameter defaulted to .none",

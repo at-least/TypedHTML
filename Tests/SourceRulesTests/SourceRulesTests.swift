@@ -249,7 +249,7 @@ func aParameterDefaultedToNoneIsRefused(source: String, want: String) {
 @Test func noneOutsideADefaultPasses() {
   #expect(
     problems(
-      "func f(a: Int? = nil) {\n  let b: Int? = .none\n  g(x: .none, y: b)\n  if case .none = a {}\n}"
+      "func f(a: Int? = nil) {\n  let b: Int? = .none\n  g(x: .none, y: b)\n  if case .none = a {}\n  let c = Mode.none, d = 1\n  run({ let e = Mode.none, f = 1 })\n}"
     )
       == [])
 }

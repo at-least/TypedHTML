@@ -191,6 +191,16 @@ private func written(_ slice: ArraySlice<Token>, bytes: [UInt8]) -> String {
   return out
 }
 
+/// The bracket the token at `index` stands in; `nil` where it stands in none.
+func enclosingOpen(of index: Int, in tokens: [Token]) -> Int? {
+  var depth = 0
+  for position in stride(from: index - 1, through: 0, by: -1) {
+    depth += nesting(tokens[position], countingAngles: false)
+    if depth > 0 { return position }
+  }
+  return nil
+}
+
 func matchingClose(after open: Int, in tokens: [Token]) -> Int? {
   var depth = 0
   for index in open..<tokens.count where tokens[index].isCode {
