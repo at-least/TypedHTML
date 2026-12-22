@@ -7,7 +7,7 @@ public struct SwiftInit: Equatable, Sendable {
   public let line: Int
   /// Its declaration as written, from its first attribute or modifier through its body's closing brace.
   public let declaration: String
-  /// It carries `@available(…, unavailable, …)`.
+  /// It, or a type or extension it is declared in, carries `@available(…, unavailable, …)`.
   public let isUnavailable: Bool
   public let parameters: [SwiftParameter]
 }
@@ -40,8 +40,8 @@ public struct SwiftInits: Equatable, Sendable {
 public func swiftInits(in source: String) -> SwiftInits {
   let tokens = withoutInterpolations(lex(source))
   let bytes = Array(source.utf8)
-  var scopes: [[String]] = []
-  var pending: [String]?
+  var scopes: [(names: [String], isUnavailable: Bool)] = []
+  var pending: (names: [String], isUnavailable: Bool)?
   var conditionDepth = 0
   var inits: [SwiftInit] = []
   var unread: [UnreadInit] = []
@@ -51,19 +51,21 @@ public func swiftInits(in source: String) -> SwiftInits {
     case "#if": conditionDepth += 1
     case "#endif": conditionDepth -= 1
     case "{":
-      scopes.append(pending ?? [])
+      scopes.append(pending ?? (names: [], isUnavailable: false))
       pending = nil
     case "}":
       _ = scopes.popLast()
     case _ where typeKeywords.contains(token.text):
       guard let names = declaredNames(after: index, in: tokens) else { break }
-      pending = names
+      pending = (names, declarationHead(at: index, in: tokens).isUnavailable)
       if token.text != "extension" {
-        typePaths.insert((scopes.flatMap(\.self) + names).joined(separator: "."))
+        typePaths.insert((scopes.flatMap(\.names) + names).joined(separator: "."))
       }
     case "init" where index > 0 && tokens[index - 1].text != ".":
-      let path = scopes.flatMap(\.self)
-      switch readInit(at: index, in: tokens, bytes: bytes, typePath: path) {
+      let reading = readInit(
+        at: index, in: tokens, bytes: bytes, typePath: scopes.flatMap(\.names),
+        inUnavailable: scopes.contains { $0.isUnavailable })
+      switch reading {
       case .read(let found) where conditionDepth == 0: inits.append(found)
       case .read: unread.append(UnreadInit(line: token.line, reason: "it is declared under #if"))
       case .unread(let reason): unread.append(UnreadInit(line: token.line, reason: reason))
@@ -101,16 +103,22 @@ func declaredNames(after keyword: Int, in tokens: [Token]) -> [String]? {
   return names
 }
 
-private func readInit(at index: Int, in tokens: [Token], bytes: [UInt8], typePath: [String])
-  -> InitReading
-{
+/// What stands before the keyword at `index` and is its declaration's: its attributes and modifiers.
+struct DeclarationHead {
+  /// The index of the first of them, the keyword's own with none.
+  let start: Int
+  let isPublic: Bool
+  let isUnavailable: Bool
+}
+
+func declarationHead(at index: Int, in tokens: [Token]) -> DeclarationHead {
   var start = index
   var position = index - 1
   var isPublic = false
   var isUnavailable = false
   while position >= 0 {
     let text = tokens[position].text
-    if initModifiers.contains(text) || text.hasPrefix("@") {
+    if declarationModifiers.contains(text) || text.hasPrefix("@") {
       isPublic = isPublic || ["public", "open"].contains(text)
       start = position
       position -= 1
@@ -125,7 +133,14 @@ private func readInit(at index: Int, in tokens: [Token], bytes: [UInt8], typePat
       break
     }
   }
-  guard isPublic else { return .notPublic }
+  return DeclarationHead(start: start, isPublic: isPublic, isUnavailable: isUnavailable)
+}
+
+private func readInit(
+  at index: Int, in tokens: [Token], bytes: [UInt8], typePath: [String], inUnavailable: Bool
+) -> InitReading {
+  let head = declarationHead(at: index, in: tokens)
+  guard head.isPublic else { return .notPublic }
   guard index + 1 < tokens.count else { return .unread("it has no parameter list") }
   let next = tokens[index + 1].text
   if next.hasPrefix("?") || next.hasPrefix("!") { return .unread("it is failable (init?)") }
@@ -143,15 +158,15 @@ private func readInit(at index: Int, in tokens: [Token], bytes: [UInt8], typePat
     SwiftInit(
       typePath: typePath, line: tokens[index].line,
       declaration: String(
-        decoding: bytes[tokens[start].range.lowerBound..<tokens[end].range.upperBound],
+        decoding: bytes[tokens[head.start].range.lowerBound..<tokens[end].range.upperBound],
         as: UTF8.self),
-      isUnavailable: isUnavailable,
+      isUnavailable: head.isUnavailable || inUnavailable,
       parameters: parameters(tokens[(index + 2)..<close], in: tokens, bytes: bytes)))
 }
 
-private let initModifiers: Set<String> = [
+private let declarationModifiers: Set<String> = [
   "public", "open", "package", "internal", "fileprivate", "private", "convenience", "required",
-  "override", "nonisolated",
+  "override", "nonisolated", "final", "indirect",
 ]
 
 private func parameters(_ list: ArraySlice<Token>, in tokens: [Token], bytes: [UInt8])

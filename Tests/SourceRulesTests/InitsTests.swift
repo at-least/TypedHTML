@@ -65,6 +65,30 @@ private func onlyInit(_ source: String) throws -> SwiftInit {
   #expect(read.typePaths == ["GlobalNav", "GlobalNav.Link", "GlobalNav.Kind"])
 }
 
+/// An init of an unavailable type, or extension, or of a type nested in one, is as uncallable as one marked itself.
+@Test func anInitOfAnUnavailableTypeIsUnavailable() {
+  let read = swiftInits(
+    in: """
+      @available(*, unavailable, message: "write Document(lang:head:body:)")
+      public struct Html {
+        public struct Part {
+          public init(id: ID) {}
+        }
+        public init(lang: LanguageTag) {}
+      }
+      @available(*, unavailable) extension Alt {
+        public init(text: String) {}
+      }
+      @available(macOS 26, *) public struct Page {
+        public init(lang: LanguageTag) {}
+      }
+      """)
+  #expect(
+    read.inits.map { "\($0.typePath.joined(separator: ".")): \($0.isUnavailable)" } == [
+      "Html.Part: true", "Html: true", "Alt: true", "Page: false",
+    ])
+}
+
 /// A generic or failable public init, or one under or holding `#if`, is unread with its line and reason; a call of
 /// `.init` or `self.init` is no declaration.
 @Test func anInitTheReaderCannotReadIsUnreadAtItsLine() {

@@ -666,6 +666,11 @@ func aBlankWordsLiteralIsRefused(expression: String, holding: String) {
   #expect(found.first?.contains(holding) == true, "\(found)")
 }
 
+/// TypedHTML's own `Html` only names a fix and never compiles, so an `Html` that does is another module's.
+@Test func aLiteralOfAnUnavailableTypesNameIsNotJudged() {
+  #expect(literalRefusals("Html(lang: \"not a tag\")") == [])
+}
+
 /// `DataAttribute(name:value:)` takes a String as well, which a literal is, and `data-x=""` is valid.
 @Test(arguments: [
   "Hx(confirm: \"Delete?\")", "Input(value: \"\")", "Div(children: [\"\"])",

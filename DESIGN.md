@@ -1052,7 +1052,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     in `SourceRules`, public as ciderui is its second user, reads each public init from the lexer's tokens: the
     dotted path of the types it is declared in (an extension's name as its type's), each parameter's label, type and
     default as written (a gap one space or none, so a closure, a string with `)`, `,` or an interpolation, a raw string
-    and a comment are read whole), its line, its declaration through its body's brace, whether it is unavailable, and
+    and a comment are read whole), its line, its declaration through its body's brace, whether it or a type it is in is unavailable, and
     every type path the file declares. A generic or failable public init, or one under or holding `#if`, is unread
     with its line and reason, which a generator refuses or leaves out on purpose. Each token carries its source range
     (`Token.range`, package) so the reader quotes the source. Cost: `generate` depends on `SourceRules`, whose
