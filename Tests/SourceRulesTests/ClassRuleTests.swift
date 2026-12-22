@@ -314,6 +314,12 @@ func aListOfClassesIsReadThroughItsMethods(expression: String) {
   "func f() -> Class {\n do { try g() } catch let e where name(e) == \"x-1\" { return \"c-1\" }\n catch Oops.bad(\"x-2\") { return \"c-2\" }\n}",
   "func f() -> Class {\n repeat { n += 1 } while name(n) != \"x-1\"\n return \"c-1\"\n}",
   "func pick<T>(_ a: T) -> Class where T: Kind { \"c-1\" }",
+  "struct Part { var label: String\n func f() { if let label: Class = maybe { label = \"c-1\" }\n label = \"x-1\" } }",
+  "struct Part { var label: String\n func f() { for label: Class in all { label = \"c-1\" }\n label = \"x-1\" } }",
+  "struct Part { var label: String\n func f() { while let label: Class = next(), name != \"x-2\" { label = \"c-2\" }\n label = \"x-1\" } }",
+  "var label: Class = \"c-1\"\nif let label = words { label = \"x-1\" }\nlabel = \"c-2\"",
+  "func f() { repeat { n += 1 } while n < 9\n let label: Class = \"c-1\"\n if on { label = \"c-2\" }\n label = \"c-3\" }",
+  "func f() { guard let label: Class = maybe else { return }\n label = \"c-1\" }",
   "extension Part { func paint(_ label: Class, in box: Box) {}\n func f() { label = \"x-1\" } }",
 ])
 func aNameIsReadWhereItIsDeclared(source: String) {

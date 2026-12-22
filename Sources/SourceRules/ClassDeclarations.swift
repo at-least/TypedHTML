@@ -142,6 +142,9 @@ struct ClassDeclarations {
   /// Each declaration of a variable, a property or a parameter, by its name, with the body it is of.
   private var variables: [String: [(body: Range<Int>, shape: ClassShape)]] = [:]
   private var scopes: [Scope] = []
+  /// Each `if`'s, `while`'s, `for`'s and `catch`'s head, from its keyword to its `{`, with the `}` of its block. What a
+  /// `guard` binds is known after it, in the body around it, so its head is none of these.
+  private var heads: [(tokens: Range<Int>, close: Int)] = []
   private var types: [(name: String, body: Range<Int>)] = []
 
   private struct Scope {
@@ -177,6 +180,7 @@ struct ClassDeclarations {
         readParameters(of: type, after: index)
       case "case" where scopes.last?.keyword == "enum": readCases(after: index)
       case "let", "var": readVariable(at: index)
+      case "if", "while", "for", "catch": readHead(at: index)
       case "->": readResult(after: index)
       case "in": readNames(before: index)
       case "as": readCast(at: index)
@@ -217,8 +221,32 @@ struct ClassDeclarations {
     return shapes.allSatisfy { $0 == shapes[0] } ? shapes[0] : .other
   }
 
-  private mutating func name(_ variable: String, _ shape: ClassShape, in body: Range<Int>? = nil) {
-    variables[variable, default: []].append((body ?? scopes.last?.body ?? 0..<Int.max, shape))
+  private mutating func name(_ variable: String, _ shape: ClassShape, in body: Range<Int>) {
+    variables[variable, default: []].append((body, shape))
+  }
+
+  private mutating func readHead(at keyword: Int) {
+    if endsARepeat(at: keyword, in: tokens) { return }
+    var position = keyword + 1
+    while position < tokens.count, ![")", "]", "}", ";"].contains(text(position)) {
+      let isBracket = ["(", "[", "{"].contains(text(position))
+      let close = isBracket ? matchingClose(after: position, in: tokens) ?? tokens.count : position
+      if text(position) == "{" {
+        heads.append((keyword..<position, close))
+        return
+      }
+      position = close + 1
+    }
+  }
+
+  /// Where a name declared at `index` is known: from there to the end of the block whose head binds it, or in the body
+  /// it stands in.
+  private func reach(ofNameAt index: Int) -> Range<Int> {
+    let body = scopes.last?.body ?? 0..<Int.max
+    guard let head = heads.last(where: { $0.tokens.contains(index) }),
+      scopes.isEmpty || head.tokens.lowerBound > body.lowerBound
+    else { return body }
+    return index..<head.close
   }
 
   private mutating func readParameters(of callee: String, after index: Int) {
@@ -278,23 +306,24 @@ struct ClassDeclarations {
   }
 
   private mutating func readVariable(at keyword: Int) {
+    let reach = reach(ofNameAt: keyword)
     var colon = keyword + 2
     if text(keyword + 1) == "(" {
       guard let close = matchingClose(after: keyword + 1, in: tokens) else { return }
       colon = close + 1
       for index in (keyword + 2)..<close where tokens[index].kind == .word {
-        name(text(index), .other)
+        name(text(index), .other, in: reach)
       }
     }
     guard text(colon) == ":" else {
       // A variable whose type is not written hides one around it of its name.
-      name(text(keyword + 1), .other)
+      name(text(keyword + 1), .other, in: reach)
       return
     }
     let (shape, end, _) = type(at: colon + 1)
     let next = text(end)
     if ["=", "{"].contains(next) { shapes[end] = shape }
-    name(text(keyword + 1), shape)
+    name(text(keyword + 1), shape, in: reach)
     // One with a body is computed; an extension's, an enum's, a class's or a static one is no struct's own value.
     guard let scope = scopes.last, scope.keyword == "struct", let type = scope.type, next != "{",
       !Modifiers(before: keyword, in: tokens).isStatic
@@ -305,10 +334,11 @@ struct ClassDeclarations {
 
   /// What a closure's parameters and a `for`'s pattern name hides a variable around it of that name.
   private mutating func readNames(before keyword: Int) {
+    let reach = reach(ofNameAt: keyword)
     var index = keyword - 1
     while index >= 0, !["{", "for", ";"].contains(text(index)) {
       if tokens[index].kind == .word {
-        name(text(index), text(index + 1) == ":" ? type(at: index + 2).shape : .other)
+        name(text(index), text(index + 1) == ":" ? type(at: index + 2).shape : .other, in: reach)
       }
       index -= 1
     }
@@ -340,6 +370,12 @@ struct ClassDeclarations {
     let (shape, end, _) = type(at: index)
     if shape != .other, text(end) == "(", follows(end, in: tokens) { shapes[end] = shape }
   }
+}
+
+/// Whether the `while` at `index` is a `repeat`'s, whose condition ends with its line and opens no block.
+func endsARepeat(at index: Int, in tokens: [Token]) -> Bool {
+  index > 0 && tokens[index].code == "while" && tokens[index - 1].code == "}"
+    && tokens[index].line == tokens[index - 1].line
 }
 
 /// Whether the bracket at `open` stands right after an expression, so that it calls it or subscripts it.

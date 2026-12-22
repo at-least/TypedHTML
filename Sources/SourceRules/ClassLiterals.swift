@@ -238,8 +238,7 @@ package struct ClassReader {
         takeBack(from: frames[frames.count - 1].expression, declaredAt: depth)
         startExpression()
       case "case": pattern = Stretch(depth: depth, start: index)
-      case "while" where text(index - 1) == "}" && tokens[index].line == tokens[index - 1].line:
-        // The condition of a repeat, to its line's end.
+      case "while" where endsARepeat(at: index, in: tokens):
         value = Stretch(depth: depth, start: index)
       case "if", "guard", "while", "switch", "for", "catch":
         head = Stretch(depth: depth, start: index)
