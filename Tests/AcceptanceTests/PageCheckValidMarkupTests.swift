@@ -31,6 +31,18 @@ private func missing(_ id: String, _ attribute: String = "for", path: String = "
   #expect(lines(page) == [])
 }
 
+/// parsing.html: an "&" that starts no reference is itself, and a numeric reference is of digits alone.
+@Test func anIDRawWritesWithAnAmpersandThatStartsNoReferenceIsFound() {
+  let page = document([
+    Raw(
+      reason: "a vendor's form",
+      html: #"<div id="a&&amp;b"></div><div id="c&d;&#33;"></div><div id="&#+65;&#x+41;"></div>"#),
+    Label(for: "a&&b", children: []), Label(for: "c&d;!", children: []),
+    Label(for: "&#+65;&#x+41;", children: []),
+  ])
+  #expect(lines(page) == [])
+}
+
 @Test func anIDInRawsCommentScriptOrTemplateIsNotOne() {
   let page = document([
     Raw(

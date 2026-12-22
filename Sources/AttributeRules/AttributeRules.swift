@@ -277,6 +277,16 @@ package func isASCIIDigit(_ byte: UInt8) -> Bool {
   byte >= 0x30 && byte <= 0x39
 }
 
+/// nil for a byte that is no ASCII hex digit: an integer's `init(_:radix:)` reads a sign too, which no reference or
+/// percent-encoded byte holds.
+package func hexDigitValue(_ byte: UInt8) -> UInt8? {
+  switch asciiLowercased(byte) {
+  case let digit where isASCIIDigit(digit): digit - 0x30
+  case let letter where letter >= 0x61 && letter <= 0x66: letter - 0x61 + 10
+  default: nil
+  }
+}
+
 package func isASCIIAlphanumeric(_ byte: UInt8) -> Bool {
   isASCIILetter(byte) || isASCIIDigit(byte)
 }
