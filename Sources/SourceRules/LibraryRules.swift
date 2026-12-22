@@ -200,9 +200,10 @@ private func isStored(after index: Int, in tokens: [Token]) -> Bool {
   for position in (index + 1)..<tokens.count {
     let token = tokens[position]
     if depth == 0 && token.isCode {
-      if token.line > previousLine && !["{", "=", ".", "->", "&"].contains(token.code) {
-        return true
-      }
+      let isWrapped =
+        [":", ".", "->", "&"].contains(tokens[position - 1].code)
+        || ["{", "=", ".", "->", "&"].contains(token.code)
+      if token.line > previousLine && !isWrapped { return true }
       switch token.code {
       case "=", ";", "}": return true
       case "{":
@@ -211,11 +212,7 @@ private func isStored(after index: Int, in tokens: [Token]) -> Bool {
       default: break
       }
     }
-    switch token.code {
-    case "(", "[": depth += 1
-    case ")", "]": depth -= 1
-    default: break
-    }
+    depth += nesting(token, countingAngles: true)
     previousLine = token.line
   }
   return true

@@ -171,7 +171,7 @@ private func parameters(_ list: ArraySlice<Token>, in tokens: [Token], bytes: [U
 }
 
 /// A type's `<` and `>` nest too, but not an arrow's, nor a default's comparison.
-private func nesting(_ token: Token, countingAngles: Bool) -> Int {
+func nesting(_ token: Token, countingAngles: Bool) -> Int {
   guard token.kind == .symbol else { return 0 }
   if ["(", "[", "{"].contains(token.code) { return 1 }
   if [")", "]", "}"].contains(token.code) { return -1 }

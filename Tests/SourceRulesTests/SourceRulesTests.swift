@@ -149,6 +149,26 @@ func aStoredStaticVarIsRefusedAsSharedState(source: String, want: String) {
   #expect(problems("var counter = 0") == ["1: var counter at file scope, a global that changes"])
 }
 
+/// A computed property's type may stand on the lines after its colon, and one with no body is stored on them too.
+@Test func aVarWhoseTypeIsWrappedIsReadToItsBody() {
+  let source = """
+    struct A {
+      var rows:
+        [Int]
+      {
+        []
+      }
+      var table: Dictionary<
+        String, Int
+      > { [:] }
+      var stored:
+        [Int]
+      let other: Int
+    }
+    """
+  #expect(problems(source) == ["10: stored var stored in A"])
+}
+
 @Test(arguments: [
   ("final class A: @unchecked Sendable {}", "1: @unchecked Sendable"),
   ("nonisolated(unsafe) let shared = 0", "1: nonisolated(unsafe)"),
