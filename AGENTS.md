@@ -46,9 +46,10 @@ written for agents.
 
 - The repository is developed on Linux, by fleet jobs or in a checkout there. `onegate test` runs its own system's steps,
   and its last line names those it leaves.
-- A branch whose change is read by a step of macOS alone (`"only-on": "macOS"` in `onegate.json`) is run on a Mac before
-  it lands, by who lands it, in a clone of its own there: `onegate test --step typedhtml/<step>` for each. Until then the
-  commit's `Untested:` names each such step.
+- `on-mini <program> …`, called in a checkout, runs the program on a Mac on what that checkout holds and gives back its
+  output and status. `on-mini onegate test` is macOS's half of the gate.
+- A branch whose change is read by a step of macOS alone (`"only-on": "macOS"` in `onegate.json`) has that half run
+  before it lands, by who lands it. Until then the commit's `Untested:` names each such step.
 - A minimum system (`platforms`) is judged on macOS alone (decision 64): a build on Linux says nothing of one, nor of
   a name too new for it.
 
