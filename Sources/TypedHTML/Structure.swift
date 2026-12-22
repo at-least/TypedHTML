@@ -195,3 +195,18 @@ extension FigureCaption: Nested {
     }
   }
 }
+
+extension MediaResource: Nested {
+  var levels: Int {
+    switch self {
+    case .src: 0
+    case .sources(let sources): nestedLevels(sources)
+    }
+  }
+}
+
+extension RubyParentheses: Nested {
+  var levels: Int {
+    max(open.levels, close.levels)
+  }
+}

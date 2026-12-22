@@ -69,26 +69,23 @@ import TypedHTML
 /// A value a part takes and writes into no element is refused where the part stands, by name.
 private struct Sidebar: FlowPart {
   let openLabel: Words
-  let isInContent: Bool
 
   var content: [any Flow] {
     let label = openLabel.named("Sidebar openLabel", fileID: "Kit/Sidebar.swift", line: 9)
-    return isInContent
-      ? [Button(aria: ARIA(label: label), children: ["Open"])]
-      : [Div(children: [KitRefusal(refusing: label, fileID: "Kit/Sidebar.swift", line: 9)])]
+    return [Div(children: [KitRefusal(refusing: label, fileID: "Kit/Sidebar.swift", line: 9)])]
   }
 }
 
 @Test func aValueWrittenIntoNoElementIsRefusedByKitRefusal() {
   let blank: Words = ""
-  let page = Sidebar(openLabel: blank, isInContent: false)
+  let page = Sidebar(openLabel: blank)
   #expect(page.render().html == "<div></div>")
   #expect(
     page.check().map(\.withValue) == [
       #"Kit/Sidebar.swift:9: div: Sidebar openLabel: Words "" are empty or whitespace: words name something, so write them, or leave out the parameter or child they stand in"#
     ])
   #expect(page.render().refusals.count == 1)
-  #expect(Sidebar(openLabel: "Menu", isInContent: false).check() == [])
+  #expect(Sidebar(openLabel: "Menu").check() == [])
 }
 
 @Test func anAltWrittenIntoNoElementIsRefusedByKitRefusal() {

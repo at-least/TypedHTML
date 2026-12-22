@@ -11,10 +11,8 @@ private func document(_ body: [any Flow]) -> Document {
   Document(lang: "en", head: Head(title: "Jobs"), body: Body(children: body))
 }
 
-private func missing(_ id: String, _ attribute: String = "for", path: String = "body > label")
-  -> String
-{
-  "Pages/Jobs.swift:42: \(path): \(attribute) names id \"\(id)\", which no element has: give the element it means that id, or drop the reference"
+private func missing(_ id: String, path: String) -> String {
+  "Pages/Jobs.swift:42: \(path): for names id \"\(id)\", which no element has: give the element it means that id, or drop the reference"
 }
 
 @Test func anIDRawWritesIsOneAReferenceFinds() {
@@ -27,6 +25,32 @@ private func missing(_ id: String, _ attribute: String = "for", path: String = "
     Label(for: "one", children: []), Label(for: "two", children: []),
     Label(for: "three", children: []),
     Label(for: "a&b!", children: []),
+  ])
+  #expect(lines(page) == [])
+}
+
+/// parsing.html: an "&" that starts no reference is itself, and a numeric reference is of digits alone.
+@Test func anIDRawWritesWithAnAmpersandThatStartsNoReferenceIsFound() {
+  let page = document([
+    Raw(
+      reason: "a vendor's form",
+      html: #"<div id="a&&amp;b"></div><div id="c&d;&#33;"></div><div id="&#+65;&#x+41;"></div>"#),
+    Label(for: "a&&b", children: []), Label(for: "c&d;!", children: []),
+    Label(for: "&#+65;&#x+41;", children: []),
+  ])
+  #expect(lines(page) == [])
+}
+
+/// parsing.html, the RCDATA and RAWTEXT end tag name states: a name that only starts with the element's ends nothing.
+@Test func anIDInTheTextOfARawTextElementAfterALongerEndTagIsNotOne() {
+  let page = document([
+    Div(id: "sample", children: []),
+    Raw(
+      reason: "a vendor's example",
+      html:
+        #"<textarea>a </textarea-end> <i id="sample"></i></TextArea ><script>'</scripts><i id="sample">'</script/><b id="after"></b>"#
+    ),
+    Label(for: "after", children: []),
   ])
   #expect(lines(page) == [])
 }
@@ -99,6 +123,19 @@ private func missing(_ id: String, _ attribute: String = "for", path: String = "
     Div(inert: true, children: [Button(aria: hidden, children: [])]),
     Div(hidden: true, children: [A(href: "/jobs", aria: hidden, children: [])]),
     Fieldset(disabled: true, children: [Input(name: "q", aria: hidden)]),
+    // interaction.html: a focusable area "is not actually disabled", whatever its tabindex.
+    Button(disabled: true, tabindex: -1, aria: hidden, children: []),
+    Fieldset(disabled: true, children: [Button(tabindex: 0, aria: hidden, children: [])]),
+    Fieldset(disabled: true, tabindex: 0, aria: hidden, children: []),
+    Fieldset(disabled: true, children: [Fieldset(tabindex: 0, aria: hidden, children: [])]),
+    Select(options: [
+      Option(disabled: true, tabindex: 0, aria: hidden, text: "a"),
+      Optgroup(
+        disabled: true, label: "b", options: [Option(tabindex: 0, aria: hidden, text: "c")]),
+    ]),
+    Fieldset(
+      disabled: true,
+      children: [Select(options: [Option(tabindex: 0, aria: hidden, text: "d")])]),
     Img(
       alt: .text("Floor plan"), src: "/plan.png", aria: hidden,
       attributes: [Attribute(name: "usemap", value: "#rooms")]),
@@ -121,12 +158,36 @@ private func missing(_ id: String, _ attribute: String = "for", path: String = "
     ])
 }
 
+@Test func ariaHiddenOnAnOptionThatTakesFocusIsRefused() {
+  let page = Select(options: [
+    Option(
+      tabindex: 0, aria: ARIA(hidden: true), text: "a", fileID: "Pages/Jobs.swift", line: 42)
+  ])
+  #expect(
+    lines(page) == [
+      "Pages/Jobs.swift:42: select > option: aria-hidden=\"true\" on a focusable <option>: drop it, or take the element out of the focus order"
+    ])
+}
+
 @Test func aLinkToTheTopOrToAPercentEncodedIDPasses() {
   let page = document([
     A(href: "#TOP", children: ["Top"]), A(href: "#Top", children: ["Top"]),
     H2(id: "café", children: []), A(href: "#caf%C3%A9", children: ["Café"]),
   ])
   #expect(lines(page) == [])
+}
+
+/// url.html's percent-decode reads two ASCII hex digits: a sign is none.
+@Test func aLinkWhosePercentIsNoEncodedByteNamesTheIDAsItIsWritten() {
+  let page = document([
+    H2(id: "a\u{1}", children: []),
+    A(href: "#a%+1", children: ["Go"], fileID: "Pages/Jobs.swift", line: 42),
+    H2(id: "b%+1", children: []), A(href: "#b%+1", children: ["Go"]),
+  ])
+  #expect(
+    lines(page) == [
+      "Pages/Jobs.swift:42: body > a:nth-of-type(1): href \"#a%+1\" names an id no element has: give the element it means the id it names, percent-decoded, or link elsewhere"
+    ])
 }
 
 @Test func aMediaHoldingOnlyNonASCIISpaceAroundAllPasses() {
@@ -178,6 +239,42 @@ private func missing(_ id: String, _ attribute: String = "for", path: String = "
       Tr(cells: [Td(rowspan: 2, children: []), Td(children: [])]),
       Tr(cells: [Th(scope: .colgroup, children: [])]),
     ]))
+  #expect(lines(page) == [])
+}
+
+private func spanning(_ span: String) -> Col {
+  Col(attributes: [Attribute(name: "span", value: span)])
+}
+
+/// tables.html: a col's span of 0 is 1.
+@Test func aColumnGroupHeaderUnderAColOfSpanZeroPasses() {
+  let page = Table(
+    colgroups: [Colgroup(cols: [spanning("0"), spanning("0")])],
+    rows: .rows([Tr(cells: [Th(children: []), Th(scope: .colgroup, children: [])])]))
+  #expect(lines(page) == [])
+}
+
+/// tables.html: a col's span over 1000 is 1000, so spans as large as an Int add up without overflowing.
+@Test(arguments: [["1001"], ["\(Int.max)"], ["\(Int.max)0"], ["500", "500"]])
+func aColumnGroupHeaderPastAThousandColumnsOfAColIsRefused(spans: [String]) {
+  let page = Table(
+    colgroups: [Colgroup(cols: spans.map(spanning))],
+    rows: .rows([
+      Tr(cells: [
+        Td(colspan: 1000, children: []),
+        Th(scope: .colgroup, children: [], fileID: "Pages/Jobs.swift", line: 42),
+      ])
+    ]))
+  #expect(
+    lines(page) == [
+      "Pages/Jobs.swift:42: table > tr > th: <th scope=colgroup> outside a column group: give the table a Colgroup over its column, or give it scope: .col"
+    ])
+}
+
+@Test func colSpansWhoseSumIsPastAnIntAreCounted() {
+  let page = Table(
+    colgroups: [Colgroup(cols: [spanning("\(Int.max)"), spanning("1")])],
+    rows: .rows([Tr(cells: [Th(scope: .colgroup, children: [])])]))
   #expect(lines(page) == [])
 }
 

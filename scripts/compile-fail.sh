@@ -3,6 +3,9 @@
 # included; one whose error names no fix says why on its second line. What the error has before the text is not
 # compared: an unavailable init's labels, which every new parameter changes.
 set -euo pipefail
+(($# == 0)) || {
+  echo "compile-fail: unknown argument \"$1\"; usage: scripts/compile-fail.sh" >&2; exit 2
+}
 cd "$(dirname "$0")/.."
 swift build --product TypedHTML >/dev/null
 bin=$(swift build --show-bin-path)

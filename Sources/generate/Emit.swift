@@ -265,7 +265,9 @@ struct Emitter {
     case .fields(let fields):
       childParameter = nil
       for field in fields {
-        stored.append((name: identifier(field.label), type: field.type))
+        if field.write != .notWritten {
+          stored.append((name: identifier(field.label), type: field.type))
+        }
         parameters.append("\(field.label): \(field.type)\(field.defaultValue)")
       }
     }
@@ -317,15 +319,19 @@ struct Emitter {
       "hx: \(element.allowance.allowsARIA ? "hx" : "nil")", "dataset: untyped.dataset",
       "attributes: untyped.attributes",
     ]
-    out += levelsSource(content, stored: stored)
+    let children = childLists(content)
+    out += levelsSource(content)
     out += "    let refused = found.list\n"
     out += "    storage = Storage(\n"
     out += stored.map { field in
       let label = field.name.replacingOccurrences(of: "`", with: "")
-      if field.name == "children" { return "      children: isTooDeep ? [] : children" }
+      if children.contains(where: { $0.label == label }) {
+        return "      \(label): isTooDeep ? [] : \(field.name)"
+      }
       if field.name == "levels" {
-        return stored.contains { $0.name == "children" }
-          ? "      levels: isTooDeep ? 1 : levels" : "      levels: levels"
+        return children.isEmpty
+          ? "      levels: levels"
+          : "      levels: isTooDeep ? \(levels(of: nestedFields(content).filter { !children.contains($0) })) : levels"
       }
       guard field.name == "global" else { return "      \(label): \(field.name)" }
       return "      global: GlobalAttributes(\n"
@@ -511,32 +517,46 @@ struct Emitter {
     return out
   }
 
-  /// Decision 53: the levels its content holds, and past the cap its init keeps none of its children, so a tree is
-  /// bounded where it is built. A field other than `children` is kept, as a required one cannot be left out; each
-  /// element it holds bounds its own, so an element of fields is a level or two past the cap at most.
-  private func levelsSource(_ content: Content, stored: [(name: String, type: String)]) -> String {
-    let held: [String]
+  /// Decision 53: the levels its content holds, and past the cap its init keeps none of its children
+  /// (`childLists`), so a tree is bounded where it is built. Every other field is kept, as a required one cannot be
+  /// left out, and its levels still count, so the element that holds this one is cut in turn: an element of fields is a
+  /// level or a few (a table's body, row and cell) past the cap at most.
+  private func levelsSource(_ content: Content) -> String {
+    let children = childLists(content)
+    return "    let levels = \(levels(of: nestedFields(content)))\n"
+      + (children.isEmpty ? "" : capSource(leavingOut: children.map(\.label)))
+  }
+
+  private func nestedFields(_ content: Content) -> [Field] {
     switch content {
-    case .children(.flow), .children(.phrasing), .children(.transparent):
-      held = ["nestedLevels(children)"]
-    case .fields(let fields):
-      held = fields.filter { !["String", "Words"].contains($0.type) }.map { field in
-        let name = identifier(field.label)
-        if field.type.hasPrefix("[") { return "nestedLevels(\(name))" }
-        if field.type.hasSuffix("?") { return "\(name).map { nestedLevels(of: $0) } ?? 0" }
-        return "nestedLevels(of: \(name))"
-      }
-    case .children(.text), .children(.nothing):
-      held = []
+    case .children(.flow): [Field(label: "children", type: "[any Flow]")]
+    case .children(.phrasing), .children(.transparent):
+      [Field(label: "children", type: "[any Phrasing]")]
+    case .fields(let fields): fields.filter { !["String", "Words"].contains($0.type) }
+    case .children(.text), .children(.nothing): []
     }
-    let levels =
-      switch held.count {
-      case 0: "1"
-      case 1: "\(held[0]) + 1"
-      default: "max(\(held.joined(separator: ", "))) + 1"
-      }
-    return "    let levels = \(levels)\n"
-      + (stored.contains { $0.name == "children" } ? capSource : "")
+  }
+
+  /// The fields of a whole content category, by which a tree of any depth nests: `Video`'s `fallback` and `Ruby`'s
+  /// `base` as much as `Div`'s `children`.
+  private func childLists(_ content: Content) -> [Field] {
+    nestedFields(content).filter { textChildTypes.contains($0.type) || $0.type == "[any Metadata]" }
+  }
+
+  /// A field of a type of its own is asked for its `levels`, so the compiler refuses one that counts none, which
+  /// `nestedLevels(of:)` takes for 0.
+  private func levels(of fields: [Field]) -> String {
+    let held = fields.map { field in
+      let name = identifier(field.label)
+      if field.type.hasPrefix("[") { return "nestedLevels(\(name))" }
+      if field.type.hasPrefix("any ") { return "nestedLevels(of: \(name))" }
+      return field.type.hasSuffix("?") ? "\(name)?.levels ?? 0" : "\(name).levels"
+    }
+    switch held.count {
+    case 0: return "1"
+    case 1: return held[0].contains("??") ? "(\(held[0])) + 1" : "\(held[0]) + 1"
+    default: return "max(\(held.joined(separator: ", "))) + 1"
+    }
   }
 
   /// A literal's init cannot take the caller's line, so the element's init checks the value (decision 32).
@@ -617,12 +637,16 @@ let wrappedElements: [String: [String: String]] = [
   "RubyParentheses": ["Rp": "RubyParentheses(open:close:)"],
 ]
 
-/// Decision 53: past the cap the children are left out, and the element is one level.
-let capSource = """
-      let isTooDeep = levels > nestingLimit
-      if isTooDeep { found.refuse(nestedTooDeep) }
+/// Decision 53: past the cap the children, the fields `labels`, are left out, and the element's levels are those of what
+/// it keeps.
+func capSource(leavingOut labels: [String]) -> String {
+  let fields = labels.map { $0 + ":" }.joined(separator: " and ")
+  return """
+        let isTooDeep = levels > nestingLimit
+        if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "\(fields)")) }
 
-  """
+    """
+}
 
 let walkedFieldTypes: Set<String> = ["DlGroup", "DlGroups", "TableRows"]
 

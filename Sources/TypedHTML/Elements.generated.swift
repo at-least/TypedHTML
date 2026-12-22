@@ -369,7 +369,7 @@ public struct A: Phrasing, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       href: href,
@@ -790,7 +790,7 @@ public struct ABlock: Flow, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       href: href,
@@ -1166,7 +1166,7 @@ public struct Abbr: Phrasing, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -1482,7 +1482,7 @@ public struct Address: Flow, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -2119,7 +2119,7 @@ public struct Article: Flow, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -2402,7 +2402,7 @@ public struct Aside: Flow, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -2692,7 +2692,9 @@ public struct Audio: Phrasing, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Audio", into: &found)
     checkWords(fallback, into: &found)
-    let levels = max(nestedLevels(of: resource), nestedLevels(tracks), nestedLevels(fallback)) + 1
+    let levels = max(resource.levels, nestedLevels(tracks), nestedLevels(fallback)) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "fallback:")) }
     let refused = found.list
     storage = Storage(
       crossorigin: crossorigin,
@@ -2729,10 +2731,10 @@ public struct Audio: Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      levels: levels,
+      levels: isTooDeep ? max(resource.levels, nestedLevels(tracks)) + 1 : levels,
       resource: resource,
       tracks: tracks,
-      fallback: fallback)
+      fallback: isTooDeep ? [] : fallback)
   }
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
@@ -3134,7 +3136,7 @@ public struct B: Phrasing, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -3740,7 +3742,7 @@ public struct Blockquote: Flow, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       cite: cite,
@@ -4065,7 +4067,7 @@ public struct Body: Node, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -4622,7 +4624,7 @@ public struct Button: Phrasing, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       command: command,
@@ -5315,7 +5317,7 @@ public struct Canvas: Phrasing, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       width: width,
@@ -5650,7 +5652,7 @@ public struct Caption: Node, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -5932,7 +5934,7 @@ public struct Cite: Phrasing, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -6248,7 +6250,7 @@ public struct Code: Phrasing, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -7101,7 +7103,7 @@ public struct DataElement: Phrasing, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       value: value,
@@ -7718,7 +7720,7 @@ public struct Dd: Node, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -8002,7 +8004,7 @@ public struct Del: Phrasing, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       cite: cite,
@@ -8375,7 +8377,7 @@ public struct DelBlock: Flow, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       cite: cite,
@@ -8711,9 +8713,9 @@ public struct Details: Flow, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Details", into: &found)
     checkWords(children, into: &found)
-    let levels = max(nestedLevels(of: summary), nestedLevels(children)) + 1
+    let levels = max(summary.levels, nestedLevels(children)) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       name: name,
@@ -8745,7 +8747,7 @@ public struct Details: Flow, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      levels: isTooDeep ? 1 : levels,
+      levels: isTooDeep ? summary.levels + 1 : levels,
       summary: summary,
       children: isTooDeep ? [] : children)
   }
@@ -9079,7 +9081,7 @@ public struct Dfn: Phrasing, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -9396,7 +9398,7 @@ public struct Dialog: Flow, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       open: open,
@@ -9688,7 +9690,7 @@ public struct Div: Flow, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -9969,7 +9971,7 @@ public struct DlDiv: Node, WalkedNode {
     aria?.check(into: &found)
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "DlDiv", into: &found)
-    let levels = nestedLevels(of: group) + 1
+    let levels = group.levels + 1
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -10282,7 +10284,7 @@ public struct Dl: Flow, WalkedNode {
     aria?.check(into: &found)
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Dl", into: &found)
-    let levels = nestedLevels(of: groups) + 1
+    let levels = groups.levels + 1
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -10595,7 +10597,7 @@ public struct Dt: Node, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -10881,7 +10883,7 @@ public struct Em: Phrasing, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -11533,9 +11535,9 @@ public struct Fieldset: Flow, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Fieldset", into: &found)
     checkWords(children, into: &found)
-    let levels = max(legend.map { nestedLevels(of: $0) } ?? 0, nestedLevels(children)) + 1
+    let levels = max(legend?.levels ?? 0, nestedLevels(children)) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       disabled: disabled,
@@ -11568,7 +11570,7 @@ public struct Fieldset: Flow, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      levels: isTooDeep ? 1 : levels,
+      levels: isTooDeep ? (legend?.levels ?? 0) + 1 : levels,
       legend: legend,
       children: isTooDeep ? [] : children)
   }
@@ -11956,7 +11958,7 @@ public struct Figcaption: Node, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -12241,9 +12243,9 @@ public struct Figure: Flow, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Figure", into: &found)
     checkWords(children, into: &found)
-    let levels = max(caption.map { nestedLevels(of: $0) } ?? 0, nestedLevels(children)) + 1
+    let levels = max(caption?.levels ?? 0, nestedLevels(children)) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -12273,7 +12275,7 @@ public struct Figure: Flow, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      levels: isTooDeep ? 1 : levels,
+      levels: isTooDeep ? (caption?.levels ?? 0) + 1 : levels,
       caption: caption,
       children: isTooDeep ? [] : children)
   }
@@ -12528,7 +12530,7 @@ public struct Footer: Flow, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -12818,7 +12820,7 @@ public struct Form: Flow, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       action: action,
@@ -13204,7 +13206,7 @@ public struct H1: Flow, Heading, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -13520,7 +13522,7 @@ public struct H2: Flow, Heading, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -13836,7 +13838,7 @@ public struct H3: Flow, Heading, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -14152,7 +14154,7 @@ public struct H4: Flow, Heading, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -14468,7 +14470,7 @@ public struct H5: Flow, Heading, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -14784,7 +14786,7 @@ public struct H6: Flow, Heading, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -15093,7 +15095,7 @@ public struct Head: Node, WalkedNode {
     title.check(into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -15398,7 +15400,7 @@ public struct Header: Flow, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -16360,7 +16362,7 @@ public struct Document: Node, WalkedNode {
       value.check(into: &found)
     }
     lang.check(into: &found)
-    let levels = max(nestedLevels(of: head), nestedLevels(of: body)) + 1
+    let levels = max(head.levels, body.levels) + 1
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -16746,7 +16748,7 @@ public struct I: Phrasing, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -18854,7 +18856,7 @@ public struct Ins: Phrasing, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       cite: cite,
@@ -19227,7 +19229,7 @@ public struct InsBlock: Flow, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       cite: cite,
@@ -19563,7 +19565,7 @@ public struct Kbd: Phrasing, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -19881,7 +19883,7 @@ public struct Label: Phrasing, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       for: `for`,
@@ -20240,7 +20242,7 @@ public struct Legend: Node, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -20555,7 +20557,7 @@ public struct Li: Node, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       value: value,
@@ -21215,7 +21217,7 @@ public struct Main: Flow, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -21494,7 +21496,7 @@ public struct Mark: Phrasing, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -22393,7 +22395,7 @@ public struct Meter: Phrasing, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       value: value,
@@ -22734,7 +22736,7 @@ public struct Nav: Flow, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -23011,7 +23013,7 @@ public struct Noscript: Flow, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -23288,7 +23290,7 @@ public struct Object: Phrasing, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       type: type,
@@ -24730,7 +24732,7 @@ public struct Output: Phrasing, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       for: `for`,
@@ -25184,7 +25186,7 @@ public struct P: Flow, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -25497,7 +25499,7 @@ public struct Picture: Phrasing, WalkedNode {
     aria?.check(into: &found)
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Picture", into: &found)
-    let levels = max(nestedLevels(sources), nestedLevels(of: img)) + 1
+    let levels = max(nestedLevels(sources), img.levels) + 1
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -25874,7 +25876,7 @@ public struct Pre: Flow, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -26191,7 +26193,7 @@ public struct ProgressElement: Phrasing, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       value: value,
@@ -26523,7 +26525,7 @@ public struct Q: Phrasing, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       cite: cite,
@@ -27164,7 +27166,7 @@ public struct Rt: Node, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -27483,7 +27485,9 @@ public struct Ruby: Phrasing, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Ruby", into: &found)
     checkWords(base, into: &found)
-    let levels = max(nestedLevels(base), parentheses.map { nestedLevels(of: $0) } ?? 0, nestedLevels(of: annotation)) + 1
+    let levels = max(nestedLevels(base), parentheses?.levels ?? 0, annotation.levels) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "base:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -27513,8 +27517,8 @@ public struct Ruby: Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      levels: levels,
-      base: base,
+      levels: isTooDeep ? max(parentheses?.levels ?? 0, annotation.levels) + 1 : levels,
+      base: isTooDeep ? [] : base,
       parentheses: parentheses,
       annotation: annotation)
   }
@@ -27847,7 +27851,7 @@ public struct S: Phrasing, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -28163,7 +28167,7 @@ public struct Samp: Phrasing, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -28888,7 +28892,6 @@ public struct InlineScript: Metadata, Phrasing, WalkedNode {
       site: site,
       refused: refused,
       levels: levels,
-      reason: reason,
       source: source)
   }
 
@@ -29103,7 +29106,6 @@ public struct InlineScript: Metadata, Phrasing, WalkedNode {
     let site: CallSite
     let refused: [Refused]
     let levels: Int
-    let reason: Words
     let source: String
 
     init(
@@ -29112,7 +29114,6 @@ public struct InlineScript: Metadata, Phrasing, WalkedNode {
       site: CallSite,
       refused: [Refused],
       levels: Int,
-      reason: Words,
       source: String
     ) {
       self.type = type
@@ -29120,7 +29121,6 @@ public struct InlineScript: Metadata, Phrasing, WalkedNode {
       self.site = site
       self.refused = refused
       self.levels = levels
-      self.reason = reason
       self.source = source
     }
 
@@ -29194,7 +29194,7 @@ public struct Search: Flow, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -29477,7 +29477,7 @@ public struct Section: Flow, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -30214,7 +30214,7 @@ public struct Slot: Phrasing, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       name: name,
@@ -30525,7 +30525,7 @@ public struct Small: Phrasing, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -31456,7 +31456,7 @@ public struct Span: Phrasing, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -31772,7 +31772,7 @@ public struct Strong: Phrasing, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -32348,7 +32348,7 @@ public struct Sub: Phrasing, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -32664,7 +32664,7 @@ public struct Summary: Node, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -32983,7 +32983,7 @@ public struct Sup: Phrasing, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -33300,7 +33300,7 @@ public struct Table: Flow, WalkedNode {
     aria?.check(into: &found)
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Table", into: &found)
-    let levels = max(caption.map { nestedLevels(of: $0) } ?? 0, nestedLevels(colgroups), head.map { nestedLevels(of: $0) } ?? 0, nestedLevels(of: rows), foot.map { nestedLevels(of: $0) } ?? 0) + 1
+    let levels = max(caption?.levels ?? 0, nestedLevels(colgroups), head?.levels ?? 0, rows.levels, foot?.levels ?? 0) + 1
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -34115,7 +34115,7 @@ public struct Td: TableCell, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       colspan: colspan,
@@ -34414,7 +34414,7 @@ public struct Template: Metadata, Phrasing, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       for: `for`,
@@ -35484,7 +35484,7 @@ public struct Th: TableCell, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       colspan: colspan,
@@ -36114,7 +36114,7 @@ public struct Time: Phrasing, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       datetime: datetime,
@@ -37110,7 +37110,7 @@ public struct U: Phrasing, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -37739,7 +37739,7 @@ public struct Var: Phrasing, WalkedNode {
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       global: GlobalAttributes(
@@ -38066,7 +38066,9 @@ public struct Video: Phrasing, WalkedNode {
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Video", into: &found)
     checkWords(fallback, into: &found)
-    let levels = max(nestedLevels(of: resource), nestedLevels(tracks), nestedLevels(fallback)) + 1
+    let levels = max(resource.levels, nestedLevels(tracks), nestedLevels(fallback)) + 1
+    let isTooDeep = levels > nestingLimit
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "fallback:")) }
     let refused = found.list
     storage = Storage(
       crossorigin: crossorigin,
@@ -38107,10 +38109,10 @@ public struct Video: Phrasing, WalkedNode {
         attributes: untyped.attributes),
       site: site,
       refused: refused,
-      levels: levels,
+      levels: isTooDeep ? max(resource.levels, nestedLevels(tracks)) + 1 : levels,
       resource: resource,
       tracks: tracks,
-      fallback: fallback)
+      fallback: isTooDeep ? [] : fallback)
   }
 
   @available(*, unavailable, message: "poster takes a URLValue, not a String: write URLValue(text) for a URL made at run time")

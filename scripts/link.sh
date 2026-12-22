@@ -3,6 +3,9 @@
 # of the C library away and adds none: .rounded() called round, trunc, floor, ceil and rint in debug, round in release,
 # whose build takes several times as long.
 set -euo pipefail
+(($# == 0)) || {
+  echo "link: unknown argument \"$1\"; usage: scripts/link.sh" >&2; exit 2
+}
 cd "$(dirname "$0")/.."
 want='<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><circle r="1.5"/></svg>'
 build=(swift build --package-path Tests/LinkFixture --scratch-path .build/link-fixture)

@@ -9,9 +9,19 @@ import TypedHTML
 /// musl's default thread stack (musl 1.2.5 of the Static Linux SDK 0.1.0, decision 31).
 let muslThreadStack = 131_072
 
-/// nil when the thread ended without a result.
-func onThread<Result: Sendable>(stackSize: Int, _ body: @escaping @Sendable () -> Result) -> Result?
-{
+/// A thread cannot be stopped from outside, so one that has not ended runs on beside the other tests until the run ends.
+struct ThreadDidNotEnd: Error, CustomStringConvertible {
+  let stackSize: Int
+  let limit: Duration
+
+  var description: String {
+    "the thread with a stack of \(stackSize) bytes did not end within \(limit): what it runs never returns, or waits for something that never comes"
+  }
+}
+
+func onThread<Result: Sendable>(
+  stackSize: Int, limit: Duration = .seconds(30), _ body: @escaping @Sendable () -> Result
+) throws -> Result {
   let finished = DispatchSemaphore(value: 0)
   let result = Mutex<Result?>(nil)
   let thread = Thread {
@@ -22,8 +32,22 @@ func onThread<Result: Sendable>(stackSize: Int, _ body: @escaping @Sendable () -
   }
   thread.stackSize = stackSize
   thread.start()
-  finished.wait()
-  return result.withLock { $0 }
+  let end = DispatchTime.now() + .milliseconds(Int(limit / .milliseconds(1)))
+  guard finished.wait(timeout: end) == .success, let value = result.withLock({ $0 }) else {
+    throw ThreadDidNotEnd(stackSize: stackSize, limit: limit)
+  }
+  return value
+}
+
+@Test func aThreadThatDoesNotEndIsReported() {
+  let never = DispatchSemaphore(value: 0)
+  let error = #expect(throws: ThreadDidNotEnd.self) {
+    try onThread(stackSize: muslThreadStack, limit: .milliseconds(10)) { never.wait() }
+  }
+  never.signal()
+  #expect(
+    error?.description.hasPrefix(
+      "the thread with a stack of 131072 bytes did not end within 0.01 seconds: ") == true)
 }
 
 private let nestedLine: UInt = #line
@@ -37,23 +61,21 @@ private func nested(_ depth: Int) -> any Flow {
 }
 
 @Test func theLargePagesRenderAndCheckOnMuslsThreadStack() throws {
-  let got = try #require(
-    onThread(stackSize: muslThreadStack) {
-      [largePage(), structuredPage(), interactivePage()].map {
-        [$0.render().html] + $0.check().map(\.withValue)
-      }
-    }, "the thread's result")
+  let got = try onThread(stackSize: muslThreadStack) {
+    [largePage(), structuredPage(), interactivePage()].map {
+      [$0.render().html] + $0.check().map(\.withValue)
+    }
+  }
   let want = [largePage(), structuredPage(), interactivePage()].map { [$0.render().html] }
   #expect(got == want)
 }
 
 /// Freeing is what still recurses: a tree at the nesting cap is built, rendered, checked and freed there.
 @Test func aTreeAtTheNestingCapIsBuiltRenderedCheckedAndFreedOnMuslsThreadStack() throws {
-  let (rendered, refusals) = try #require(
-    onThread(stackSize: muslThreadStack) {
-      let tree = nested(128)
-      return (tree.render().html, tree.check().map(\.withValue))
-    }, "the thread's result")
+  let (rendered, refusals) = try onThread(stackSize: muslThreadStack) {
+    let tree = nested(128)
+    return (tree.render().html, tree.check().map(\.withValue))
+  }
   #expect(
     rendered == String(repeating: "<div>", count: 128) + "leaf"
       + String(repeating: "</div>", count: 128))
@@ -67,21 +89,105 @@ private func nested(_ depth: Int) -> any Flow {
   #expect(tree.render().html == "<div></div>")
   #expect(
     tree.check().map(\.withValue) == [
-      "AcceptanceTests/StackTests.swift:\(nestedLine): div: nested deeper than 128 elements: build the deep levels as a list of siblings; its children are left out"
+      "AcceptanceTests/StackTests.swift:\(nestedLine): div: nested deeper than 128 elements: build the deep levels as a list of siblings; what children: holds is left out"
     ])
 }
 
 /// Each element past the cap from the one below is cut, so a tree of any height keeps its top levels.
 @Test(.timeLimit(.minutes(1))) func aTreeOfAnyHeightIsFreedOnMuslsThreadStack() throws {
-  let (rendered, refusals) = try #require(
-    onThread(stackSize: muslThreadStack) {
-      let tree = nested(1_000)
-      return (tree.render().html, tree.check().count)
-    }, "the thread's result")
+  let (rendered, refusals) = try onThread(stackSize: muslThreadStack) {
+    let tree = nested(1_000)
+    return (tree.render().html, tree.check().count)
+  }
   // Cut at the 129th, 257th, … 897th div from the leaf: the 104 above the last are kept.
   #expect(
     rendered == String(repeating: "<div>", count: 104) + String(repeating: "</div>", count: 104))
   #expect(refusals == 1)
+}
+
+/// How deep the elements of `html`, which holds no void element, nest.
+private func depth(_ html: String) -> Int {
+  var open = 0
+  var deepest = 0
+  for tag in html.split(separator: "<").dropFirst(html.hasPrefix("<") ? 0 : 1) {
+    open += tag.hasPrefix("/") ? -1 : 1
+    deepest = max(deepest, open)
+  }
+  return deepest
+}
+
+/// An element of fields nested by each field that holds others: `Div`'s children are the plain case.
+/// `cut` is the field left out past the cap: nested through its annotation, a ruby's `Rt` is the one cut here.
+private let nestings:
+  [(name: String, cut: String, nest: @Sendable (any Phrasing) -> any Phrasing)] = [
+    ("video fallback", "fallback:", { Video(resource: .src("/v"), fallback: [$0]) }),
+    ("audio fallback", "fallback:", { Audio(resource: .src("/a"), fallback: [$0]) }),
+    ("ruby base", "base:", { Ruby(base: [$0], annotation: Rt()) }),
+    ("ruby annotation", "children:", { Ruby(base: [], annotation: Rt(children: [$0])) }),
+  ]
+
+/// Decision 53: whichever field holds the deep tree, it is refused, and what is kept is the cap and the one level a
+/// field that is kept adds, at most. The refusal names the field left out.
+@Test(.timeLimit(.minutes(1)), arguments: nestings.map(\.name))
+func aTreeNestedThroughAnyFieldIsBounded(name: String) throws {
+  let (_, cut, nest) = try #require(nestings.first { $0.name == name })
+  let (rendered, refusals) = try onThread(stackSize: muslThreadStack) {
+    var tree: any Phrasing = "leaf"
+    for _ in 0..<200 { tree = nest(tree) }
+    let rendered = tree.render()
+    return (rendered.html, rendered.refusals.map(\.rule))
+  }
+  #expect(depth(rendered) <= 129)
+  #expect(!refusals.isEmpty)
+  #expect(refusals.allSatisfy { $0.hasSuffix("; what \(cut) holds is left out") }, "\(refusals)")
+}
+
+/// The field left out is not always the one that nests: a ruby's annotation is kept, as it cannot be left out.
+@Test func aRubyTooDeepThroughItsAnnotationLeavesOutItsBase() {
+  var spans: any Phrasing = "leaf"
+  for _ in 0..<127 { spans = Span(children: [spans]) }
+  let rendered = Ruby(base: ["base"], annotation: Rt(children: [spans])).render()
+  #expect(depth(rendered.html) == 129)
+  #expect(!rendered.html.contains("base"))
+  #expect(rendered.refusals.count == 1)
+  #expect(rendered.refusals.first?.rule.hasSuffix("; what base: holds is left out") == true)
+}
+
+@Test(.timeLimit(.minutes(1))) func aTreeNestedThroughCaptionsIsBounded() throws {
+  let rendered = try onThread(stackSize: muslThreadStack) {
+    var tree: any Flow = Div(children: ["leaf"])
+    for _ in 0..<200 { tree = Figure(caption: .first(Figcaption(children: [tree]))) }
+    return tree.render().html
+  }
+  #expect(depth(rendered) <= 129)
+}
+
+/// A summary or a legend at the cap is kept, and its levels are counted, so the elements around it are cut.
+@Test func aDeepSummaryOrLegendIsCounted() {
+  var spans: any Phrasing = "leaf"
+  for _ in 0..<127 { spans = Span(children: [spans]) }
+  let kept: [any Flow] = [
+    Details(summary: Summary(children: [spans]), children: ["body"]),
+    Fieldset(legend: Legend(children: [spans]), children: ["body"]),
+  ]
+  for element in kept {
+    let html = element.render().html
+    #expect(depth(html) == 129)
+    #expect(!html.contains("body"))
+    #expect(Div(children: [element]).render().html == "<div></div>")
+  }
+}
+
+/// A video's sources are a level as its other children are: 127 divs, the video and its source are 129.
+@Test func aVideosSourcesAreCounted() {
+  var tree: any Flow = Video(resource: .sources([MediaSource(src: "/a.mp4")]))
+  for _ in 0..<127 { tree = Div(children: [tree], line: nestedLine) }
+  let rendered = tree.render()
+  #expect(rendered.html == "<div></div>")
+  #expect(
+    rendered.refusals.map(\.withValue) == [
+      "AcceptanceTests/StackTests.swift:\(nestedLine): nested deeper than 128 elements: build the deep levels as a list of siblings; what children: holds is left out"
+    ])
 }
 
 private struct Comments: FlowPart {

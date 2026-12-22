@@ -94,6 +94,17 @@ import TypedHTML
       == nil)
 }
 
+/// "#" names no id, so the fix is no `.id`: it is a selector that says nothing, as a blank one is.
+@Test func aCSSSelectorOfAHashAloneIsRefusedAsNoSelector() {
+  let line = #line + 1
+  let div = Div(hx: Hx(target: .css("#"), select: "#", include: [.closest(" #")]), children: [])
+  #expect(
+    div.check().map(\.withValue)
+      == ["#", " #", "#"].map {
+        ##"AcceptanceTests/HxTests.swift:\##(line): div: CSSSelector "\##($0)": give the selector, as in "tr""##
+      })
+}
+
 @Test func aCSSSelectorStartingWithAnHtmxKeywordIsRefused() {
   let line = #line + 1
   let div = Div(hx: Hx(target: .css("closest tr")), children: [])
@@ -104,6 +115,14 @@ import TypedHTML
   let line = #line + 1
   let div = Div(hx: Hx(target: .inherit), children: [])
   #expect(missingRefusal(div, line: line, holding: "stands only in include") == nil)
+}
+
+/// hx-trigger.html: "hx-trigger is not inherited"; htmx would listen on elements named <inherit>.
+@Test func aTriggerFromInheritIsRefusedAndLeftOut() {
+  let line = #line + 1
+  let div = Div(hx: Hx(trigger: [HxTrigger(.click, from: .element(.inherit))]), children: [])
+  #expect(missingRefusal(div, line: line, holding: "stands only in include") == nil)
+  #expect(div.render().html == "<div></div>")
 }
 
 @Test func thisInAListOfDisabledElementsIsRefused() {
@@ -168,6 +187,61 @@ import TypedHTML
     Div(hx: Hx(trigger: [HxTrigger(.click, target: "tr td")]), children: []).render().html
       == #"<div hx-trigger="click target:(tr td)"></div>"#,
     "htmx reads target: up to a space unless the selector is in parentheses")
+}
+
+/// CSS.escape writes a leading digit as "\31 ", whose space would end the modifier.
+@Test func aTriggerFromAnIDWhoseEscapeHoldsASpaceIsParenthesized() {
+  #expect(
+    Div(
+      hx: Hx(trigger: [
+        HxTrigger(.click, from: .element(.id("1a"))), HxTrigger(.click, from: .element(.id("a1"))),
+      ]), children: []
+    ).render().html == ##"<div hx-trigger="click from:(#\31 a), click from:#a1"></div>"##)
+}
+
+/// hx-trigger.html: triggers are "separated by commas", so a comma in a selector would start another.
+@Test func aTriggerSelectorWithACommaIsParenthesized() {
+  #expect(
+    Div(
+      hx: Hx(trigger: [HxTrigger(.click, from: .element(.closest("th,td")), target: "a,b")]),
+      children: []
+    ).render().html == #"<div hx-trigger="click from:closest (th,td) target:(a,b)"></div>"#)
+}
+
+/// htmx would listen to "tr:not(.a" and to an event named "td)".
+@Test func aTriggerSelectorThatParenthesesCutShortIsRefusedAndLeftOut() {
+  let line = #line + 1
+  let from = Div(hx: Hx(trigger: [HxTrigger(.click, from: .element(.css("tr:not(.a),td")))]))
+  #expect(missingRefusal(from, line: line, holding: "to its first \")\"") == nil)
+  #expect(from.render().html == "<div></div>")
+  let target = Div(hx: Hx(trigger: [HxTrigger(.click, target: "tr:not(.a) td")]))
+  #expect(missingRefusal(target, line: line + 3, holding: "to its first \")\"") == nil)
+  let alone = Div(hx: Hx(trigger: [HxTrigger(.click, from: .element(.closest("tr:not(.a)")))]))
+  #expect(alone.render().html == #"<div hx-trigger="click from:closest tr:not(.a)"></div>"#)
+  #expect(alone.check() == [])
+}
+
+/// htmx would read "form:top" as a modifier of its own, one it does not know, and scroll to nothing.
+@Test func aScrollSelectorThatIsBlankOrHoldsASpaceIsRefusedAndLeftOut() {
+  let line = #line + 1
+  let scroll = Div(hx: Hx(swap: HxSwap(.innerHTML, scroll: .bottomOf("main form"))))
+  #expect(
+    missingRefusal(
+      scroll, line: line, holding: "HxSwap scroll: selector \"main form\": htmx splits hx-swap")
+      == nil
+  )
+  #expect(scroll.render().html == #"<div hx-swap="innerHTML"></div>"#)
+  let show = Div(hx: Hx(swap: HxSwap(.innerHTML, show: .topOf("main\tform"), focusScroll: true)))
+  #expect(missingRefusal(show, line: line + 7, holding: "HxSwap show: selector") == nil)
+  #expect(show.render().html == #"<div hx-swap="innerHTML focus-scroll:true"></div>"#)
+  for blank in ["", "#"] {
+    let left = Div(hx: Hx(swap: HxSwap(.innerHTML, show: .topOf("\(blank)"))))
+    #expect(left.check().count == 1)
+    #expect(left.render().html == #"<div hx-swap="innerHTML"></div>"#)
+  }
+  let child = Div(hx: Hx(swap: HxSwap(.innerHTML, show: .topOf("main>form"))))
+  #expect(child.render().html == #"<div hx-swap="innerHTML show:main>form:top"></div>"#)
+  #expect(child.check() == [])
 }
 
 @Test func anIDStartingWithADashAndADigitIsEscaped() {

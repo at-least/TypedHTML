@@ -275,7 +275,8 @@ public struct CSSSelector: Hashable, Sendable, ExpressibleByStringInterpolation 
 
   func check(into found: inout Refusals) {
     found.require(
-      !value.allSatisfy(\.isWhitespace), "CSSSelector", .quoted(value),
+      ![[], ["#"]].contains(value.split(whereSeparator: \.isWhitespace)), "CSSSelector",
+      .quoted(value),
       ": give the selector, as in \"tr\"")
   }
 
@@ -285,15 +286,28 @@ public struct CSSSelector: Hashable, Sendable, ExpressibleByStringInterpolation 
 
   /// A selector that is `#id` alone: an element an `ID` names (decision 6).
   var namesOneID: Bool {
-    value.hasPrefix("#") && !value.contains(where: \.isWhitespace)
+    value.hasPrefix("#") && value != "#" && !value.contains(where: \.isWhitespace)
       && value.utf8.dropFirst().allSatisfy { $0 >= 0x80 || isCSSNameByte($0) }
   }
+}
 
-  /// As a trigger modifier's value, parenthesized where it holds whitespace (hx-trigger.html: "from:(form input) or
-  /// from:closest (form input)").
-  var modifierText: String {
-    value.contains(where: \.isWhitespace) ? "(\(value))" : value
-  }
+/// A selector as a trigger modifier's value, parenthesized where it holds whitespace (hx-trigger.html: "from:(form
+/// input) or from:closest (form input)") or a comma, which separates triggers.
+private func modifierText(_ selector: String) -> String {
+  needsParentheses(selector) ? "(\(selector))" : selector
+}
+
+private func needsParentheses(_ selector: String) -> Bool {
+  selector.contains { $0.isWhitespace || $0 == "," }
+}
+
+/// htmx 2.0.11 reads parentheses to the first ")" or "}", so a selector that needs them and holds either is cut there.
+private func checkModifier(_ selector: String, into found: inout Refusals) {
+  found.require(
+    !needsParentheses(selector) || !selector.contains { $0 == ")" || $0 == "}" },
+    "HxTrigger selector", .quoted(selector),
+    ": htmx reads a selector with a space or a comma to its first \")\" or \"}\": give each selector an HxTrigger of its own, or name the elements by a class"
+  )
 }
 
 /// htmx's extended CSS selector.
@@ -317,23 +331,27 @@ public enum HxSelector: Hashable, Sendable {
     if case .id(let id) = self { [id] } else { [] }
   }
 
-  /// `parenthesized`: as a trigger modifier's value, each selector its `modifierText`.
-  func text(parenthesized: Bool) -> String {
-    func css(_ selector: CSSSelector) -> String {
-      parenthesized ? selector.modifierText : selector.value
-    }
+  /// htmx's word, with the space after it where a selector follows, and that selector.
+  var parts: (keyword: String, selector: String?) {
     switch self {
-    case .this: return "this"
-    case .id(let id): return "#" + cssIdentifier(id.value)
-    case .css(let selector): return css(selector)
-    case .closest(let selector): return "closest " + css(selector)
-    case .find(let selector): return "find " + css(selector)
-    case .next(let selector): return "next " + css(selector)
-    case .previous(let selector): return "previous " + css(selector)
-    case .nextSibling: return "next"
-    case .previousSibling: return "previous"
-    case .inherit: return "inherit"
+    case .this: ("this", nil)
+    case .id(let id): ("", "#" + cssIdentifier(id.value))
+    case .css(let selector): ("", selector.value)
+    case .closest(let selector): ("closest ", selector.value)
+    case .find(let selector): ("find ", selector.value)
+    case .next(let selector): ("next ", selector.value)
+    case .previous(let selector): ("previous ", selector.value)
+    case .nextSibling: ("next", nil)
+    case .previousSibling: ("previous", nil)
+    case .inherit: ("inherit", nil)
     }
+  }
+
+  /// `parenthesized`: as a trigger modifier's value, the selector its `modifierText`, an id's too, whose escape may
+  /// hold a space.
+  func text(parenthesized: Bool) -> String {
+    let (keyword, selector) = parts
+    return keyword + (selector.map { parenthesized ? modifierText($0) : $0 } ?? "")
   }
 
   func check(into found: inout Refusals) {
@@ -367,7 +385,8 @@ public enum HxSelector: Hashable, Sendable {
 
 private let htmxKeywords: [String: String] = [
   "this": ".this", "closest": ".closest", "find": ".find", "next": ".next or .nextSibling",
-  "previous": ".previous or .previousSibling", "inherit": ".inherit",
+  "previous": ".previous or .previousSibling",
+  "inherit": ".inherit, which stands only in include, indicator or disabledElt",
 ]
 
 public struct HxSwap: Sendable {
@@ -388,12 +407,6 @@ public struct HxSwap: Sendable {
     line: UInt = #line
   ) {
     var found = Refusals(CallSite(fileID: fileID, line: line))
-    for place in [scroll, show] {
-      switch place {
-      case .topOf(let selector), .bottomOf(let selector): selector.check(into: &found)
-      default: break
-      }
-    }
     var words = [style.rawValue]
     if let transition { words.append("transition:\(transition)") }
     if let swapDelay, let delay = timing(swapDelay, into: &found) { words.append("swap:" + delay) }
@@ -401,12 +414,34 @@ public struct HxSwap: Sendable {
       words.append("settle:" + delay)
     }
     if let ignoreTitle { words.append("ignoreTitle:\(ignoreTitle)") }
-    if let scroll { words.append("scroll:" + scroll.text) }
-    if let show { words.append("show:" + show.text) }
+    if let scroll, let text = scrollModifier("scroll:", scroll, into: &found) { words.append(text) }
+    if let show, let text = scrollModifier("show:", show, into: &found) { words.append(text) }
     if let focusScroll { words.append("focus-scroll:\(focusScroll)") }
     text = words.joined(separator: " ")
     refused = found.list
   }
+}
+
+/// nil when refused, and left out (decision 53): htmx 2.0.11 splits `hx-swap` at whitespace and reads what follows it in
+/// a selector as a modifier it does not know, so it scrolls to nothing; at a lone "#" its querySelectorAll throws.
+private func scrollModifier(
+  _ name: StaticString, _ place: HxScroll, into found: inout Refusals
+) -> String? {
+  switch place {
+  case .topOf(let selector), .bottomOf(let selector):
+    guard !selector.value.contains(where: \.isWhitespace) else {
+      found.refuse(
+        "HxSwap \(name) selector", .quoted(selector.value),
+        ": htmx splits hx-swap at each space: give a selector holding none, such as the element's id (\"#results\"), a class or \"main>form\""
+      )
+      return nil
+    }
+    let refusedBefore = found.list.count
+    selector.check(into: &found)
+    guard found.list.count == refusedBefore else { return nil }
+  case .top, .bottom, .windowTop, .windowBottom, .noScroll: break
+  }
+  return name.description + place.text
 }
 
 /// `none` is `noSwap` (decision 26).
@@ -473,15 +508,25 @@ public struct HxTrigger: Sendable {
     if let filterText, let refusal = hxTriggerFilterRefusal(filterText) {
       found.refuse(refusal)
     }
-    if case .element(let selector) = from { selector.check(into: &found) }
-    target?.check(into: &found)
+    if case .element(let selector) = from {
+      found.require(
+        selector != .inherit,
+        "HxTrigger from: .inherit names what an ancestor's list names, so it stands only in include, indicator or disabledElt"
+      )
+      selector.check(into: &found)
+      if let written = selector.parts.selector { checkModifier(written, into: &found) }
+    }
+    if let target {
+      target.check(into: &found)
+      checkModifier(target.value, into: &found)
+    }
     var words = [event.name + (filterText.map { "[" + $0 + "]" } ?? "")]
     if once { words.append("once") }
     if changed { words.append("changed") }
     if let delay, let text = timing(delay, into: &found) { words.append("delay:" + text) }
     if let throttle, let text = timing(throttle, into: &found) { words.append("throttle:" + text) }
     if let from { words.append("from:" + from.text) }
-    if let target { words.append("target:" + target.modifierText) }
+    if let target { words.append("target:" + modifierText(target.value)) }
     if consume { words.append("consume") }
     if let queue { words.append("queue:" + queue.rawValue) }
     // Decision 53: a refused trigger is left out, as a custom event's "[" would start a filter htmx runs as script.

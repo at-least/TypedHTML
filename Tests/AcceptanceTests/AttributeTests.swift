@@ -291,6 +291,27 @@ import TypedHTML
   #expect(div.render().html == #"<div id="email help"></div>"#)
 }
 
+/// The part refused is named at its own line; the whole is not refused again at the element's, inside the kit.
+@Test func anIDExtendedFromARefusedOneIsRefusedOnce() {
+  let page: ID = "a b"
+  let named = page.named("Field id", fileID: "Pages/Home.swift", line: 12)
+  let p = P(id: named.extended(by: "-help"), children: [], fileID: "Kit/Field.swift", line: 30)
+  #expect(
+    p.check().map(\.withValue) == [
+      #"Pages/Home.swift:12: p#a b-help: Field id: ID "a b": an id is one token, not empty and without whitespace; write it as one word such as "email-field""#
+    ])
+}
+
+/// Named after it was extended, it is refused under that name too, at the line the name gives.
+@Test func anIDNamedAfterItWasExtendedIsRefusedUnderItsName() {
+  let page: ID = "a b"
+  let help = page.extended(by: "-help").named("Field help", fileID: "Pages/Home.swift", line: 12)
+  #expect(
+    missingRefusal(
+      P(id: help, children: []), line: 12, holding: #"Field help: ID "a b-help""#,
+      fileID: "Pages/Home.swift") == nil)
+}
+
 @Test func aDataNameStartingWithDataIsRefused() {
   let line = #line + 1
   let div = Div(dataset: [DataAttribute(name: "data-id", value: "7")], children: [])

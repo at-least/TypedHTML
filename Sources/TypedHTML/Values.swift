@@ -63,8 +63,12 @@ public struct ID: Hashable, Sendable, ExpressibleByStringInterpolation {
         site: CallSite(fileID: fileID, line: line, naming: name), refused: origin?.refused ?? []))
   }
 
+  /// An ID extended from a refused part is refused as that part was, and again only under a name given to the whole:
+  /// its own line is the kit's, not the site's.
   func check(into found: inout Refusals) {
-    found.add(origin?.refused ?? [])
+    let refusedParts = origin?.refused ?? []
+    found.add(refusedParts)
+    guard refusedParts.isEmpty || origin?.site != nil else { return }
     if let refusal = idRefusal(value) {
       found.refuse(refusal, at: origin?.site)
     }

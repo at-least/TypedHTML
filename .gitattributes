@@ -1,5 +1,6 @@
 # What nobody here wrote by hand is marked, so that a review and GitHub's counts leave it out.
-# The pinned pages and sources, unmodified (spec/README.md, which is ours, as each .date and gomponents/versions is).
+# The pinned pages and sources, unmodified (spec/README.md, which is ours, as each .date and gomponents/versions is);
+# GenerateTests holds these lines to the files of spec/.
 /spec/*.html linguist-vendored
 /spec/htmx/*.html linguist-vendored
 /spec/gomponents/*.go.txt linguist-vendored

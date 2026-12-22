@@ -325,7 +325,7 @@ private func scopeRules(_ visit: Visit) -> [Broken] {
     else { return [] }
     let column = column(of: cell, inRowsOf: group)
     let grouped = table.children.filter { $0.name == "colgroup" }.reduce(0) { total, group in
-      total + max(1, group.children.reduce(0) { $0 + span($1["span"]) })
+      total + max(1, group.children.reduce(0) { $0 + columnSpan($1["span"]) })
     }
     guard column >= grouped else { return [] }
     return [
@@ -338,13 +338,17 @@ private func scopeRules(_ visit: Visit) -> [Broken] {
   }
 }
 
-private func span(_ value: String?) -> Int {
-  value.flatMap { Int($0) } ?? 1
-}
-
-/// tables.html's clamps on a cell's colspan and rowspan.
-private let colspanLimit = 1_000
+/// tables.html's clamps on a col's span and a cell's colspan, and on a cell's rowspan.
+private let columnSpanLimit = 1_000
 private let rowspanLimit = 65_534
+
+/// The columns a col's span or a cell's colspan covers: 1 for a value absent, not a number or 0. Its leading digits are
+/// the number (common-microsyntaxes.html's rules for parsing non-negative integers), however many they are.
+private func columnSpan(_ value: String?) -> Int {
+  let digits = (value ?? "").utf8.drop { isASCIIWhitespace($0) || $0 == UInt8(ascii: "+") }
+    .prefix(while: isASCIIDigit)
+  return max(1, digits.reduce(0) { min($0 * 10 + Int($1 - UInt8(ascii: "0")), columnSpanLimit) })
+}
 
 /// tables.html's algorithm for processing rows, where a rowspan of 0 spans to the end of the row group.
 private func column(of cell: CheckedElement, inRowsOf group: CheckedElement) -> Int {
@@ -354,7 +358,7 @@ private func column(of cell: CheckedElement, inRowsOf group: CheckedElement) -> 
     for current in row.children where current.name == "td" || current.name == "th" {
       while x < rowsLeft.count && rowsLeft[x] > 0 { x += 1 }
       if current === cell { return x }
-      let columns = min(max(span(current["colspan"]), 1), colspanLimit)
+      let columns = columnSpan(current["colspan"])
       let rowspan = current["rowspan"].flatMap { Int($0) } ?? 1
       let rows = rowspan == 0 ? Int.max : min(max(rowspan, 1), rowspanLimit)
       if rowsLeft.count < x + columns {
@@ -490,7 +494,7 @@ private func ariaRules(_ visit: Visit) -> [Broken] {
 }
 
 /// html-aria.html's focusable element. Not `details` (its `summary` takes the focus) nor `img` (a usemap's areas take
-/// it); `hidden` and `inert` by interaction.html.
+/// it); `hidden`, `inert` and what is actually disabled, whatever its `tabindex`, by interaction.html's focusable area.
 private func isFocusable(_ visit: Visit) -> Bool {
   let element = visit.element
   if ([element] + visit.ancestorsNearestFirst).contains(where: {
@@ -498,24 +502,33 @@ private func isFocusable(_ visit: Visit) -> Bool {
   }) {
     return false
   }
+  if isDisabled([element] + visit.ancestorsNearestFirst) { return false }
   if element.has("tabindex")
     || (element.has("contenteditable") && element["contenteditable"] != "false")
   {
     return true
   }
-  if isDisabled(visit) { return false }
   if element.name == "summary" { return true }
   return isInteractive(element) && !["label", "details", "img"].contains(element.name)
 }
 
-/// form-control-infrastructure.html: "is a descendant of a fieldset element whose disabled attribute is specified,
-/// and is not a descendant of that fieldset element's first legend element child".
-private func isDisabled(_ visit: Visit) -> Bool {
-  let element = visit.element
-  guard ["button", "input", "select", "textarea"].contains(element.name) else { return false }
+/// semantics-other.html's "actually disabled", of the first element of `path`, its ancestors after it, nearest first.
+/// An option or optgroup is by its own attribute, or as the optgroup or select it stands in is. A control or a fieldset
+/// is by its own, or by form-control-infrastructure.html: "is a descendant of a fieldset element whose disabled
+/// attribute is specified, and is not a descendant of that fieldset element's first legend element child".
+private func isDisabled(_ path: [CheckedElement]) -> Bool {
+  guard let element = path.first else { return false }
+  let ancestors = path.dropFirst()
+  if ["option", "optgroup"].contains(element.name) {
+    return element.has("disabled")
+      || ["optgroup", "select"].contains(ancestors.first?.name) && isDisabled(Array(ancestors))
+  }
+  guard ["button", "input", "select", "textarea", "fieldset"].contains(element.name) else {
+    return false
+  }
   if element.has("disabled") { return true }
   var below = element
-  for ancestor in visit.ancestorsNearestFirst {
+  for ancestor in ancestors {
     if ancestor.name == "fieldset" && ancestor.has("disabled")
       && ancestor.children.first(where: { $0.name == "legend" }) !== below
     {
@@ -626,16 +639,16 @@ func referenceRule(_ visit: Visit, ids: Set<String>) -> [Broken] {
   return broken
 }
 
-/// url.html's percent-decode, its bytes then read as UTF-8.
+/// url.html's percent-decode ("%" and two ASCII hex digits), its bytes then read as UTF-8.
 private func percentDecoded(_ text: String) -> String {
   let bytes = Array(text.utf8)
   var out: [UInt8] = []
   var index = 0
   while index < bytes.count {
     if bytes[index] == UInt8(ascii: "%"), index + 2 < bytes.count,
-      let byte = UInt8(String(decoding: bytes[(index + 1)...(index + 2)], as: UTF8.self), radix: 16)
+      let high = hexDigitValue(bytes[index + 1]), let low = hexDigitValue(bytes[index + 2])
     {
-      out.append(byte)
+      out.append(high << 4 | low)
       index += 3
     } else {
       out.append(bytes[index])

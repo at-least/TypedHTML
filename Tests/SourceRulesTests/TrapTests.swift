@@ -56,7 +56,8 @@ import Testing
     ])
 }
 
-/// Decision 53: what traps on a value it did not expect, and the prefix "!" and "!=" that do not.
+/// Decision 53: what traps on a value it did not expect, and the prefix "!" and "!=" that do not. That
+/// "try !g()" is a prefix one is `aPrefixNotIsNoForceUnwrap`'s.
 @Test func aForcedUnwrapCastOrTryIsRefused() {
   let source = """
     func f(x: Int?, y: Any) throws -> Int {

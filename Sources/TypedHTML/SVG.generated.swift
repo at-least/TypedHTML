@@ -77,7 +77,7 @@ public struct SVG: Phrasing, WalkedNode {
     checkFinite(strokeWidth, "SVG strokeWidth", into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       viewBox: viewBox,
@@ -306,7 +306,7 @@ public struct G: SVGContent, WalkedNode {
     checkFinite(strokeWidth, "G strokeWidth", into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       common: SVGCommon(
@@ -449,7 +449,7 @@ public struct Defs: SVGContent, WalkedNode {
     }
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
-    if isTooDeep { found.refuse(nestedTooDeep) }
+    if isTooDeep { found.refuse(nestedTooDeep(leavingOut: "children:")) }
     let refused = found.list
     storage = Storage(
       common: SVGCommon(

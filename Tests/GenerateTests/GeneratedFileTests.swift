@@ -32,6 +32,42 @@ import Testing
     "a file swift run generate does not write is named *.generated.swift: give it another name")
 }
 
+/// The line of .gitattributes that marks a pinned file of spec/: its folder's pages or Go sources by their ending, any
+/// other file by its name.
+private func vendoredMark(_ path: String) -> String {
+  let folder = path.split(separator: "/").dropLast().map { "/" + $0 }.joined()
+  let name = path.split(separator: "/").last.map(String.init) ?? path
+  let ending = [".html", ".go.txt"].first(where: name.hasSuffix).map { "*" + $0 }
+  return "/spec\(folder)/\(ending ?? name) linguist-vendored"
+}
+
+/// A review leaves out what .gitattributes marks, so each pinned file of spec/ is marked and none of ours is.
+@Test func theFilesMarkedVendoredAreThePinnedOnesOfSpec() throws {
+  let paths = try FileManager.default.subpathsOfDirectory(atPath: packageRoot + "/spec")
+  // Neither a folder nor what a system leaves in one, as .DS_Store.
+  let files = paths.filter { path in
+    !paths.contains { $0.hasPrefix(path + "/") } && !path.contains("/.") && !path.hasPrefix(".")
+  }
+  let pinned = files.filter {
+    $0 != "README.md" && $0 != "gomponents/versions" && !$0.hasSuffix(".date")
+  }
+  let marks = try String(contentsOfFile: packageRoot + "/.gitattributes", encoding: .utf8)
+    .split(separator: "\n").map(String.init)
+    .filter { !$0.hasPrefix("#") && $0.contains("linguist-vendored") }
+  for mark in Set(pinned.map(vendoredMark)).subtracting(marks).sorted() {
+    Issue.record("a pinned file of spec/ has no mark in .gitattributes: write the line \(mark)")
+  }
+  for mark in Set(marks).subtracting(pinned.map(vendoredMark)).sorted() {
+    Issue.record(
+      ".gitattributes marks a path that no pinned file of spec/ has: delete the line \(mark)")
+  }
+  for page in pinned where page.hasSuffix(".html") && !page.contains("/") {
+    #expect(
+      files.contains(page.dropLast(5) + ".date"),
+      "spec/\(page) is marked as a pinned page and has no .date file naming its URL")
+  }
+}
+
 /// What `swift run generate` prints first: a line for each file it wrote, with what it counted; each count is N here,
 /// as the pinned pages set the numbers.
 @Test func generateReportsEachFileWithWhatItCounted() throws {

@@ -2,13 +2,19 @@
 # A frame is the sum of a function's `sub sp, sp, #…` in arm64 `objdump -d`, decision 31's method.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+refuse() {
+  echo "frame-sizes: $1; usage: scripts/frame-sizes.sh [--check <function>=<bytes>...]" >&2
+  exit 2
+}
 check=
-if [[ ${1:-} == --check ]]; then
+if (($# > 0)); then
+  [[ $1 == --check ]] || refuse "unknown argument \"$1\""
   shift
   check=1
-  (($# > 0)) || {
-    echo "usage: scripts/frame-sizes.sh [--check <function>=<bytes>...]" >&2; exit 2
-  }
+  (($# > 0)) || refuse "\"--check\" with no budget after it"
+  for budget in "$@"; do
+    [[ $budget =~ ^[A-Za-z_][A-Za-z0-9_]*=[1-9][0-9]*$ ]] || refuse "\"$budget\" is no <function>=<bytes>"
+  done
 fi
 swift build --build-tests >/dev/null
 binary=$(swift build --show-bin-path)/AcceptanceTests.xctest/Contents/MacOS/AcceptanceTests

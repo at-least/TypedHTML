@@ -12,6 +12,9 @@
 # The tool itself builds without TypedHTML, refuses a file it reads that is missing or a folder at its path, and follows
 # links; the plugin leaves a config that is a folder (Tests/testdata/PluginFolder) to the tool.
 set -euo pipefail
+(($# == 0)) || {
+  echo "plugin: unknown argument \"$1\"; usage: scripts/plugin.sh" >&2; exit 2
+}
 cd -P "$(dirname "$0")/.."
 fixture="Tests/testdata/PluginFixture"
 # Decision 40: the tool the plugin builds for the host shares the name rules through AttributeRules, not TypedHTML.

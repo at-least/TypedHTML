@@ -108,6 +108,25 @@ import TypedHTML
   #expect(missingRefusal(button, line: line, holding: "are empty or whitespace") == nil)
 }
 
+/// Decision 8: a list or an optional stands as one child, at any depth.
+@Test func emptyWordsInAListOrAnOptionalChildAreRefused() {
+  let blank: Words = ""
+  let label = blank.named("Card label", fileID: "Pages/Home.swift", line: 42)
+  let list: [Words]? = [label]
+  let children: [[any Phrasing]] = [
+    [[label]], [[[label]]], [list], [[label as Words?]], [label as Words?],
+  ]
+  for child in children {
+    let p = P(children: child)
+    #expect(
+      p.check().map(\.withValue) == [
+        #"Pages/Home.swift:42: p: Card label: Words "" are empty or whitespace: words name something, so write them, or leave out the parameter or child they stand in"#
+      ])
+    #expect(p.render().refusals.count == 1)
+  }
+  #expect(P(children: [["Jobs" as Words], [Words]()]).check() == [])
+}
+
 @Test func emptyWordsAsATemplateChildAreRefused() {
   let label: Words = ""
   let line = #line + 1

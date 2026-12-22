@@ -27,6 +27,9 @@ func markupIDs(_ html: String) -> [String] {
     while let byte = at(0), !stop(byte) { position += 1 }
     return Array(bytes[start..<position])
   }
+  func endsTagName(_ byte: UInt8) -> Bool {
+    isASCIIWhitespace(byte) || byte == UInt8(ascii: ">") || byte == UInt8(ascii: "/")
+  }
   func skipSpace() {
     while let byte = at(0), isASCIIWhitespace(byte) { position += 1 }
   }
@@ -49,16 +52,12 @@ func markupIDs(_ html: String) -> [String] {
       skip(past: ">")
     } else if starts("</") {
       position += 2
-      let name = word(until: {
-        isASCIIWhitespace($0) || $0 == UInt8(ascii: ">") || $0 == UInt8(ascii: "/")
-      })
+      let name = word(until: endsTagName)
       if asciiLowercasedString(name) == "template" { templateDepth = max(0, templateDepth - 1) }
       skip(past: ">")
     } else if let next = at(1), isASCIILetter(next) {
       position += 1
-      let name = asciiLowercasedString(
-        word(until: { isASCIIWhitespace($0) || $0 == UInt8(ascii: ">") || $0 == UInt8(ascii: "/") })
-      )
+      let name = asciiLowercasedString(word(until: endsTagName))
       var id: String?
       while let byte = at(0), byte != UInt8(ascii: ">") {
         if isASCIIWhitespace(byte) || byte == UInt8(ascii: "/") {
@@ -96,7 +95,10 @@ func markupIDs(_ html: String) -> [String] {
       } else if name == "plaintext" {
         position = bytes.count
       } else if rawTextElements.contains(name) {
-        skip(past: "</" + name, caseInsensitive: true)
+        // "</textarea-end>" is the element's text (parsing.html, the RCDATA and RAWTEXT end tag name states).
+        repeat {
+          skip(past: "</" + name, caseInsensitive: true)
+        } while at(0).map { !endsTagName($0) } ?? false
       }
     } else {
       position += 1
@@ -116,30 +118,33 @@ private func asciiLowercasedString(_ bytes: [UInt8]) -> String {
 
 private func decodedCharacterReferences(_ value: String) -> String {
   guard value.contains("&") else { return value }
-  let named = ["amp": "&", "lt": "<", "gt": ">", "quot": "\"", "apos": "'"]
   var out = ""
   var rest = Substring(value)
   while let ampersand = rest.firstIndex(of: "&") {
     out += rest[..<ampersand]
-    let afterAmpersand = rest[rest.index(after: ampersand)...]
-    guard let semicolon = afterAmpersand.firstIndex(of: ";") else {
-      out += "&"
-      rest = afterAmpersand
-      continue
-    }
-    let reference = afterAmpersand[..<semicolon]
-    let scalar: Unicode.Scalar? =
-      reference.hasPrefix("#x") || reference.hasPrefix("#X")
-      ? UInt32(reference.dropFirst(2), radix: 16).flatMap(Unicode.Scalar.init)
-      : reference.hasPrefix("#") ? UInt32(reference.dropFirst()).flatMap(Unicode.Scalar.init) : nil
-    if let scalar {
-      out.unicodeScalars.append(scalar)
-    } else if let character = named[String(reference)] {
-      out += character
+    rest = rest[rest.index(after: ampersand)...]
+    let reference = rest.prefix { $0 != ";" && $0 != "&" }
+    let after = rest[reference.endIndex...]
+    if after.hasPrefix(";"), let text = referencedText(reference) {
+      out += text
+      rest = after.dropFirst()
     } else {
-      out += "&" + reference + ";"
+      out += "&"
     }
-    rest = afterAmpersand[afterAmpersand.index(after: semicolon)...]
   }
   return out + rest
+}
+
+/// What `reference`, the text between "&" and ";", stands for, or nil when it is no reference read here.
+private func referencedText(_ reference: Substring) -> String? {
+  guard reference.hasPrefix("#") else {
+    return ["amp": "&", "lt": "<", "gt": ">", "quot": "\"", "apos": "'"][reference]
+  }
+  let number = reference.dropFirst()
+  let isHex = number.hasPrefix("x") || number.hasPrefix("X")
+  let digits = isHex ? number.dropFirst() : number
+  guard digits.utf8.allSatisfy({ isHex ? hexDigitValue($0) != nil : isASCIIDigit($0) }) else {
+    return nil
+  }
+  return UInt32(digits, radix: isHex ? 16 : 10).flatMap(Unicode.Scalar.init).map { String($0) }
 }

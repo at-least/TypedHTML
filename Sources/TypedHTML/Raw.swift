@@ -1,9 +1,8 @@
 internal import AttributeRules
 
-/// `reason` is never read: it explains each use where it stands, so it is refused empty, as `Words` are (decision 10).
+/// `reason` is not kept: it explains each use where it stands, so it is refused empty, as `Words` are (decision 10).
 @_spi(Raw)
 public struct Raw: Phrasing, WalkedNode {
-  let reason: Words
   let html: String
   let site: CallSite
   /// Decision 53.
@@ -13,7 +12,6 @@ public struct Raw: Phrasing, WalkedNode {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
     reason.check(into: &found)
-    self.reason = reason
     self.html = html
     self.site = site
     refused = found.list

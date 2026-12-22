@@ -82,16 +82,17 @@ package func hxTriggerFilterRefusal(_ text: String) -> RefusalText? {
 /// Decision 61: an attribute's name is a `StaticString`, written in the code, never a page's data, so its refusal
 /// names it in the rule (`code:`) and holds no value.
 package func attributeNameRefusal(_ name: String) -> RefusalText? {
-  if name.isEmpty
-    || name.utf8.contains(where: { $0 <= 0x20 || $0 == 0x7F || forbiddenInName.contains($0) })
-  {
+  if name.isEmpty || name.unicodeScalars.contains(where: isForbiddenInName) {
+    // As a literal writes it: a control character shows nothing.
+    let written = name.unicodeScalars.map { $0.escaped(asASCII: true) }.joined()
     return RefusalText(
-      "Attribute name \"\(code: name)\": a name holds no space, quote, \">\", \"/\" or \"=\"; write it as the parser reads it"
+      "Attribute name \"\(code: written)\": a name holds no space, quote, \"<\", \">\", \"/\", \"=\", control character or noncharacter; write it as the parser reads it"
     )
   }
   if name.utf8.contains(where: isASCIIUpper) {
+    let lowercase = String(decoding: name.utf8.map(asciiLowercased), as: UTF8.self)
     return RefusalText(
-      "Attribute name \"\(code: name)\": the HTML parser lowers a name (and gives SVG's its capitals back): write it as \"\(code: name.lowercased())\""
+      "Attribute name \"\(code: name)\": the HTML parser lowers a name (and gives SVG's its capitals back): write it as \"\(code: lowercase)\""
     )
   }
   return nil
@@ -253,8 +254,13 @@ package let hxAttributeNames: Set<String> = Set(HxAttribute.allCases.map { $0.na
 
 private let swapOOBName = HxAttribute.swapOOB.name.description
 
-/// The syntax refuses all but `<`, which no name needs.
-private let forbiddenInName: Set<UInt8> = [0x22, 0x27, 0x3E, 0x2F, 0x3D, 0x3C]
+/// syntax.html's attribute names, which hold no control, space, quote, ">", "/", "=" or noncharacter; and `<`, which
+/// the syntax takes and no name needs.
+private func isForbiddenInName(_ scalar: Unicode.Scalar) -> Bool {
+  [" ", "\"", "'", ">", "/", "=", "<"].contains(scalar)
+    || scalar.properties.generalCategory == .control
+    || scalar.properties.isNoncharacterCodePoint
+}
 
 /// infra's ASCII whitespace.
 package func isASCIIWhitespace(_ byte: UInt8) -> Bool {
@@ -273,8 +279,18 @@ package func isASCIILetter(_ byte: UInt8) -> Bool {
   isASCIIUpper(byte) || isASCIILower(byte)
 }
 
-func isASCIIDigit(_ byte: UInt8) -> Bool {
+package func isASCIIDigit(_ byte: UInt8) -> Bool {
   byte >= 0x30 && byte <= 0x39
+}
+
+/// nil for a byte that is no ASCII hex digit: an integer's `init(_:radix:)` reads a sign too, which no reference or
+/// percent-encoded byte holds.
+package func hexDigitValue(_ byte: UInt8) -> UInt8? {
+  switch asciiLowercased(byte) {
+  case let digit where isASCIIDigit(digit): digit - 0x30
+  case let letter where letter >= 0x61 && letter <= 0x66: letter - 0x61 + 10
+  default: nil
+  }
 }
 
 package func isASCIIAlphanumeric(_ byte: UInt8) -> Bool {

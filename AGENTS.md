@@ -9,7 +9,7 @@ written for agents.
 - `onegate test` — the gate, which `onegate.json` describes: OneGate's standard, the checks, and the test steps whose
   `reads` hold a change. Run once before a commit. A step that comes to read another path has it added to its `reads`
   there. `onegate test --all`, every step of the system it runs on, runs at a push to main: Linux's on GitHub's machine
-  (`.github/workflows/gate.yml`; of the pushes that wait, the newest alone), macOS's on the mini, by its
+  (`.github/workflows/gate.yml`; of the pushes that wait, the newest alone), macOS's on a Mac, by its
   `onegate test-main`; and by hand but once before a tag.
 - `onegate passed [<commit>]` — before a tag: whether that commit passed every step on both systems, from the notes
   those runs push. `gh run list --workflow gate.yml` lists the runs, and `git notes --ref=gate-failed show <commit>`,
@@ -19,11 +19,12 @@ written for agents.
   `Sources/generate`, printing each file it wrote and what it leaves out; a file's first lines say what it is made from.
   A change to a generated file is made in `Sources/generate` or `spec/` and then this; `GenerateTests`
   fails while one is stale.
-- `swift run typedhtml-lint <path>...` (`usageLine` in `Sources/SourceRules/Lint.swift` has its options) — decision 40's
-  body size and repeated shape rules, its consumer rules when given `--target`, decision 46's warnings-as-errors check of
-  a target in its manifest, decision 47's refusal of a manifest's target without the plugin and decision 66's of a class
-  no stylesheet of the target defines; `onegate.json`'s step `body-sizes` runs it on this repository. A consuming package
-  runs it as the `TypedHTMLLint` build plugin on every build, configured by a `typedhtml-lint.txt` at its root.
+- `swift run typedhtml-lint <path>...` (in `Sources/SourceRules/Lint.swift`, `usageLine` has the options of a run by
+  hand, and `optionValues` each that takes a value, the plugin's own too) — decision 40's body size and repeated shape
+  rules, its consumer rules when given `--target`, decision 46's warnings-as-errors check of a target in its manifest,
+  decision 47's refusal of a manifest's target without the plugin and decision 66's of a class no stylesheet of the
+  target defines; `onegate.json`'s step `body-sizes` runs it on this repository. A consuming package runs it as the
+  `TypedHTMLLint` build plugin on every build, configured by a `typedhtml-lint.txt` at its root.
 - `scripts/plugin.sh` — builds `typedhtml-lint` alone and expects no TypedHTML built, then
   `Tests/testdata/PluginFixture`, a package using the plugin, and expects each refusal its sources plant as a compiler
   error, and none of what they plant to pass, and builds one target as its stylesheet changes; the gate runs it on both
@@ -43,23 +44,13 @@ written for agents.
 
 ## On macOS
 
-- The steps with `"only-on": "macOS"` in `onegate.json` need Xcode's compiler and `xcrun`; those with `"only-on":
-  "linux"` run on lab. `onegate test` runs its own system's and its last line names the steps it left. A change to what
-  a step of macOS reads is gated on the mini, in its checkout ~/projects/TypedHTML, before its commit, any other on lab.
-  A step left out that reads the change is named in the commit's `Untested:`, and the other system's run on main proves
-  it.
-- From lab, an uncommitted change is gated by `git add -A`, as a diff leaves an untracked file out, and applying its
-  `git diff --cached --binary` with `git apply --index` in the mini's checkout, first seen to be clean, level with
-  origin/main and in no other's use; then this command. The diff is taken out again after it (`git apply --index -R`),
-  and the checkout pulled once the commit is pushed.
-
-  ```
-  ssh mini 'cd ~/projects/TypedHTML && zsh -lc "onegate test"'
-  ```
-
-  `ask-mini TypedHTML "<message>"` hands the work to a session there instead.
-- A minimum system (`platforms`) is judged on macOS alone (decision 64): a build on lab says nothing of one, nor of a
-  name too new for it.
+- The repository is developed on Linux, by fleet jobs or in a checkout there. `onegate test` runs its own system's steps,
+  and its last line names those it leaves.
+- A branch whose change is read by a step of macOS alone (`"only-on": "macOS"` in `onegate.json`) is run on a Mac before
+  it lands, by who lands it, in a clone of its own there: `onegate test --step typedhtml/<step>` for each. Until then the
+  commit's `Untested:` names each such step.
+- A minimum system (`platforms`) is judged on macOS alone (decision 64): a build on Linux says nothing of one, nor of
+  a name too new for it.
 
 ## Commits
 
@@ -69,5 +60,5 @@ written for agents.
   opens with the change in one sentence. Then why: what went wrong without it and where it was met (a site, a fixture,
   a test), then what now holds it (the test or fixture by name). A change to a decision's behavior corrects that
   decision's text in `DESIGN.md` in the same commit.
-- The last paragraph is the two trailers, `Gate: onegate test on <lab or the mini>: <its last line>` and `Untested: <what, or none>`,
-  then the attribution line the agent's harness gives, if it gives one.
+- The last paragraph is the two trailers, `Gate: onegate test on <Linux or a Mac>: <its last line>` and
+  `Untested: <what, or none>`, then the attribution line the agent's harness gives, if it gives one.
