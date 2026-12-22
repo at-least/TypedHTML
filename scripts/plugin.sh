@@ -9,7 +9,7 @@
 # Decision 66: on a class the target's stylesheet does not define, and, with no source changed, again when the stylesheet
 # is built, loses a rule or gets it back, as it is an input of the command; on one that is missing, with what builds it.
 # The tool itself builds without TypedHTML, refuses a file it reads that is missing or a folder at its path, and follows
-# links.
+# links; the plugin leaves a config that is a folder (Tests/testdata/PluginFolder) to the tool.
 set -euo pipefail
 cd -P "$(dirname "$0")/.."
 fixture="Tests/testdata/PluginFixture"
@@ -70,6 +70,14 @@ rm "$odd/site/typedhtml-lint.txt"
 ln -s kept.txt "$odd/site/typedhtml-lint.txt"
 refuse 2 "typedhtml-lint: $odd/site/typedhtml-lint.txt: a link to kept.txt, where no file is: write that file, or delete the link" \
   "$odd/Package.swift" --manifest "$odd/site/Package.swift" --target Site
+# The plugin leaves a config it cannot read to the tool, which says why; the fixture's typedhtml-lint.txt is a folder.
+folder="Tests/testdata/PluginFolder"
+said=$(swift build --package-path "$folder" --scratch-path .build/plugin-folder --target Site 2>&1 >/dev/null) || true
+grep -qxF "typedhtml-lint: $PWD/$folder/typedhtml-lint.txt: a folder, where a file is read" <<<"$said" || {
+  cut -c1-400 <<<"$said" >&2
+  echo "plugin: the build of $folder did not say that its typedhtml-lint.txt is a folder" >&2
+  exit 1
+}
 # One build a target: under Linux's SwiftPM a build stops at the first target that fails, before the next one's lint.
 # Its stderr alone: the progress lines go to stdout, and in one pipe one was once written inside a diagnostic line.
 out=

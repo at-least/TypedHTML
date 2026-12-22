@@ -37,7 +37,7 @@ struct TypedHTMLLint: BuildToolPlugin {
       + dependencies.flatMap { ["--parts-from", $0.directoryURL.path] }
     // An input that is not there fails the build ("Build input file cannot be found").
     let inputs =
-      sources + [manifest] + (try stylesheets(of: target.name, in: config)) + kits.map(\.file)
+      sources + [manifest] + stylesheets(of: target.name, in: config) + kits.map(\.file)
       + (FileManager.default.fileExists(atPath: config.path) ? [config] : [])
       + dependencies.flatMap { $0.sourceFiles(withSuffix: "swift").map(\.url) }
     return [
@@ -51,9 +51,10 @@ struct TypedHTMLLint: BuildToolPlugin {
 
 /// The files the config's `--stylesheet` lines name for the target. One that is not there is left to the tool, which
 /// refuses it.
-private func stylesheets(of target: String, in config: URL) throws -> [URL] {
-  guard FileManager.default.fileExists(atPath: config.path) else { return [] }
-  return configLines(try String(contentsOf: config, encoding: .utf8))
+private func stylesheets(of target: String, in config: URL) -> [URL] {
+  // A config that is there and cannot be read, a folder at its path, is the tool's to refuse too, in its own words.
+  guard let text = try? String(contentsOf: config, encoding: .utf8) else { return [] }
+  return configLines(text)
     .compactMap { $0.option == "--stylesheet" ? StylesheetLine($0.value) : nil }
     .filter { $0.target == target }
     .map { config.deletingLastPathComponent().appending(path: $0.path) }
