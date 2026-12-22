@@ -36,10 +36,9 @@ What `swift run generate` reads and what the hand-written code cites; nothing is
 - `interaction.html`: `hidden` and inert subtrees, which take no focus (decision 36).
 - `htmx/`, its provenance and htmx's version in `htmx.date`: htmx's reference and the pages of the attributes `Hx`
   types (decision 27).
-- `gomponents/`: maragu.dev/gomponents' `html` package (`html-elements.go.txt`, `html-attributes.go.txt`) and
-  maragu.dev/gomponents-htmx's `htmx.go.txt`, as text, at the versions `versions` names, with gomponents' MIT
-  `LICENSE`; copied from thtml's `spec/gomponents/`. The generator reads the element and attribute names it emits
-  from them (decision 38).
+- `gomponents/`: maragu.dev/gomponents' `html` package (`html-elements.go.txt`, `html-attributes.go.txt`), as text, at
+  the version `versions` names, with gomponents' MIT `LICENSE`; copied from thtml's `spec/gomponents/`. The generator
+  reads the element and attribute names it emits from them (decision 38).
 
 The WHATWG HTML Living Standard, © WHATWG (Apple, Google, Mozilla, Microsoft), is licensed under the Creative Commons
 Attribution 4.0 International License (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/). The W3C pages are

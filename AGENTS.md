@@ -15,19 +15,15 @@ written for agents.
   those runs push. `gh run list --workflow gate.yml` lists the runs, and `git notes --ref=gate-failed show <commit>`,
   once `git fetch origin '+refs/notes/*:refs/notes/*'` has run, says what failed.
 - `onegate format` — lays out every hand-written file as the standard has it.
-- `swift run generate` — rewrites `Sources/TypedHTML/Elements.generated.swift`, `ARIA.generated.swift` and
-  `Check.generated.swift` from `spec/`; `SVG.generated.swift` from `Sources/generate/SVGTable.swift`;
-  `Sources/SourceRules/ElementNames.generated.swift`, the names `typedhtml-lint` counts, the part protocols it finds a
-  part by, and the node protocols it refuses a site's own type; and
-  `Sources/AttributeRules/AttributeNames.generated.swift`, each element's typed attribute names, which the library's
-  refusal and the lint's literal refusal read through `AttributeRules`' functions; and prints what it leaves out. A change
-  to a generated file is made in `Sources/generate` or `spec/` and then this; `GenerateTests` fails while one is stale.
-- `swift run typedhtml-lint [--counts] [--parts-from <path>]... [--manifest <path> --target <name>] <path>...` —
-  decision 40's body size and repeated shape rules, its consumer rules when given `--target`, decision 46's
-  warnings-as-errors check of a target in its manifest, decision 47's refusal of a manifest's target without the
-  plugin and decision 66's of a class no stylesheet of the target defines; the gate runs it on `Sources/TypedHTML` and
-  `Tests/AcceptanceTests`. A consuming package runs it as the `TypedHTMLLint` build plugin on every build, configured
-  by a `typedhtml-lint.txt` at its root.
+- `swift run generate` — rewrites each `*.generated.swift` under `Sources` from `spec/` and the tables in
+  `Sources/generate`, printing each file it wrote and what it leaves out; a file's first lines say what it is made from.
+  A change to a generated file is made in `Sources/generate` or `spec/` and then this; `GenerateTests`
+  fails while one is stale.
+- `swift run typedhtml-lint <path>...` (`usageLine` in `Sources/SourceRules/Lint.swift` has its options) — decision 40's
+  body size and repeated shape rules, its consumer rules when given `--target`, decision 46's warnings-as-errors check of
+  a target in its manifest, decision 47's refusal of a manifest's target without the plugin and decision 66's of a class
+  no stylesheet of the target defines; `onegate.json`'s step `body-sizes` runs it on this repository. A consuming package
+  runs it as the `TypedHTMLLint` build plugin on every build, configured by a `typedhtml-lint.txt` at its root.
 - `scripts/plugin.sh` — builds `typedhtml-lint` alone and expects no TypedHTML built, then
   `Tests/testdata/PluginFixture`, a package using the plugin, and expects each refusal its sources plant as a compiler
   error, and none of what they plant to pass, and builds one target as its stylesheet changes; the gate runs it on both
@@ -41,9 +37,9 @@ written for agents.
 - `swift test --filter AcceptanceTests` — the acceptance tests alone: in through what a site calls (an init, `render()`,
   `check()`), the result read back the same way; `SourceRulesTests` holds their imports to a site's. A test
   that needs an internal is a unit test, in another target. The lint's acceptance test is `scripts/plugin.sh`.
-- `scripts/compile-fail.sh` — the refusals: each `Tests/CompileFail/*.swift` must fail with an error holding the text
-  its first line names, and have its row in `docs/compile-errors.md`. A new refusal is added there before the code
-  that makes it.
+- `scripts/compile-fail.sh` — the refusals: the first error of each `Tests/CompileFail/*.swift` must end with the text
+  its first line gives, and one whose error names no fix says why on its second line (decision 45). A new refusal is
+  added there before the code that makes it.
 
 ## On macOS
 

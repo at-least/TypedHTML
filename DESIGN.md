@@ -92,16 +92,16 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     typechecking each bare name beside `import Foundation`. A standard-library name takes none: TypedHTML's `Span`
     shadows the standard library's with no ambiguity, which is `Swift.Span` in a file importing TypedHTML.
 15. **What TypedHTML refuses at compile time is tested**: each `Tests/CompileFail/*.swift` must fail to typecheck
-    against the built module with the error its first line names (`scripts/compile-fail.sh`, in the gate). Warnings
-    are errors there, as in a consuming package's build (46), so a deprecated overload naming its fix is a refusal
-    (42).
+    against the built module, its first error ending with the text its first line gives, so a fix lost from it or left
+    out of the line is refused (`scripts/compile-fail.sh`, in the gate). Warnings are errors there, as in a consuming
+    package's build (46), so a deprecated overload naming its fix is a refusal (42).
 16. **An attribute's keywords are one enum per keyword list**, named for the attribute (`Dir`, `Loading`); with its
     element's name in front when another row of the attributes table defines the same name (`InputType` and
     `ButtonType`) or when Foundation has the bare name (`FormMethod`: `Method` is the Objective-C
     runtime's, which Foundation re-exports). Attributes with one list share the enum of the shortest-named
     (`formmethod` takes `FormMethod`, `formenctype` `Enctype`), so an enum belongs to no element to nest in, and
     `Input.Type` would be the metatype. "The empty string", which the index lists beside the keyword it stands for,
-    is no case; a list the index leaves open (`button`'s `command`, `script`'s `type`) is `String`.
+    is no case; a list the index leaves open (`script`'s `type`) is `String`, but for `button`'s `command` (55).
 17. **Where the index is not followed exactly yet**, each a simplification a later stage may lift: the transparent
     elements but `a`, `ins` and `del` (`canvas`, `object`, `slot`) take and are `Phrasing`; a starred category,
     which holds under a condition (`link` and `meta` are phrasing only in the body), is not typed; `hidden` is a `Bool`
@@ -207,7 +207,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     stops at a refused name it has no fix for. On an element that takes no `aria:` or no `hx:`, a role, `aria-*` or htmx
     name (in `dataset:` too; `hx-swap-oob` excepted, 49) is refused saying so, naming no parameter the element lacks: `Col's attributes give hx-get, but
     Col takes no htmx attributes`, and for role and `aria-*` the reason the generator writes per element, ARIA in HTML's
-    for HTML's and the subset's for SVG's (30). A capital is refused on SVG's elements too, its fix the name in
+    for HTML's and the subset's for SVG's (30). An element that takes `aria:` and no `role:` (`Body`, 25) has `role` in its
+    own row, whose fix is to leave it out. A capital is refused on SVG's elements too, its fix the name in
     lowercase: the tokenizer lowers every attribute name and gives an SVG element's back its capitals (parsing.html,
     "adjust SVG attributes"), so the lowercase spelling is the same attribute and the one way; an SVG element compares
     its typed names without case, so `preserveaspectratio` on an `SVG` is refused naming `preserveAspectRatio:`. Accepting
@@ -401,8 +402,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
       which a consumer would download and build for one test), so a package building parts on TypedHTML applies them to
       its own library from its tests, naming the modules it may import and adding its own rules over the same tokens (a
       string or regex token keeps its literal's text, which the rules do not read as code, and any bytes lex without a
-      trap). That is the product's public surface, `lex`, `Token`, `SourceFinding` and `sourceFindings` (what ciderui's
-      Swift kit uses); what only `typedhtml-lint` and this package's tests use is `package`, so it can change with them.
+      trap). That and decision 63's init reader are the product's public surface, which
+      `thePublicSurfaceIsTheLexerTheRulesAndTheInitReader` holds; what only `typedhtml-lint` and this package's tests
+      use is `package`, so it can change with them.
       No compile-time check was found: the compiler accepts a stored `var` in a `Sendable` struct. Swift 6 already
       refuses a stored `static var`, so that rule only says why earlier.
     - The one exception is by shape, not by name: a stored `var` stands in a struct whose own inheritance clause is `~Copyable` (not a generic
@@ -646,7 +648,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
 42. **Text a name requires is `Words`; a link or button with no name is refused.** `Words` is text that names or
     stands for something: made from a literal, interpolated or not, as `ID` is, or from text made at run time by
     `Words(text)`, `nil` when it is blank (52), and refused where an element or
-    `ARIA` takes it, at that line (32, 53), when it is empty or ASCII whitespace alone. It is the type of each
+    `ARIA` takes it, at that line (32, 53), when it is blank (57). It is the type of each
     parameter whose specification gives the text no meaning empty: `ARIA(label:)` (accname-1.2.html skips an
     aria-label that is empty "when trimmed of whitespace") and `roledescription:` (wai-aria-1.2.html: not exposed
     when "empty or contains only whitespace characters"), `Alt.text` (`alt=""` is `.decorative`, so an empty `.text`
@@ -713,14 +715,15 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     a kit's element from a site's (a part passes the site's line to the elements it builds), so such a rule is a
     source rule, `typedhtml-lint`'s kind (40), built when a site needs it.
 
-45. **Every common mistake's first compile error names its fix.** Decision 5 made a rule: `docs/compile-errors.md` lists
-    the mistakes an agent makes writing pages (a prototype's 8, then each structure field given the wrong kind, a
-    `String` where a value made from a literal is taken, an enum given a literal, a required parameter left out, habits
-    from other libraries, a `Raw` reason from a `String`), each a `Tests/CompileFail` fixture but the 3 typos, which
-    test Swift, with how many first errors named the fix before and now. Those left cannot be: a misspelled type or
-    label (the compiler names no candidate), `Raw` and `InlineScript` behind their SPI and `HTMLWriter`'s internal init
-    (a public declaration of the name would redeclare it), and a part's `content` of the wrong type (a site's own type;
-    an unavailable default `content` is not taken as the protocol's witness, tried). Each fix is an unavailable
+45. **Every common mistake's first compile error names its fix.** Decision 5 made a rule: each
+    mistake an agent makes writing pages (a prototype's 8, then each structure field given the wrong kind, a `String`
+    where a value made from a literal is taken, an enum given a literal, a required parameter left out, habits from other
+    libraries, a `Raw` reason from a `String`) is a fixture of `Tests/CompileFail`, which holds its code and its first
+    error (15) and is the one list of them. An error names the fix when it says what to write, or when the change is
+    plain from it alone: wrap a value in a list, unwrap an optional, drop an argument, take a label it names, write the
+    type it names as the given one is written. A fixture whose error cannot says why on its second line. Before the rule
+    27 of 137 first errors named the fix, and with it 130. A misspelled type or label has no fixture, as it tests Swift:
+    the compiler names no candidate, and no declaration can stand for every misspelling. Each fix is an unavailable
     declaration (decision 50's seven are deprecated, for its reason), so none is a second way to write anything:
     - Beside each element's init, generated (`Sources/generate/Refusals.swift`): an init with one parameter typed as
       the mistake, required, so it matches only a call that makes it. A `String` for an `ID`, `[ID]`, `[Class]`,
@@ -799,9 +802,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     reads settings, or a `for <t> in package.targets { <t>.plugins = … }` gives it to the target. It refuses each that
     does not, at its `name:` line: `<path>/Package.swift:<line>: error: target <T> builds without the TypedHTMLLint
     plugin: add .plugin(name: "TypedHTMLLint", package: "TypedHTML") to its plugins:, or name it in
-    typedhtml-lint.txt as --unlinted <T>: <why it builds no page>` (one fix for a target with a `plugins:` list and one
-    without). A target that builds no page (a generator, the lint's own tests) is a line of `typedhtml-lint.txt`,
-    `--unlinted <target>: <reason>`, refused at its line without a reason, naming no `.target`, `.executableTarget` or
+    typedhtml-lint.txt as --unlinted <T>: <why it builds no page>`. A target that builds no page (a generator, the lint's
+    own tests) is a line of `typedhtml-lint.txt`, `--unlinted <target>: <reason>`, refused at its line without a reason, naming no `.target`, `.executableTarget` or
     `.testTarget` of the manifest (a target removed, or a `.binaryTarget`, which is not checked; taken when a target's
     name is not read, as it may be that one), or naming one that applies the plugin (a line no longer true); a passing
     run's summary adds `; <n> unlinted (<T>: <reason>; …)`, as it does the excluded files.
@@ -962,7 +964,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     (38's addition, for ciderui's dialog) was a `String`, so any text compiled, and ciderui kept its own enum to
     hold the button to HTML's list. It is `ButtonCommand`: form-elements.html's six keywords and `.custom`, which the
     init refuses unless it begins with "--" and holds no whitespace (a keyword HTML adds later cannot mean it). The
-    generator stops when the index's keywords are no longer the enum's (`buttonCommandKeywords`). `commandfor` was an
+    generator reads the enum's keywords from its source and stops when they are not the index's. `commandfor` was an
     `ID` already, held to the page by the check (33). A blank literal given where an init takes `Words` (`Hx(confirm:
     "")`, `Head(title: " ")`) compiled, as a literal makes `Words`, and only the init refused it: `hx-confirm=""`
     asks nothing, so the request went unasked. The generator reads each public type's init parameters that take
@@ -1052,8 +1054,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     in `SourceRules`, public as ciderui is its second user, reads each public init from the lexer's tokens: the
     dotted path of the types it is declared in (an extension's name as its type's), each parameter's label, type and
     default as written (a gap one space or none, so a closure, a string with `)`, `,` or an interpolation, a raw string
-    and a comment are read whole), its line, its declaration through its body's brace, whether it is unavailable, and
-    every type path the file declares. A generic or failable public init, or one under or holding `#if`, is unread
+    and a comment are read whole), its line, its declaration through its body's brace, whether it or a type it is in is
+    unavailable, and every type path the file declares. A generic or failable public init, or one under or holding `#if`, is unread
     with its line and reason, which a generator refuses or leaves out on purpose. Each token carries its source range
     (`Token.range`, package) so the reader quotes the source. Cost: `generate` depends on `SourceRules`, whose
     `ElementNames.generated.swift` it writes, so a generated file that stops compiling is mended by hand once, as

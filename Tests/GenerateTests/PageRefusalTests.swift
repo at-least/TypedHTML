@@ -1,4 +1,3 @@
-import Foundation
 import Testing
 
 @testable import generate
@@ -204,4 +203,20 @@ func anARIAInHTMLRowIdWithoutElStopsTheGenerator(id: String) {
     error?.description
       == "spec: html-aria.html: row \(id) has no el- prefix, where an id is el- and an element or input type (el-\(id)) or a row of htmlARIAVariantRows or htmlARIANotWalkedRows: key it in Sources/generate/ARIA.swift"
   )
+}
+
+/// Decision 55: a keyword the enum misspells or lacks stops the generator, as does one the page gains.
+@Test(arguments: [
+  ("case .showModal: \"show-modal\"", "case .showModal: \"show-modals\""),
+  ("    case .showModal: \"show-modal\"\n", ""),
+])
+func aButtonCommandThatIsNotThePagesStopsTheGenerator(written: String, changed: String) throws {
+  var inputs = try Inputs(root: packageRoot)
+  let file = try #require(inputs.librarySources.firstIndex { $0.contains(written) })
+  inputs.librarySources[file].replace(written, with: changed)
+  let error = #expect(throws: SpecError.self) { try generate(inputs) }
+  #expect(
+    error?.description.hasPrefix(
+      #"spec: indices.html's command keywords are ["close", "hide-popover", "request-close", "show-modal", "show-popover", "toggle-popover"], where Sources/TypedHTML/ButtonCommand.swift writes ["close", "hide-popover", "request-close", "show-"#
+    ) == true, "\(String(describing: error))")
 }

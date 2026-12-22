@@ -37,7 +37,8 @@ struct Emitter {
     spec.elements.flatMap { element in
       typeNames(element).map { name in
         TypedAttributesRow(
-          typeName: name, own: element.refusedAttributes, globals: .html,
+          typeName: name, own: element.refusedAttributes + refusedRole(element, typeName: name),
+          globals: .html,
           ariaRefusal: ariaRefusal(element, typeName: name), takesHx: element.allowance.allowsARIA)
       }
     }
@@ -45,6 +46,13 @@ struct Emitter {
 
   var htmlGlobals: [(key: String, value: String)] {
     globalAttributes.map { ($0.name, "pass it as \(lowerCamel($0.name)):") }
+  }
+
+  /// An element that takes `aria:` and no `role:` refuses `role` by its own row, as the rule every element shares names
+  /// the parameter `role:` (decision 28).
+  private func refusedRole(_ element: Element, typeName: String) -> [(name: String, fix: String)] {
+    element.allowance.allowsARIA && !element.allowance.allowsRole
+      ? [("role", "ARIA in HTML allows \(typeName) no role but its own: leave it out")] : []
   }
 
   private func ariaRefusal(_ element: Element, typeName: String) -> String? {
@@ -389,7 +397,7 @@ struct Emitter {
     case .children(.nothing):
       break
     case .fields(let fields):
-      render += fieldWrites(fields, element: element.name)
+      render += fieldWrites(fields)
     }
     if !voidElements.contains(element.name) {
       render += "    writer.endTag(\"\(element.name)\")\n"
@@ -468,7 +476,7 @@ struct Emitter {
     return "\(type) is not flow content: put it in \(list)"
   }
 
-  private func fieldWrites(_ fields: [Field], element: String) -> String {
+  private func fieldWrites(_ fields: [Field]) -> String {
     var out = ""
     var after: String?
     for field in fields {

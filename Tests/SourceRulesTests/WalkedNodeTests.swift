@@ -14,7 +14,7 @@ import Testing
   where file.hasSuffix(".swift") {
     let tokens = lex(try String(contentsOf: sources.appending(path: file), encoding: .utf8))
     for declaration in declarations(in: tokens)
-    where declaration.keyword != "protocol" && !isUnavailable(declaration, in: tokens) {
+    where declaration.keyword != "protocol" && !declaration.isUnavailable {
       conformances[declaration.name, default: []].formUnion(declaration.inherited)
     }
   }
@@ -27,9 +27,4 @@ import Testing
   let walkedNonElements = conformances.filter { $0.value.contains("WalkedNode") }.keys
     .filter { !elementTypeNames.contains($0) }.sorted()
   #expect(walkedNonElements == ["Array", "KitRefusal", "Optional", "String", "Words"])
-}
-
-private func isUnavailable(_ declaration: Declaration, in tokens: [Token]) -> Bool {
-  tokens.firstIndex { $0.line == declaration.line && $0.text == declaration.keyword }
-    .map { Modifiers(before: $0, in: tokens).isUnavailable } ?? false
 }

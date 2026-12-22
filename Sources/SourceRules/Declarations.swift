@@ -82,18 +82,20 @@ private func beforeAttributes(of index: Int, in tokens: [Token]) -> Int {
   return start
 }
 
-struct Declaration {
-  let keyword: String
-  let name: String
+package struct Declaration {
+  package let keyword: String
+  package let name: String
   let line: Int
-  let inherited: [String]
+  package let inherited: [String]
+  package let isPublic: Bool
+  let isUnavailable: Bool
 
   var callName: String {
     String(name.split(separator: ".").last ?? Substring(name))
   }
 }
 
-func declarations(in tokens: [Token]) -> [Declaration] {
+package func declarations(in tokens: [Token]) -> [Declaration] {
   var found: [Declaration] = []
   for (index, keyword) in tokens.enumerated()
   where typeKeywords.contains(keyword.code) {
@@ -120,10 +122,11 @@ func declarations(in tokens: [Token]) -> [Declaration] {
         position = afterAngles(from: position + 1, in: tokens)
       }
     }
+    let modifiers = Modifiers(before: index, in: tokens)
     found.append(
       Declaration(
         keyword: keyword.text, name: names.joined(separator: "."), line: keyword.line,
-        inherited: inherited))
+        inherited: inherited, isPublic: modifiers.isPublic, isUnavailable: modifiers.isUnavailable))
   }
   return found
 }

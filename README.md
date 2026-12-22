@@ -42,7 +42,7 @@ let html = page.render().html
 P, or use Span". Nor does an `Li` outside a list ("Li is not flow content: put it in Ol(items:), Ul(items:) or
 Menu(items:)"), a `Head` without its title, or a `Div` among a `Ul`'s items: an element whose children are fixed kinds
 (a list, a table, a `select`, the document) takes them by named fields. Each common mistake's first error names its
-fix: `docs/compile-errors.md` lists them.
+fix: `Tests/CompileFail` holds each mistake with its error.
 
 htmx's attributes are typed too (`hx: Hx(request: .post("/subscribe"), target: .id(email))`), as are ARIA's
 (`aria: ARIA(label: "Close")`, only where ARIA in HTML allows them) and the SVG icon sets draw. What TypedHTML
