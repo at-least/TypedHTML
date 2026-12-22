@@ -211,7 +211,8 @@ private let patternBefore: Set<String> = ["if", "guard", "while", "case", ",", "
 
 private struct BodyCounter: ~Copyable {
   enum Frame {
-    case body(index: Int)
+    /// `header` is what waited for its `{` around a closure in it: the `if` of `if rows.contains(where: { … }) {`.
+    case body(index: Int, header: Pending? = nil)
     case block
   }
 
@@ -284,7 +285,7 @@ private struct BodyCounter: ~Copyable {
 
   private var currentBody: Int? {
     for frame in frames.reversed() {
-      if case .body(let index) = frame { return index }
+      if case .body(let index, _) = frame { return index }
     }
     return initializer?.index
   }
@@ -342,13 +343,13 @@ private struct BodyCounter: ~Copyable {
         } else {
           let around = currentBody.map { bodies[$0].name } ?? "the file"
           let name = around.hasPrefix("a closure in ") ? around : "a closure in \(around)"
-          frames.append(.body(index: recordBody(name, line: token.line)))
+          frames.append(.body(index: recordBody(name, line: token.line), header: pending))
         }
         pending = nil
       case "}":
-        if !frames.isEmpty { frames.removeLast() }
+        let closed = frames.popLast()
         if let declared = initializer, declared.frames > frames.count { initializer = nil }
-        pending = nil
+        if case .body(_, let header)? = closed { pending = header } else { pending = nil }
       case "=":
         guard let property = pending, property.isProperty else { break }
         pending = nil

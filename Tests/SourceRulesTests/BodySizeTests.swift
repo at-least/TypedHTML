@@ -87,6 +87,19 @@ func aClosureIsABodyOfItsOwn(source: String, want: [String]) {
   #expect(sizes(source) == ["Page.swift:1: f: 6", "Page.swift:14: a closure in f: 1"])
 }
 
+/// A closure inside a head, a statement's or a function's own, leaves the block after it to the body it is of.
+@Test func aClosureInAHeadLeavesItsBlockToTheBodyAroundIt() {
+  let source = """
+    func page(items: [Int], kept: (Int) -> Bool = { $0 > 0 }) -> [any Flow] {
+      if items.contains(where: { $0 > 0 }) { return [Hr()] }
+      while next(items.map { $0 + 1 }) { out.append(Hr()) }
+      return [Hr()]
+    }
+    """
+  #expect(
+    sizes(source).filter { !$0.contains("a closure in") } == ["Page.swift:1: page: 3"])
+}
+
 @Test func eachDeclarationIsItsBody() {
   let source = """
     let banner = Div(children: [P(children: [])])
