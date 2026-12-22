@@ -21,7 +21,9 @@ import Testing
   let mark = "/Sources/*/*.generated.swift linguist-generated"
   let marks = try String(contentsOfFile: packageRoot + "/.gitattributes", encoding: .utf8)
   #expect(
-    marks.split(separator: "\n").filter { $0.hasSuffix(" linguist-generated") } == [mark[...]],
+    marks.split(separator: "\n").filter {
+      !$0.hasPrefix("#") && $0.contains("linguist-generated")
+    } == [mark[...]],
     ".gitattributes: its one linguist-generated line is \(mark)")
   let named = try FileManager.default.subpathsOfDirectory(atPath: packageRoot + "/Sources")
     .filter { $0.hasSuffix(".generated.swift") }.map { "Sources/" + $0 }
