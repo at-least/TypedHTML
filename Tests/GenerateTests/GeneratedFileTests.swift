@@ -32,6 +32,28 @@ import Testing
     "a file swift run generate does not write is named *.generated.swift: give it another name")
 }
 
+/// Each file of spec/, by its path below it.
+private func specFiles() throws -> [String] {
+  files(among: try FileManager.default.subpathsOfDirectory(atPath: packageRoot + "/spec"))
+}
+
+/// The paths that are neither a folder's nor of what a system leaves in one, as .DS_Store.
+private func files(among paths: [String]) -> [String] {
+  paths.sorted().filter { path in
+    !paths.contains { $0.hasPrefix(path + "/") } && !path.contains("/.") && !path.hasPrefix(".")
+  }
+}
+
+@Test func aFolderAndWhatASystemLeavesInOneAreNoFilesOfSpec() {
+  let paths = [".DS_Store", "films", "films/.DS_Store", "films/a.html", "cast.html"]
+  #expect(files(among: paths) == ["cast.html", "films/a.html"])
+}
+
+/// The files of spec/ that are copies of another's, which leaves out those written here.
+private func pinnedFiles(of files: [String]) -> [String] {
+  files.filter { $0 != "README.md" && $0 != "gomponents/versions" && !$0.hasSuffix(".date") }
+}
+
 /// The line of .gitattributes that marks a pinned file of spec/: its folder's pages or Go sources by their ending, any
 /// other file by its name.
 private func vendoredMark(_ path: String) -> String {
@@ -43,14 +65,8 @@ private func vendoredMark(_ path: String) -> String {
 
 /// A review leaves out what .gitattributes marks, so each pinned file of spec/ is marked and none of ours is.
 @Test func theFilesMarkedVendoredAreThePinnedOnesOfSpec() throws {
-  let paths = try FileManager.default.subpathsOfDirectory(atPath: packageRoot + "/spec")
-  // Neither a folder nor what a system leaves in one, as .DS_Store.
-  let files = paths.filter { path in
-    !paths.contains { $0.hasPrefix(path + "/") } && !path.contains("/.") && !path.hasPrefix(".")
-  }
-  let pinned = files.filter {
-    $0 != "README.md" && $0 != "gomponents/versions" && !$0.hasSuffix(".date")
-  }
+  let files = try specFiles()
+  let pinned = pinnedFiles(of: files)
   let marks = try String(contentsOfFile: packageRoot + "/.gitattributes", encoding: .utf8)
     .split(separator: "\n").map(String.init)
     .filter { !$0.hasPrefix("#") && $0.contains("linguist-vendored") }
@@ -65,6 +81,114 @@ private func vendoredMark(_ path: String) -> String {
     #expect(
       files.contains(page.dropLast(5) + ".date"),
       "spec/\(page) is marked as a pinned page and has no .date file naming its URL")
+  }
+}
+
+/// spec/README.md's list tells what the code reads each pinned file for, so it names each, and nothing that is gone.
+@Test func theListOfSpecsReadmeAgreesWithItsFiles() throws {
+  let readme = try String(contentsOfFile: packageRoot + "/spec/README.md", encoding: .utf8)
+  let (unlisted, gone) = listDisagreements(readme: readme, files: try specFiles())
+  for (entry, files) in unlisted {
+    let purpose = entry.hasSuffix("/") ? "its files" : "it"
+    Issue.record(
+      """
+      \(files.map { "spec/" + $0 }.joined(separator: ", ")): pinned, and the list in spec/README.md has no \
+      `\(entry)`, where it names each pinned file in backticks, one in a folder by the folder its item begins with: \
+      add to the list the line "- `\(entry)`: <what the code follows \(purpose) for>", or, where the list still has it \
+      by an old name, write `\(entry)` in place of that name
+      """)
+  }
+  for (line, name) in gone {
+    Issue.record(
+      """
+      spec/README.md:\(line): the list names `\(name)`, and spec/ holds no such \
+      \(name.hasSuffix("/") ? "folder" : "file"), where each one the list names is there, by its name or its path \
+      below spec/. Where the code follows it, put it into spec/ as the first paragraph of spec/README.md describes a \
+      page and its .date; where spec/ has it by another name, write that name in place of `\(name)`; where the code \
+      follows it no more, take `\(name)` and what is said of it out of the list; where the words mean no file of \
+      spec/, write them without the backticks
+      """)
+  }
+}
+
+@Test(arguments: [
+  // A page is named in backticks, on any line of an item, and its .date needs no name.
+  (
+    "- `films.html`: a\n- `cast.html`: b,\n  `crew.html`: c", ["films.html", "films.date"],
+    ["2: cast.html", "3: crew.html"]
+  ),
+  ("- `films.html`: a,\n  `cast.html`: b", ["cast.html", "films.html"], []),
+  (
+    "- films.html, crew.html, cast.html: a", ["films.html", "crew.html", "cast.html"],
+    ["no cast.html for cast.html", "no crew.html for crew.html", "no films.html for films.html"]
+  ),
+  // Code broken over two lines takes no name after it for its own.
+  ("- `a\n  b` and `films.html`: c", ["films.html"], []),
+  // The name is the file's whole name.
+  ("- `new-films.html`: a", ["films.html", "new-films.html"], ["no films.html for films.html"]),
+  // The text before and after the list is not the list.
+  (
+    "As `films.html`.\n\n- `cast.html`: a\n\n`films.html` is free.", ["cast.html", "films.html"],
+    ["no films.html for films.html"]
+  ),
+  ("As `films.html`.\n\n- `cast.html`: a\n\n`films.html` is free.", [], ["3: cast.html"]),
+  // A folder's files are named by the folder an item begins with, not by a mention of it or by their own names.
+  ("- `films/`: a", ["films/a.html", "films/old/b.txt"], []),
+  (
+    "- `cast/`: a", ["films/a.html", "films/old/b.txt"],
+    ["no films/ for films/a.html, films/old/b.txt", "1: cast/"]
+  ),
+  ("- `cast.html`: as `films/`", ["cast.html", "films/a.html"], ["no films/ for films/a.html"]),
+  ("- `a.html`: b", ["films/a.html"], ["no films/ for films/a.html"]),
+  ("- `films/`: a", ["a.html"], ["no a.html for a.html", "1: films/"]),
+  // Beside its folder a file may be named, alone or by its path, by its whole name.
+  ("- `films/`: `a.html`, `films/b.html`", ["films/a.html", "films/b.html"], []),
+  ("- `films/`: `a.html`", ["films/cinema.html"], ["1: a.html"]),
+  // A name is a file's by its ending; an ending alone, a pattern, a URL and other code are none.
+  ("- `films/`: `films.date`, `a.go.txt`", ["films/a.html"], ["1: films.date", "1: a.go.txt"]),
+  ("- `films/`: `films/new_b-1.2.html`", ["films/a.html"], ["1: films/new_b-1.2.html"]),
+  (
+    "- `films/`: `.html`, `*.html`, `https://example.com/a.html`, `Films.swift`, `video`, `cast/`",
+    ["films/a.html"], []
+  ),
+  // A pinned file of another ending is named as any is.
+  ("- `LICENSE`: a", ["LICENSE"], []),
+])
+func theListOfSpecsReadmeIsReadByItsItems(readme: String, files: [String], want: [String]) {
+  let (unlisted, gone) = listDisagreements(readme: readme, files: files)
+  let got =
+    unlisted.map { "no \($0.entry) for \($0.files.joined(separator: ", "))" }
+    + gone.map { "\($0.line): \($0.name)" }
+  #expect(got == want)
+}
+
+/// The pinned files the list of spec/README.md does not name, under the name it would have them by, and the names of
+/// files and folders in the list that `files` does not hold, each with its line.
+private func listDisagreements(readme: String, files: [String]) -> (
+  unlisted: [(entry: String, files: [String])], gone: [(line: Int, name: String)]
+) {
+  let names = namesListed(in: readme)
+  let entries = Dictionary(grouping: pinnedFiles(of: files)) { path in
+    path.firstIndex(of: "/").map { String(path[...$0]) } ?? path
+  }
+  let unlisted = entries.filter { entry, _ in !names.contains { $0.name == entry } }
+    .sorted { $0.key < $1.key }.map { (entry: $0.key, files: $0.value) }
+  let gone = names.filter { _, name in
+    if name.hasSuffix("/") { return !files.contains { $0.hasPrefix(name) } }
+    let isFile = name.wholeMatch(of: /[A-Za-z0-9_][A-Za-z0-9_.\/\-]*\.(html|date|go\.txt)/) != nil
+    return isFile && !files.contains { ("/" + $0).hasSuffix("/" + name) }
+  }
+  return (unlisted, gone)
+}
+
+/// What the list's items have in backticks, a folder only where an item begins with it: another is a mention, as the
+/// folder of another repository a file was copied from.
+private func namesListed(in readme: String) -> [(line: Int, name: String)] {
+  let lines = readme.split(separator: "\n", omittingEmptySubsequences: false)
+  return lines.enumerated().flatMap { index, line -> [(line: Int, name: String)] in
+    guard line.hasPrefix("- ") || line.hasPrefix("  ") else { return [] }
+    return line.matches(of: /`([^`\s]+)`/).map { (line: index + 1, name: String($0.output.1)) }
+      .filter { !$0.name.hasSuffix("/") || line.hasPrefix("- `\($0.name)`") }
   }
 }
 

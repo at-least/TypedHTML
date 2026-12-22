@@ -8,6 +8,11 @@ under `Sources` or `Tests` cites by a file's name ending in `.html`, as `popover
 It reads no other text and no citation without such a name, so a page that DESIGN.md alone cites, or a source a
 comment cites by its title, as RFC 5646, may have no file here.
 
+The list names each pinned file in backticks, one in a folder by the folder its item begins with, and names no such
+folder and no `.html`, `.date` or `.go.txt` file that is not here: `theListOfSpecsReadmeAgreesWithItsFiles`
+(`Tests/GenerateTests/GeneratedFileTests.swift`) fails with each file it lacks and each such name whose file
+or folder is gone. What an item says of a file no test reads.
+
 - `indices.html`: the elements table, the attributes table, and the element content categories table, which the
   generator reads for the page check's interactive (with its conditions), sectioning, heading and labelable elements
   (decision 33).
