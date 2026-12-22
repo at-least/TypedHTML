@@ -373,6 +373,11 @@ private struct BodyCounter: ~Copyable {
         let pattern = tuplePattern(at: index + 1)
         pending = Pending(
           body: (pattern.name, token.line), depth: depth, isProperty: true, line: pattern.endLine)
+      case "while" where endsARepeat(at: index, in: tokens):
+        break
+      case _
+      where typeKeywords.contains(token.code) && declaredNames(after: index, in: tokens) == nil:
+        break
       case _ where blockKeywords.contains(token.code):
         pending = Pending(body: nil, depth: depth, isProperty: false, line: token.line)
       case _ where accessors.contains(token.code) && next?.code == "{":

@@ -379,10 +379,12 @@ func unquoted(_ name: String) -> String {
     ? String(name.dropFirst().dropLast()) : name
 }
 
-/// Whether the `while` at `index` is a `repeat`'s, whose condition ends with its line and opens no block.
+/// Whether the `while` at `index` is a `repeat`'s, whose condition opens no block.
 func endsARepeat(at index: Int, in tokens: [Token]) -> Bool {
-  index > 0 && tokens[index].code == "while" && tokens[index - 1].code == "}"
-    && tokens[index].line == tokens[index - 1].line
+  guard index > 0, tokens[index].code == "while", tokens[index - 1].code == "}",
+    let open = matchingOpen(before: index - 1, in: tokens), open > 0
+  else { return false }
+  return tokens[open - 1].code == "repeat"
 }
 
 /// Whether the bracket at `open` stands right after an expression, so that it calls it or subscripts it.

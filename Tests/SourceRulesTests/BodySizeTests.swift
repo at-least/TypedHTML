@@ -100,6 +100,19 @@ func aClosureIsABodyOfItsOwn(source: String, want: [String]) {
     sizes(source).filter { !$0.contains("a closure in") } == ["Page.swift:1: page: 3"])
 }
 
+/// A word that opens no block leaves the closure after it a closure: the `while` that ends a `repeat`, whose condition
+/// may hold one of its own, and a variable named as the type keyword `actor`, which Swift takes for a name.
+@Test(arguments: [
+  "repeat { n += 1 } while rows.contains(where: { $0 == n })",
+  "repeat {\n n += 1\n }\n while rows.contains(where: { $0 == n })",
+  "let actor = actors.first(where: { $0.lead })",
+])
+func aWordThatOpensNoBlockLeavesTheClosureAfterIt(statement: String) {
+  let source =
+    "func list() -> [Li] {\n \(statement)\n return rows.map { _ in Li(children: [Hr()]) }\n}"
+  #expect(sizes(source).map { $0.drop { $0 != " " } } == [" a closure in list: 2"])
+}
+
 @Test func eachDeclarationIsItsBody() {
   let source = """
     let banner = Div(children: [P(children: [])])
