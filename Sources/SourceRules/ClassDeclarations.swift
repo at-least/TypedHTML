@@ -143,7 +143,7 @@ struct ClassDeclarations {
   private var variables: [String: [(body: Range<Int>, shape: ClassShape)]] = [:]
   private var scopes: [Scope] = []
   /// Each `if`'s, `while`'s, `for`'s and `catch`'s head, from its keyword to its `{`, with the `}` of its block. What a
-  /// `guard` binds is known after it, in the body around it, so its head is none of these.
+  /// `guard` binds is known in the body around it, so its head is none of these.
   private var heads: [(tokens: Range<Int>, close: Int)] = []
   private var types: [(name: String, body: Range<Int>)] = []
 
@@ -239,14 +239,16 @@ struct ClassDeclarations {
     }
   }
 
-  /// Where a name declared at `index` is known: from there to the end of the block whose head binds it, or in the body
-  /// it stands in.
+  /// Where a name declared at `index` is known: from there to the end of the block whose head binds it, or of the body
+  /// it stands in; a property's and a file's own in the whole of that body.
   private func reach(ofNameAt index: Int) -> Range<Int> {
     let body = scopes.last?.body ?? 0..<Int.max
-    guard let head = heads.last(where: { $0.tokens.contains(index) }),
+    if let head = heads.last(where: { $0.tokens.contains(index) }),
       scopes.isEmpty || head.tokens.lowerBound > body.lowerBound
-    else { return body }
-    return index..<head.close
+    {
+      return index..<head.close
+    }
+    return scopes.isEmpty || scopes.last?.type != nil ? body : index..<body.upperBound
   }
 
   private mutating func readParameters(of callee: String, after index: Int) {

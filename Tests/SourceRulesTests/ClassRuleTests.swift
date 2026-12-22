@@ -348,6 +348,10 @@ func aListOfClassesIsReadThroughItsMethods(expression: String) {
   "func f() { repeat { n += 1 } while n < 9\n let label: Class = \"c-1\"\n if on { label = \"c-2\" }\n label = \"c-3\" }",
   "func f() { guard let label: Class = maybe else { return }\n label = \"c-1\" }",
   "extension Part { func paint(_ label: Class, in box: Box) {}\n func f() { label = \"x-1\" } }",
+  "struct Part { var label: String\n func f() { label = \"x-1\"\n guard let label: Class = maybe else { return }\n label = \"c-1\" } }",
+  "struct Part { var label: String\n func f() { label = \"x-1\"\n var label: Class = \"c-1\"\n label = \"c-2\" } }",
+  "struct Part { func f() { tone = \"c-1\" }\n var tone: Class }",
+  "struct Part { var label: Class\n func f() { if all({ let label = words; return label == \"x-1\" }) { label = \"c-1\" } } }",
 ])
 func aNameIsReadWhereItIsDeclared(source: String) {
   let words = lex(source).filter { $0.kind == .string }.map(\.text)
