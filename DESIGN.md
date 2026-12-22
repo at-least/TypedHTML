@@ -92,9 +92,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     typechecking each bare name beside `import Foundation`. A standard-library name takes none: TypedHTML's `Span`
     shadows the standard library's with no ambiguity, which is `Swift.Span` in a file importing TypedHTML.
 15. **What TypedHTML refuses at compile time is tested**: each `Tests/CompileFail/*.swift` must fail to typecheck
-    against the built module with the error its first line names (`scripts/compile-fail.sh`, in the gate). Warnings
-    are errors there, as in a consuming package's build (46), so a deprecated overload naming its fix is a refusal
-    (42).
+    against the built module, its first error ending with the text its first line gives, so a fix lost from it or left
+    out of the line is refused (`scripts/compile-fail.sh`, in the gate). Warnings are errors there, as in a consuming
+    package's build (46), so a deprecated overload naming its fix is a refusal (42).
 16. **An attribute's keywords are one enum per keyword list**, named for the attribute (`Dir`, `Loading`); with its
     element's name in front when another row of the attributes table defines the same name (`InputType` and
     `ButtonType`) or when Foundation has the bare name (`FormMethod`: `Method` is the Objective-C
@@ -714,14 +714,15 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     a kit's element from a site's (a part passes the site's line to the elements it builds), so such a rule is a
     source rule, `typedhtml-lint`'s kind (40), built when a site needs it.
 
-45. **Every common mistake's first compile error names its fix.** Decision 5 made a rule: `docs/compile-errors.md` lists
-    the mistakes an agent makes writing pages (a prototype's 8, then each structure field given the wrong kind, a
-    `String` where a value made from a literal is taken, an enum given a literal, a required parameter left out, habits
-    from other libraries, a `Raw` reason from a `String`), each a `Tests/CompileFail` fixture but the 3 typos, which
-    test Swift, with how many first errors named the fix before and now. Those left cannot be: a misspelled type or
-    label (the compiler names no candidate), `Raw` and `InlineScript` behind their SPI and `HTMLWriter`'s internal init
-    (a public declaration of the name would redeclare it), and a part's `content` of the wrong type (a site's own type;
-    an unavailable default `content` is not taken as the protocol's witness, tried). Each fix is an unavailable
+45. **Every common mistake's first compile error names its fix.** Decision 5 made a rule: each
+    mistake an agent makes writing pages (a prototype's 8, then each structure field given the wrong kind, a `String`
+    where a value made from a literal is taken, an enum given a literal, a required parameter left out, habits from other
+    libraries, a `Raw` reason from a `String`) is a fixture of `Tests/CompileFail`, which holds its code and its first
+    error (15) and is the one list of them. An error names the fix when it says what to write, or when the change is
+    plain from it alone: wrap a value in a list, unwrap an optional, drop an argument, take a label it names, write the
+    type it names as the given one is written. A fixture whose error cannot says why on its second line. Before the rule
+    27 of 137 first errors named the fix, and with it 130. A misspelled type or label has no fixture, as it tests Swift:
+    the compiler names no candidate, and no declaration can stand for every misspelling. Each fix is an unavailable
     declaration (decision 50's seven are deprecated, for its reason), so none is a second way to write anything:
     - Beside each element's init, generated (`Sources/generate/Refusals.swift`): an init with one parameter typed as
       the mistake, required, so it matches only a call that makes it. A `String` for an `ID`, `[ID]`, `[Class]`,

@@ -1,4 +1,5 @@
 // error: cannot convert value of type 'Block' to expected element type 'any Phrasing'
+// names no fix: a site's own part type: no extension can make every FlowPart unavailably Phrasing
 import TypedHTML
 
 struct Block: FlowPart {
