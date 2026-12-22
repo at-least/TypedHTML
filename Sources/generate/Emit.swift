@@ -397,7 +397,7 @@ struct Emitter {
     case .children(.nothing):
       break
     case .fields(let fields):
-      render += fieldWrites(fields, element: element.name)
+      render += fieldWrites(fields)
     }
     if !voidElements.contains(element.name) {
       render += "    writer.endTag(\"\(element.name)\")\n"
@@ -476,7 +476,7 @@ struct Emitter {
     return "\(type) is not flow content: put it in \(list)"
   }
 
-  private func fieldWrites(_ fields: [Field], element: String) -> String {
+  private func fieldWrites(_ fields: [Field]) -> String {
     var out = ""
     var after: String?
     for field in fields {
