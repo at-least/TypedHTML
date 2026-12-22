@@ -180,3 +180,39 @@ private func missing(_ id: String, _ attribute: String = "for", path: String = "
     ]))
   #expect(lines(page) == [])
 }
+
+private func spanning(_ span: String) -> Col {
+  Col(attributes: [Attribute(name: "span", value: span)])
+}
+
+/// tables.html: a col's span of 0 is 1.
+@Test func aColumnGroupHeaderUnderAColOfSpanZeroPasses() {
+  let page = Table(
+    colgroups: [Colgroup(cols: [spanning("0"), spanning("0")])],
+    rows: .rows([Tr(cells: [Th(children: []), Th(scope: .colgroup, children: [])])]))
+  #expect(lines(page) == [])
+}
+
+/// tables.html: a col's span over 1000 is 1000, so spans as large as an Int add up without overflowing.
+@Test(arguments: [["1001"], ["\(Int.max)"], ["\(Int.max)0"], ["500", "500"]])
+func aColumnGroupHeaderPastAThousandColumnsOfAColIsRefused(spans: [String]) {
+  let page = Table(
+    colgroups: [Colgroup(cols: spans.map(spanning))],
+    rows: .rows([
+      Tr(cells: [
+        Td(colspan: 1000, children: []),
+        Th(scope: .colgroup, children: [], fileID: "Pages/Jobs.swift", line: 42),
+      ])
+    ]))
+  #expect(
+    lines(page) == [
+      "Pages/Jobs.swift:42: table > tr > th: <th scope=colgroup> outside a column group: give the table a Colgroup over its column, or give it scope: .col"
+    ])
+}
+
+@Test func colSpansWhoseSumIsPastAnIntAreCounted() {
+  let page = Table(
+    colgroups: [Colgroup(cols: [spanning("\(Int.max)"), spanning("1")])],
+    rows: .rows([Tr(cells: [Th(scope: .colgroup, children: [])])]))
+  #expect(lines(page) == [])
+}

@@ -325,7 +325,7 @@ private func scopeRules(_ visit: Visit) -> [Broken] {
     else { return [] }
     let column = column(of: cell, inRowsOf: group)
     let grouped = table.children.filter { $0.name == "colgroup" }.reduce(0) { total, group in
-      total + max(1, group.children.reduce(0) { $0 + span($1["span"]) })
+      total + max(1, group.children.reduce(0) { $0 + columnSpan($1["span"]) })
     }
     guard column >= grouped else { return [] }
     return [
@@ -338,13 +338,17 @@ private func scopeRules(_ visit: Visit) -> [Broken] {
   }
 }
 
-private func span(_ value: String?) -> Int {
-  value.flatMap { Int($0) } ?? 1
-}
-
-/// tables.html's clamps on a cell's colspan and rowspan.
-private let colspanLimit = 1_000
+/// tables.html's clamps on a col's span and a cell's colspan, and on a cell's rowspan.
+private let columnSpanLimit = 1_000
 private let rowspanLimit = 65_534
+
+/// The columns a col's span or a cell's colspan covers: 1 for a value absent, not a number or 0. Its leading digits are
+/// the number (common-microsyntaxes.html's rules for parsing non-negative integers), however many they are.
+private func columnSpan(_ value: String?) -> Int {
+  let digits = (value ?? "").utf8.drop { isASCIIWhitespace($0) || $0 == UInt8(ascii: "+") }
+    .prefix(while: isASCIIDigit)
+  return max(1, digits.reduce(0) { min($0 * 10 + Int($1 - UInt8(ascii: "0")), columnSpanLimit) })
+}
 
 /// tables.html's algorithm for processing rows, where a rowspan of 0 spans to the end of the row group.
 private func column(of cell: CheckedElement, inRowsOf group: CheckedElement) -> Int {
@@ -354,7 +358,7 @@ private func column(of cell: CheckedElement, inRowsOf group: CheckedElement) -> 
     for current in row.children where current.name == "td" || current.name == "th" {
       while x < rowsLeft.count && rowsLeft[x] > 0 { x += 1 }
       if current === cell { return x }
-      let columns = min(max(span(current["colspan"]), 1), colspanLimit)
+      let columns = columnSpan(current["colspan"])
       let rowspan = current["rowspan"].flatMap { Int($0) } ?? 1
       let rows = rowspan == 0 ? Int.max : min(max(rowspan, 1), rowspanLimit)
       if rowsLeft.count < x + columns {

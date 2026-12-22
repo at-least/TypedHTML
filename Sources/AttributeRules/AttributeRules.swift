@@ -273,7 +273,7 @@ package func isASCIILetter(_ byte: UInt8) -> Bool {
   isASCIIUpper(byte) || isASCIILower(byte)
 }
 
-func isASCIIDigit(_ byte: UInt8) -> Bool {
+package func isASCIIDigit(_ byte: UInt8) -> Bool {
   byte >= 0x30 && byte <= 0x39
 }
 
