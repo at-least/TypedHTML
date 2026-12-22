@@ -934,8 +934,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     would be silent there. `sourceFindings` refuses `fatalError` with the other traps (an unavailable init's body,
     `fatalError("unavailable")`, aside), and a test applies it to `Sources/TypedHTML` and `Sources/AttributeRules`;
     the tools that run while a site builds (the generator, `typedhtml-lint`, the plugin) may stop a build with it.
-    It refuses a force unwrap, `as!` and `try!` there too (a `!` first on its line, after `switch`, or after `try`
-    with a space between, is the prefix not), each a trap on a value the code did not expect, and so
+    It refuses a force unwrap, `as!` and `try!` there too (a `!` that does not touch what stands before it is the
+    prefix not), each a trap on a value the code did not expect, and so
     does `typedhtml-lint` in every target a site builds pages in: one `!` meeting a `nil` ends the server as a trap
     did. What no source rule reads, an index out of range or an arithmetic overflow, was read by hand at each place a
     page's value reaches one (the timing above, tables.html's clamps on a span, the cap). `scripts/release-trap.sh`
@@ -975,7 +975,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
 56. **No pointer in a page, and one in the library.** Strict memory safety (54) does not refuse an unsafe construct:
     it asks that each be marked `unsafe`, after which it compiles. A page handles no pointer, so `typedhtml-lint`
     refuses in a site's target the `unsafe` marker (an expression after it on its line, a prefix operator or a
-    leading dot included; a variable named `unsafe` is a name) and attribute (and `nonisolated(unsafe)`), an `Unsafe…`
+    leading dot included; a variable or a label named `unsafe` is a name) and attribute (and `nonisolated(unsafe)`), an `Unsafe…`
     pointer type and `unsafeBitCast`, `unsafeDowncast` and `unsafeAddress`; a file of the server's that must handle
     bytes is excluded in `typedhtml-lint.txt` with its reason (40). `sourceFindings` refuses the same in the library but one
     line, the writer's copy of a `StaticString`'s bytes inside `withUTF8Buffer` (its buffer the binary's, alive for

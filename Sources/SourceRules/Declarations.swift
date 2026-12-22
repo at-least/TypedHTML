@@ -149,18 +149,17 @@ func afterAngles(from position: Int, in tokens: [Token]) -> Int {
 }
 
 /// Decision 53: "as!", "try!" or "a force unwrap (!)" where the token at `index` is one, each a trap on a value the
-/// code did not expect. A postfix "!" stands right after a name, ")" or "]" on its line; a prefix one after an
-/// operator, a keyword that starts an expression, or a line's end, as Swift reads an operator with space before it as
-/// prefix. After `try`, the `!` is try! only with no space between them: `try !g()` negates what g returns.
+/// code did not expect. Swift takes a "!" as postfix only where it touches the name, the ")" or the "]" before it, so
+/// `try !g()` negates what g returns, and in `"\(name) \(!flag)"` the two interpolations' tokens do not touch.
 func forced(at index: Int, in tokens: [Token]) -> String? {
   let token = tokens[index]
   guard token.kind == .symbol, token.code.hasPrefix("!"), !token.code.hasPrefix("!="), index > 0
   else { return nil }
   let before = tokens[index - 1]
-  guard before.line == token.line else { return nil }
+  guard before.range.upperBound == token.range.lowerBound else { return nil }
   let isPostfix =
     switch before.kind {
-    case .word where before.code == "try": before.range.upperBound == token.range.lowerBound
+    case .word where before.code == "try": true
     case .word: !keywordsBeforeAnExpression.contains(before.code)
     case .symbol: [")", "]"].contains(before.code)
     case .string, .regex: false
@@ -188,12 +187,12 @@ func unsafeUse(at index: Int, in tokens: [Token]) -> String? {
 }
 
 /// Whether the `unsafe` at `index` is the marker, which an expression follows on its line, or a name, as Swift reads
-/// it: a member or a label (`isName`), before `in`, `is` or `as`, a closer, `,`, `:` or `=`, a binary operator (spaced on both sides or
+/// it: a member or a label (`isName`), at the end of a string's interpolation, before `in`, `is` or `as`, a closer, `,`, `:` or `=`, a binary operator (spaced on both sides or
 /// on neither) or a call's `(` or `[` with no space before, it is a name; before a word, a literal, or a symbol with
 /// space before it and none after (a prefix operator, a leading-dot member, a `(` or `[` starting an expression), the
 /// marker.
 private func isUnsafeMarker(at index: Int, in tokens: [Token]) -> Bool {
-  if isName(at: index, in: tokens) { return false }
+  if isName(at: index, in: tokens) || tokens[index].endsInterpolation { return false }
   guard index + 1 < tokens.count, tokens[index + 1].line == tokens[index].line else { return false }
   let next = tokens[index + 1]
   switch next.kind {

@@ -711,7 +711,8 @@ func anUnsafeConstructIsRefusedInASite(expression: String, what: String) {
 @Test(arguments: [
   "{ for unsafe in [\"x\"] { print(unsafe) } }", "{ let unsafe = 1; return unsafe + 1 }",
   "f(unsafe: 1)", "[unsafe, 2]", "x.unsafe", "unsafe(1)",
-  "{ func g(unsafe flag: Bool, _ n: Int) {} }",
+  "{ func g(unsafe flag: Bool, _ n: Int) {} }", #""\(unsafe) \(other)""#,
+  #"{ if name == "\(unsafe)" {} }"#,
 ])
 func aNameUnsafeIsNoMarker(expression: String) {
   #expect(literalRefusals(expression) == [])
@@ -853,10 +854,12 @@ func aRefusalInADependencysCheckoutNamesItsVersion(finding: String) {
   #expect(missing.isEmpty, "\(missing.sorted())")
 }
 
-/// `try !g()` negates what g returns, as a `!` with space before it and none after is prefix (decision 53's
-/// doc comment on `forced`); the token's range holds the space.
-@Test func tryBeforeAPrefixNotIsNoTryBang() {
+/// A `!` that does not touch what stands before it is a prefix not (decision 53's doc comment on `forced`): after
+/// `try`, in the interpolation after another one, and after the `unsafe` marker, which is refused alone.
+@Test func aPrefixNotIsNoForceUnwrap() {
   #expect(literalRefusals("{ (g: () throws -> Bool) in try !g() }") == [])
+  #expect(literalRefusals(#"["\(label): \(!hidden)", "\(name(1))\(!hidden)"]"#) == [])
+  #expect(literalRefusals("unsafe !(p.pointee == 0)").map { $0.contains("unwrap") } == [false])
 }
 
 /// Swift reads `unsafe` before a leading-dot member or a prefix operator as the marker (swiftc

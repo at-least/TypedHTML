@@ -21,10 +21,13 @@ public struct Token: Equatable, Sendable {
   /// The token's UTF-8 offsets in the source, its delimiters included: what a reader quoting the source verbatim
   /// slices (`swiftInits`).
   package let range: Range<Int>
+  /// It is the last of a string's interpolation, so the next token, another interpolation's or what follows the
+  /// string, continues nothing it is part of.
+  let endsInterpolation: Bool
 
   init(
     kind: Kind, text: String, line: Int, range: Range<Int> = 0..<0, rawHashes: Int = 0,
-    pieces: [LiteralPiece] = []
+    pieces: [LiteralPiece] = [], endsInterpolation: Bool = false
   ) {
     self.kind = kind
     self.text = text
@@ -32,6 +35,13 @@ public struct Token: Equatable, Sendable {
     self.range = range
     self.rawHashes = rawHashes
     self.pieces = pieces
+    self.endsInterpolation = endsInterpolation
+  }
+
+  fileprivate func endingAnInterpolation() -> Token {
+    Token(
+      kind: kind, text: text, line: line, range: range, rawHashes: rawHashes, pieces: pieces,
+      endsInterpolation: true)
   }
 
   var isCode: Bool { kind == .word || kind == .symbol }
@@ -268,6 +278,7 @@ private struct Lexer: ~Copyable {
           let outer = tokens
           tokens = []
           readCode(untilParenthesis: true)
+          if let last = tokens.popLast() { tokens.append(last.endingAnInterpolation()) }
           inner += tokens
           tokens = outer
           pieceStart = position
