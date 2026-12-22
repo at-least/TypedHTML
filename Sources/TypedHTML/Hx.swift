@@ -293,7 +293,20 @@ public struct CSSSelector: Hashable, Sendable, ExpressibleByStringInterpolation 
 /// A selector as a trigger modifier's value, parenthesized where it holds whitespace (hx-trigger.html: "from:(form
 /// input) or from:closest (form input)") or a comma, which separates triggers.
 private func modifierText(_ selector: String) -> String {
-  selector.contains { $0.isWhitespace || $0 == "," } ? "(\(selector))" : selector
+  needsParentheses(selector) ? "(\(selector))" : selector
+}
+
+private func needsParentheses(_ selector: String) -> Bool {
+  selector.contains { $0.isWhitespace || $0 == "," }
+}
+
+/// htmx 2.0.11 reads parentheses to the first ")" or "}", so a selector that needs them and holds either is cut there.
+private func checkModifier(_ selector: String, into found: inout Refusals) {
+  found.require(
+    !needsParentheses(selector) || !selector.contains { $0 == ")" || $0 == "}" },
+    "HxTrigger selector", .quoted(selector),
+    ": htmx reads a selector with a space or a comma to its first \")\" or \"}\": give each selector an HxTrigger of its own, or name the elements by a class"
+  )
 }
 
 /// htmx's extended CSS selector.
@@ -317,26 +330,27 @@ public enum HxSelector: Hashable, Sendable {
     if case .id(let id) = self { [id] } else { [] }
   }
 
-  /// `parenthesized`: as a trigger modifier's value, each selector its `modifierText`, an id's too, whose escape may
+  /// htmx's word, with the space after it where a selector follows, and that selector.
+  var parts: (keyword: String, selector: String?) {
+    switch self {
+    case .this: ("this", nil)
+    case .id(let id): ("", "#" + cssIdentifier(id.value))
+    case .css(let selector): ("", selector.value)
+    case .closest(let selector): ("closest ", selector.value)
+    case .find(let selector): ("find ", selector.value)
+    case .next(let selector): ("next ", selector.value)
+    case .previous(let selector): ("previous ", selector.value)
+    case .nextSibling: ("next", nil)
+    case .previousSibling: ("previous", nil)
+    case .inherit: ("inherit", nil)
+    }
+  }
+
+  /// `parenthesized`: as a trigger modifier's value, the selector its `modifierText`, an id's too, whose escape may
   /// hold a space.
   func text(parenthesized: Bool) -> String {
-    func css(_ selector: CSSSelector) -> String {
-      parenthesized ? modifierText(selector.value) : selector.value
-    }
-    switch self {
-    case .this: return "this"
-    case .id(let id):
-      let selector = "#" + cssIdentifier(id.value)
-      return parenthesized ? modifierText(selector) : selector
-    case .css(let selector): return css(selector)
-    case .closest(let selector): return "closest " + css(selector)
-    case .find(let selector): return "find " + css(selector)
-    case .next(let selector): return "next " + css(selector)
-    case .previous(let selector): return "previous " + css(selector)
-    case .nextSibling: return "next"
-    case .previousSibling: return "previous"
-    case .inherit: return "inherit"
-    }
+    let (keyword, selector) = parts
+    return keyword + (selector.map { parenthesized ? modifierText($0) : $0 } ?? "")
   }
 
   func check(into found: inout Refusals) {
@@ -483,8 +497,12 @@ public struct HxTrigger: Sendable {
         "HxTrigger from: .inherit names what an ancestor's list names, so it stands only in include, indicator or disabledElt"
       )
       selector.check(into: &found)
+      if let written = selector.parts.selector { checkModifier(written, into: &found) }
     }
-    target?.check(into: &found)
+    if let target {
+      target.check(into: &found)
+      checkModifier(target.value, into: &found)
+    }
     var words = [event.name + (filterText.map { "[" + $0 + "]" } ?? "")]
     if once { words.append("once") }
     if changed { words.append("changed") }

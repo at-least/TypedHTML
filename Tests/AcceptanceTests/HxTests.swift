@@ -197,6 +197,19 @@ import TypedHTML
     ).render().html == #"<div hx-trigger="click from:closest (th,td) target:(a,b)"></div>"#)
 }
 
+/// htmx would listen to "tr:not(.a" and to an event named "td)".
+@Test func aTriggerSelectorThatParenthesesCutShortIsRefusedAndLeftOut() {
+  let line = #line + 1
+  let from = Div(hx: Hx(trigger: [HxTrigger(.click, from: .element(.css("tr:not(.a),td")))]))
+  #expect(missingRefusal(from, line: line, holding: "to its first \")\"") == nil)
+  #expect(from.render().html == "<div></div>")
+  let target = Div(hx: Hx(trigger: [HxTrigger(.click, target: "tr:not(.a) td")]))
+  #expect(missingRefusal(target, line: line + 3, holding: "to its first \")\"") == nil)
+  let alone = Div(hx: Hx(trigger: [HxTrigger(.click, from: .element(.closest("tr:not(.a)")))]))
+  #expect(alone.render().html == #"<div hx-trigger="click from:closest tr:not(.a)"></div>"#)
+  #expect(alone.check() == [])
+}
+
 @Test func anIDStartingWithADashAndADigitIsEscaped() {
   #expect(
     Div(hx: Hx(target: .id("-1x")), children: []).render().html
