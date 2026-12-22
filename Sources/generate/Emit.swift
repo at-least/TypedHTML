@@ -257,7 +257,9 @@ struct Emitter {
     case .fields(let fields):
       childParameter = nil
       for field in fields {
-        stored.append((name: identifier(field.label), type: field.type))
+        if field.write != .notWritten {
+          stored.append((name: identifier(field.label), type: field.type))
+        }
         parameters.append("\(field.label): \(field.type)\(field.defaultValue)")
       }
     }

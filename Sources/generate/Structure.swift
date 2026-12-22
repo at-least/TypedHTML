@@ -5,7 +5,7 @@ enum FieldWrite: Equatable {
   case around
   case attributesAndContent
   case rawText
-  /// An `InlineScript`'s `reason`, held for the code's reader (decision 10).
+  /// An `InlineScript`'s `reason`, which its init checks and does not keep: it is for the code's reader (decision 10).
   case notWritten
 }
 

@@ -28892,7 +28892,6 @@ public struct InlineScript: Metadata, Phrasing, WalkedNode {
       site: site,
       refused: refused,
       levels: levels,
-      reason: reason,
       source: source)
   }
 
@@ -29107,7 +29106,6 @@ public struct InlineScript: Metadata, Phrasing, WalkedNode {
     let site: CallSite
     let refused: [Refused]
     let levels: Int
-    let reason: Words
     let source: String
 
     init(
@@ -29116,7 +29114,6 @@ public struct InlineScript: Metadata, Phrasing, WalkedNode {
       site: CallSite,
       refused: [Refused],
       levels: Int,
-      reason: Words,
       source: String
     ) {
       self.type = type
@@ -29124,7 +29121,6 @@ public struct InlineScript: Metadata, Phrasing, WalkedNode {
       self.site = site
       self.refused = refused
       self.levels = levels
-      self.reason = reason
       self.source = source
     }
 
