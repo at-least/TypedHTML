@@ -337,12 +337,20 @@ private func scopeRules(_ visit: Visit) -> [Broken] {
 private let columnSpanLimit = 1_000
 private let rowspanLimit = 65_534
 
-/// The columns a col's span or a cell's colspan covers: 1 for a value absent, not a number or 0. Its leading digits are
-/// the number (common-microsyntaxes.html's rules for parsing non-negative integers), however many they are.
+/// The columns a col's span or a cell's colspan covers: 1 for a value absent, no number or 0.
 private func columnSpan(_ value: String?) -> Int {
-  let digits = (value ?? "").utf8.drop { isASCIIWhitespace($0) || $0 == UInt8(ascii: "+") }
-    .prefix(while: isASCIIDigit)
-  return max(1, digits.reduce(0) { min($0 * 10 + Int($1 - UInt8(ascii: "0")), columnSpanLimit) })
+  max(1, nonNegativeInteger(value, upTo: columnSpanLimit) ?? 1)
+}
+
+/// common-microsyntaxes.html's rules for parsing non-negative integers: ASCII whitespace, one sign, then digits, however
+/// many, and whatever follows them; `nil` for a value absent or an error, and `limit` for a number above it. A "-" is an
+/// error here, though "-0" is 0 there: each value read by this takes a 0 written so as it takes an error.
+private func nonNegativeInteger(_ value: String?, upTo limit: Int) -> Int? {
+  var rest = (value ?? "").utf8.drop(while: isASCIIWhitespace)
+  if rest.first == UInt8(ascii: "+") { rest = rest.dropFirst() }
+  let digits = rest.prefix(while: isASCIIDigit)
+  guard !digits.isEmpty else { return nil }
+  return digits.reduce(0) { min($0 * 10 + Int($1 - UInt8(ascii: "0")), limit) }
 }
 
 /// tables.html's algorithm for processing rows, where a rowspan of 0 spans to the end of the row group.
@@ -354,8 +362,8 @@ private func column(of cell: CheckedElement, inRowsOf group: CheckedElement) -> 
       while x < rowsLeft.count && rowsLeft[x] > 0 { x += 1 }
       if current === cell { return x }
       let columns = columnSpan(current["colspan"])
-      let rowspan = current["rowspan"].flatMap { Int($0) } ?? 1
-      let rows = rowspan == 0 ? Int.max : min(max(rowspan, 1), rowspanLimit)
+      let rowspan = nonNegativeInteger(current["rowspan"], upTo: rowspanLimit) ?? 1
+      let rows = rowspan == 0 ? Int.max : rowspan
       if rowsLeft.count < x + columns {
         rowsLeft += Array(repeating: 0, count: x + columns - rowsLeft.count)
       }
@@ -386,7 +394,7 @@ private func htmlARIARule(for element: CheckedElement) -> HTMLARIARule? {
     let listed = ["text", "search", "tel", "url", "email"].contains(type) && element.has("list")
     return listed ? htmlARIAInputTextListRule : htmlARIAInputRules[type]
   case "select":
-    let size = element["size"].flatMap { Int($0) } ?? 1
+    let size = nonNegativeInteger(element["size"], upTo: 2) ?? 1
     return element.has("multiple") || size > 1
       ? htmlARIASelectMultipleRule : htmlARIAElementRules["select"]
   default:

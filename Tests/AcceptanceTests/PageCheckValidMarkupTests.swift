@@ -254,6 +254,36 @@ private func spanning(_ span: String) -> Col {
   #expect(lines(page) == [])
 }
 
+/// common-microsyntaxes.html's rules for parsing non-negative integers: ASCII whitespace, one sign, then digits, and
+/// whatever follows them. tables.html makes an error or a 0 a span of 1.
+@Test(arguments: [
+  ("2", 2), (" 2", 2), ("\t\n2", 2), ("+2", 2), (" +2", 2), ("2px", 2), ("2 3", 2),
+  ("+ 2", 1), ("++2", 1), ("+-2", 1), ("-2", 1), ("-0", 1), ("-", 1), ("\u{A0}2", 1), ("two", 1),
+  ("", 1),
+])
+func aColsSpanIsReadAsThePageReadsIt(span: String, columns: Int) {
+  let grouped = (0..<4).filter { before in
+    lines(
+      Table(
+        colgroups: [Colgroup(cols: [spanning(span)])],
+        rows: .rows([
+          Tr(
+            cells: Array(repeating: Th(children: []), count: before)
+              + [Th(scope: .colgroup, children: [])])
+        ]))) == []
+  }
+  #expect(grouped == Array(0..<columns))
+}
+
+/// form-elements.html: a select's display size is read by the same rules.
+@Test(arguments: [("2", true), (" +2", true), ("1", false), ("+ 2", false), ("-2", false)])
+func aSelectsSizeIsReadAsThePageReadsIt(size: String, isListbox: Bool) {
+  let select = Select(
+    role: .listbox, aria: ARIA(label: "Size"),
+    attributes: [Attribute(name: "size", value: size)], options: [])
+  #expect((lines(select) == []) == isListbox)
+}
+
 /// tables.html: a col's span over 1000 is 1000, so spans as large as an Int add up without overflowing.
 @Test(arguments: [["1001"], ["\(Int.max)"], ["\(Int.max)0"], ["500", "500"]])
 func aColumnGroupHeaderPastAThousandColumnsOfAColIsRefused(spans: [String]) {
@@ -320,10 +350,12 @@ func anInputNamedByNoLabelPasses(type: InputType) {
     Label(children: ["Email", Input()]),
     Label(children: [Img(alt: .text("Size"), src: "/i.png"), Select(options: [])]),
     Label(title: "Notes", children: [Textarea(text: "")]),
-    Label(children: [Input(), Span(role: .slider, aria: ARIA(valuenow: "5"), children: [])]),
-    Label(children: [Input(), Span(role: .spinbutton, aria: ARIA(valuetext: "5"), children: [])]),
   ]
-  for control in controls {
+  let ranges: [Span] = [
+    (.slider, ARIA(valuenow: "5")), (.slider, ARIA(valuetext: "five")),
+    (.spinbutton, ARIA(valuetext: "5")),
+  ].map { (role: Role, aria: ARIA) in Span(role: role, aria: aria, children: []) }
+  for control in controls + ranges.map({ Label(children: [Input(), $0]) }) {
     #expect(lines(document([control, P(id: help, children: ["Help"])])) == [])
   }
   let byID = document([
