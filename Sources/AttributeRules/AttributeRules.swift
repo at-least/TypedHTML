@@ -70,15 +70,6 @@ package func formNameRefusal(_ value: String) -> RefusalText? {
     )
 }
 
-/// Decision 58: the filter is a StaticString, the code's own, so the words quote it.
-package func hxTriggerFilterRefusal(_ text: String) -> RefusalText? {
-  !isBlank(text) && !text.utf8.contains(UInt8(ascii: "]"))
-    ? nil
-    : RefusalText(
-      "HxTrigger filter \(code: text.debugDescription): htmx reads the filter to its first \"]\": give a condition holding none, such as \"this.value!==''\""
-    )
-}
-
 /// Decision 61: an attribute's name is a `StaticString`, written in the code, never a page's data, so its refusal
 /// names it in the rule (`code:`) and holds no value.
 package func attributeNameRefusal(_ name: String) -> RefusalText? {

@@ -136,6 +136,21 @@ private func isAltTextCall(
     && open.count >= 2 && open[open.count - 2].callee == "Img"
 }
 
+/// `HxTrigger.raw(`, or `.raw(` as an item of an `Hx`'s `trigger: [`.
+private func isTriggerRawCall(
+  at call: Int, in tokens: [Token], open: [OpenBracket], declared: Set<String>
+) -> Bool {
+  guard call >= 3, tokens[call - 1].code == "raw", tokens[call - 2].code == "." else {
+    return false
+  }
+  if tokens[call - 3].code == "HxTrigger" {
+    return call >= 5 && tokens[call - 4].code == "."
+      ? tokens[call - 5].code == "TypedHTML" : !declared.contains("HxTrigger")
+  }
+  return ["[", ","].contains(tokens[call - 3].code) && open.count >= 3
+    && open[open.count - 2].label == "trigger" && open[open.count - 3].callee == "Hx"
+}
+
 private func literalRefusal(
   at index: Int, in tokens: [Token], open: [OpenBracket], declared: Set<String>
 ) -> RefusalText? {
@@ -148,6 +163,11 @@ private func literalRefusal(
     && isAltTextCall(at: top.index, in: tokens, open: open, declared: declared)
   {
     return wordsRefusal(text)
+  }
+  if previous == "(" && [",", ")"].contains(next) && top.label == nil
+    && isTriggerRawCall(at: top.index, in: tokens, open: open, declared: declared)
+  {
+    return hxTriggerRawRefusal(text)
   }
   let label = tokens[index - 2].code
   let isArgument =

@@ -205,7 +205,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     name holds none of what ends it there (whitespace, a comma, `[`) or starts a string (`/`, a quote), and is not `every`,
     which htmx reads as a poll whose filter starts at the next `[`. The selector of a
     trigger's `from:` or `target:` is one that htmx reads to its end, in parentheses where it holds whitespace or a comma,
-    so its text never becomes a modifier, a filter or a trigger of its own; refused are one that needs the parentheses and
+    and what stands before it in the list ends too (a filter and `raw`'s text by 58), so its text never becomes a modifier, a
+    filter or a trigger of its own; refused are one that needs the parentheses and
     holds a `)` or a `}`, at which they end, one with a `/` outside quotes or a quote with no partner (an id `a/b` too,
     which `CSS.escape` writes `a\/b`), and one that begins with `(`, `{` or a quote.
     `hx-on*` is not taken (inline script): `attributes:` refuses it, and `dataset:` `data-hx-on*`, as an event
@@ -620,7 +621,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     a library init whose label takes `Words` (55), `ID`, `LanguageTag` or `FormName`, or an item of a label's `[ID]` or
     `[Class]` list, read by the generator from each type's inits (`literalParameters`, leaving out a label another init
     of the type takes as another type, a `String` among them), so `Label(for:)`, `Button(commandfor:)` and
-    `ARIA(labelledby: [`'s items are judged as `id:` is; a blank literal in `Alt.text("…")`; an `HxTrigger(_:filter:)` filter that is blank or holds `]` (58); an `Attribute(name:` the init
+    `ARIA(labelledby: [`'s items are judged as `id:` is; a blank literal in `Alt.text("…")`; an `HxTrigger(_:filter:)` filter and an `HxTrigger.raw("…")` text htmx would not read to its end (58); an `Attribute(name:` the init
     refuses (`attributeNameRefusal`), and one the element's `attributes:` refuses where the call is
     an item of an element's `attributes: [` (the names it types,
     `Sources/AttributeRules/AttributeNames.generated.swift`, from the generator's tables, and `HxAttribute`'s, with
@@ -1107,11 +1108,17 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
 58. **An htmx event filter is typed, and a literal.** `input[this.value!==''] changed delay:500ms` needed
     `HxTrigger.raw`, losing the typed modifiers beside it. `HxTrigger(_:filter:…)` takes the filter as a
     `StaticString`: htmx runs it as JavaScript on each event, so no text from a page's data may reach it, and a
-    `String` given is refused naming that (fixture `hx-trigger-filter-from-string`). A filter that is blank or holds
-    "]" is refused, as htmx reads the filter to its first "]", and the trigger is left out (53). `HxTrigger.raw` stays for
+    `String` given is refused naming that (fixture `hx-trigger-filter-from-string`). A filter that is blank, or
+    that htmx would not read to its end, is refused, and the trigger is left out (53). htmx reads a filter to the "]" that
+    closes its "[", counting the brackets outside its strings, so `keys[0]` is taken and a bracket with no partner is not;
+    and it starts a string at a quote and at a "/", a division's too, which a "\" keeps open past the next scalar, so
+    `event.clientX/2>1` has no end: the rest of the list, a selector from a page's data in it, would be read as part of
+    that string, and the string could end inside the selector. `HxTrigger.raw` stays for
     what is untyped (`intersect`'s options), a `StaticString` too, as htmx reads a filter anywhere in a trigger's text and
-    runs it: a `String` given is refused naming that (fixture `hx-trigger-raw-from-string`), and a blank text is refused as
-    the trigger it is not. So a page's data reaches a trigger only as a custom event's name or a selector, and one from which
+    runs it: a `String` given is refused naming that (fixture `hx-trigger-raw-from-string`), a blank text is refused as
+    the trigger it is not, and so is one after which htmx would not find the next trigger of the list: a string, a "[" or
+    a selector's "(" left open, a bare `from:next`, or a word that is none of htmx's modifiers, at which its parser drops
+    the token that follows. `AttributeRules`' `HtmxTrigger.swift` holds htmx's own reading, for the inits and the lint, and the refusal names what is misread. So a page's data reaches a trigger only as a custom event's name or a selector, and one from which
     htmx would read a filter is refused (27).
 
 59. **Only a target whose dependencies reach TypedHTML is judged by decision 47.** A package of about 80 targets

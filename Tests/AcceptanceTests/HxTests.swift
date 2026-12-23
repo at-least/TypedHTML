@@ -367,13 +367,6 @@ func aTriggerSelectorThatStartsAStringItDoesNotEndIsRefused(selector: String) {
   #expect(missingRefusal(blank, line: line + 2, holding: "give the selector") == nil)
 }
 
-/// htmx ends the filter at a "]" that a scalar extends too.
-@Test func aFiltersBracketWithAnAccentIsRefused() {
-  let line = #line + 1
-  let input = Input(name: "q", hx: Hx(trigger: [HxTrigger(.input, filter: "a]\u{301}b")]))
-  #expect(missingRefusal(input, line: line, holding: "to its first \"]\"") == nil)
-}
-
 @Test(arguments: [0, 1])
 func aBlankRawTriggerIsRefusedAndLeftOut(index: Int) {
   let line = #line + 1
@@ -383,7 +376,7 @@ func aBlankRawTriggerIsRefusedAndLeftOut(index: Int) {
     missingRefusal(
       div, line: line,
       ending:
-        "HxTrigger.raw: the text is empty or whitespace, which htmx reads as no trigger: write the trigger, such as \"intersect threshold:0.5\", or leave it out of the list"
+        ": it is empty or whitespace, which htmx reads as no trigger: write the trigger, such as \"intersect threshold:0.5\", or leave it out of the list"
     ) == nil)
   #expect(div.render().html == #"<div hx-trigger="click"></div>"#)
 }
@@ -817,10 +810,94 @@ private func rows(_ hx: Hx) -> Tbody {
   #expect(input.check() == [])
 }
 
-@Test func aFilterHoldingABracketIsRefusedAndTheTriggerLeftOut() {
+/// htmx 2.0.11 counts a filter's brackets outside its strings, and starts a string at "/" as at a quote.
+@Test func aFilterThatHtmxReadsToItsEndIsWritten() {
+  let filters: [StaticString] = [
+    "keys[0]", "a[b[0]]", "x/2>1/3", "k=='/'", "/a b/.test(x)", "/it's/.test(x)", "key==='['",
+    #"k=='\''"#, "'a]b'==x",
+  ]
+  for filter in filters {
+    let div = Div(
+      hx: Hx(trigger: [HxTrigger(.click, filter: filter, once: true)]), children: [])
+    #expect(div.check() == [])
+    #expect(div.render().html.contains("once"))
+  }
+}
+
+/// Unclosed, a string or a "[" goes on in what stands after the filter, whose own text then starts a trigger.
+@Test func aFilterWhoseStringDoesNotEndIsRefusedAndTheTriggerLeftOut() {
+  let filters: [StaticString] = ["event.clientX/2>1", "it's", "a==\"b", #"k=='\'"#, "/a"]
+  for filter in filters {
+    let line = #line + 1
+    let trigger = HxTrigger(.click, filter: filter, target: "[href=\"/],load[alert`1`]x\"]")
+    let div = Div(hx: Hx(trigger: [trigger, HxTrigger(.keyup)]), children: [])
+    #expect(
+      missingRefusal(
+        div, line: line,
+        ending:
+          "HxTrigger filter \(filter.description.debugDescription): htmx starts a string at a quote and at a \"/\", a division's too, and reads what follows as its text up to the next: close it, write a division as a multiplication (event.clientX*0.5>1), or test the condition in a Script file"
+      ) == nil)
+    #expect(div.render().html == #"<div hx-trigger="keyup"></div>"#)
+  }
+}
+
+@Test func aFilterHoldingABracketWithNoPartnerIsRefusedAndTheTriggerLeftOut() {
+  let filters: [StaticString] = ["keys[0", "keys]0", "a]b[c", "a]\u{301}b"]
+  for filter in filters {
+    let line = #line + 1
+    let div = Div(hx: Hx(trigger: [HxTrigger(.click, filter: filter)]), children: [])
+    #expect(
+      missingRefusal(
+        div, line: line,
+        ending:
+          "it holds a \"[\" or a \"]\" with no partner, and htmx reads a filter to the \"]\" that closes it: give each bracket its partner, or write one that is text in quotes, such as key==='['"
+      ) == nil)
+    #expect(div.render().html == "<div></div>")
+  }
+}
+
+@Test func aBlankFilterIsRefusedAndTheTriggerLeftOut() {
   let line = #line + 1
-  let div = Div(hx: Hx(trigger: [HxTrigger(.click, filter: "keys[0]")]), children: [])
+  let div = Div(hx: Hx(trigger: [HxTrigger(.click, filter: " ")]), children: [])
   #expect(
-    missingRefusal(div, line: line, holding: #"htmx reads the filter to its first "]""#) == nil)
+    missingRefusal(div, line: line, holding: "it is empty or whitespace: write the condition")
+      == nil)
   #expect(div.render().html == "<div></div>")
+}
+
+@Test func aRawTriggerThatHtmxReadsToItsEndIsWritten() {
+  let texts: [StaticString] = [
+    "click[ctrlKey]", "intersect threshold:0.5 root:(main .list)", "every 2s [keys[0]]",
+    "click[x/2>1/3] once, keyup from:closest (form main) delay:1s",
+    "click from:nextElementSibling", "click from:next .row", "input changed", "every 1s, click",
+  ]
+  for text in texts {
+    let div = Div(hx: Hx(trigger: [.raw(text), HxTrigger(.keyup)]), children: [])
+    #expect(div.check() == [])
+    #expect(div.render().html.hasSuffix(", keyup\"></div>"))
+  }
+}
+
+/// Each would take the trigger after it, or part of it, for its own.
+@Test func aRawTriggerThatHtmxReadsPastIsRefusedAndLeftOut() {
+  let selector = "or name a selector's elements by a class"
+  let filter = "htmx reads a filter to the \"]\" that closes its \"[\", and none does"
+  let event = "htmx reads an event's name first in each trigger"
+  let sibling = "or a sibling as from:nextElementSibling"
+  let texts: [(StaticString, String)] = [
+    ("click[event.clientX/2>1]", "write a division as a multiplication"),
+    ("click from:a/b", selector), ("click target:'a", selector), ("click[a", filter),
+    ("click]b [", "htmx has no modifier ["),
+    ("click from:(form main", "to the next \")\" or \"}\", and none follows"),
+    ("click from:next", sibling), ("click from:previous", sibling), ("click,", event),
+    (",click", event), ("[a]", event), ("click foo", "htmx has no modifier foo"),
+    ("click delay", "write it as delay:…"),
+    ("every 1s once", "htmx reads every, its interval and a filter, and no modifier after them"),
+  ]
+  for (text, rule) in texts {
+    let line = #line + 1
+    let div = Div(hx: Hx(trigger: [.raw(text), HxTrigger(.keyup)]), children: [])
+    #expect(missingRefusal(div, line: line, holding: rule) == nil)
+    #expect(div.render().html == #"<div hx-trigger="keyup"></div>"#)
+  }
 }

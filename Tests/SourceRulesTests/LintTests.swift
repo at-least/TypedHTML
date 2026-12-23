@@ -810,7 +810,7 @@ func aDatasetItemHtmxReadsIsRefused(expression: String, want: String) {
   #expect(literalRefusals(expression) == ["Page.swift:2: error: " + want])
 }
 
-/// Invalid literals for `LanguageTag`, `FormName`, `Alt.text` and `HxTrigger(_:filter:)` are refused at build time.
+/// Invalid literals for `LanguageTag`, `FormName`, `Alt.text`, `HxTrigger(_:filter:)` and `HxTrigger.raw` are refused at build time.
 @Test(arguments: [
   ("Document(lang: \"\", head: Head(title: \"x\"), body: Body(children: []))", #"LanguageTag "":"#),
   ("Div(lang: \"en US\", children: [])", #"LanguageTag "en US":"#),
@@ -819,9 +819,16 @@ func aDatasetItemHtmxReadsIsRefused(expression: String, want: String) {
   ("Img(alt: .text(\"\"), src: \"/a.png\")", #"Words "" are empty"#),
   ("Alt.text(\" \")", #"Words " " are empty"#),
   ("TypedHTML.Alt.text(\"\")", #"Words "" are empty"#),
-  ("HxTrigger(.input, filter: \"\")", #"HxTrigger filter "": htmx reads the filter"#),
-  ("HxTrigger(.input, filter: \"a]b\")", #"HxTrigger filter "a]b": htmx reads the filter"#),
-  ("HxTrigger(.input, filter: #\"a\\b]c\"#)", #"HxTrigger filter "a\\b]c": htmx reads the filter"#),
+  ("HxTrigger(.input, filter: \"\")", #"HxTrigger filter "": it is empty"#),
+  ("HxTrigger(.input, filter: \"a]b\")", #"HxTrigger filter "a]b": it holds a"#),
+  ("HxTrigger(.input, filter: \"x/2\")", #"HxTrigger filter "x/2": htmx starts a string"#),
+  ("HxTrigger.raw(\"\")", #"HxTrigger.raw "": it is empty"#),
+  ("TypedHTML.HxTrigger.raw(\"click[x/2]\")", #"HxTrigger.raw "click[x/2]": htmx starts a string"#),
+  (
+    "Hx(trigger: [HxTrigger(.click), .raw(\"click from:next\")])",
+    #"HxTrigger.raw "click from:next": htmx reads a selector after from:next"#
+  ),
+  ("HxTrigger(.input, filter: #\"a\\b]c\"#)", #"HxTrigger filter "a\\b]c": it holds a"#),
   ("Head(title: \"\\t\")", #"Words "\t" are empty"#),
   ("Alt.text(\"\\u{200B}\")", "are empty or whitespace"),
   ("Div(id: \"a\\\\ b\")", #"ID "a\ b": an id is one token"#),
@@ -841,6 +848,9 @@ func anInvalidValueLiteralIsRefusedAtBuildTime(expression: String, holding: Stri
   "Input(name: \"email\")",
   "Img(alt: .text(\"Logo\"), src: \"/a.png\")",
   "HxTrigger(.input, filter: \"this.value!==''\")",
+  "HxTrigger(.input, filter: \"keys[0]\")",
+  "Hx(trigger: [.raw(\"intersect threshold:0.5\"), HxTrigger.raw(\"click[keys[0]]\")])",
+  "Shelf(trigger: [.raw(\"\")])",
   "Div(dataset: [DataAttribute(name: \"plan\", value: \"pro\")])",
   "KitCard(dataset: [DataAttribute(name: \"hx-post\", value: \"/x\")])",
 ])

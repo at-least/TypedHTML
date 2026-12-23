@@ -331,7 +331,8 @@ private func needsParentheses(_ selector: String) -> Bool {
 
 /// Refuses a selector that htmx 2.0.11 would not read to its end, so that what it reads next is the trigger's own words
 /// and never the selector's: its text may be a page's data, and a trigger of its own there has a filter that runs as
-/// script. Judged by scalar, as `HxEvent.custom`'s name is.
+/// script. What stands before it in the list ends too: an event's name (`HxEvent.check`), a sibling in `from:`, a filter
+/// and `raw`'s text (58). Judged by scalar, as `HxEvent.custom`'s name is.
 private func checkModifier(_ selector: String, into found: inout Refusals) {
   let scalars = selector.unicodeScalars
   func refuse(_ fix: Wording) {
@@ -640,16 +641,13 @@ public struct HxTrigger: Sendable {
   }
 
   /// For what the parameters lack (`intersect`'s options); an event filter is `HxTrigger(_:filter:)` (decision 58). A
-  /// literal as that filter is: htmx reads one in this text too, and runs it as script. Blank, it would be no trigger and
-  /// leave the element its default one, so it is refused.
+  /// literal as that filter is: htmx reads one in this text too, and runs it as script. Refused is a text that is no
+  /// trigger, which would leave the element its default one, and one that htmx reads past, into the trigger after it.
   public static func raw(
     _ text: StaticString, fileID: StaticString = #fileID, line: UInt = #line
   ) -> HxTrigger {
     var found = Refusals(CallSite(fileID: fileID, line: line))
-    found.require(
-      !htmxWords(text.description).isEmpty,
-      "HxTrigger.raw: the text is empty or whitespace, which htmx reads as no trigger: write the trigger, such as \"intersect threshold:0.5\", or leave it out of the list"
-    )
+    if let refusal = hxTriggerRawRefusal(text.description) { found.refuse(refusal) }
     return HxTrigger(text: found.list.isEmpty ? text.description : "", refused: found.list)
   }
 
@@ -910,13 +908,6 @@ public enum HxSyncStrategy: String, Sendable {
   case queueFirst = "queue first"
   case queueLast = "queue last"
   case queueAll = "queue all"
-}
-
-/// JavaScript's `\s`, at which htmx 2.0.11 splits its attributes' values and which its `trim()` takes off: Unicode's
-/// White_Space without U+0085, and U+FEFF. Of a scalar, as htmx reads UTF-16 units: a Character may hold a space after
-/// a scalar that joins it (U+0600), and is then no whitespace.
-private func isHtmxSpace(_ scalar: Unicode.Scalar) -> Bool {
-  scalar == "\u{FEFF}" || scalar.properties.isWhitespace && scalar != "\u{85}"
 }
 
 private func htmxWords(_ text: String) -> [String] {
