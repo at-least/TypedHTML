@@ -842,14 +842,14 @@ func aLiteralWithAnUnknownEscapeIsNotRead(expression: String) {
 
 /// A refusal in a dependency's checkout names moving the dependency to a newer version, not the line to change.
 @Test(arguments: [
-  "/site/.build/checkouts/ciderui/typedhtml-lint.txt:1: error: --unlinted X: delete this line",
-  "/site/DerivedData/SourcePackages/checkouts/ciderui/Package.swift:9: error: target X",
+  "/site/.build/checkouts/cider-ui/typedhtml-lint.txt:1: error: --unlinted X: delete this line",
+  "/site/DerivedData/SourcePackages/checkouts/cider-ui/Package.swift:9: error: target X",
 ])
 func aRefusalInADependencysCheckoutNamesItsVersion(finding: String) {
   #expect(
     inDependencyCheckout(finding)
       == finding
-      + " (this file is in the checkout of the dependency ciderui, which the build replaces: its version predates the rule, so move ciderui to a version made for this TypedHTML)"
+      + " (this file is in the checkout of the dependency cider-ui, which the build replaces: its version predates the rule, so move cider-ui to a version made for this TypedHTML)"
   )
 }
 
@@ -860,8 +860,8 @@ func aRefusalInADependencysCheckoutNamesItsVersion(finding: String) {
 
 @Test func aConfigLineRefusedInADependencysCheckoutNamesItsVersion() {
   let error = LintUsageError.configLine(
-    place: "/site/.build/checkouts/ciderui/typedhtml-lint.txt:1", "delete this line")
-  #expect(error.description.hasSuffix("so move ciderui to a version made for this TypedHTML)"))
+    place: "/site/.build/checkouts/cider-ui/typedhtml-lint.txt:1", "delete this line")
+  #expect(error.description.hasSuffix("so move cider-ui to a version made for this TypedHTML)"))
 }
 
 /// The generator reads every element's init: each takes `id:` and `class:` but `Raw` and `SVGTitle`, which take

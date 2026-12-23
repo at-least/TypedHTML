@@ -93,7 +93,7 @@ A page's test renders it from rows of blank and odd text, as data can hold, and 
 
 A page built in one function body costs a debug stack frame and a type check that grow with it, so a page is written
 as parts, each its own function. The `TypedHTMLLint` build plugin, declared on a target
-(`plugins: [.plugin(name: "TypedHTMLLint", package: "TypedHTML")]`), fails the build of a body that builds
+(`plugins: [.plugin(name: "TypedHTMLLint", package: "typed-html")]`), fails the build of a body that builds
 more than 100 elements, naming its line and the subtree to move into a part:
 
 ```
@@ -129,7 +129,7 @@ file's folder and the command that builds it:
 
 A second stylesheet is a second line, one written by hand has its path alone, and `--unstyled` is for a target whose
 classes no stylesheet defines, with the reason. A stylesheet a kit ships, for pages made of the kit's parts, has its path
-alone too, in the folder the build has the kit in, as `--stylesheet Site: .build/checkouts/CiderUI/dist/site.css`; the
+alone too, in the folder the build has the kit in, as `--stylesheet Site: .build/checkouts/cider-ui/dist/site.css`; the
 kit's README says which of its stylesheets a page loads. Then each class the target's sources write has to be named by a
 selector of one of its stylesheets, so a misspelt one fails the build:
 

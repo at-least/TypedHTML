@@ -64,7 +64,7 @@ let package = Package(
   targets: [
     .target(
       name: "Site", swiftSettings: [.treatAllWarnings(as: .error)],
-      plugins: [.plugin(name: "TypedHTMLLint", package: "TypedHTML")])
+      plugins: [.plugin(name: "TypedHTMLLint", package: "typed-html")])
   ])
 EOS
 echo "--stylesheet Site: site.css, built by npm run css" >"$odd/site/typedhtml-lint.txt"

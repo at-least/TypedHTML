@@ -5,7 +5,7 @@ import Testing
 // Decision 66.
 
 private let manifest = """
-  let lint: [Target.PluginUsage] = [.plugin(name: "TypedHTMLLint", package: "TypedHTML")]
+  let lint: [Target.PluginUsage] = [.plugin(name: "TypedHTMLLint", package: "typed-html")]
   let strict: [SwiftSetting] = [.treatAllWarnings(as: .error)]
   let package = Package(
     name: "site",
@@ -94,15 +94,15 @@ private let mark =
     "for a kit that swift build checks out, --stylesheet Site: .build/checkouts/<the kit>/<path in the kit>"
   ),
   (
-    [LintTarget.Kit(package: "ciderui", folder: ".build/checkouts/CiderUI")],
-    "for ciderui, --stylesheet Site: .build/checkouts/CiderUI/<path in the kit>"
+    [LintTarget.Kit(package: "cider-ui", folder: ".build/checkouts/cider-ui")],
+    "for cider-ui, --stylesheet Site: .build/checkouts/cider-ui/<path in the kit>"
   ),
   (
     [
-      LintTarget.Kit(package: "ciderui", folder: ".build/checkouts/CiderUI"),
+      LintTarget.Kit(package: "cider-ui", folder: ".build/checkouts/cider-ui"),
       LintTarget.Kit(package: "charts", folder: "../Charts"),
     ],
-    "for ciderui, --stylesheet Site: .build/checkouts/CiderUI/<path in the kit>; for charts, --stylesheet Site: ../Charts/<path in the kit>"
+    "for cider-ui, --stylesheet Site: .build/checkouts/cider-ui/<path in the kit>; for charts, --stylesheet Site: ../Charts/<path in the kit>"
   ),
 ])
 func aTargetThatWritesClassesNamesWhatDefinesThem(kits: [LintTarget.Kit], lines: String) throws {
@@ -116,11 +116,11 @@ func aTargetThatWritesClassesNamesWhatDefinesThem(kits: [LintTarget.Kit], lines:
 /// A `--stylesheet` line's path is from the config's folder, so a kit's folder is told as one: a checkout under the
 /// package, a package beside it, a checkout a build keeps elsewhere.
 @Test(arguments: [
-  ("/work/site/.build/checkouts/CiderUI", ".build/checkouts/CiderUI"),
-  ("/work/CiderUI", "../CiderUI"),
+  ("/work/site/.build/checkouts/cider-ui", ".build/checkouts/cider-ui"),
+  ("/work/cider-ui", "../cider-ui"),
   ("/work/site-kit", "../site-kit"),
-  ("/work/tools/../CiderUI/", "../CiderUI"),
-  ("/cache/checkouts/CiderUI", "../../cache/checkouts/CiderUI"),
+  ("/work/tools/../cider-ui/", "../cider-ui"),
+  ("/cache/checkouts/cider-ui", "../../cache/checkouts/cider-ui"),
 ])
 func aKitsFolderIsToldFromTheConfigsFolder(folder: String, want: String) {
   #expect(relativePath(of: folder, from: "/work/site") == want)
@@ -172,9 +172,9 @@ func aKitsFolderIsToldFromTheConfigsFolder(folder: String, want: String) {
   #expect(
     try run(
       page, config: "--stylesheet Site: site.css\n", stylesheets: [:],
-      kits: [LintTarget.Kit(package: "ciderui", folder: "../CiderUI")]
+      kits: [LintTarget.Kit(package: "cider-ui", folder: "../cider-ui")]
     ).findings == [
-      "/p/typedhtml-lint.txt:1: error: --stylesheet Site: no file is at site.css: correct the path, or name what builds it: --stylesheet Site: site.css, built by <command>; a stylesheet a kit ships is named by its path alone, in the kit's folder as this build has it (a plain swift build has a checkout in .build/checkouts, Xcode and --scratch-path elsewhere): for ciderui, --stylesheet Site: ../CiderUI/<path in the kit>; which stylesheet of a kit the pages load is not known here: look in the kit's README"
+      "/p/typedhtml-lint.txt:1: error: --stylesheet Site: no file is at site.css: correct the path, or name what builds it: --stylesheet Site: site.css, built by <command>; a stylesheet a kit ships is named by its path alone, in the kit's folder as this build has it (a plain swift build has a checkout in .build/checkouts, Xcode and --scratch-path elsewhere): for cider-ui, --stylesheet Site: ../cider-ui/<path in the kit>; which stylesheet of a kit the pages load is not known here: look in the kit's README"
     ])
   #expect(try run(page, config: built + "--stylesheet Admin: admin.css\n").findings == [])
 }
@@ -552,7 +552,7 @@ func aClassMadeOfATextNoReaderSeesIsRefused(source: String, refusal: String) thr
       ]),
       "SiteTests": .unstyled(reason: "the classes are the tests' own, drawn by nothing", line: 2),
     ])
-  let kitLine = "--stylesheet Site: .build/checkouts/CiderUI/dist/site.css"
+  let kitLine = "--stylesheet Site: .build/checkouts/cider-ui/dist/site.css"
   #expect(readme.contains("`" + kitLine + "`"))
   let kitConfig = try LintConfig(
     kitLine, file: "/work/site/typedhtml-lint.txt", pathKind: { _ in .file },
@@ -561,8 +561,8 @@ func aClassMadeOfATextNoReaderSeesIsRefused(source: String, refusal: String) thr
     kitConfig.classes == [
       "Site": .stylesheets([
         LintConfig.Stylesheet(
-          written: ".build/checkouts/CiderUI/dist/site.css",
-          path: "/work/site/.build/checkouts/CiderUI/dist/site.css", line: 1)
+          written: ".build/checkouts/cider-ui/dist/site.css",
+          path: "/work/site/.build/checkouts/cider-ui/dist/site.css", line: 1)
       ])
     ])
   let source =

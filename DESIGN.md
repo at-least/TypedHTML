@@ -1147,7 +1147,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     kit keeps its built stylesheet in git, and a version of a kit from before this rule is refused with the fix of 62.
 
     **A kit's stylesheet is named by its path in the kit's folder**, for pages made of the kit's parts:
-    `--stylesheet Site: .build/checkouts/CiderUI/dist/site.css`. A server whose pages are made of a kit's parts was told
+    `--stylesheet Site: .build/checkouts/cider-ui/dist/site.css`. A server whose pages are made of a kit's parts was told
     of a stylesheet that is built and of one written by hand, and found this answer in the kit's README alone. So the
     refusal of a target without a line gives it for each kit decision 60 finds the target to reach (a package depended
     on directly that holds `typedhtml-kit.txt`), with the kit's folder as a path from the package's root, from `--kit`

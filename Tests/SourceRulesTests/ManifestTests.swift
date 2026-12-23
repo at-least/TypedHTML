@@ -105,7 +105,7 @@ func anotherTargetsSettingsDoNotCount(settings: String, kit: String) {
 @Test func anAssignmentAfterPluginsInTheSameLoopPasses() {
   let text =
     manifest("")
-    + "\nfor target in package.targets {\n  target.plugins = (target.plugins ?? []) + [.plugin(name: \"TypedHTMLLint\", package: \"TypedHTML\")]\n  target.swiftSettings = (target.swiftSettings ?? []) + [.treatAllWarnings(as: .error)]\n}\n"
+    + "\nfor target in package.targets {\n  target.plugins = (target.plugins ?? []) + [.plugin(name: \"TypedHTMLLint\", package: \"typed-html\")]\n  target.swiftSettings = (target.swiftSettings ?? []) + [.treatAllWarnings(as: .error)]\n}\n"
   #expect(warningsAsErrors(manifest: text, target: "Site") == .set)
 }
 
