@@ -53,7 +53,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
    targets) takes `ID`, never `String`, so a reference and its target are spelled by one value. An element ARIA in
    HTML allows no `aria-*` attribute takes no `aria:`; which ones an element and its role allow is decision 25. A URL
    is `URLValue`, as Foundation's `URL` would collide (13); it takes `init(_: String)` beside a literal, as a computed
-   URL is ordinary.
+   URL is ordinary, and the element that takes it refuses the scheme `javascript` (67).
 7. **A choice the markup requires is a required enum**: an `Img`'s `alt` is `.text(Words)` or `.decorative`.
 8. **Absence and repetition are `Optional` and `Array`**: each is a node of its element's category, writing nothing
    or its elements in order. They are the one way to leave a child out or repeat one; there is no fragment type.
@@ -221,7 +221,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
 28. **Two escape hatches, neither a second way.** `attributes: [Attribute]` writes an attribute TypedHTML does not type,
     after the typed ones: its name a `StaticString`, so a literal. Every element but `SVGTitle` takes it, and its init
     refuses (53) a name a parameter writes or a decision leaves out (`Option`'s `label`, `Video`'s `src`), any `aria-*` or
-    `role`, a name `Hx` writes, any `data-*`, an event handler, a name whose value htmx evaluates (27, in `dataset:` too),
+    `role`, a name `Hx` writes, any `data-*`, an event handler, a name whose value htmx evaluates (27, in `dataset:` too), a URL of the scheme `javascript` under a name that holds one (67, in `dataset:` too),
     `srcdoc`, whose value is a whole document that the parser runs (`Iframe(src:)` gives it a page of its own), a name given
     twice, or a name with a capital or a character a name cannot hold. Each rule but the repeat, with its text, is a function of `AttributeRules` (13) over
     its table the generator writes, one row an element type, which decision 40's lint calls on a literal too. A name a
@@ -618,10 +618,10 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     conformance.
 
     **A literal `check()` would refuse is refused** at its line with the library's text: an argument of
-    a library init whose label takes `Words` (55), `ID`, `LanguageTag` or `FormName`, or an item of a label's `[ID]` or
+    a library init whose label takes `Words` (55), `ID`, `LanguageTag`, `FormName` or `URLValue` (67), or an item of a label's `[ID]` or
     `[Class]` list, read by the generator from each type's inits (`literalParameters`, leaving out a label another init
     of the type takes as another type, a `String` among them), so `Label(for:)`, `Button(commandfor:)` and
-    `ARIA(labelledby: [`'s items are judged as `id:` is; a blank literal in `Alt.text("…")`; an `HxTrigger(_:filter:)` filter and an `HxTrigger.raw("…")` text htmx would not read to its end (58); an `Attribute(name:` the init
+    `ARIA(labelledby: [`'s items are judged as `id:` is; a blank literal in `Alt.text("…")`; a script's URL in `URLValue("…")`, in a case that takes one (`MediaResource.src`, `HxRequest`'s, `HxPushURL.url`) and as the `value:` of an `Attribute` or a `DataAttribute` that names a URL (67); an `HxTrigger(_:filter:)` filter and an `HxTrigger.raw("…")` text htmx would not read to its end (58); an `Attribute(name:` the init
     refuses (`attributeNameRefusal`), and one the element's `attributes:` refuses where the call is
     an item of an element's `attributes: [` (the names it types,
     `Sources/AttributeRules/AttributeNames.generated.swift`, from the generator's tables, and `HxAttribute`'s, with
@@ -644,7 +644,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `Opaque`) and write refused literals (`AttributeTests`) to hold its fallback and its refusals. Not an import rule:
     the tests import TypedHTML as a consumer does. The literal rule and the library's refusals call one set of functions
     with their texts, the `AttributeRules` target below both (`idRefusal`, `classRefusal`, `languageTagRefusal`,
-    `formNameRefusal`, `wordsRefusal`, `hxTriggerFilterRefusal`, `attributeNameRefusal`,
+    `formNameRefusal`, `wordsRefusal`, `urlRefusal`, `attributeURLRefusal`, `datasetURLRefusal`, `hxTriggerFilterRefusal`, `hxTriggerRawRefusal`, `attributeNameRefusal`,
     `dataAttributeNameRefusal`, `attributeRefusal`, with the element's row of the generated table, and the element's
     `datasetRefusal`), so the build's refusal is the check's (a test runs both on one literal), and the
     plugin builds that target without TypedHTML (a clean build of the tool takes about 5 s; `scripts/plugin.sh`
@@ -794,8 +794,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     refusal (1) beside `KitRefusal` in the part's content, which a rule over several values (the two tabs) needs all the
     same. A value no element takes would lose its refusal, as a part that forgets to write its list of them does: the
     hole moves and does not close. A `URLValue` also stands where nothing can be left out (a `Script`'s required `src:`,
-    an `HxRequest`'s verb), and TypedHTML refuses no URL, so every `URLValue` would come to carry an `Origin` (53) for
-    this alone. A class of a kit's own in a site's sources can be refused before any page is built: a `Class` is a
+    an `HxRequest`'s verb), so a kit's refused one would need a text written in its place, which the kit's rule cannot
+    know: TypedHTML writes one for the scheme it refuses itself (67), and a kit's rule over a URL has `KitRefusal`. A class of a kit's own in a site's sources can be refused before any page is built: a `Class` is a
     literal (50, 66), which the kit's lint plugin, applied by each target that reaches the kit (60), reads. A rule at run
     time repeats it.
 
@@ -925,7 +925,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
 48. **A kit checks a value it was given under its own parameter's name.** A value made from a literal is checked where an
     element takes it (32), at the line a part passes on: the site's call of the part. A part taking several values of
     one type (five `Words`) left the site's agent a refusal it could not place. `Words`, `ID`, `Class`, `FormName`,
-    `LanguageTag` and `Alt` each have `named(_:fileID:line:)`, the value carrying the name the kit gives and the line
+    `LanguageTag`, `URLValue` and `Alt` each have `named(_:fileID:line:)`, the value carrying the name the kit gives and the line
     it passes (53), so the element taking it refuses it at that line, its rule after the name (`GlobalNav
     skipLabel: Words are empty or whitespace: …`, the value apart, 61). It is the same check under a name, not a second rule: the text
     and the rule stay in one place. Equality and hashing read the value alone. Not taken: a public `isBlank` and the like, with which each kit would
@@ -1023,7 +1023,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     it was given and escaped, which cannot end a tag or an element, a `noscript` whose content the parser reads as raw
     text included (12): an id holding a space, a blank title, `nan` in SVG. What could break the markup, or would do what the refusal is there to stop, is not stored: an attribute that
     `attributes:` or `dataset:` refuses (a name that could end the tag, one a parameter writes, one whose value runs as
-    script or is a document, one given twice); a script's or style's source that would end its element or a `noscript` around it (29), stored
+    script or is a document, one given twice); a URL of the scheme `javascript`, for which `about:invalid` is stored (67); a script's or style's source that would end its element or a `noscript` around it (29), stored
     empty; an htmx timing
     refused (negative, part of a millisecond, past a browser timer's 24.8 days), whose milliseconds would overflow or
     wrap; an `HxSwap`'s `scroll:` or `show:` whose selector is blank or holds a space, at which htmx splits `hx-swap`; an
@@ -1273,3 +1273,43 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     reaches none, the path is more likely a mistyped one of its own package, and the refusal says nothing of a kit. A
     class that a kit's stylesheet lacks is not to be written there, as the stylesheet is the kit's, so the refusal of
     that class has its rule written in a stylesheet of the reader's own package, with the line that names it.
+
+67. **A URL whose scheme is `javascript` is refused by what takes it, and `about:invalid` is written in its place.** A
+    browser runs the rest of such a URL as script in the page that holds it (browsing-the-web.html, "The javascript: URL
+    special case"), when a link is clicked, a form is sent or an `iframe` is loaded. Escaping changes nothing in it, so a
+    page that linked to an address its data gave, a profile's homepage, let who wrote the address run script as whoever
+    clicked. A `Script`'s `src:` runs
+    whatever address it is given, of any scheme, so it is never one that a page's data gave: that is the site's to hold,
+    as this rule refuses there what it refuses everywhere and no more.
+
+    **The scheme is read as a browser reads it**, by url.html's basic URL parser: C0 controls and spaces before the text
+    are taken off, tabs and line ends are taken out of the whole of it, and a letter is of either case, all by bytes, as
+    a combining mark after the ":" changes no scheme. `/javascript:`, `#javascript:` and `?u=javascript:x` have no scheme
+    and are written.
+
+    **`javascript` alone.** Every other scheme is the site's to judge, as only it knows which it means. `vbscript:` is
+    named by no specification and run by no browser of today. A `data:` URL is of use for a picture, and a
+    `Script` runs one as it runs any address; in a link or a frame
+    its document has an opaque origin (url.html, "origin"), so its script reaches nothing of the page's. A `Meta`'s refresh
+    and a `Base`'s `href` to a `javascript:` URL are given up by the browser itself (semantics.html, the shared declarative
+    refresh steps and "set the frozen base URL"), the first a `content: String` that is not judged here.
+
+    **`URLValue(_: String)` neither traps nor throws** (53): data reaches it. It stores `about:invalid` and, by reference
+    (31), the text it was given, which the element, `Hx` or kit's `KitRefusal(refusing:)` that takes it returns as the
+    refusal's value (61), at that one's line (32) or the one `named(_:fileID:line:)` gives (48). `about:invalid`
+    (css-values-4, appendix B: "a non-existent document with a generic error condition") is safe in the places
+    that cannot be left out: a link, a form or a frame goes to no document, a `Script` or a
+    picture loads nothing, and htmx sends no request, as it is of another origin. A refused `pushURL:` is written as `false`, htmx's word for none, as
+    htmx hands a URL to `history.pushState` before it swaps the response in, and that throws for one of another origin. Not `""` or `"#"`, which are the page
+    itself: a form refused would be sent to it, and a frame would load it within itself. Two refused texts are two
+    `URLValue`s: `==` and the hash read the bytes given, as a kit compares a link with the page's address (39).
+
+    **The other ways a URL is written.** `attributes:` refuses the same under each name the HTML index gives a URL or a list of
+    them (`urlAttributeNames`, from the generator: `Object`'s `data`, which no parameter writes, and `ping`, each URL of
+    it), under `xlink:href` and under `hx-replace-url`. `dataset:` refuses it under `hx-replace-url`,
+    which htmx reads as `data-hx-replace-url` too; the other names htmx reads there are refused whole (27). `Raw`
+    is the site's own markup (10). A literal is refused by `typedhtml-lint` (40) with the same words.
+
+    **Asking before the page is built**: a page that wants to show something else for such an address judges the text
+    before it makes the `URLValue`, letting pass the schemes it means, which is more than this refusal does; whether
+    TypedHTML would refuse a value it holds, `KitRefusal(refusing: url).check().isEmpty` says.

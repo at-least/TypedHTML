@@ -1868,6 +1868,7 @@ public struct Use: SVGContent, WalkedNode {
     }
     fill?.check(into: &found)
     stroke?.check(into: &found)
+    href.check(into: &found)
     checkFinite(x, "Use x", into: &found)
     checkFinite(y, "Use y", into: &found)
     checkFinite(width, "Use width", into: &found)

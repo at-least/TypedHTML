@@ -72,8 +72,9 @@ func theLibraryBreaksNoSourceRule(target: String, allowedImports: Set<String>) t
 /// element's init takes and refuses has one, or is named here with why it has none.
 @Test func everyElementValueTypeWithRefusalsHasAKitRefusalInit() throws {
   let withoutOne: Set<String> = [
-    // Decision 39: an operation for kits comes with its need, and no kit's part takes one of SVG's values.
-    "Paint", "SVGLength", "ViewBox",
+    // Decision 39: an operation for kits comes with its need, and no kit's part takes one of SVG's values or a
+    // MediaResource, whose URL it can refuse itself.
+    "MediaResource", "Paint", "SVGLength", "ViewBox",
   ]
   let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
     .deletingLastPathComponent().deletingLastPathComponent().appending(path: "Sources/TypedHTML")

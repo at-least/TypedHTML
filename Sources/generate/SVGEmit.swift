@@ -128,7 +128,7 @@ struct SVGEmitter {
     }
     let shared = SVGShared.renderOrder.filter(element.shared.contains)
     var checks = shared.compactMap(\.tokenCheck)
-    checks += rendered.compactMap { $0.numberCheck(element: name) }
+    checks += rendered.compactMap { $0.valueCheck(element: name) }
     checks += shared.compactMap { $0.numberCheck(element: name) }
     if element.content == .text { checks.append("text.check(into: &found)") }
     out += checks.map { "    \($0)\n" }.joined()
@@ -252,14 +252,15 @@ extension SVGParameter {
     isRequired ? "\(label): \(type.swiftType)" : "\(label): \(type.swiftType)? = nil"
   }
 
-  /// Decision 30.
-  func numberCheck(element: String) -> String? {
+  /// Decisions 30 and 67.
+  func valueCheck(element: String) -> String? {
     let name = swiftLiteral("\(element) \(label)")
     switch type {
     case .number: return "checkFinite(\(label), \(name), into: &found)"
     case .length, .viewBox:
       return "\(label)\(isRequired ? "" : "?").check(\(name), into: &found)"
-    case .preserveAspectRatio, .text, .url: return nil
+    case .url: return "\(label)\(isRequired ? "" : "?").check(into: &found)"
+    case .preserveAspectRatio, .text: return nil
     }
   }
 

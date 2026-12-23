@@ -69,6 +69,10 @@ public struct KitRefusal: Phrasing {
     self.init(fileID: fileID, line: line) { value.check(into: &$0) }
   }
 
+  public init(refusing value: URLValue, fileID: StaticString = #fileID, line: UInt = #line) {
+    self.init(fileID: fileID, line: line) { value.check(into: &$0) }
+  }
+
   public init(refusing value: LanguageTag, fileID: StaticString = #fileID, line: UInt = #line) {
     self.init(fileID: fileID, line: line) { value.check(into: &$0) }
   }

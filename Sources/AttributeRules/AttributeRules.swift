@@ -70,6 +70,62 @@ package func formNameRefusal(_ value: String) -> RefusalText? {
     )
 }
 
+/// Decision 67.
+package func urlRefusal(_ value: String) -> RefusalText? {
+  isScriptURL(value.utf8)
+    ? RefusalText(
+      "URLValue", .escaped(value),
+      ": a browser runs a javascript: address as script in the page: judge an address from data before making it a URLValue, letting pass the schemes the page means (https:, http:, mailto:), and write its text without a link otherwise; what a click runs goes in a Script file"
+    ) : nil
+}
+
+/// Decision 67: the same of an attribute no parameter writes, given through `attributes:`. `element` as
+/// `attributeRefusal`'s.
+package func attributeURLRefusal(_ name: String, value: String, element: String?) -> RefusalText? {
+  guard urlAttributeNames.contains(name) || urlAttributesOutsideTheIndex.contains(name),
+    isScriptURL(value.utf8)
+      || name == "ping"
+        && value.utf8.split(whereSeparator: isASCIIWhitespace).contains(where: isScriptURL)
+  else { return nil }
+  return scriptURLRefusal("\(whose(element, "attributes")) give \(name)", value)
+}
+
+/// Decision 67: the same of the one name that htmx reads as a URL under `data-` and that `datasetRefusal` lets pass.
+package func datasetURLRefusal(_ name: String, value: String, element: String?) -> RefusalText? {
+  guard name == replaceURLName, isScriptURL(value.utf8) else { return nil }
+  return scriptURLRefusal(
+    "\(whose(element, "dataset")) gives data-\(name), which htmx reads as \(name),", value)
+}
+
+private func whose(_ element: String?, _ list: String) -> String {
+  element.map { "\($0)'s \(list)" } ?? "an element's \(list)"
+}
+
+private func scriptURLRefusal(_ given: String, _ value: String) -> RefusalText {
+  RefusalText(
+    "\(code: given)", .escaped(value),
+    ": a browser runs a javascript: address as script in the page: judge an address from data before giving it to the attribute, letting pass the schemes the page means (https:, http:, mailto:), and leave the attribute out otherwise; what a click runs goes in a Script file"
+  )
+}
+
+private let replaceURLName = "hx-replace-url"
+
+/// SVG's, which the parser reads from HTML too (parsing.html, adjust foreign attributes), and htmx's beside
+/// `hx-push-url`.
+private let urlAttributesOutsideTheIndex: Set<String> = ["xlink:href", replaceURLName]
+
+/// Whether the URL standard's basic URL parser reads the scheme `javascript`: it takes off the C0 controls and spaces
+/// before the text and each tab and line end in it, and lowers a scheme's letters.
+private func isScriptURL(_ url: some Sequence<UInt8>) -> Bool {
+  var scheme = "javascript:".utf8[...]
+  for byte in url.drop(while: { $0 <= 0x20 }) where ![0x09, 0x0A, 0x0D].contains(byte) {
+    guard asciiLowercased(byte) == scheme.first else { return false }
+    scheme = scheme.dropFirst()
+    if scheme.isEmpty { return true }
+  }
+  return false
+}
+
 /// Decision 61: an attribute's name is a `StaticString`, written in the code, never a page's data, so its refusal
 /// names it in the rule (`code:`) and holds no value.
 package func attributeNameRefusal(_ name: String) -> RefusalText? {

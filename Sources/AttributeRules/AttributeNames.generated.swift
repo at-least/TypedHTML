@@ -35,6 +35,19 @@ let svgTypedGlobals: [String: String] = [
   "xmlns": "SVG writes it: leave it out",
 ]
 
+/// The attributes whose value the HTML index says is a URL, or a list of them (decision 67).
+let urlAttributeNames: Set<String> = [
+  "action",
+  "cite",
+  "data",
+  "formaction",
+  "href",
+  "itemid",
+  "ping",
+  "poster",
+  "src",
+]
+
 let typedAttributes: [String: TypedAttributes] = [
   "A": TypedAttributes(own: ["href": "pass it as href:", "target": "pass it as target:", "download": "pass it as download:", "rel": "pass it as rel:", "type": "pass it as type:", "referrerpolicy": "pass it as referrerpolicy:"], globals: htmlTypedGlobals, ariaRefusal: nil, takesHx: true),
   "ABlock": TypedAttributes(own: ["href": "pass it as href:", "target": "pass it as target:", "download": "pass it as download:", "rel": "pass it as rel:", "type": "pass it as type:", "referrerpolicy": "pass it as referrerpolicy:"], globals: htmlTypedGlobals, ariaRefusal: nil, takesHx: true),

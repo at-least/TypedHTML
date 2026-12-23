@@ -110,7 +110,8 @@ func generate(_ inputs: Inputs) throws -> Generation {
       path: attributeNamesPath,
       source: attributeNamesSource(
         rows: emitter.typedAttributesRows + svg.typedAttributesRows,
-        htmlGlobals: emitter.htmlGlobals, svgGlobals: svg.svgGlobals),
+        htmlGlobals: emitter.htmlGlobals, svgGlobals: svg.svgGlobals,
+        urls: spec.attributeRows.filter { [.url, .urls].contains($0.kind) }.map(\.name)),
       report: "wrote \(attributeNamesPath)"),
   ]
   return Generation(files: files, notes: notes(spec))
@@ -213,14 +214,14 @@ let packageRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
   .deletingLastPathComponent().path
 
 /// Each public type's init labels whose value's literal `typedhtml-lint` judges as the value's init would: `Words`
-/// (decision 55), `ID` and `[ID]`, `[Class]`, `LanguageTag` (19) and `FormName` (43), read from the library's text. A
+/// (decision 55), `ID` and `[ID]`, `[Class]`, `LanguageTag` (19), `FormName` (43) and `URLValue` (67), read from the library's text. A
 /// label another available init of the type takes as another type is left out: as a `String`, a literal there is the
 /// `String` (`DataAttribute(name:value:)`, whose `data-x=""` is valid), as the value's literal init is disfavored. An
 /// unavailable init only names a fix.
 func literalParametersSource(_ sources: [String]) -> String {
   let kinds = [
     "Words": "words", "ID": "id", "[ID]": "idList", "[Class]": "classList",
-    "LanguageTag": "languageTag", "FormName": "formName",
+    "LanguageTag": "languageTag", "FormName": "formName", "URLValue": "url",
   ]
   // Each label's types across the type's available inits: a label of overloads of two types is left out, as a
   // literal there picks by the overload's other arguments.

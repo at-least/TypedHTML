@@ -357,6 +357,7 @@ public struct A: Phrasing, WalkedNode {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "A", into: &found)
+    href?.check(into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -778,6 +779,7 @@ public struct ABlock: Flow, WalkedNode {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "ABlock", into: &found)
+    href?.check(into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -1758,6 +1760,7 @@ public struct Area: Phrasing, WalkedNode {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Area", into: &found)
+    href?.check(into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -2691,6 +2694,7 @@ public struct Audio: Phrasing, WalkedNode {
     aria?.check(into: &found)
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Audio", into: &found)
+    resource.check(into: &found)
     checkWords(fallback, into: &found)
     let levels = max(resource.levels, nestedLevels(tracks), nestedLevels(fallback)) + 1
     let isTooDeep = levels > nestingLimit
@@ -3438,6 +3442,7 @@ public struct Base: Metadata, WalkedNode {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Base", into: &found)
+    href?.check(into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -3730,6 +3735,7 @@ public struct Blockquote: Flow, WalkedNode {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Blockquote", into: &found)
+    cite?.check(into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -4610,6 +4616,7 @@ public struct Button: Phrasing, WalkedNode {
     command?.check(into: &found)
     commandfor?.check(into: &found)
     form?.check(into: &found)
+    formaction?.check(into: &found)
     name?.check(into: &found)
     popovertarget?.check(into: &found)
     id?.check(into: &found)
@@ -7992,6 +7999,7 @@ public struct Del: Phrasing, WalkedNode {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Del", into: &found)
+    cite?.check(into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -8365,6 +8373,7 @@ public struct DelBlock: Flow, WalkedNode {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "DelBlock", into: &found)
+    cite?.check(into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -11190,6 +11199,7 @@ public struct Embed: Phrasing, WalkedNode {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Embed", into: &found)
+    src?.check(into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -12808,6 +12818,7 @@ public struct Form: Flow, WalkedNode {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Form", into: &found)
+    action?.check(into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -17057,6 +17068,7 @@ public struct Iframe: Phrasing, WalkedNode {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Iframe", into: &found)
+    src?.check(into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -17417,6 +17429,7 @@ public struct Img: Phrasing, WalkedNode {
     var found = Refusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Img", into: &found)
     alt.check(into: &found)
+    src?.check(into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -17878,9 +17891,11 @@ public struct Input: Phrasing, WalkedNode {
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Input", into: &found)
     alt?.check(into: &found)
     form?.check(into: &found)
+    formaction?.check(into: &found)
     list?.check(into: &found)
     name?.check(into: &found)
     popovertarget?.check(into: &found)
+    src?.check(into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -18844,6 +18859,7 @@ public struct Ins: Phrasing, WalkedNode {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Ins", into: &found)
+    cite?.check(into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -19217,6 +19233,7 @@ public struct InsBlock: Flow, WalkedNode {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "InsBlock", into: &found)
+    cite?.check(into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -20845,6 +20862,7 @@ public struct Link: Metadata, WalkedNode {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Link", into: &found)
+    href?.check(into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -26513,6 +26531,7 @@ public struct Q: Phrasing, WalkedNode {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Q", into: &found)
+    cite?.check(into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -28474,6 +28493,7 @@ public struct Script: Metadata, Phrasing, WalkedNode {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Script", into: &found)
+    src.check(into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -31120,6 +31140,7 @@ public struct MediaSource: Node, WalkedNode {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "MediaSource", into: &found)
+    src.check(into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -36743,6 +36764,7 @@ public struct Track: Node, WalkedNode {
     var found = Refusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Track", into: &found)
     label?.check(into: &found)
+    src.check(into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -38056,6 +38078,7 @@ public struct Video: Phrasing, WalkedNode {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Video", into: &found)
+    poster?.check(into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -38065,6 +38088,7 @@ public struct Video: Phrasing, WalkedNode {
     aria?.check(into: &found)
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Video", into: &found)
+    resource.check(into: &found)
     checkWords(fallback, into: &found)
     let levels = max(resource.levels, nestedLevels(tracks), nestedLevels(fallback)) + 1
     let isTooDeep = levels > nestingLimit

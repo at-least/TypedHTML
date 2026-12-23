@@ -431,22 +431,78 @@ public struct FormName: Hashable, Sendable, ExpressibleByStringInterpolation {
   }
 }
 
+/// A URL whose scheme a browser reads as `javascript` is refused by the element that takes it, and `about:invalid` is
+/// written in its place (decision 67). Any other scheme is the site's to judge, before it makes the value.
 public struct URLValue: Hashable, Sendable, ExpressibleByStringLiteral {
+  /// What is written.
   let value: String
+  /// A reference, so a value holding none stays one word wider than its text (31).
+  private let origin: URLOrigin?
+
+  private final class URLOrigin: Sendable {
+    let site: CallSite?
+    /// The refused text `value` stands in for.
+    let refused: String?
+
+    init(site: CallSite?, refused: String?) {
+      self.site = site
+      self.refused = refused
+    }
+  }
+
+  private init(value: String, origin: URLOrigin?) {
+    self.value = value
+    self.origin = origin
+  }
 
   public init(_ value: String) {
-    self.value = value
+    let isRefused = urlRefusal(value) != nil
+    self.init(
+      value: isRefused ? "about:invalid" : value,
+      origin: isRefused ? URLOrigin(site: nil, refused: value) : nil)
   }
 
   @_disfavoredOverload
   public init(stringLiteral value: String) {
-    self.value = value
+    self.init(value)
   }
 
   /// Decision 50.
   @available(*, deprecated, message: "a URLValue made at run time is URLValue(text)")
   public init(stringLiteral text: some StringProtocol) {
-    value = String(text)
+    self.init(String(text))
+  }
+
+  var isRefused: Bool { origin?.refused != nil }
+
+  /// The text it was made from, by its bytes: two refused texts are two URLs still.
+  private var given: String.UTF8View {
+    (origin?.refused ?? value).utf8
+  }
+
+  public static func == (left: URLValue, right: URLValue) -> Bool {
+    left.given.elementsEqual(right.given)
+  }
+
+  public func hash(into hasher: inout Hasher) {
+    hasher.combine(given.count)
+    for byte in given { hasher.combine(byte) }
+  }
+
+  /// Decision 48: this value, refused where an element takes it under `name` (a kit's part and parameter, as
+  /// "GlobalNav skipLabel") at `fileID` and `line` (the site's, which the part passes on).
+  public func named(_ name: String, fileID: StaticString = #fileID, line: UInt = #line) -> URLValue
+  {
+    URLValue(
+      value: value,
+      origin: URLOrigin(
+        site: CallSite(fileID: fileID, line: line, naming: name), refused: origin?.refused))
+  }
+
+  func check(into found: inout Refusals) {
+    if let refusal = origin?.refused.flatMap(urlRefusal) {
+      found.refuse(refusal, at: origin?.site)
+    }
   }
 }
 

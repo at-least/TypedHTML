@@ -120,20 +120,41 @@ private func isListItem(call index: Int, in tokens: [Token]) -> Bool {
   return before >= 0 && ["[", ","].contains(tokens[before].code)
 }
 
-private func isAltTextCall(
-  at call: Int, in tokens: [Token], open: [OpenBracket], declared: Set<String>
-) -> Bool {
-  guard call >= 2, tokens[call - 1].code == "text", tokens[call - 2].code == "." else {
-    return false
-  }
-  if call >= 3, tokens[call - 3].code == "Alt" {
-    if call >= 5 && tokens[call - 4].code == "." {
-      return tokens[call - 5].code == "TypedHTML"
+/// An enum's cases that take a literal the lint judges, and where one is written with no type: the argument `label` of
+/// a call of `callees`.
+private struct CaseCall {
+  let type: String
+  let cases: Set<String>
+  let label: String
+  let callees: Set<String>
+  let value: LiteralValue
+
+  static let all = [
+    CaseCall(type: "Alt", cases: ["text"], label: "alt", callees: ["Img"], value: .words),
+    CaseCall(
+      type: "MediaResource", cases: ["src"], label: "resource", callees: ["Audio", "Video"],
+      value: .url),
+    CaseCall(
+      type: "HxRequest", cases: ["get", "post", "put", "patch", "delete"], label: "request",
+      callees: ["Hx"], value: .url),
+    CaseCall(type: "HxPushURL", cases: ["url"], label: "pushURL", callees: ["Hx"], value: .url),
+  ]
+
+  func isWritten(
+    at call: Int, in tokens: [Token], open: [OpenBracket], declared: Set<String>
+  ) -> Bool {
+    guard call >= 2, let name = tokens[call - 1].code, cases.contains(name),
+      tokens[call - 2].code == "."
+    else { return false }
+    if call >= 3, tokens[call - 3].code == type {
+      if call >= 5 && tokens[call - 4].code == "." {
+        return tokens[call - 5].code == "TypedHTML"
+      }
+      return !declared.contains(type)
     }
-    return !declared.contains("Alt")
+    return call >= 4 && tokens[call - 3].code == ":" && tokens[call - 4].code == label
+      && open.count >= 2 && open[open.count - 2].callee.map(callees.contains) == true
   }
-  return call >= 4 && tokens[call - 3].code == ":" && tokens[call - 4].code == "alt"
-    && open.count >= 2 && open[open.count - 2].callee == "Img"
 }
 
 /// `HxTrigger.raw(`, or `.raw(` as an item of an `Hx`'s `trigger: [`.
@@ -159,10 +180,13 @@ private func literalRefusal(
   else { return nil }
   let previous = tokens[index - 1].code
   let next = tokens[index + 1].code
-  if previous == "(" && next == ")" && top.label == nil
-    && isAltTextCall(at: top.index, in: tokens, open: open, declared: declared)
-  {
-    return wordsRefusal(text)
+  if previous == "(" && next == ")" && top.label == nil {
+    if top.callee == "URLValue" { return urlRefusal(text) }
+    if let written = CaseCall.all.first(where: {
+      $0.isWritten(at: top.index, in: tokens, open: open, declared: declared)
+    }) {
+      return written.value.refusal(text)
+    }
   }
   if previous == "(" && [",", ")"].contains(next) && top.label == nil
     && isTriggerRawCall(at: top.index, in: tokens, open: open, declared: declared)
@@ -186,6 +210,21 @@ private func literalRefusal(
     let kind = literalParameters[open[open.count - 2].callee ?? ""]?[list]
   {
     return kind.itemRefusal(text)
+  }
+  // The name of `Attribute(name: "…", value: "…")`, a `DataAttribute`'s too, is four tokens before the value's literal, with ",", `value` and ":" between.
+  if isArgument, label == "value", index - 4 == top.index + 3,
+    let name = tokens[index - 4].unescapedString()
+  {
+    if top.callee == "Attribute" {
+      return attributeURLRefusal(
+        name, value: text,
+        element: enclosingElement(of: top, listed: "attributes", in: tokens, open: open))
+    }
+    if top.callee == "DataAttribute" {
+      return datasetURLRefusal(
+        name, value: text,
+        element: enclosingElement(of: top, listed: "dataset", in: tokens, open: open))
+    }
   }
   guard label == "name", isArgument, tokens[index - 3].code == "(", next == "," else { return nil }
   if top.callee == "DataAttribute" {
@@ -219,6 +258,7 @@ package enum LiteralValue: Equatable, Sendable {
   case classList
   case languageTag
   case formName
+  case url
 
   func refusal(_ text: String) -> RefusalText? {
     switch self {
@@ -226,6 +266,7 @@ package enum LiteralValue: Equatable, Sendable {
     case .id: idRefusal(text)
     case .languageTag: languageTagRefusal(text)
     case .formName: formNameRefusal(text)
+    case .url: urlRefusal(text)
     case .idList, .classList: nil
     }
   }

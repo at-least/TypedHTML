@@ -296,7 +296,7 @@ struct Emitter {
         if field.write == .rawText {
           out +=
             "    let \(name) = checkedRawText(\(name), element: .\(element.name), into: &found)\n"
-        } else if field.type == "Words" {
+        } else if ["Words", "MediaResource"].contains(field.type) {
           out += "    \(name).check(into: &found)\n"
         } else if textChildTypes.contains(field.type) {
           out += "    checkWords(\(name), into: &found)\n"
@@ -564,10 +564,11 @@ struct Emitter {
     let name = identifier(lowerCamel(attribute.name))
     switch attribute.kind {
     case .alt: return "\(name).check(into: &found)"
-    case .id, .languageTag, .words, .formName, .command:
+    case .id, .languageTag, .words, .formName, .command, .url:
       return attribute.isRequired
         ? "\(name).check(into: &found)" : "\(name)?.check(into: &found)"
-    case .ids, .classes: return "for value in \(name) {\n      value.check(into: &found)\n    }"
+    case .ids, .classes, .urls:
+      return "for value in \(name) {\n      value.check(into: &found)\n    }"
     default: return nil
     }
   }

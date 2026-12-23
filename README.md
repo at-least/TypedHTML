@@ -81,6 +81,12 @@ TypedHTML does not type is written through `attributes:`, which refuses what it 
 script or is a document (`onclick`, `hx-on:click`, `hx-vars`, `srcdoc`), or through `Raw` and `InlineScript`, which a file
 sees only with `@_spi(Raw) import TypedHTML`.
 
+A `URLValue` of the scheme `javascript:`, which a browser runs as script, is refused where an element takes it, and
+`about:invalid` is written in its place. Every other scheme is the site's to judge: a page that links to an address from
+its data lets pass the schemes it means (`https:`, `http:`, `mailto:`) before it makes the `URLValue`, and there writes
+something else for the rest, such as the address as text. A `Script`'s `src:` runs whatever address it is given, so it is
+never one from data.
+
 Text that names something is `Words` (an `aria-label`, a `title`, an image's alt text, the page's title, a kit's
 label), never empty: `ARIA(label: "")` is refused at its line. Text made at run time becomes Words by `Words(text)`,
 which is `nil` when the text is blank, so the page says what stands in: `Head(title: Words(album.name) ?? "Untitled")`.
@@ -106,14 +112,15 @@ Pages/Jobs.swift:42: body > main > form > button > a: interactive content inside
 It judges content models a type cannot hold (an `a` in a `button`), ids written twice and references to an id no
 element has, the roles and `aria-*` ARIA in HTML allows, and a link, a button or a form's control (`input`, `select`,
 `textarea`) with no accessible name; for this page it returns `[]`. It returns too, at their lines, what an element's
-init refused: words that are empty, an id that is not one token, an attribute name the syntax refuses.
+init refused: words that are empty, an id that is not one token, a `javascript:` URL, an attribute name the syntax
+refuses.
 
 Text is written with its `&`, `<` and `>` escaped, and an attribute's value with those and `"`, so neither can end a tag
 or an element, a `noscript` included, whose content a browser reads as raw text.
 
 A mistake never stops the server: `render()` writes the page as well as it can, each value as it was given and
 escaped, leaving out only what could break the markup or run what was refused (an attribute `attributes:` refuses, a
-script's or a style's source that would end its element or a `noscript` around it, an htmx trigger, timing or scroll selector refused, the children of an element nested past
+`javascript:` URL, a script's or a style's source that would end its element or a `noscript` around it, an htmx trigger, timing or scroll selector refused, the children of an element nested past
 128 levels). It returns with the HTML what the inits refused, each at its line, for the server to log; a refusal's
 description (`"\(refusal)"`) names no value it refused (an empty name, an id holding a space), which a page's data
 may have given: `refusal.value` holds it, and `refusal.withValue` and `refusal.path` (which names an element by its

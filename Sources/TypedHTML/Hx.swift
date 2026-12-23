@@ -39,6 +39,8 @@ public struct Hx: Sendable {
     for selector in [target, sync?.element].compactMap({ $0 }) + indicator + disabledElt + include {
       selector.check(into: &found)
     }
+    request?.check(into: &found)
+    pushURL?.check(into: &found)
     select?.check(into: &found)
     params?.check(into: &found)
     swapOOB?.check(into: &found)
@@ -263,14 +265,23 @@ public enum HxRequest: Sendable {
   case patch(URLValue)
   case delete(URLValue)
 
-  func render<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
+  private var parts: (attribute: HxAttribute, url: URLValue) {
     switch self {
-    case .get(let url): writer.url(HxAttribute.get.name, url)
-    case .post(let url): writer.url(HxAttribute.post.name, url)
-    case .put(let url): writer.url(HxAttribute.put.name, url)
-    case .patch(let url): writer.url(HxAttribute.patch.name, url)
-    case .delete(let url): writer.url(HxAttribute.delete.name, url)
+    case .get(let url): (.get, url)
+    case .post(let url): (.post, url)
+    case .put(let url): (.put, url)
+    case .patch(let url): (.patch, url)
+    case .delete(let url): (.delete, url)
     }
+  }
+
+  func check(into found: inout Refusals) {
+    parts.url.check(into: &found)
+  }
+
+  func render<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
+    let (attribute, url) = parts
+    writer.url(attribute.name, url)
   }
 }
 
@@ -746,16 +757,22 @@ public enum HxQueue: String, Sendable {
   case noQueue = "none"
 }
 
+/// A refused URL is written as `false`: htmx would hand `about:invalid` to `history.pushState`, which throws for a URL of
+/// another origin, before it swaps the response in (decision 67).
 public enum HxPushURL: Sendable {
   case `true`
   case `false`
   case url(URLValue)
 
+  func check(into found: inout Refusals) {
+    if case .url(let url) = self { url.check(into: &found) }
+  }
+
   var text: String {
     switch self {
     case .true: "true"
     case .false: "false"
-    case .url(let url): url.value
+    case .url(let url): url.isRefused ? "false" : url.value
     }
   }
 }

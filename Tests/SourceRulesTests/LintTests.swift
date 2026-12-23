@@ -818,13 +818,36 @@ func aDatasetItemHtmxReadsIsRefused(expression: String, want: String) {
   #expect(literalRefusals(expression) == ["Page.swift:2: error: " + want])
 }
 
-/// Invalid literals for `LanguageTag`, `FormName`, `Alt.text`, `HxTrigger(_:filter:)` and `HxTrigger.raw` are refused at build time.
+/// Invalid literals for `LanguageTag`, `FormName`, `URLValue`, `Alt.text`, `HxTrigger(_:filter:)` and `HxTrigger.raw` are refused at build time.
 @Test(arguments: [
   ("Document(lang: \"\", head: Head(title: \"x\"), body: Body(children: []))", #"LanguageTag "":"#),
   ("Div(lang: \"en US\", children: [])", #"LanguageTag "en US":"#),
   ("Input(name: \"\")", #"FormName "": a form control's name is"#),
   ("Select(name: \"isindex\", options: [])", #"FormName "isindex": a form control's name is"#),
   ("Img(alt: .text(\"\"), src: \"/a.png\")", #"Words "" are empty"#),
+  (
+    "A(href: \"javascript:void(0)\", children: [\"x\"])",
+    #"URLValue "javascript:void(0)": a browser runs"#
+  ),
+  ("Use(href: \" JavaScript:x\")", #"URLValue " JavaScript:x": a browser runs"#),
+  ("URLValue(\"java\\nscript:x\")", #"URLValue "java\nscript:x": a browser runs"#),
+  ("TypedHTML.URLValue(\"javascript:\")", #"URLValue "javascript:": a browser runs"#),
+  ("Hx(request: .post(\"javascript:x\"))", #"URLValue "javascript:x": a browser runs"#),
+  ("HxRequest.get(\"javascript:x\")", #"URLValue "javascript:x": a browser runs"#),
+  ("Hx(pushURL: .url(\"javascript:x\"))", #"URLValue "javascript:x": a browser runs"#),
+  ("Video(resource: .src(\"javascript:x\"))", #"URLValue "javascript:x": a browser runs"#),
+  (
+    "Object(attributes: [Attribute(name: \"data\", value: \"javascript:x\")], children: [])",
+    #"Object's attributes give data "javascript:x": a browser runs"#
+  ),
+  (
+    "TypedHTML.Attribute(name: \"ping\", value: \"/a javascript:x\")",
+    #"an element's attributes give ping "/a javascript:x": a browser runs"#
+  ),
+  (
+    "Div(dataset: [DataAttribute(name: \"hx-replace-url\", value: \"javascript:x\")])",
+    #"Div's dataset gives data-hx-replace-url, which htmx reads as hx-replace-url, "javascript:x": a browser runs"#
+  ),
   ("Alt.text(\" \")", #"Words " " are empty"#),
   ("TypedHTML.Alt.text(\"\")", #"Words "" are empty"#),
   ("HxTrigger(.input, filter: \"\")", #"HxTrigger filter "": it is empty"#),
@@ -859,6 +882,11 @@ func anInvalidValueLiteralIsRefusedAtBuildTime(expression: String, holding: Stri
   "HxTrigger(.input, filter: \"keys[0]\")",
   "Hx(trigger: [.raw(\"intersect threshold:0.5\"), HxTrigger.raw(\"click[keys[0]]\")])",
   "Shelf(trigger: [.raw(\"\")])",
+  "A(href: \"/javascript:\", children: [\"x\"])",
+  "Img(alt: .decorative, src: \"data:image/gif;,x\")",
+  "Hx(request: .get(\"/a\"), pushURL: .url(\"?u=javascript:x\"))",
+  "Shelf(request: .get(\"javascript:x\"))",
+  "Object(attributes: [Attribute(name: \"x-data\", value: \"javascript:x\")], children: [])",
   "Div(dataset: [DataAttribute(name: \"plan\", value: \"pro\")])",
   "KitCard(dataset: [DataAttribute(name: \"hx-post\", value: \"/x\")])",
 ])
