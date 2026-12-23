@@ -403,11 +403,12 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
       which a consumer would download and build for one test), so a package building parts on TypedHTML applies them to
       its own library from its tests, naming the modules it may import and adding its own rules over the same tokens (a
       string or regex token keeps its literal's text, which the rules do not read as code, and any bytes lex without a
-      trap). That and decision 63's init reader are the product's public surface, which
-      `thePublicSurfaceIsTheLexerTheRulesAndTheInitReader` holds; what only `typedhtml-lint` and this package's tests
-      use is `package`, so it can change with them.
-      No compile-time check was found: the compiler accepts a stored `var` in a `Sendable` struct. Swift 6 already
-      refuses a stored `static var`, so that rule only says why earlier.
+      trap). Such a rule asks which mark or keyword a token is by `Token.code`, `""` for a string or a regex: compared
+      by its `text`, the string `"{"` is taken for the brace. That and decision 63's init reader are the product's
+      public surface, which `thePublicSurfaceIsTheLexerTheRulesAndTheInitReader` holds; what only `typedhtml-lint` and
+      this package's tests use is `package`, so it can change with them. No compile-time check was found: the compiler
+      accepts a stored `var` in a `Sendable` struct. Swift 6 already refuses a stored `static var`, so that rule only
+      says why earlier.
     - The one exception is by shape, not by name: a stored `var` stands in a struct whose own inheritance clause is `~Copyable` (not a generic
       parameter's), whose one owner is
       the only one to see it change. Those are the accumulators of one pass (`HTMLWriter`, the page check's walker);

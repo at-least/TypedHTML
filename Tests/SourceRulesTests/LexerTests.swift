@@ -118,6 +118,13 @@ func aStringIsOneTokenOfItsText(source: String, want: [String]) {
     described("_ = #/\nab\n/#\nx") == ["1 word _", "1 symbol =", "1 regex \nab\n", "4 word x"])
 }
 
+/// Decision 35: a rule asks which mark or keyword a token is by its `code`, which a literal spelled as one has none of.
+@Test func aStringOrRegexSpelledAsAMarkOrAKeywordHasNoCode() {
+  let tokens = lex(#"if { "if" "{" #/if/# #/{/#"#)
+  #expect(tokens.map(\.text) == ["if", "{", "if", "{", "if", "{"])
+  #expect(tokens.map(\.code) == ["if", "{", "", "", "", ""])
+}
+
 @Test func aSlashAfterAValueDivides() {
   #expect(
     described("a / b / c") == ["1 word a", "1 symbol /", "1 word b", "1 symbol /", "1 word c"])

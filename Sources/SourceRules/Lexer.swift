@@ -46,9 +46,11 @@ public struct Token: Equatable, Sendable {
 
   var isCode: Bool { kind == .word || kind == .symbol }
 
-  /// The word or the mark the token is; empty for a string or a regex, whose text may be spelled as either (`","`,
-  /// `"#if"`). A rule that asks which mark or keyword stands at a place reads this, never `text`.
-  var code: String { isCode ? text : "" }
+  /// The word or the mark the token is, and `""` for a string or a regex, whose `text` is what stands between its
+  /// delimiters and may be spelled as either: the literals `"{"` and `"if"` have the text of a brace and a keyword. A
+  /// rule that asks which mark or keyword stands at a place compares this (`token.code == "{"`), never `text`; one that
+  /// reads a literal checks `kind` and reads `text`.
+  public var code: String { isCode ? text : "" }
 }
 
 package struct LiteralPiece: Equatable, Sendable {
