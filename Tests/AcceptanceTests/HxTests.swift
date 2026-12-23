@@ -388,6 +388,25 @@ func aBlankRawTriggerIsRefusedAndLeftOut(index: Int) {
   #expect(div.render().html == #"<div hx-trigger="click"></div>"#)
 }
 
+/// htmx 2.0.11's trigger parser drops the token after a bare "next" or "previous" and reads a selector, the modifiers or
+/// the comma after it among it; it reads a sibling's DOM name to its end.
+@Test(arguments: [
+  (HxSelector.nextSibling, "nextElementSibling"), (.previousSibling, "previousElementSibling"),
+])
+func aTriggerFromASiblingKeepsWhatFollowsIt(sibling: HxSelector, written: String) {
+  let div = Div(
+    hx: Hx(trigger: [
+      HxTrigger(.click, from: .element(sibling), target: "a, b", consume: true),
+      HxTrigger(.click, from: .element(sibling), consume: true),
+      HxTrigger(.click, from: .element(sibling)), HxTrigger(.keyup),
+    ]), children: [])
+  #expect(
+    div.render().html
+      == "<div hx-trigger=\"click from:\(written) target:(a, b) consume, click from:\(written) consume, click from:\(written), keyup\"></div>"
+  )
+  #expect(div.check() == [])
+}
+
 /// htmx would read "form:top" as a modifier of its own, one it does not know, and scroll to nothing.
 @Test func aScrollSelectorThatIsBlankOrHoldsASpaceIsRefusedAndLeftOut() {
   let line = #line + 1

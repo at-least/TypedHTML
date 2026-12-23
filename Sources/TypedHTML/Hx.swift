@@ -731,6 +731,10 @@ public enum HxTriggerSource: Sendable {
     switch self {
     case .document: "document"
     case .window: "window"
+    // querySelectorAllExt of htmx 2.0.11's dist/htmx.js, no pinned page, names a sibling so too. After hx-trigger.html's
+    // bare "next" its trigger parser drops a token and reads a selector, and takes the trigger's next words for one.
+    case .element(.nextSibling): "nextElementSibling"
+    case .element(.previousSibling): "previousElementSibling"
     case .element(let selector): selector.text(parenthesized: true)
     }
   }

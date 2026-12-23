@@ -195,7 +195,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     pages (`spec/htmx/`). One request at most, so the verb and URL are one value, `request: .post("/x")`. An element
     named by htmx's extended selector is an `HxSelector`: `.id(ID)` writes `#id` escaped as `CSS.escape` does, the
     element's own value; htmx's bare `next` and `previous` are `.nextSibling` and `.previousSibling`, as Swift refuses
-    `case next` beside `case next(_:)` ("invalid redeclaration"). Timings are the standard library's `Duration`.
+    `case next` beside `case next(_:)` ("invalid redeclaration"); in a trigger's `from:` they write `nextElementSibling` and
+    `previousElementSibling`, which htmx's code takes as well, as its trigger parser takes what follows a bare `next` for
+    that word's selector. Timings are the standard library's `Duration`.
     `vals` and `headers` are `[String: String]` written as JSON in key order, so no value is spliced into JSON by
     hand. What the pages leave open stays `String`: a `CSSSelector`'s text, a `Paint.color`. What `hx-trigger` and `hx-swap` split is
     judged as htmx reads it, by UTF-16 unit and JavaScript's `\s` (U+FEFF among it), so by scalar and never by `Character`: a `[`
