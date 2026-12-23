@@ -794,6 +794,10 @@ func aNameUnsafeIsNoMarker(expression: String) {
     "Div's dataset gives data-hx-on-click, which htmx reads as hx-on-click, an event handler, which runs inline script: use a Script file, which adds the listener: addEventListener(\"click\", …)"
   ),
   (
+    "Div(dataset: [DataAttribute(name: \"hx-vars\", value: \"a:1\")])",
+    "Div's dataset gives data-hx-vars, which htmx reads as hx-vars, which htmx evaluates as script: pass it as hx: Hx(vals: …), or a value computed in the browser from a Script file, which listens for htmx:configRequest and sets event.detail.parameters"
+  ),
+  (
     "Circle(r: 1, dataset: [DataAttribute(name: \"hx-swap-oob\", value: \"true\")])",
     "Circle's dataset gives data-hx-swap-oob, which htmx reads as hx-swap-oob: pass it as attributes: [Attribute(name: \"hx-swap-oob\", value: …)]"
   ),

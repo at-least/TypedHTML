@@ -130,6 +130,62 @@ import TypedHTML
   #expect(missingRefusal(button, line: line, holding: "an event handler") == nil)
 }
 
+/// indices.html: srcdoc is "the source of an iframe srcdoc document", whose markup is parsed and whose scripts run.
+@Test func srcdocThroughAttributesIsRefusedAndLeftOut() {
+  let line = #line + 1
+  let frame = Iframe(src: "/a", attributes: [Attribute(name: "srcdoc", value: "<p>x</p>")])
+  #expect(
+    missingRefusal(
+      frame, line: line,
+      ending:
+        "Iframe's attributes give srcdoc, a whole document, whose markup and scripts the browser runs: serve the document as a page of its own and give its address, as Iframe(src:)"
+    ) == nil)
+  #expect(frame.render().html == #"<iframe src="/a"></iframe>"#)
+}
+
+/// htmx 2.0.11's getValuesForElement evaluates hx-vars always, and hx-request where it begins with "js:" or
+/// "javascript:"; it reads each under data- too.
+@Test func anAttributeHtmxEvaluatesIsRefusedAndLeftOut() {
+  let line = #line + 1
+  let vars = Div(
+    dataset: [DataAttribute(name: "hx-vars", value: "a:1")],
+    attributes: [Attribute(name: "hx-vars", value: "a:1")], children: [])
+  let varsFix =
+    ", which htmx evaluates as script: pass it as hx: Hx(vals: …), or a value computed in the browser from a Script file, which listens for htmx:configRequest and sets event.detail.parameters"
+  #expect(
+    missingRefusal(vars, line: line, ending: "Div's attributes give hx-vars" + varsFix) == nil)
+  #expect(
+    missingRefusal(
+      vars, line: line,
+      ending: "Div's dataset gives data-hx-vars, which htmx reads as hx-vars" + varsFix) == nil)
+  #expect(vars.render().html == "<div></div>")
+  let requestLine = #line + 1
+  let request = Div(
+    dataset: [DataAttribute(name: "hx-request", value: "js:x")],
+    attributes: [Attribute(name: "hx-request", value: "js:x")], children: [])
+  let requestFix =
+    ", which htmx evaluates as script where it begins with \"js:\" or \"javascript:\": use a Script file, which listens for htmx:configRequest and sets event.detail.timeout, .withCredentials or .headers"
+  #expect(
+    missingRefusal(
+      request, line: requestLine, ending: "Div's attributes give hx-request" + requestFix)
+      == nil)
+  #expect(
+    missingRefusal(
+      request, line: requestLine,
+      ending: "Div's dataset gives data-hx-request, which htmx reads as hx-request" + requestFix)
+      == nil)
+  #expect(request.render().html == "<div></div>")
+}
+
+@Test func hxVarsOnAnElementWithoutHxIsRefusedWithoutNamingHx() {
+  let line = #line + 1
+  let col = Col(attributes: [Attribute(name: "hx-vars", value: "a:1")])
+  #expect(
+    missingRefusal(
+      col, line: line, ending: "Col's attributes give hx-vars, but Col takes no htmx attributes")
+      == nil)
+}
+
 @Test func aDataAttributeThroughAttributesIsRefused() {
   let line = #line + 1
   let div = Div(attributes: [Attribute(name: "data-plan", value: "pro")], children: [])

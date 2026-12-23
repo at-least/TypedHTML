@@ -82,8 +82,8 @@ public struct DataAttribute: Sendable {
   }
 }
 
-/// Decision 28. What it refuses is left out of what it returns, so the render writes no attribute the element
-/// refused: a name that could end the tag, one a parameter writes or that runs a script, one given twice (53).
+/// Decision 28. What it refuses is left out of what it returns, so the render writes no attribute the element refused
+/// (53).
 func checkUntyped(
   _ attributes: [Attribute], dataset: [DataAttribute], element: StaticString,
   into found: inout Refusals

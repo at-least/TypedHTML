@@ -207,13 +207,18 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `hx-on*` is not taken (inline script): `attributes:` refuses it, and `dataset:` `data-hx-on*`, as an event
     handler, its fix a Script file, which `hx:` is not, and the listener the file adds, the attribute's event read
     as hx-on.html writes it (`hx-on::after-request` names `addEventListener("htmx:after-request", …)`). The htmx
-    attributes `Hx` lacks (`hx-ext`, `hx-inherit`, …) go through `attributes:`. The names `Hx` writes are
+    attributes `Hx` lacks (`hx-ext`, `hx-inherit`, …) go through `attributes:`, but the two more whose value htmx evaluates
+    as script: `hx-vars`, always, which `vals:` stands for and, for a value computed in the
+    browser, a Script file's `htmx:configRequest` listener, and `hx-request`, where it begins with `js:` or `javascript:`,
+    which such a listener stands for. What `vals:` and `headers:` write begins with `{`, so
+    htmx reads it as JSON. The names `Hx` writes are
     `AttributeRules`' `HxAttribute` (13), which its render writes and the refusals of 28 and 40 read.
 28. **Two escape hatches, neither a second way.** `attributes: [Attribute]` writes an attribute TypedHTML does not type,
     after the typed ones: its name a `StaticString`, so a literal. Every element but `SVGTitle` takes it, and its init
     refuses (53) a name a parameter writes or a decision leaves out (`Option`'s `label`, `Video`'s `src`), any `aria-*` or
-    `role`, a name `Hx` writes, any `data-*`, an event handler, a name given twice, or a name with a capital or a
-    character a name cannot hold. Each rule but the repeat, with its text, is a function of `AttributeRules` (13) over
+    `role`, a name `Hx` writes, any `data-*`, an event handler, a name whose value htmx evaluates (27, in `dataset:` too),
+    `srcdoc`, whose value is a whole document that the parser runs (`Iframe(src:)` gives it a page of its own), a name given
+    twice, or a name with a capital or a character a name cannot hold. Each rule but the repeat, with its text, is a function of `AttributeRules` (13) over
     its table the generator writes, one row an element type, which decision 40's lint calls on a literal too. A name a
     parameter writes or a decision leaves out is refused naming its fix in the init's own words, which the generator writes
     per element: the parameter's label (`http-equiv` names `httpEquiv:`), the other type that takes it (`InlineScript`'s
@@ -616,11 +621,11 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     an item of an element's `attributes: [` (the names it types,
     `Sources/AttributeRules/AttributeNames.generated.swift`, from the generator's tables, and `HxAttribute`'s, with
     whether the element takes `aria:` and `hx:` and the words its refusal says when not; `aria-*` and `role`; htmx's
-    typed names; `data-*`; an event handler); out of an element's list, only what every element refuses (so not
+    typed names and those it evaluates; `data-*`; an event handler; `srcdoc`); out of an element's list, only what every element refuses (so not
     `hx-swap-oob`, 49), in
     the library's words with `an element's attributes` for the element's and `id` or `class` decided `for every element`; a
-    `DataAttribute(name:` its init refuses (`data-` written for it) and one an element's `dataset: [` refuses (`hx-*`,
-    `hx-on*`). Only a literal of one line with no interpolation, its escapes decoded as Swift does (raw strings by
+    `DataAttribute(name:` its init refuses (`data-` written for it) and one an element's `dataset: [` refuses (`Hx`'s names,
+    `hx-on*`, `hx-vars`, `hx-request`). Only a literal of one line with no interpolation, its escapes decoded as Swift does (raw strings by
     their `#` count: `Token.literalSegments`, which a kit's lint reads too), followed by the argument's `,` or `)` (`]` for a list item) is read; anything else passes,
     as the check lets pass what it cannot read (36). The check's refusal is at a line in a test run; the build's is the
     same line before any run.
@@ -1012,8 +1017,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     An init stores only what it can write safely, and the render writes what was stored, checking nothing: a value as
     it was given and escaped, which cannot end a tag or an element, a `noscript` whose content the parser reads as raw
     text included (12): an id holding a space, a blank title, `nan` in SVG. What could break the markup, or would do what the refusal is there to stop, is not stored: an attribute that
-    `attributes:` or `dataset:` refuses (a name that could end the tag, one a parameter writes or that runs a script,
-    one given twice); a script's or style's source that would end its element or a `noscript` around it (29), stored
+    `attributes:` or `dataset:` refuses (a name that could end the tag, one a parameter writes, one whose value runs as
+    script or is a document, one given twice); a script's or style's source that would end its element or a `noscript` around it (29), stored
     empty; an htmx timing
     refused (negative, part of a millisecond, past a browser timer's 24.8 days), whose milliseconds would overflow or
     wrap; an `HxSwap`'s `scroll:` or `show:` whose selector is blank or holds a space, at which htmx splits `hx-swap`; an

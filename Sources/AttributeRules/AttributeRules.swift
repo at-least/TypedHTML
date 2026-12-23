@@ -147,6 +147,13 @@ private func attributeRule(_ name: String, element: String?) -> String? {
     guard let read, !takesHx else { return "\(who) give \(name): pass it as hx: Hx(…)" }
     return "\(who) give \(name), but \(read.element) takes no htmx attributes"
   }
+  if name == "srcdoc" {
+    return
+      "\(who) give srcdoc, a whole document, whose markup and scripts the browser runs: serve the document as a page of its own and give its address, as Iframe(src:)"
+  }
+  if let rule = evaluatedByHtmx(name, withoutHx: takesHx ? nil : read?.element) {
+    return "\(who) give \(name), \(rule)"
+  }
   if name.hasPrefix("data-") {
     return "\(who) give \(name): pass it as dataset: [DataAttribute(name:value:)]"
   }
@@ -173,11 +180,29 @@ private func datasetRule(_ name: String, element: String) -> String? {
   if name.hasPrefix("hx-on") {
     return "\(read), an event handler, which runs inline script: \(hxOnFix(name))"
   }
+  let takesHx = takesHx(typedAttributes[element])
+  if let rule = evaluatedByHtmx(name, withoutHx: takesHx ? nil : element) {
+    return "\(read), \(rule)"
+  }
   guard hxAttributeNames.contains(name) else { return nil }
-  if takesHx(typedAttributes[element]) { return "\(read): pass it as hx: Hx(…)" }
+  if takesHx { return "\(read): pass it as hx: Hx(…)" }
   return name == swapOOBName
     ? "\(read): pass it as attributes: [Attribute(name: \"\(name)\", value: …)]"
     : "\(read), but \(element) takes no htmx attributes"
+}
+
+/// Why an attribute whose value htmx 2.0.11 evaluates as JavaScript is refused, with what to write instead, but for those
+/// `Hx` writes (hx-vals and hx-headers, as JSON, and hx-trigger) and `hx-on*`, which have refusals of their own: it reads
+/// no other. `withoutHx`: the element, when it takes no `hx:`.
+private func evaluatedByHtmx(_ name: String, withoutHx: String?) -> String? {
+  switch name {
+  case "hx-vars":
+    withoutHx.map { "but \($0) takes no htmx attributes" }
+      ?? "which htmx evaluates as script: pass it as hx: Hx(vals: …), or a value computed in the browser from a Script file, which listens for htmx:configRequest and sets event.detail.parameters"
+  case "hx-request":
+    "which htmx evaluates as script where it begins with \"js:\" or \"javascript:\": use a Script file, which listens for htmx:configRequest and sets event.detail.timeout, .withCredentials or .headers"
+  default: nil
+  }
 }
 
 /// The listener a Script file adds in place of `hx-on*` (hx-on.html: the event follows `:` or `-`, `htmx:` shortened
