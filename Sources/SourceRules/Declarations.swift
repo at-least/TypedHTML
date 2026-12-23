@@ -84,19 +84,39 @@ func isName(at index: Int, in tokens: [Token]) -> Bool {
 }
 
 /// Whether the word at `index` is a name an enum's `case` declares, the first of its list or a later one
-/// (`case shut, open(Int)`). Swift takes there each word that is a keyword only in some places, as `open` and `actor`.
+/// (`case shut, open(Int)`, `case shut = -1, open`). Swift takes there each word that is a keyword only in some places,
+/// as `open` and `actor`.
 func isCaseName(at index: Int, in tokens: [Token]) -> Bool {
-  var name = index
-  while name > 0, tokens[name].kind == .word {
-    if tokens[name - 1].code == "case" { return true }
-    guard tokens[name - 1].code == ",", name >= 2 else { return false }
-    // The one before the comma, without its values or its raw value.
-    name -= 2
-    if tokens[name].code == ")" {
-      guard let open = matchingOpen(before: name, in: tokens), open > 0 else { return false }
-      name = open - 1
-    } else if name >= 2, tokens[name - 1].code == "=" {
-      name -= 2
+  guard index > 0, tokens[index].kind == .word, ["case", ","].contains(tokens[index - 1].code)
+  else { return false }
+  // Back over the names before it, each with its values or its raw value.
+  var place = index - 1
+  while tokens[place].code != "case" {
+    guard place > 0, !startsADeclaration(at: place, in: tokens) else { return false }
+    switch tokens[place].code {
+    case "(", "[", "{", "]", "}", ";": return false
+    case ")":
+      guard let open = matchingOpen(before: place, in: tokens), open > 0 else { return false }
+      place = open - 1
+    default: place -= 1
+    }
+  }
+  return declaresCases(at: place, in: tokens)
+}
+
+/// Whether the `case` at `index` stands directly in an enum's body, and in no pattern: neither a `switch`'s nor that of
+/// an `if` whose value a property of the enum is given.
+private func declaresCases(at index: Int, in tokens: [Token]) -> Bool {
+  guard !isName(at: index, in: tokens), index > 0, !["if", ","].contains(tokens[index - 1].code),
+    let body = enclosingOpen(of: index, in: tokens), tokens[body].code == "{"
+  else { return false }
+  for place in tokens[..<body].indices.reversed() {
+    if ["{", "}", ";"].contains(tokens[place].code) { return false }
+    // Not at any declaration: the `let` of `enum Ring<let count: Int>` stands in the head.
+    if let keyword = tokens[place].code, typeKeywords.contains(keyword),
+      startsADeclaration(at: place, in: tokens)
+    {
+      return keyword == "enum"
     }
   }
   return false

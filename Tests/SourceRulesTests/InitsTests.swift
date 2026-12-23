@@ -72,6 +72,17 @@ func aCaseNamedOpenMakesNoInitPublic(cases: String) {
   #expect(read.unread == [])
 }
 
+/// Nor is a case's name part of the declaration after it, or a type's keyword.
+@Test(arguments: ["case required, optional", "case prefix(String)", "case director, actor"])
+func aCasesNameIsNoPartOfTheInitAfterIt(cases: String) {
+  let read = swiftInits(
+    in:
+      "public enum Role {\n  \(cases)\n  static func f() {}\n  \(cases)\n  public init(x: Int) {}\n}\n"
+  )
+  #expect(read.typePaths == ["Role"])
+  #expect(read.inits.map(\.declaration) == ["public init(x: Int) {}"])
+}
+
 /// A parameter's attribute is no part of its label, by its own name or by its module's too.
 @Test(arguments: [("@Wrapped", "@Clamped(to: 1)"), ("@Kit.Wrapped", "@Kit.Clamped<Int>(to: 1)")])
 func aParametersAttributeIsNotItsLabel(wrapped: String, clamped: String) throws {

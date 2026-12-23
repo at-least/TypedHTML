@@ -255,9 +255,52 @@ func aPublicClassOrActorIsRefused(source: String, want: String) {
   "enum Door {\n  case shut, open(Int)\n  final class Box {}\n}",
   "enum Door {\n  case open\n  final class Box {}\n}",
   "enum Door {\n  case shut, open\n  actor Box {}\n}",
+  "enum Ring<let count: Int> {\n  case shut, open\n  final class Box {}\n}",
+  "enum Ring<let count: Int> {\n  case shut, open(Int)\n}",
+  "enum Door: Int {\n  case shut = -1, open\n  final class Box {}\n}",
+  "enum Door: Double {\n  case shut = -1.5e-3, ajar = 2, open\n  final class Box {}\n}",
+  "indirect enum Door<Key>: Equatable where Key: Equatable {\n  case shut(Key, [Int]), open\n  final class Box {}\n}",
 ])
 func aCaseSpelledAsAModifierIsNone(source: String) {
   #expect(problems(source) == [])
+}
+
+/// Swift takes `actor` for a name too, a case's or a variable's, which opens no type: a `var` after it is stored in none.
+@Test(arguments: [
+  "enum Role {\n  case director, actor\n  var title: String { var out = \"\"; out += name; return out }\n}",
+  "let lead = actor\nlet counts = rows.map { row in var n = 0; n += row; return n }",
+])
+func aNameSpelledActorOpensNoType(source: String) {
+  #expect(problems(source) == [])
+}
+
+/// The `case` of a pattern declares no name: what stands after it, or after a comma behind it, is a use.
+@Test(arguments: [
+  ("if case nil = other, getenv(\"X\") != nil { return true }", "getenv reaches the environment"),
+  ("if case kind = other, open(path, 0) > 0 { return true }", "open reaches the file system"),
+  ("switch n { case limit, random(): return true\n default: break }", "random reaches randomness"),
+  (
+    "guard case kind = other, open(path, 0) > 0 else { return true }",
+    "open reaches the file system"
+  ),
+  ("while case kind = other, open(path, 0) > 0 {}", "open reaches the file system"),
+  ("for case random() in all {}", "random reaches randomness"),
+])
+func aCallAfterACasePatternIsRefused(statement: String, problem: String) {
+  #expect(problems("func f() -> Bool {\n  \(statement)\n  return false\n}") == ["2: \(problem)"])
+  #expect(
+    problems("enum E {\n  case a\n  func f() -> Bool {\n    \(statement)\n    return false\n  }\n}")
+      == ["4: \(problem)"])
+}
+
+@Test func aPropertysPatternInAnEnumsBodyDeclaresNoCase() {
+  let source = """
+    enum Door {
+      case shut
+      static let isOpen = if case nil = other, open(path, 0) > 0 { true } else { false }
+    }
+    """
+  #expect(problems(source) == ["3: open reaches the file system"])
 }
 
 /// Nor is a function called on the line before: this one is the C library's, and Box is not public.
