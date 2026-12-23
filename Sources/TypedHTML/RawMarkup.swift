@@ -96,10 +96,10 @@ func rawMarkup(_ html: String) -> RawMarkup {
           }
         }
         if id == nil && attribute == "id" {
-          id = decodedCharacterReferences(String(decoding: value, as: UTF8.self))
+          id = decodedCharacterReferences(value)
         }
         if labelledID == nil && attribute == "for" {
-          labelledID = decodedCharacterReferences(String(decoding: value, as: UTF8.self))
+          labelledID = decodedCharacterReferences(value)
         }
       }
       position += 1
@@ -136,35 +136,48 @@ private func asciiLowercasedString(_ bytes: [UInt8]) -> String {
   String(decoding: bytes.map(asciiLowercased), as: UTF8.self)
 }
 
-/// By scalar, as parsing.html reads them: a "&" or a ";" that its neighbour joins to one Character is one all the same.
-private func decodedCharacterReferences(_ value: String) -> String {
-  var out = String.UnicodeScalarView()
-  var rest = value.unicodeScalars[...]
-  while let ampersand = rest.firstIndex(of: "&") {
-    out += rest[..<ampersand]
-    rest = rest[ampersand...].dropFirst()
-    let reference = rest.prefix { $0 != ";" && $0 != "&" }
-    let after = rest[reference.endIndex...]
-    if after.first == ";", let text = referencedText(Substring(reference)) {
-      out += text.unicodeScalars
-      rest = after.dropFirst()
+/// By UTF-8 byte, as "&", "#" and ";" are ASCII: parsing.html reads code points, so one that its neighbour joins to one
+/// Character is one all the same, and the walk takes the length of the value, whatever it holds.
+private func decodedCharacterReferences(_ value: [UInt8]) -> String {
+  var out: [UInt8] = []
+  out.reserveCapacity(value.count)
+  var position = 0
+  while position < value.count {
+    let byte = value[position]
+    position += 1
+    guard byte == UInt8(ascii: "&") else {
+      out.append(byte)
+      continue
+    }
+    let reference = value[position...].prefix {
+      $0 != UInt8(ascii: ";") && $0 != UInt8(ascii: "&")
+    }
+    let end = reference.endIndex
+    if end < value.count, value[end] == UInt8(ascii: ";"), let text = referencedText(reference) {
+      out += text.utf8
+      position = end + 1
     } else {
-      out.append("&")
+      out.append(byte)
     }
   }
-  return String(out + rest)
+  return String(decoding: out, as: UTF8.self)
 }
 
-/// What `reference`, the text between "&" and ";", stands for, or nil when it is no reference read here.
-private func referencedText(_ reference: Substring) -> String? {
-  guard reference.hasPrefix("#") else {
-    return ["amp": "&", "lt": "<", "gt": ">", "quot": "\"", "apos": "'"][reference]
+private let namedReferences: [(name: String, text: String)] = [
+  ("amp", "&"), ("lt", "<"), ("gt", ">"), ("quot", "\""), ("apos", "'"),
+]
+
+/// What `reference`, the bytes between "&" and ";", stands for, or nil when it is no reference read here.
+private func referencedText(_ reference: ArraySlice<UInt8>) -> String? {
+  guard reference.first == UInt8(ascii: "#") else {
+    return namedReferences.first { reference.elementsEqual($0.name.utf8) }?.text
   }
   let number = reference.dropFirst()
-  let isHex = number.hasPrefix("x") || number.hasPrefix("X")
+  let isHex = number.first.map(asciiLowercased) == UInt8(ascii: "x")
   let digits = isHex ? number.dropFirst() : number
-  guard digits.utf8.allSatisfy({ isHex ? hexDigitValue($0) != nil : isASCIIDigit($0) }) else {
+  guard digits.allSatisfy({ isHex ? hexDigitValue($0) != nil : isASCIIDigit($0) }) else {
     return nil
   }
-  return UInt32(digits, radix: isHex ? 16 : 10).flatMap(Unicode.Scalar.init).map { String($0) }
+  return UInt32(String(decoding: digits, as: UTF8.self), radix: isHex ? 16 : 10)
+    .flatMap(Unicode.Scalar.init).map { String($0) }
 }

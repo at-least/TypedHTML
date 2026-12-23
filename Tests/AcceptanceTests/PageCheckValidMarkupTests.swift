@@ -69,6 +69,16 @@ private func missing(_ id: String, path: String) -> String {
   #expect(lines(page) == [])
 }
 
+/// Twice the id takes twice as long, 0.2 s in this debug build, where a walk that took the square of it took 36 s; the
+/// limit stands between, 40 times the first, and ends the test rather than wait for the second.
+@Test func aLongIDOfAmpersandsInRawIsReadInOneWalk() throws {
+  let refusals = try onThread(stackSize: 1 << 20, limit: .seconds(10)) {
+    let id = String(repeating: "&a", count: 1_024_000)
+    return Raw(reason: "a vendor's widget", html: "<i id=\"\(id)\"></i>").check().count
+  }
+  #expect(refusals == 0)
+}
+
 @Test func anIDInRawsCommentScriptOrTemplateIsNotOne() {
   let page = document([
     Raw(
