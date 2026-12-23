@@ -577,7 +577,7 @@ private func controlNameRule(_ visit: Visit, labels: PageLabels, isDocument: Boo
     if let label = labelAround(visit) ?? labels.ofID(control["id"]).first?.label {
       "its <label> at \(code: label.site.description) has no words, hidden ones aside: give that label text, or give the <\(code: tag)> aria: ARIA(label: …)"
     } else {
-      "write a Label(for: …, children: [...]) whose for: is the <\(code: tag)>'s id:, or give the <\(code: tag)> aria: ARIA(label: …)"
+      "write a Label(for: …, children: [...]) whose for: is the <\(code: tag)>'s id: (give it one if it has none), or give the <\(code: tag)> aria: ARIA(label: …), or hidden: true where the page never shows it"
     }
   return [Broken("<\(code: tag)> with no accessible name", fix: fix)]
 }

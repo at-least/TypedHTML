@@ -670,7 +670,7 @@ private struct Badge: Phrasing {
 
 /// `tag` at line 42, with no label.
 private func unlabelled(_ tag: String, path: String) -> String {
-  "Pages/Jobs.swift:42: \(path): <\(tag)> with no accessible name: write a Label(for: …, children: [...]) whose for: is the <\(tag)>'s id:, or give the <\(tag)> aria: ARIA(label: …)"
+  "Pages/Jobs.swift:42: \(path): <\(tag)> with no accessible name: write a Label(for: …, children: [...]) whose for: is the <\(tag)>'s id: (give it one if it has none), or give the <\(tag)> aria: ARIA(label: …), or hidden: true where the page never shows it"
 }
 
 /// `tag` at line 42, its label at line 41.
@@ -695,6 +695,18 @@ private func input(_ type: InputType? = nil, placeholder: String? = nil) -> Inpu
     #expect(lines(label) == [labelledByNoWords(tag, path: "label > \(tag)")])
     #expect(lines(document([label])) == [labelledByNoWords(tag, path: "body > label > \(tag)")])
   }
+}
+
+/// Decision 36: the check reads no stylesheet, so the refusal of a control a class may hide names `hidden: true`, which it
+/// reads.
+@Test func aControlAClassMayHideIsRefusedWithHiddenAsAWayOut() {
+  let shown = Input(type: .file, class: ["hidden"], fileID: "Pages/Jobs.swift", line: 42)
+  #expect(
+    lines(document([shown])) == [
+      "Pages/Jobs.swift:42: body > input: <input> with no accessible name: write a Label(for: …, children: [...]) whose for: is the <input>'s id: (give it one if it has none), or give the <input> aria: ARIA(label: …), or hidden: true where the page never shows it"
+    ])
+  let hidden = Input(type: .file, class: ["hidden"], hidden: true)
+  #expect(lines(document([hidden])) == [])
 }
 
 /// WCAG 2's 4.1.2 asks a name of the types ARIA in HTML gives no role too.

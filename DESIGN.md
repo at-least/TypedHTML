@@ -434,7 +434,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
       does not.
     - An element hidden by a stylesheet or its `style` is judged for its name as if it were shown (42), a false refusal
       left where it needs none, as a file input a script opens: a class's rules are not read, and to let each element
-      with a class pass would end the rule. `hidden: true` says it in the markup, which the check reads.
+      with a class pass would end the rule. `hidden: true` says it in the markup, which the check reads, and the refusal of
+      a control that has no label names it beside the label and the `aria-label`.
     - A button with no content in a fragment is refused, though a label outside the fragment may name it (42).
 
 37. **An absent optional parameter defaults to `nil`, though `.none` typechecks faster.** A call to an init of 40
