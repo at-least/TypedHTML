@@ -23,7 +23,7 @@ package func hxTriggerFilterRefusal(_ text: String) -> RefusalText? {
   if !endsItsStrings { return refusal(openString) }
   guard openBrackets(tokens) == 0 else {
     return refusal(
-      "it holds a \"[\" or a \"]\" with no partner, and htmx reads a filter to the \"]\" that closes it: give each bracket its partner, or write one that is text in quotes, such as key==='['"
+      "it holds a \"[\" or a \"]\" with no partner, and htmx reads a filter to the \"]\" that closes it: give each bracket its partner, write one that is text in quotes, such as key==='[', or a \"/\" inside a regular expression's brackets as \"\\/\", as in /[\\/]/"
     )
   }
   return nil
@@ -42,14 +42,34 @@ package func hxTriggerRawRefusal(_ text: String) -> RefusalText? {
   // A trigger written after the text, behind a comma, is read as one of its own where htmx ends the text's where it ends.
   var reader = TriggerReader(htmxTokens(text + ",x").tokens)
   let misread = reader.misreadBeforeLastTrigger()
-  if !htmxTokens(text).endsItsStrings {
-    return refusal(reader.isPastAFilter ? openSelectorString : openString)
+  // A string with no end is the last token: what was misread before it is told first.
+  if reader.hasTakenEveryToken && !htmxTokens(text).endsItsStrings {
+    switch reader.place {
+    case .filter: return refusal(openString)
+    case .modifiers: return refusal(openSelectorString)
+    case .event, .every: break
+    }
   }
   return misread.map(refusal)
 }
 
+/// What `HxEvent.custom` refuses in a name, which `HxTrigger.raw`'s may hold too.
+package let eventNameRule: Wording =
+  "an event name holds no whitespace, comma, \"[\", \"/\" or quote, which htmx reads as the name's end or a string's start: dispatch the event under a name without them, such as \"cart:updated\"; give a filter as HxTrigger(_:filter:)"
+
+/// What a typed trigger's selector is refused with too, as the library writes its parentheses.
+package let parenthesizedSelectorRule: Wording =
+  "htmx reads a selector in parentheses, which one with a space or a comma needs, to its first \")\" or \"}\": give each selector an HxTrigger of its own, or name the elements by a class"
+
 private let openString: Wording =
-  "htmx starts a string at a quote and at a \"/\", a division's too, and reads what follows as its text up to the next: close it, write a division as a multiplication (event.clientX*0.5>1), or test the condition in a Script file"
+  "htmx starts a string at a quote and at a \"/\", a division's too, and reads what follows as its text up to the next: close it, write a division as a multiplication (event.clientX*0.5>1) and a \"/\" inside a regular expression's brackets as \"\\/\" (/[\\/]/), or test the condition in a Script file"
+
+private let modifierFix: Wording =
+  "once, changed, consume, delay:, throttle:, from:, target:, queue:, root: or threshold:, or a comma before another trigger"
+
+/// The "]" of a regular expression's brackets, after a "/" in them, closes the filter.
+private let filterEndFix: Wording =
+  "write a \"/\" inside a regular expression's brackets as \"\\/\" (/[\\/]/)"
 
 private let openSelectorString: Wording =
   "htmx starts a string at a quote and at a \"/\", and reads what follows as its text up to the next: close it, or name a selector's elements by a class, or by an attribute selector with its value in quotes, such as [id=\"a/b\"]"
@@ -99,11 +119,44 @@ private func openBrackets(_ tokens: [String]) -> Int? {
   return depth
 }
 
+private func openParentheses(_ tokens: ArraySlice<String>) -> Int {
+  tokens.count { $0 == "(" } - tokens.count { $0 == ")" }
+}
+
+private let modifiersWithoutValue = ["once", "changed", "consume"]
+
+private let modifiersWithValue = [
+  "delay", "throttle", "queue", "threshold", "from", "target", "root",
+]
+
+/// The names that htmx's `querySelectorAllExt` takes for a sibling, and that its trigger parser reads no selector after.
+private let siblings = ["next": "nextElementSibling", "previous": "previousElementSibling"]
+
+private func selectorFix(_ source: String) -> Wording {
+  siblings[source].map { "write one after it, or the sibling as from:\(code: $0)" }
+    ?? "write one after it, such as from:\(code: source) form"
+}
+
+/// Whether the text a selector stands in is a modifier: no element of HTML has the name of one.
+private func isModifier(_ selector: String) -> Bool {
+  modifiersWithoutValue.contains(selector)
+    || (modifiersWithoutValue + modifiersWithValue).contains { selector.hasPrefix($0 + ":") }
+}
+
 /// Noncopyable, so the tokens it takes have one owner (decision 35).
 private struct TriggerReader: ~Copyable {
   private var tokens: ArraySlice<String>
-  /// Whether it stopped among a trigger's modifiers, where a "/" is a selector's and no division.
-  private(set) var isPastAFilter = false
+  /// The part of a trigger it stopped in, which says what a "/" there is. A filter's lasts to the first modifier after it.
+  private(set) var place = Place.event
+
+  enum Place {
+    case event
+    case every
+    case filter
+    case modifiers
+  }
+
+  var hasTakenEveryToken: Bool { tokens.isEmpty }
 
   init(_ tokens: [String]) {
     self.tokens = tokens[...]
@@ -112,28 +165,33 @@ private struct TriggerReader: ~Copyable {
   /// `parseAndCacheTrigger`: nil when its last trigger is "x" alone, else what it reads otherwise than it is written, with the fix.
   mutating func misreadBeforeLastTrigger() -> Wording? {
     repeat {
-      isPastAFilter = false
+      place = .event
       skipSpace()
       let event = take { $0 == "," || $0 == "[" || isHtmxSpace($0) }
       if tokens.isEmpty && event == "x" { return nil }
+      // A string that holds a space, a comma or a "[" ends the name, and one with no end holds what follows the text.
+      if startsAString { return eventNameRule }
       guard !event.isEmpty else {
         return
           "htmx reads an event's name first in each trigger: write one before a \"[\", and a comma only between two triggers"
       }
       if event == "every" {
+        place = .every
         skipSpace()
         _ = take { $0 == "," || $0 == "[" || isHtmxSpace($0) }
         skipSpace()
       }
+      if tokens.first == "[" { place = .filter }
       guard skipFilter() else {
         return "htmx reads a filter to the \"]\" that closes its \"[\", and none does: close it"
       }
-      isPastAFilter = true
       skipSpace()
       if event == "every", let word = tokens.first, word != "," {
-        return
+        let rule: Wording =
           "htmx reads every, its interval and a filter, and no modifier after them: leave out what follows"
+        return place == .filter ? "\(rule), or \(filterEndFix)" : rule
       }
+      if place == .event { place = .modifiers }
       while let word = tokens.first, word != "," {
         tokens.removeFirst()
         if let misread = skipModifier(word) { return misread }
@@ -159,44 +217,71 @@ private struct TriggerReader: ~Copyable {
   /// What is misread of the modifier `word` begins, or nil: htmx reports a word it has no modifier for, and drops the token
   /// after it.
   private mutating func skipModifier(_ word: String) -> Wording? {
-    if ["once", "changed", "consume"].contains(word) { return nil }
-    guard ["delay", "throttle", "queue", "threshold", "from", "target", "root"].contains(word)
-    else {
+    guard modifiersWithoutValue.contains(word) || modifiersWithValue.contains(word) else {
+      if place == .filter {
+        return
+          "htmx ends a filter at the \"]\" that closes its \"[\", and has no modifier \(code: word) after it: \(filterEndFix), or after the filter \(modifierFix)"
+      }
       return
-        "htmx has no modifier \(code: word), and drops what follows it: write once, changed, consume, delay:, throttle:, from:, target:, queue:, root: or threshold:, or a comma before another trigger"
+        "htmx has no modifier \(code: word), and drops what follows it: write \(modifierFix)"
     }
+    place = .modifiers
+    if modifiersWithoutValue.contains(word) { return nil }
     guard tokens.first == ":" else {
       return "htmx reads \(code: word) with its value after a \":\": write it as \(code: word):…"
     }
     tokens.removeFirst()
     switch word {
     case "from" where !startsCombined:
-      let source = take { isHtmxSpace($0) || $0 == "," }
+      let (source, cut) = takeSelector()
+      if let cut { return cut }
       guard ["closest", "find", "next", "previous"].contains(source) else { return nil }
       guard let space = tokens.popFirst(), space.unicodeScalars.allSatisfy(isHtmxSpace) else {
         return
-          "htmx reads a selector after from:\(code: source), the next trigger's text where none is written: write one, or a sibling as from:nextElementSibling or from:previousElementSibling"
+          "htmx reads a selector after from:\(code: source), the next trigger's text where none is written: \(selectorFix(source))"
       }
-      skipSelector()
-    case "from", "target", "root": skipSelector()
+      let isParenthesized = startsCombined
+      let (selector, misread) = takeSelector()
+      if !isParenthesized && isModifier(selector) {
+        return
+          "htmx reads \(code: selector) as the selector of from:\(code: source), and no modifier: \(selectorFix(source))"
+      }
+      if let misread { return misread }
+      // htmx reads a bare next or previous before two spaces as the sibling, and a bare closest or find as an element's name.
+      if selector.unicodeScalars.allSatisfy(isHtmxSpace) && siblings[source] == nil {
+        return "from:\(code: source) has no selector: \(selectorFix(source))"
+      }
+    case "from", "target", "root": return takeSelector().misread
     default: _ = take { isHtmxSpace($0) || $0 == "," }
     }
     return nil
+  }
+
+  private var startsAString: Bool {
+    tokens.first?.unicodeScalars.first.map(["\"", "'", "/"].contains) ?? false
   }
 
   private var startsCombined: Bool {
     tokens.first?.unicodeScalars.contains { $0 == "{" || $0 == "(" } ?? false
   }
 
-  /// `consumeCSSSelector`.
-  private mutating func skipSelector() {
+  /// `consumeCSSSelector`. What is misread: one that ends inside parentheses of its own, at a ")", a space or a comma. The
+  /// token it ends at is taken, so that `hasTakenEveryToken` tells a string with no end.
+  private mutating func takeSelector() -> (selector: String, misread: Wording?) {
     guard startsCombined else {
-      _ = take { isHtmxSpace($0) || $0 == "," }
-      return
+      let selector = tokens.prefix { !$0.unicodeScalars.contains { isHtmxSpace($0) || $0 == "," } }
+      tokens = tokens.dropFirst(selector.count)
+      guard openParentheses(selector) > 0 else { return (selector.joined(), nil) }
+      _ = tokens.popFirst()
+      return (selector.joined(), parenthesizedSelectorRule)
     }
     tokens.removeFirst()
-    _ = take { $0 == "}" || $0 == ")" }
-    _ = tokens.popFirst()
+    let inside = tokens.prefix { !$0.unicodeScalars.contains { $0 == "}" || $0 == ")" } }
+    tokens = tokens.dropFirst(inside.count)
+    let end = tokens.popFirst()
+    let isCutShort =
+      end.map { ![")", "}"].contains($0) || inside.contains("(") || inside.contains("{") } ?? false
+    return (inside.joined(), isCutShort ? parenthesizedSelectorRule : nil)
   }
 
   private mutating func skipSpace() {

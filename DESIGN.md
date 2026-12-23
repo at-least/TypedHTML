@@ -1125,7 +1125,13 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     runs it: a `String` given is refused naming that (fixture `hx-trigger-raw-from-string`), a blank text is refused as
     the trigger it is not, and so is one after which htmx would not find the next trigger of the list: a string, a "[" or
     a selector's "(" left open, a bare `from:next`, or a word that is none of htmx's modifiers, at which its parser drops
-    the token that follows. `AttributeRules`' `HtmxTrigger.swift` holds htmx's own reading, for the inits and the lint, and the refusal names what is misread. So a page's data reaches a trigger only as a custom event's name or a selector, and one from which
+    the token that follows. Refused too is one htmx reads otherwise than it is written: a modifier after a bare `from:next`,
+    `previous`, `closest` or `find`, which is that word's selector (`from:next once` waits for an element named "once"), and
+    a selector that htmx ends inside parentheses of its own, at a ")" (`from:(tr:not(.a))`), or at a comma or a space where
+    it stands in none (`from:tr:not(.a, .b)`), one whose last ")" is missing among them (`from:(tr:not(.a)`). The first
+    fault is the one told, before a string with no end further on. `AttributeRules`' `HtmxTrigger.swift` holds htmx's own reading,
+    for the inits and the lint, and the refusal names what is misread, in the words of the typed trigger's where that
+    refuses the same. So a page's data reaches a trigger only as a custom event's name or a selector, and one from which
     htmx would read a filter is refused (27).
 
 59. **Only a target whose dependencies reach TypedHTML is judged by decision 47.** A package of about 80 targets

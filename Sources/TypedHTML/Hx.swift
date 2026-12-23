@@ -364,9 +364,7 @@ private func checkModifier(_ selector: String, into found: inout Refusals) {
       ": htmx starts a string at a \"/\" outside quotes and at a quote with no partner, and reads what follows as its text: name the elements by a class, or by an attribute selector with its value in quotes, such as [id=\"a/b\"]"
     )
   } else if needsParentheses(selector) && scalars.contains(where: { $0 == ")" || $0 == "}" }) {
-    refuse(
-      ": htmx reads a selector with a space or a comma to its first \")\" or \"}\": give each selector an HxTrigger of its own, or name the elements by a class"
-    )
+    refuse(": \(parenthesizedSelectorRule)")
   }
 }
 
@@ -733,7 +731,7 @@ public enum HxEvent: Sendable {
           isHtmxSpace($0) || [",", "[", "/", "'", "\""].contains($0)
         },
       "HxEvent.custom", .argument(name),
-      ": an event name holds no whitespace, comma, \"[\", \"/\" or quote, which htmx reads as the name's end or a string's start: dispatch the event under a name without them, such as \"cart:updated\"; give a filter as HxTrigger(_:filter:)"
+      ": \(eventNameRule)"
     )
   }
 }

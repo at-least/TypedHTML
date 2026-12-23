@@ -865,14 +865,14 @@ private func rows(_ hx: Hx) -> Tbody {
       missingRefusal(
         div, line: line,
         ending:
-          "HxTrigger filter \(filter.description.debugDescription): htmx starts a string at a quote and at a \"/\", a division's too, and reads what follows as its text up to the next: close it, write a division as a multiplication (event.clientX*0.5>1), or test the condition in a Script file"
+          "HxTrigger filter \(filter.description.debugDescription): htmx starts a string at a quote and at a \"/\", a division's too, and reads what follows as its text up to the next: close it, write a division as a multiplication (event.clientX*0.5>1) and a \"/\" inside a regular expression's brackets as \"\\/\" (/[\\/]/), or test the condition in a Script file"
       ) == nil)
     #expect(div.render().html == #"<div hx-trigger="keyup"></div>"#)
   }
 }
 
 @Test func aFilterHoldingABracketWithNoPartnerIsRefusedAndTheTriggerLeftOut() {
-  let filters: [StaticString] = ["keys[0", "keys]0", "a]b[c", "a]\u{301}b"]
+  let filters: [StaticString] = ["keys[0", "keys]0", "a]b[c", "a]\u{301}b", "/[/]/.test(x/2)"]
   for filter in filters {
     let line = #line + 1
     let div = Div(hx: Hx(trigger: [HxTrigger(.click, filter: filter)]), children: [])
@@ -880,7 +880,7 @@ private func rows(_ hx: Hx) -> Tbody {
       missingRefusal(
         div, line: line,
         ending:
-          "it holds a \"[\" or a \"]\" with no partner, and htmx reads a filter to the \"]\" that closes it: give each bracket its partner, or write one that is text in quotes, such as key==='['"
+          "it holds a \"[\" or a \"]\" with no partner, and htmx reads a filter to the \"]\" that closes it: give each bracket its partner, write one that is text in quotes, such as key==='[', or a \"/\" inside a regular expression's brackets as \"\\/\", as in /[\\/]/"
       ) == nil)
     #expect(div.render().html == "<div></div>")
   }
@@ -900,6 +900,10 @@ private func rows(_ hx: Hx) -> Tbody {
     "click[ctrlKey]", "intersect threshold:0.5 root:(main .list)", "every 2s [keys[0]]",
     "click[x/2>1/3] once, keyup from:closest (form main) delay:1s",
     "click from:nextElementSibling", "click from:next .row", "input changed", "every 1s, click",
+    "click from:next  once", "click from:next (once b)", "click from:closest tr:not(.a) once",
+    "click from:tr:not(.a)", "click from:(tr a[title='('])",
+    "click target:(a, b)", "click[ctrlKey]once", "click from:next (  )",
+    "click from:tr:not(.a):not(.b) once", "click[/[^\\/]+/.test(x)]",
   ]
   for text in texts {
     let div = Div(hx: Hx(trigger: [.raw(text), HxTrigger(.keyup)]), children: [])
@@ -910,16 +914,47 @@ private func rows(_ hx: Hx) -> Tbody {
 
 /// Each would take the trigger after it, or part of it, for its own.
 @Test func aRawTriggerThatHtmxReadsPastIsRefusedAndLeftOut() {
-  let selector = "or name a selector's elements by a class"
+  let selector = "or name a selector's elements by a class, or by"
   let filter = "htmx reads a filter to the \"]\" that closes its \"[\", and none does"
   let event = "htmx reads an event's name first in each trigger"
-  let sibling = "or a sibling as from:nextElementSibling"
+  let next = "write one after it, or the sibling as from:nextElementSibling"
+  let previous = "write one after it, or the sibling as from:previousElementSibling"
+  let cut =
+    "htmx reads a selector in parentheses, which one with a space or a comma needs, to its first \")\" or \"}\": give each selector an HxTrigger of its own, or name the elements by a class"
+  let name = "an event name holds no whitespace, comma, \"[\", \"/\" or quote"
+  let brackets = "a \"/\" inside a regular expression's brackets as \"\\/\" (/[\\/]/)"
   let texts: [(StaticString, String)] = [
     ("click[event.clientX/2>1]", "write a division as a multiplication"),
     ("click from:a/b", selector), ("click target:'a", selector), ("click[a", filter),
     ("click]b [", "htmx has no modifier ["),
     ("click from:(form main", "to the next \")\" or \"}\", and none follows"),
-    ("click from:next", sibling), ("click from:previous", sibling), ("click,", event),
+    ("click from:next", next), ("click from:previous", previous), ("click,", event),
+    (
+      "click from:next once",
+      "htmx reads once as the selector of from:next, and no modifier: " + next
+    ),
+    (
+      "click from:previous delay:500ms",
+      "htmx reads delay:500ms as the selector of from:previous, and no modifier: " + previous
+    ),
+    ("click from:next target:(a, b)", next), ("click from:closest", "such as from:closest form"),
+    ("click from:find consume", "and no modifier: write one after it, such as from:find form"),
+    ("click from:closest  once", "from:closest has no selector: write one after it"),
+    ("click from:(tr:not(.a))", cut), ("click target:(tr:not(.a), b)", cut),
+    ("click from:next (a:not(.b) c)", cut), ("cart/updated", name), ("cart/a b/c", name),
+    ("'cart", name),
+    ("click from:(tr:not(.a)", cut), ("click from:tr:not(.a, .b)", cut),
+    ("click from:next tr:not(.a, .b)", cut), ("click target:tr:not(.a .b)", cut),
+    ("click from:tr:not([id=a/b])", selector), ("click from:(a/b)", selector),
+    ("click from:find (  )", "from:find has no selector: write one after it"),
+    ("click[/[/]/.test(x/2)]", brackets), ("click[/[/]/.test(x)]", brackets),
+    ("click[/[^/]+/.test(x)]", "and has no modifier + after it: write " + brackets),
+    ("click[/^[^/]+$/.test(x)] once", brackets), ("every 2s [/[^/]*$/.test(x)]", brackets),
+    (
+      "click[a]'b'",
+      "htmx ends a filter at the \"]\" that closes its \"[\", and has no modifier 'b'"
+    ),
+    ("click[a] from:a/b", selector), ("click foo, input[a/2>1]", "htmx has no modifier foo"),
     (",click", event), ("[a]", event), ("click foo", "htmx has no modifier foo"),
     ("click delay", "write it as delay:…"),
     ("every 1s once", "htmx reads every, its interval and a filter, and no modifier after them"),
