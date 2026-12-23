@@ -298,3 +298,117 @@ func aColumnGroupHeaderPastAThousandColumnsOfAColIsRefused(spans: [String]) {
 @Test func aSectionOfRoleGenericIsTaken() {
   #expect(lines(Section(role: .generic, children: [])) == [])
 }
+
+private struct Badge: Flow {
+  func render(into writer: inout HTMLWriter) {}
+}
+
+/// html-aam-1.0.html names each by its value, its alt or the browser's own word.
+@Test(arguments: [InputType.hidden, .submit, .reset, .image, .button])
+func anInputNamedByNoLabelPasses(type: InputType) {
+  #expect(lines(document([Input(type: type)])) == [])
+}
+
+/// Each names its control by one of html-aam-1.0.html's steps.
+@Test func aControlNamedAnyWayPasses() {
+  let help: ID = "help"
+  let controls: [any Phrasing] = [
+    Input(aria: ARIA(label: "Email")),
+    Select(aria: ARIA(labelledby: [help]), options: []),
+    Textarea(title: "Notes", text: ""),
+    Label(children: ["Email", Input()]),
+    Label(children: [Img(alt: .text("Size"), src: "/i.png"), Select(options: [])]),
+    Label(title: "Notes", children: [Textarea(text: "")]),
+    Label(children: [Input(), Span(role: .slider, aria: ARIA(valuenow: "5"), children: [])]),
+  ]
+  for control in controls {
+    #expect(lines(document([control, P(id: help, children: ["Help"])])) == [])
+  }
+  let byID = document([
+    Label(for: "email", children: []), Label(for: "email", children: ["Email"]),
+    Input(id: "email"),
+  ])
+  #expect(lines(byID) == [], "one label of two has words")
+}
+
+@Test(arguments: [InputType.text, .password, .number, .search, .tel, .email, .url])
+func anInputNamedByItsPlaceholderPasses(type: InputType) {
+  #expect(lines(document([Input(placeholder: "Email", type: type)])) == [])
+}
+
+@Test func aControlNamedByItsPlaceholderPasses() {
+  #expect(lines(document([Input(placeholder: "Email")])) == [])
+  #expect(lines(document([Textarea(placeholder: "Notes", text: "")])) == [])
+  #expect(lines(document([Textarea(aria: ARIA(placeholder: "Notes"), text: "")])) == [])
+}
+
+/// accname-1.2.html reads the hidden text of a label that is hidden itself.
+@Test func aControlWhoseLabelIsHiddenPasses() {
+  let label = Label(for: "email", children: [Span(hidden: true, children: ["Email"])])
+  let hidden = Div(hidden: true, children: [label])
+  #expect(lines(document([hidden, Input(id: "email")])) == [])
+  #expect(lines(document([hidden, Button(id: "email", children: [])])) == [])
+}
+
+@Test func aControlNotRenderedAtLoadPasses() {
+  let page = document([
+    Dialog(children: [Input()]), Div(hidden: true, children: [Select(options: [])]),
+    Template(children: [Label(children: [Textarea(text: "")])]),
+  ])
+  #expect(lines(page) == [])
+}
+
+/// The page around the fragment may hold a label for the id, or the label the fragment is put into.
+@Test func aControlOfAFragmentWhoseLabelMayStandOutsideItPasses() {
+  #expect(lines(Div(children: [Input(id: "email")])) == [])
+  #expect(lines(Div(children: [Input()])) == [])
+  #expect(lines(Label(children: [Input(id: "email")])) == [])
+  #expect(
+    lines(Div(children: [Label(for: "email", children: []), Input(id: "email")])) == [])
+}
+
+@Test func aControlWhoseLabelARawWritesPasses() {
+  let labels = [
+    "<label for=a&amp;b>Email</label>", #"<LABEL class="x" FOR='a&#38;b' for=c>Email</LABEL>"#,
+  ]
+  for html in labels {
+    let page = document([Raw(reason: "a vendor's label", html: html), Input(id: "a&b")])
+    #expect(lines(page) == [])
+  }
+  let button = document([
+    Raw(reason: "a vendor's label", html: "<label for=save>Save</label>"),
+    Button(id: "save", children: []),
+  ])
+  #expect(lines(button) == [])
+}
+
+@Test func aControlOrAButtonInALabelARawOpensPasses() {
+  let named: [any Phrasing] = [Input(), Button(children: [])]
+  for element in named {
+    let page = document([
+      Raw(reason: "a vendor's label", html: "<label>Email "), element,
+      Raw(reason: "a vendor's label", html: "</label>"),
+    ])
+    #expect(lines(page) == [])
+  }
+}
+
+@Test func aControlAfterALabelARawClosesIsRefused() {
+  let page = document([
+    Raw(reason: "a vendor's label", html: "<label>Email <input></label>"),
+    Input(fileID: "Pages/Jobs.swift", line: 42),
+  ])
+  #expect(lines(page).map { $0.prefix(35) } == ["Pages/Jobs.swift:42: body > input: "])
+}
+
+/// A label may hold what the check cannot read, or a node type of a site's own write the label.
+@Test func aControlWhoseLabelTheCheckCannotReadPasses() {
+  #expect(lines(Label(children: [Raw(reason: "a test", html: "Email"), Input()])) == [])
+  #expect(lines(document([Badge(), Input(id: "email")])) == [])
+  #expect(lines(document([Badge(), Button(id: "email", children: [])])) == [])
+}
+
+/// wai-aria-1.2.html requires no name of a menu, the one such role ARIA in HTML allows on a control.
+@Test func aSelectOfRoleMenuPassesWithNoName() {
+  #expect(lines(document([Select(role: .menu, options: [])])) == [])
+}

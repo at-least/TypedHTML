@@ -151,7 +151,7 @@ struct PageWalker: ~Copyable {
     case exit
     case partEnd
     case text(String)
-    case raw(ids: [String], site: CallSite, refused: [Refused])
+    case raw(RawMarkup, site: CallSite, refused: [Refused])
     case refuse(Refused)
   }
 
@@ -172,7 +172,7 @@ struct PageWalker: ~Copyable {
       case .exit: exit()
       case .partEnd: openParts.removeLast()
       case .text(let value): text(value)
-      case .raw(let ids, let site, let refused): raw(ids: ids, at: site, refused: refused)
+      case .raw(let markup, let site, let refused): raw(markup, at: site, refused: refused)
       case .refuse(let refused): refuse(refused)
       }
     }
@@ -296,12 +296,12 @@ struct PageWalker: ~Copyable {
     }
   }
 
-  mutating func raw(ids: [String], at site: CallSite, refused: [Refused]) {
-    guard !isDeferring else { return stack.append(.raw(ids: ids, site: site, refused: refused)) }
+  mutating func raw(_ markup: RawMarkup, at site: CallSite, refused: [Refused]) {
+    guard !isDeferring else { return stack.append(.raw(markup, site: site, refused: refused)) }
     add(
       CheckedElement(
         name: CheckedElement.raw, attributes: CheckedAttributes(values: [:], references: []),
-        site: site, refused: refused, children: [], rawIDs: ids))
+        site: site, refused: refused, children: [], raw: markup))
   }
 
   private mutating func add(_ element: CheckedElement) {
@@ -330,12 +330,13 @@ final class CheckedElement {
   let refused: [Refused]
   let children: [CheckedElement]
   let content: CheckedContent
-  let rawIDs: [String]
+  /// What a `Raw` writes, nil for an element.
+  let raw: RawMarkup?
 
   init(
     name: String, attributes: CheckedAttributes, site: CallSite, refused: [Refused],
     children: [CheckedElement],
-    content: CheckedContent = CheckedContent(hasText: false, isOpaque: false), rawIDs: [String] = []
+    content: CheckedContent = CheckedContent(hasText: false, isOpaque: false), raw: RawMarkup? = nil
   ) {
     self.name = name
     self.attributes = attributes
@@ -343,11 +344,11 @@ final class CheckedElement {
     self.refused = refused
     self.children = children
     self.content = content
-    self.rawIDs = rawIDs
+    self.raw = raw
   }
 
   var ids: [String] {
-    rawIDs + (self["id"].map { [$0] } ?? [])
+    (raw?.ids ?? []) + (self["id"].map { [$0] } ?? [])
   }
 
   subscript(attribute: String) -> String? {
@@ -436,6 +437,41 @@ private struct Entry {
   let siblings: [CheckedElement]
 }
 
+/// The labels of a fragment that name their control by its id, and where one may stand that the walk cannot read.
+struct PageLabels {
+  /// forms.html, the label element: its for "must be the ID of a labelable element", which it labels.
+  private let byID: [String: [(label: CheckedElement, isRendered: Bool)]]
+  /// The `for` of each label a `Raw` writes, which is taken to have words.
+  let idsLabelledByRaw: Set<String>
+  /// A `Raw` leaves a label open, so a typed control after it may stand in that label.
+  let mayStandAround: Bool
+  /// A node type of a site's own may write a label for any id.
+  let mayNameAnyID: Bool
+
+  fileprivate init(_ entries: [Entry]) {
+    var byID: [String: [(label: CheckedElement, isRendered: Bool)]] = [:]
+    var path: [CheckedElement] = []
+    for entry in entries {
+      path.removeLast(path.count - entry.depth)
+      path.append(entry.element)
+      if entry.element.name == "label", let id = entry.element["for"] {
+        byID[id, default: []].append((entry.element, isRenderedAtLoad(path.reversed())))
+      }
+    }
+    self.byID = byID
+    let raws = entries.compactMap(\.element.raw)
+    idsLabelledByRaw = Set(raws.flatMap(\.labelledIDs))
+    mayStandAround = raws.contains(where: \.leavesALabelOpen)
+    mayNameAnyID = entries.contains {
+      $0.element.name != "template" && $0.element.content.isOpaque
+    }
+  }
+
+  func ofID(_ id: String?) -> [(label: CheckedElement, isRendered: Bool)] {
+    id.flatMap { byID[$0] } ?? []
+  }
+}
+
 private func checkFragment(
   _ roots: [CheckedElement], isDocument: Bool, isTemplate: Bool
 ) -> (refusals: [Refusal], templates: [CheckedElement]) {
@@ -453,9 +489,7 @@ private func checkFragment(
   }
   let idCounts = Dictionary(
     entries.flatMap(\.element.ids).map { ($0, 1) }, uniquingKeysWith: +)
-  // forms.html, the label element: its for "must be the ID of a labelable element", which it labels.
-  let labelledIDs = Set(entries.compactMap { $0.element.name == "label" ? $0.element["for"] : nil })
-  var page = PageState(labelledIDs: labelledIDs, judgesNames: !isTemplate)
+  var page = PageState(labels: PageLabels(entries), judgesNames: !isTemplate)
   let ids = Set(idCounts.keys)
   var refusals: [Refusal] = []
   var referenceRefusals: [Refusal] = []
@@ -547,7 +581,7 @@ struct Visit {
 /// Names are not judged in a template's contents, which a script fills before they are shown. Noncopyable, so what
 /// it counts has one owner (decision 35).
 struct PageState: ~Copyable {
-  let labelledIDs: Set<String>
+  let labels: PageLabels
   let judgesNames: Bool
   var ids: Set<String> = []
   var visibleMains = 0

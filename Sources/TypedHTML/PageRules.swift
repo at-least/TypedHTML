@@ -70,7 +70,7 @@ func pageRules(_ visit: Visit, page: inout PageState, isDocument: Bool) -> [Brok
   broken += mainRules(visit, page: &page, isDocument: isDocument)
   broken += structureRules(visit, page: &page)
   broken += ariaRules(visit)
-  broken += nameRules(visit, page: page)
+  broken += nameRules(visit, page: page, isDocument: isDocument)
   // dom.html, "The id attribute": "must be unique amongst all the IDs in the element's tree".
   for id in visit.element.ids where !page.ids.insert(id).inserted {
     broken.append(
@@ -170,9 +170,7 @@ private func descendantRules(_ visit: Visit) -> [Broken] {
 /// forms.html, the label element.
 private func labelRules(_ visit: Visit) -> [Broken] {
   let element = visit.element
-  guard isLabelable(element),
-    let label = visit.ruledAncestors.last(where: { $0.name == "label" })
-  else { return [] }
+  guard isLabelable(element), let label = labelAround(visit) else { return [] }
   if let target = label["for"] {
     guard element["id"] != target else { return [] }
     return [
@@ -204,12 +202,9 @@ private func isLabelable(_ element: CheckedElement) -> Bool {
 private func mainRules(_ visit: Visit, page: inout PageState, isDocument: Bool) -> [Broken] {
   guard visit.element.name == "main" else { return [] }
   var broken: [Broken] = []
-  let named = { (form: CheckedElement) in
-    form.has("aria-label") || form.has("aria-labelledby") || form.has("title")
-  }
   if let wrong = visit.ancestorsNearestFirst.first(where: { ancestor in
     !["html", "body", "div"].contains(ancestor.name)
-      && !(ancestor.name == "form" && !named(ancestor))
+      && !(ancestor.name == "form" && !hasNamingAttribute(ancestor))
   }) {
     broken.append(
       Broken(
@@ -539,23 +534,25 @@ private func isDisabled(_ path: [CheckedElement]) -> Bool {
   return false
 }
 
-/// Decision 42: wai-aria-1.2.html's link and button "Accessible Name Required: True", computed by html-aam-1.0.html.
-/// Only one rendered at load is judged, as a script may write the words of one that is not; what the walk cannot read
-/// passes (decision 36).
-private func nameRules(_ visit: Visit, page: borrowing PageState) -> [Broken] {
+/// Decision 42: an accessible name, computed by html-aam-1.0.html, for a link, a button and a form's control. Only one
+/// rendered at load is judged, as a script may write the words of one that is not; what the walk cannot read passes
+/// (decision 36). A control in a label of another is refused by labelRules, whose fix moves one of the two.
+private func nameRules(
+  _ visit: Visit, page: borrowing PageState, isDocument: Bool
+) -> [Broken] {
   let element = visit.element
   let isLink = element.name == "a" && element.has("href")
-  guard page.judgesNames, isLink || element.name == "button", isRenderedAtLoad(visit) else {
-    return []
-  }
-  if element.has("aria-label") || element.has("aria-labelledby") || element.has("title")
-    || hasNameFromContent(element)
-  {
-    return []
-  }
-  if element.name == "button"
-    && (visit.ruledAncestors.contains { $0.name == "label" }
-      || element["id"].map(page.labelledIDs.contains) == true)
+  let isControl = isControlNamedByItsLabel(element)
+  guard page.judgesNames, isLink || isControl || element.name == "button",
+    isRenderedAtLoad([element] + visit.ancestorsNearestFirst), labelRules(visit).isEmpty,
+    !hasNamingAttribute(element)
+  else { return [] }
+  if isControl { return controlNameRule(visit, labels: page.labels, isDocument: isDocument) }
+  if hasNameFromContent(element) { return [] }
+  // In a fragment a button is judged by what the fragment holds: its name is nearly always its content.
+  if !isLink
+    && (hasNameFromALabel(visit, labels: page.labels)
+      || isDocument && mayHaveALabelElsewhere(visit, labels: page.labels, isDocument: isDocument))
   {
     return []
   }
@@ -567,12 +564,93 @@ private func nameRules(_ visit: Visit, page: borrowing PageState) -> [Broken] {
   ]
 }
 
+private func controlNameRule(_ visit: Visit, labels: PageLabels, isDocument: Bool) -> [Broken] {
+  let control = visit.element
+  let tag = control.name
+  if hasNameFromALabel(visit, labels: labels) || hasNameFromPlaceholder(control)
+    || mayHaveALabelElsewhere(visit, labels: labels, isDocument: isDocument)
+  {
+    return []
+  }
+  // An agent told to write a label where one is would write a second.
+  let fix: Wording =
+    if let label = labelAround(visit) ?? labels.ofID(control["id"]).first?.label {
+      "its <label> at \(code: label.site.description) has no words, hidden ones aside: give that label text, or give the <\(code: tag)> aria: ARIA(label: …)"
+    } else {
+      "write a Label(for: …, children: [...]) whose for: is the <\(code: tag)>'s id:, or give the <\(code: tag)> aria: ARIA(label: …)"
+    }
+  return [Broken("<\(code: tag)> with no accessible name", fix: fix)]
+}
+
+private func labelAround(_ visit: Visit) -> CheckedElement? {
+  visit.ruledAncestors.last { $0.name == "label" }
+}
+
+/// By a label around it or one of its id. accname-1.2.html reads the hidden text of a label that is hidden itself, so
+/// one not rendered gives a name whatever it holds, as does one a `Raw` writes.
+private func hasNameFromALabel(_ visit: Visit, labels: PageLabels) -> Bool {
+  let element = visit.element
+  return labelAround(visit).map { hasNameFromLabel($0, of: element) } == true
+    || element["id"].map(labels.idsLabelledByRaw.contains) == true
+    || labels.ofID(element["id"]).contains {
+      !$0.isRendered || hasNameFromLabel($0.label, of: element)
+    }
+}
+
+/// Not the `input`s that html-aam-1.0.html names by their `value`, `alt` or the browser's own word; one of type `button`
+/// with no `value` has no name and is missed. wai-aria-1.2.html requires a name of each role html-aria.html allows on
+/// the others but `menu`, a `select`'s.
+private func isControlNamedByItsLabel(_ element: CheckedElement) -> Bool {
+  switch element.name {
+  case "input":
+    !["hidden", "submit", "reset", "image", "button"].contains(element["type"] ?? "text")
+  case "select": element["role"] != "menu"
+  case "textarea": true
+  default: false
+  }
+}
+
+/// html-aam-1.0.html, 4.1.1, whose elements alone a placeholder names.
+private func hasNameFromPlaceholder(_ element: CheckedElement) -> Bool {
+  let types: Set<String> = ["text", "password", "number", "search", "tel", "email", "url"]
+  guard
+    element.name == "textarea"
+      || element.name == "input" && types.contains(element["type"] ?? "text")
+  else { return false }
+  return [element["placeholder"], element["aria-placeholder"]].contains {
+    $0.map { !isBlank($0) } ?? false
+  }
+}
+
+/// Whether a label may stand where the walk does not see it (decision 36). Off a `Document`, the page around the
+/// fragment may hold a label for the element's id, or the label the fragment is put into.
+private func mayHaveALabelElsewhere(
+  _ visit: Visit, labels: PageLabels, isDocument: Bool
+) -> Bool {
+  if visit.element.has("id") && (!isDocument || labels.mayNameAnyID) { return true }
+  return labelAround(visit) == nil && (!isDocument || labels.mayStandAround)
+}
+
+/// html-aam-1.0.html: "the text equivalent computation of the associated label element's subtree", without the control
+/// itself, whose value, options or text do not name it.
+private func hasNameFromLabel(_ label: CheckedElement, of control: CheckedElement) -> Bool {
+  hasNamingAttribute(label) || hasNameFromContent(label, without: control)
+}
+
+/// accname-1.2.html's LabelledBy, AriaLabel and Tooltip steps. The text an aria-labelledby names is not computed: a
+/// missed refusal at worst.
+private func hasNamingAttribute(_ element: CheckedElement) -> Bool {
+  element.has("aria-label") || element.has("aria-labelledby") || element.has("title")
+}
+
 /// accname-1.2.html's Name From Content: the element's text, or a descendant whose steps give a name.
-private func hasNameFromContent(_ element: CheckedElement) -> Bool {
+private func hasNameFromContent(
+  _ element: CheckedElement, without excluded: CheckedElement? = nil
+) -> Bool {
   var pending = [element]
   while let node = pending.popLast() {
     if node.content.hasText || node.content.isOpaque { return true }
-    for child in node.children {
+    for child in node.children where child !== excluded {
       switch nameStep(child) {
       case .some(true): return true
       case .some(false): continue
@@ -583,22 +661,25 @@ private func hasNameFromContent(_ element: CheckedElement) -> Bool {
   return false
 }
 
-/// accname-1.2.html's steps for one descendant, nil when its name comes from its own content. The text an
-/// aria-labelledby names is not computed: a missed refusal at worst. A `Raw` may hold text the walk cannot read, so
-/// it gives a name.
+/// accname-1.2.html's steps for one descendant, nil when its name comes from its own content. A `Raw` may hold text the
+/// walk cannot read, so it gives a name.
 private func nameStep(_ node: CheckedElement) -> Bool? {
   if node.name == CheckedElement.raw { return true }
-  if node.name == "template" || node.has("hidden") || node["aria-hidden"] == "true" {
+  if ["template", "datalist"].contains(node.name) || node.has("hidden")
+    || node["aria-hidden"] == "true"
+  {
     return false
   }
-  if node.has("aria-label") || node.has("aria-labelledby") || node.has("title") { return true }
+  // Its Embedded Control step reads a range's value.
+  if node.has("aria-valuetext") || node.has("aria-valuenow") { return true }
+  if hasNamingAttribute(node) { return true }
   if node.name == "img" { return (node["alt"] ?? "") != "" }
   return nil
 }
 
-/// interaction.html, popover.html (hidden until shown) and interactive-elements.html.
-private func isRenderedAtLoad(_ visit: Visit) -> Bool {
-  let path = [visit.element] + visit.ancestorsNearestFirst
+/// interaction.html, popover.html (hidden until shown) and interactive-elements.html. `path` is the element, then its
+/// ancestors, nearest first.
+func isRenderedAtLoad(_ path: [CheckedElement]) -> Bool {
   if path.contains(where: {
     $0.has("hidden") || $0.has("inert") || $0.has("popover") || $0["aria-hidden"] == "true"
   }) {

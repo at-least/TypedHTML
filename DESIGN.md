@@ -363,7 +363,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `description` is one line, `<fileID>:<line>: <path>: <problem>: <fix>`. First for each element come what its init refused and
     what the values it took refused, each at its own line (53). A whole `Document` is judged for
     references to ids too; any other node is a fragment, whose references may point outside it. A `template`'s
-    contents are a fragment of their own. `Raw` (but the ids its markup writes, decision 36), the source of
+    contents are a fragment of their own. `Raw` (but the ids and the labels its markup writes, decision 36), the source of
     `InlineScript` and `Style`, and a node type of a site's own that is not a part are opaque: what they hold is not
     judged. Every node type of the library's is a `WalkedNode`, so none is opaque by omission:
     `everyNodeTypeOfTheLibraryIsWalked` (`SourceRulesTests`) reads each declaration of `Sources/TypedHTML` that conforms
@@ -423,13 +423,19 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
 36. **The page check refuses no valid markup it can read; what it cannot read, it lets pass.** A refusal of valid
     markup is a correctness bug, as it sends an agent to "fix" a correct page; a refusal missed is recorded and may
     stay. Each false refusal found has a test in `PageCheckValidMarkupTests`. What stays approximate:
-    - The ids a `Raw` writes are read by `markupIDs` (`RawIDs.swift`), an approximation of parsing.html's tokenizer.
-      Named character references in an id other than `&amp;`, `&lt;`, `&gt;`, `&quot;`, `&apos;` are kept as written,
-      so an id spelled `&eacute;` in `Raw` and `é` in a typed reference is reported missing: the one false refusal
-      left, as a named reference in an id is rare and named-characters.html is not pinned. Markup a `Raw` leaves open
-      or closes is not matched with the typed tree; the references `Raw`'s own markup makes are not judged.
+    - The ids a `Raw` writes, and the `for` of its labels (42), are read by `rawMarkup` (`RawMarkup.swift`), an
+      approximation of parsing.html's tokenizer. Named character references in an id other than `&amp;`, `&lt;`, `&gt;`,
+      `&quot;`, `&apos;` are kept as written, so an id spelled `&eacute;` in `Raw` and `é` in a typed reference is
+      reported missing, and a `Raw` label whose `for` is spelled so does not name its typed control: false refusals
+      left, as a named reference in an id is rare and named-characters.html is not pinned. Markup a `Raw` leaves open or
+      closes is not matched with the typed tree, but where one leaves a `<label>` open, a control or a button of the
+      document that stands in no typed label passes (42); the references `Raw`'s own markup makes are not judged.
     - Focusable: `iframe`, `embed` and `audio`/`video` with `controls` count as focusable; an element hidden by CSS
       does not.
+    - An element hidden by a stylesheet or its `style` is judged for its name as if it were shown (42), a false refusal
+      left where it needs none, as a file input a script opens: a class's rules are not read, and to let each element
+      with a class pass would end the rule. `hidden: true` says it in the markup, which the check reads.
+    - A button with no content in a fragment is refused, though a label outside the fragment may name it (42).
 
 37. **An absent optional parameter defaults to `nil`, though `.none` typechecks faster.** A call to an init of 40
     `Int?` parameters defaulted to `nil`, given one argument, costs the caller's type check about 83 constraint
@@ -647,10 +653,10 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     107, the interactive page in 403 against 460; debug frames unchanged (a `String` and `Text` are both 16 bytes,
     inside an existential's inline buffer).
 
-42. **Text a name requires is `Words`; a link or button with no name is refused.** `Words` is text that names or
-    stands for something: made from a literal, interpolated or not, as `ID` is, or from text made at run time by
-    `Words(text)`, `nil` when it is blank (52), and refused where an element or
-    `ARIA` takes it, at that line (32, 53), when it is blank (57). It is the type of each
+42. **Text a name requires is `Words`; a link, a button or a form's control with no name is refused.** `Words` is
+    text that names or stands for something: made from a literal, interpolated or not, as `ID` is, or from text made at
+    run time by `Words(text)`, `nil` when it is blank (52), and refused where an element or `ARIA` takes it, at that line
+    (32, 53), when it is blank (57). It is the type of each
     parameter whose specification gives the text no meaning empty: `ARIA(label:)` (accname-1.2.html skips an
     aria-label that is empty "when trimmed of whitespace") and `roledescription:` (wai-aria-1.2.html: not exposed
     when "empty or contains only whitespace characters"), `Alt.text` (`alt=""` is `.decorative`, so an empty `.text`
@@ -684,17 +690,37 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     369.
 
     A name can also come out empty from parts that are each fine: a link of an icon alone. So the page check refuses an
-    `a` with `href` and a `button` whose accessible name computes empty: wai-aria-1.2.html gives the link and button
-    roles "Accessible Name Required: True", and html-aam-1.0.html computes their name from `aria-label` or
-    `aria-labelledby`, a button's associated `label`s, the subtree (accname-1.2.html's Name From Content), then `title`.
+    `a` with `href`, a `button`, and an `input`, a `select` or a `textarea` whose accessible name computes empty:
+    wai-aria-1.2.html gives the roles they have "Accessible Name Required: True". The types ARIA in HTML gives no role
+    (`password`, `date`, `color`, `file` and the like) are judged as the others: the ground there is WCAG 2's success
+    criterion 4.1.2, whose failure F68 is a control with no name. html-aam-1.0.html computes the name from `aria-label`
+    or `aria-labelledby`, the associated `label`s of a button or a control, the subtree of a link or a button
+    (accname-1.2.html's Name From Content), `title`, and for the text types of its 4.1.1 and a `textarea` the
+    `placeholder`, then `aria-placeholder`; a blank placeholder is none (a kit writes `placeholder: " "` for its
+    stylesheet). A `label` names only by words, read as a link's subtree is, without the control itself, whose value,
+    options or text do not name it. The need for the controls: ciderui's `ConsoleCheckbox(label: "")` wrote a box that
+    nothing names. Where a control has a label, the refusal gives that label's line and says to give it text, as an
+    agent told to write a label would write a second one. A control in the label of another is refused for that alone.
+
     Under decision 36, what it cannot read passes: a `Raw` or a site's own node in the subtree, the text an
-    `aria-labelledby` names (not computed), CSS generated content (a name only there fails WCAG 2's F87 anyway). Not
-    judged: an element not rendered when the page loads, which a script may fill before it is shown (in or under
+    `aria-labelledby` names (not computed), CSS generated content (a name only there fails WCAG 2's F87 anyway), and a
+    label that is itself not rendered, whose hidden text accname-1.2.html reads. A control's label may also stand where
+    the walk does not see it. In a fragment the page around it may hold a label for the control's id, or the label the
+    fragment is put into, so only a control with no id in a `label` of the fragment is judged, which holds a kit's test
+    of one part. In a document a label a `Raw` writes for its id names it, whatever that label holds, and a control or a
+    button passes where a node type of a site's own may write that label (it has an id) or a `Raw` leaves a label open
+    (it stands in no typed one). A `button` is judged in a fragment too, as its name is nearly always its content.
+
+    Not judged: an element not rendered when the page loads, which a script may fill before it is shown (in or under
     `hidden`, `inert`, `aria-hidden="true"` or `popover`, in a `dialog` without `open`, in a closed `details` outside
     its `summary`, in a `template`), as ciderui's Swift kit's `ConsoleButton(action:id:)` is written empty for the
-    page's script to name before its dialog opens; an `input` button, whose `value` names it; other roles that require a
-    name. Measured against the commit before it (fastest of five): `LargePageTests`' pages typecheck in 72, 67 and 374
-    ms against 71, 65 and 397, debug frames unchanged.
+    page's script to name before its dialog opens; an `input` of type `hidden`, and of `submit`, `reset`, `button` and
+    `image`, which html-aam-1.0.html names by their `value`, their `alt` or the browser's own word (one of type `button`
+    with no `value` has no name and is missed); a `select` of role `menu`, the one role ARIA in HTML allows on a control
+    of which wai-aria-1.2.html requires no name (`aMenuIsTheOneRoleOfAControlThatRequiresNoName` holds that to the
+    pinned pages); other elements whose role requires a name. The rule for links and buttons, measured against the
+    commit before it (fastest of five): `LargePageTests`' pages typecheck in 72, 67 and 374 ms against 71, 65 and 397,
+    debug frames unchanged.
 
 43. **A form control's name is a `FormName`, one value with its id.** `name` on `button`, `fieldset`, `input`,
     `output`, `select` and `textarea` (the index's row "Name of the element to use for form submission") is a

@@ -776,6 +776,30 @@ func gomponentsSourceOfAnotherShapeStopsTheGenerator(elements: String, attribute
   #expect(!roles.contains("none"), "presentation's synonym, which no case can be named")
 }
 
+/// Decision 42: the page check lets a `select` of role `menu` pass with no name, and refuses each other control a label
+/// names; a page of ARIA pinned anew that requires a name of other roles stops here.
+@Test func aMenuIsTheOneRoleOfAControlThatRequiresNoName() throws {
+  let inputs = try Inputs(root: packageRoot)
+  let roles = try htmlARIATableRows(
+    in: inputs.htmlARIA, elements: Spec(inputs).indexElements,
+    inputTypes: inputTypeKeywords(in: inputs.input)
+  ).filter { row in
+    ["input", "select", "textarea"].contains(where: row.key.isRule)
+      && !["hidden", "submit", "reset", "image", "button"].contains { row.key == .inputType($0) }
+  }.flatMap { row in
+    try allowedRoles(row.rules, row: row.id).split(separator: "\"").map(String.init)
+      .filter { $0.allSatisfy(\.isLetter) }
+  }
+  #expect(roles.contains("menuitemcheckbox"))
+  let unnamed = Set(roles).filter { role in
+    let section = inputs.waiARIA.components(separatedBy: "<section class=\"role").first {
+      $0.contains("id=\"\(role)\"")
+    }
+    return section?.contains("<td class=\"role-namerequired\">True</td>") != true
+  }
+  #expect(unnamed == ["menu"])
+}
+
 @Test func ariaValueTypesMapToTheirKinds() throws {
   let properties = try ARIAEmitter(page: Inputs(root: packageRoot).waiARIA).properties
   let kinds = Dictionary(uniqueKeysWithValues: properties.map { ($0.name, $0.kind) })

@@ -1,10 +1,21 @@
 internal import AttributeRules
 
-/// An approximation of parsing.html's tokenizer, enough for a start tag's id (decision 36); a named character
-/// reference beyond the five XML ones is kept as written.
-func markupIDs(_ html: String) -> [String] {
+/// What the page check reads of a `Raw`'s markup (decision 36).
+struct RawMarkup {
+  let ids: [String]
+  /// The `for` of each of its labels, which are taken to have words (decision 42).
+  let labelledIDs: [String]
+  /// The typed elements after it may stand in a label it opens.
+  let leavesALabelOpen: Bool
+}
+
+/// An approximation of parsing.html's tokenizer, enough for a start tag's id and a label's for (decision 36); a named
+/// character reference beyond the five XML ones is kept as written.
+func rawMarkup(_ html: String) -> RawMarkup {
   let bytes = Array(html.utf8)
   var ids: [String] = []
+  var labelledIDs: [String] = []
+  var openLabels = 0
   var position = 0
   var templateDepth = 0
   func at(_ offset: Int) -> UInt8? {
@@ -52,13 +63,15 @@ func markupIDs(_ html: String) -> [String] {
       skip(past: ">")
     } else if starts("</") {
       position += 2
-      let name = word(until: endsTagName)
-      if asciiLowercasedString(name) == "template" { templateDepth = max(0, templateDepth - 1) }
+      let name = asciiLowercasedString(word(until: endsTagName))
+      if name == "template" { templateDepth = max(0, templateDepth - 1) }
+      if name == "label" && templateDepth == 0 { openLabels = max(0, openLabels - 1) }
       skip(past: ">")
     } else if let next = at(1), isASCIILetter(next) {
       position += 1
       let name = asciiLowercasedString(word(until: endsTagName))
       var id: String?
+      var labelledID: String?
       while let byte = at(0), byte != UInt8(ascii: ">") {
         if isASCIIWhitespace(byte) || byte == UInt8(ascii: "/") {
           position += 1
@@ -67,8 +80,8 @@ func markupIDs(_ html: String) -> [String] {
         // A name's first byte may be "=" (parsing.html, unexpected-equals-sign-before-attribute-name).
         let first = bytes[position]
         position += 1
-        let attribute =
-          [first] + word(until: { isASCIIWhitespace($0) || [0x2F, 0x3E, 0x3D].contains($0) })
+        let attribute = asciiLowercasedString(
+          [first] + word(until: { isASCIIWhitespace($0) || [0x2F, 0x3E, 0x3D].contains($0) }))
         skipSpace()
         var value: [UInt8] = []
         if at(0) == UInt8(ascii: "=") {
@@ -82,13 +95,20 @@ func markupIDs(_ html: String) -> [String] {
             value = word(until: { isASCIIWhitespace($0) || $0 == UInt8(ascii: ">") })
           }
         }
-        if id == nil && asciiLowercasedString(attribute) == "id" {
+        if id == nil && attribute == "id" {
           id = decodedCharacterReferences(String(decoding: value, as: UTF8.self))
+        }
+        if labelledID == nil && attribute == "for" {
+          labelledID = decodedCharacterReferences(String(decoding: value, as: UTF8.self))
         }
       }
       position += 1
       if let id, !id.isEmpty, templateDepth == 0 {
         ids.append(id)
+      }
+      if name == "label" && templateDepth == 0 {
+        openLabels += 1
+        if let labelledID { labelledIDs.append(labelledID) }
       }
       if name == "template" {
         templateDepth += 1
@@ -104,7 +124,7 @@ func markupIDs(_ html: String) -> [String] {
       position += 1
     }
   }
-  return ids
+  return RawMarkup(ids: ids, labelledIDs: labelledIDs, leavesALabelOpen: openLabels > 0)
 }
 
 /// syntax.html's raw text and escapable raw text elements, and those whose text the parser reads as text.

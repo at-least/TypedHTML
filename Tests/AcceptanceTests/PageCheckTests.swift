@@ -98,8 +98,20 @@ private func document(head: [any Metadata] = [], _ body: [any Flow]) -> Document
     ])
 }
 
+/// The label rule's fix says whose label it is, so a refusal of the name beside it would ask for a second label.
+@Test func aControlInTheLabelOfAnotherIsNotRefusedForItsNameToo() {
+  let page = document([
+    Label(for: "email", children: [Input(fileID: "Pages/Jobs.swift", line: 42)]),
+    Input(id: "email", aria: ARIA(label: "Email")),
+  ])
+  #expect(
+    lines(page) == [
+      "Pages/Jobs.swift:42: body > label > input: <input> inside a <label> for another element \"email\": move the <input> out of the label, or point the label's for: at it"
+    ])
+}
+
 @Test func aSecondControlInsideALabelIsRefused() {
-  let page = Label(children: [Input(), Select(fileID: "Pages/Jobs.swift", line: 42)])
+  let page = Label(children: ["Size", Input(), Select(fileID: "Pages/Jobs.swift", line: 42)])
   #expect(
     lines(page) == [
       "Pages/Jobs.swift:42: label > select: a second labelable <select> inside one <label>: move the <select> out of the label: a label labels one control"
@@ -293,7 +305,8 @@ private func document(head: [any Metadata] = [], _ body: [any Flow]) -> Document
 
 @Test func anARIAReferenceToAMissingIDIsRefused() {
   let page = document([
-    Input(aria: ARIA(describedby: ["hint"]), fileID: "Pages/Jobs.swift", line: 42)
+    Input(
+      aria: ARIA(describedby: ["hint"], label: "Email"), fileID: "Pages/Jobs.swift", line: 42)
   ])
   #expect(
     lines(page) == [
@@ -641,6 +654,111 @@ private struct Badge: Phrasing {
       "Pages/Jobs.swift:42: div > dialog > button: <button> with no accessible name: give it text, an Img of alt text, an SVG with an SVGTitle, or aria: ARIA(label: …)",
       "Pages/Jobs.swift:43: div > details > summary > button: <button> with no accessible name: give it text, an Img of alt text, an SVG with an SVGTitle, or aria: ARIA(label: …)",
     ])
+}
+
+/// A button in a label is named by the label's words, as a form's control is.
+@Test func aButtonWhoseLabelHasNoWordsIsRefused() {
+  let button = Button(id: "save", children: [], fileID: "Pages/Jobs.swift", line: 42)
+  let refusal =
+    "button#save: <button> with no accessible name: give it text, an Img of alt text, an SVG with an SVGTitle, or aria: ARIA(label: …)"
+  #expect(lines(Label(children: [button])) == ["Pages/Jobs.swift:42: label > " + refusal])
+  #expect(
+    lines(document([Label(for: "save", children: []), button])) == [
+      "Pages/Jobs.swift:42: body > " + refusal
+    ])
+}
+
+/// `tag` at line 42, with no label.
+private func unlabelled(_ tag: String, path: String) -> String {
+  "Pages/Jobs.swift:42: \(path): <\(tag)> with no accessible name: write a Label(for: …, children: [...]) whose for: is the <\(tag)>'s id:, or give the <\(tag)> aria: ARIA(label: …)"
+}
+
+/// `tag` at line 42, its label at line 41.
+private func labelledByNoWords(_ tag: String, path: String) -> String {
+  "Pages/Jobs.swift:42: \(path): <\(tag)> with no accessible name: its <label> at Pages/Jobs.swift:41 has no words, hidden ones aside: give that label text, or give the <\(tag)> aria: ARIA(label: …)"
+}
+
+private func input(_ type: InputType? = nil, placeholder: String? = nil) -> Input {
+  Input(placeholder: placeholder, type: type, fileID: "Pages/Jobs.swift", line: 42)
+}
+
+@Test func aControlWithNoAccessibleNameIsRefused() {
+  let controls: [(control: any Phrasing, tag: String)] = [
+    (input(), "input"),
+    (Select(options: [Option(text: "S")], fileID: "Pages/Jobs.swift", line: 42), "select"),
+    (Textarea(text: "Hello", fileID: "Pages/Jobs.swift", line: 42), "textarea"),
+  ]
+  for (control, tag) in controls {
+    #expect(lines(document([control])) == [unlabelled(tag, path: "body > \(tag)")])
+    // What the control itself holds is no word of the label around it.
+    let label = Label(children: [control], fileID: "Pages/Jobs.swift", line: 41)
+    #expect(lines(label) == [labelledByNoWords(tag, path: "label > \(tag)")])
+    #expect(lines(document([label])) == [labelledByNoWords(tag, path: "body > label > \(tag)")])
+  }
+}
+
+/// WCAG 2's 4.1.2 asks a name of the types ARIA in HTML gives no role too.
+@Test(arguments: [
+  InputType.checkbox, .color, .date, .datetimeLocal, .email, .file, .month, .number, .password,
+  .radio, .range, .search, .tel, .text, .time, .url, .week,
+])
+func anInputOfEachTypeAUserFillsIsRefusedWithNoAccessibleName(type: InputType) {
+  #expect(lines(document([input(type)])) == [unlabelled("input", path: "body > input")])
+}
+
+@Test func aControlWhoseLabelsByItsIDHaveNoWordsIsRefused() {
+  let words: [[any Phrasing]] = [
+    [], [" "], [Span(hidden: true, children: ["Email"])], [Img(alt: .decorative, src: "/i.png")],
+    [Datalist(options: [Option(text: "a@b.example")])],
+  ]
+  for children in words {
+    let page = document([
+      Label(for: "email", children: children, fileID: "Pages/Jobs.swift", line: 41),
+      Input(id: "email", fileID: "Pages/Jobs.swift", line: 42),
+    ])
+    #expect(lines(page) == [labelledByNoWords("input", path: "body > input#email")])
+  }
+}
+
+@Test func aBlankPlaceholderNamesNoControl() {
+  let label = Label(
+    children: [input(placeholder: " ")], fileID: "Pages/Jobs.swift", line: 41)
+  #expect(lines(label) == [labelledByNoWords("input", path: "label > input")])
+  #expect(
+    lines(document([input(placeholder: " ")])) == [unlabelled("input", path: "body > input")])
+  let area = Textarea(
+    placeholder: "", aria: ARIA(placeholder: " "), text: "", fileID: "Pages/Jobs.swift", line: 42)
+  #expect(lines(document([area])) == [unlabelled("textarea", path: "body > textarea")])
+}
+
+/// html-aam-1.0.html's 4.1.1 names a control by its placeholder, and its 4.1.7 another by none.
+@Test func aPlaceholderNamesNoControlOfAnotherType() {
+  #expect(
+    lines(document([input(.date, placeholder: "Birthday")])) == [
+      unlabelled("input", path: "body > input")
+    ])
+}
+
+@Test func aLabelInATemplateOrForAnotherControlNamesNoControl() {
+  let page = document([
+    Template(children: [Label(for: "email", children: ["Email"]), Badge()]),
+    Raw(reason: "a test", html: "<template><label for=email>Email</label></template>"),
+    Raw(reason: "a test", html: "<label for=other id=other>Other</label><b for=email></b>"),
+    Input(id: "email", fileID: "Pages/Jobs.swift", line: 42),
+  ])
+  #expect(lines(page) == [unlabelled("input", path: "body > input#email")])
+}
+
+/// A site's own node may write a label for an id, which a control without one cannot be; and a control in a typed
+/// label stands in none a `Raw` opens.
+@Test func aLabelTheCheckCannotReadNamesNoControlItCannotReach() {
+  let noID = document([Div(children: [Badge()]), input()])
+  #expect(lines(noID) == [unlabelled("input", path: "body > input")])
+  let inALabel = document([
+    Raw(reason: "a test", html: "<label>Email"),
+    Label(children: [input()], fileID: "Pages/Jobs.swift", line: 41),
+  ])
+  #expect(lines(inALabel) == [labelledByNoWords("input", path: "body > label > input")])
 }
 
 func jobsPage() -> Document {

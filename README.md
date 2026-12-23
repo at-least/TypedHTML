@@ -72,9 +72,9 @@ Pages/Jobs.swift:42: body > main > form > button > a: interactive content inside
 ```
 
 It judges content models a type cannot hold (an `a` in a `button`), ids written twice and references to an id no
-element has, the roles and `aria-*` ARIA in HTML allows, and a link or button with no accessible name; for this page
-it returns `[]`. It returns too, at their lines, what an element's init refused: words that are empty, an id that is
-not one token, an attribute name the syntax refuses.
+element has, the roles and `aria-*` ARIA in HTML allows, and a link, a button or a form's control (`input`, `select`,
+`textarea`) with no accessible name; for this page it returns `[]`. It returns too, at their lines, what an element's
+init refused: words that are empty, an id that is not one token, an attribute name the syntax refuses.
 
 A mistake never stops the server: `render()` writes the page as well as it can, each value as it was given and
 escaped, leaving out only what could break the markup or run what was refused (an attribute `attributes:` refuses, a

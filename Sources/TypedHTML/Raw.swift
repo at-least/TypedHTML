@@ -35,7 +35,7 @@ public struct Raw: Phrasing, WalkedNode {
   var levels: Int { 1 }
 
   func walk(_ walker: inout PageWalker) {
-    walker.raw(ids: markupIDs(html), at: site, refused: refused)
+    walker.raw(rawMarkup(html), at: site, refused: refused)
   }
 }
 
