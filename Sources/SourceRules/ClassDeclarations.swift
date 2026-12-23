@@ -150,6 +150,7 @@ struct ClassDeclarations {
   private let names: [String: ClassShape]
   /// Each declaration of a variable, a property or a parameter, by its name, with the body it is of.
   private var variables: [String: [(body: Range<Int>, shape: ClassShape)]] = [:]
+  /// The bodies that hold the token now read.
   private var scopes: [Scope] = []
   /// Each `if`'s, `while`'s, `for`'s and `catch`'s head, from its keyword to its `{`, with the `}` of its block. What a
   /// `guard` binds is known in the body around it, so its head is none of these.
@@ -169,6 +170,9 @@ struct ClassDeclarations {
     var pending: Scope?
     for (index, token) in tokens.enumerated() {
       guard let code = token.code else { continue }
+      // By where each body ends and not by the next "}", which a bracket of another kind may have stood in for: so a
+      // token's innermost scope holds it.
+      while let scope = scopes.last, scope.body.upperBound <= index { scopes.removeLast() }
       switch code {
       case let word where !containerTypes.contains(word) && isName(at: index, in: tokens): break
       case "{":
@@ -177,7 +181,6 @@ struct ClassDeclarations {
         scopes.append(scope)
         if let type = scope.type { types.append((type, scope.body)) }
         pending = nil
-      case "}": _ = scopes.popLast()
       case _ where typeKeywords.contains(code):
         guard let type = declaredNames(after: index, in: tokens)?.last.map(unquoted) else { break }
         pending = Scope(keyword: code, type: type)

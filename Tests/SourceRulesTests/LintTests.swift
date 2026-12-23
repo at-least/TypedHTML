@@ -265,6 +265,28 @@ private func consumerLint(_ source: String, target: Bool = true, kit: String? = 
   ).findings
 }
 
+/// Decision 35: a source whose brackets do not match, as one is while it is written, is read to its end by every
+/// reader, so that the build shows the compiler's error at the bracket and no tool that crashed; and what stands before
+/// the bracket is read as it is written.
+@Test(arguments: [
+  "func f() { ]\n let x = 1 }",
+  "func f() { ]\n x in y }",
+  "func page(name: String) -> Div {\n  let title = name.uppercased())\n  let body = title\n}",
+  "func page(name: String) -> Div {\n  let title = [name)\n  let body = [title]]\n  let last = 1\n}",
+])
+func aSourceWhoseBracketsDoNotMatchIsReadToItsEnd(source: String) {
+  let source = "let tone: Class = \"gone\"\n" + source
+  let found = consumerLint(source)
+  #expect(found.count == 1, "\(found)")
+  #expect(found.first?.hasPrefix("Page.swift:1: error: Class \"gone\": no selector of") == true)
+  let tokens = lex(source)
+  #expect(sourceFindings(tokens).filter { $0.line == 1 } == [])
+  #expect(swiftInits(in: source).inits == [])
+  #expect(declarations(in: tokens).isEmpty)
+  #expect(manifestTargets(source) == [])
+  #expect(warningsAsErrors(manifest: source, target: "Site") != .set)
+}
+
 private let partFix = "conform to FlowPart (or PhrasingPart) and give its content"
 
 private func node(
