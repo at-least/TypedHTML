@@ -1,5 +1,5 @@
 # Linux's steps of the gate, by OneGate's workflow, which notes their pass on the commit. macOS's run on a Mac of one's
-# own, by onegate test-main (DESIGN.md decision 65).
+# own, by one-gate test-main (DESIGN.md decision 65).
 name: gate
 on:
   push:
@@ -8,7 +8,7 @@ permissions:
   contents: write
 jobs:
   gate:
-    uses: at-least/OneGate/.github/workflows/gate-on-github.yml@released
+    uses: at-least/one-gate/.github/workflows/gate-on-github.yml@released
     with:
       systems: '["Linux"]'
       minutes: 30

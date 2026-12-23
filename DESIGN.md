@@ -1141,7 +1141,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     (65). The cost is a user's: SwiftPM refuses a package that declares an older macOS than one it depends on, so a user
     raises its own before it takes the version that has this. Linux has no such floor.
 
-65. **The gate is OneGate's, and what needs the other system is said when it is not run.** `onegate.json` holds this
+65. **The gate is OneGate's, and what needs the other system is said when it is not run.** `one-gate.json` holds this
     repository's checks and steps; the layout, the rules on Swift and shell and the settings of every manifest are
     OneGate's standard, so the repository keeps no configuration and no rule of its own for them. What `sourceFindings`
     refuses in a library stays (35), as a kit's tests apply it. The fixtures of the plugin are under `Tests/testdata`,
@@ -1150,7 +1150,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     each says which it left: Linux `frame-sizes` and `compile-fail`, though the second would start there, as its texts
     are those of Xcode's compiler and Swift 6.4.3 on Linux words one of them otherwise (`div-in-svg`); macOS
     `link` and `static-linux` (34). At a push to main GitHub's machine runs all of Linux's, by OneGate's workflow,
-    and a Mac of one's own all of macOS's. Of the pushes that wait, only the newest is run: `onegate passed`, which
+    and a Mac of one's own all of macOS's. Of the pushes that wait, only the newest is run: `one-gate passed`, which
     asks for both systems' passes, refuses a commit passed over. The steps run one after another.
 
 66. **Every class a target writes is named by a selector of a stylesheet the target names.** A class is the one value of
