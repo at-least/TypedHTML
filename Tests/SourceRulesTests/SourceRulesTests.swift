@@ -303,6 +303,14 @@ func aCallAfterACasePatternIsRefused(statement: String, problem: String) {
   #expect(problems(source) == ["3: open reaches the file system"])
 }
 
+/// Nor does the list of an attribute after the case: what stands in it is a use.
+@Test(arguments: ["case shut", "case shut(Int)", "case ajar, shut = -1.5"])
+func aNameInAnAttributeAfterACaseIsNoCase(cases: String) {
+  #expect(
+    problems("enum Door {\n  \(cases)\n  @Cached<Int, Date> static func f() {}\n}")
+      == ["3: Date reaches a clock"])
+}
+
 /// Nor is a function called on the line before: this one is the C library's, and Box is not public.
 @Test func aCallSpelledAsAModifierIsNone() {
   #expect(

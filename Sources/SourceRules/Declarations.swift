@@ -89,19 +89,33 @@ func isName(at index: Int, in tokens: [Token]) -> Bool {
 func isCaseName(at index: Int, in tokens: [Token]) -> Bool {
   guard index > 0, tokens[index].kind == .word, ["case", ","].contains(tokens[index - 1].code)
   else { return false }
-  // Back over the names before it, each with its values or its raw value.
-  var place = index - 1
-  while tokens[place].code != "case" {
-    guard place > 0, !startsADeclaration(at: place, in: tokens) else { return false }
-    switch tokens[place].code {
-    case "(", "[", "{", "]", "}", ";": return false
-    case ")":
-      guard let open = matchingOpen(before: place, in: tokens), open > 0 else { return false }
-      place = open - 1
-    default: place -= 1
-    }
+  var name = index
+  while name > 0, tokens[name - 1].code == "," {
+    guard let before = nameOfCase(endingAt: name - 1, in: tokens) else { return false }
+    name = before
   }
-  return declaresCases(at: place, in: tokens)
+  return name > 0 && tokens[name - 1].code == "case" && declaresCases(at: name - 1, in: tokens)
+}
+
+/// The name of the enum's case that would end right before the comma at `comma`: a word alone, one with its values in
+/// parentheses, or one with an `=` and its raw value. Swift takes only a literal as a raw value, so the tokens of one
+/// (`-1.5e-3`) touch. `nil` where no word stands at the name's place.
+private func nameOfCase(endingAt comma: Int, in tokens: [Token]) -> Int? {
+  guard comma > 0 else { return nil }
+  var name = comma - 1
+  if tokens[name].code == ")" {
+    guard let open = matchingOpen(before: name, in: tokens) else { return nil }
+    name = open - 1
+  } else {
+    var value = name
+    while value > 0, !["=", ","].contains(tokens[value - 1].code),
+      tokens[value - 1].range.upperBound == tokens[value].range.lowerBound
+    {
+      value -= 1
+    }
+    if value > 0, tokens[value - 1].code == "=" { name = value - 2 }
+  }
+  return name > 0 && tokens[name].kind == .word ? name : nil
 }
 
 /// Whether the `case` at `index` stands directly in an enum's body, and in no pattern: neither a `switch`'s nor that of

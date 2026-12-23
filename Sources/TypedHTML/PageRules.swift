@@ -342,15 +342,17 @@ private func columnSpan(_ value: String?) -> Int {
   max(1, nonNegativeInteger(value, upTo: columnSpanLimit) ?? 1)
 }
 
-/// common-microsyntaxes.html's rules for parsing non-negative integers: ASCII whitespace, one sign, then digits, however
-/// many, and whatever follows them; `nil` for a value absent or an error, and `limit` for a number above it. A "-" is an
-/// error here, though "-0" is 0 there: each value read by this takes a 0 written so as it takes an error.
+/// common-microsyntaxes.html's rules for parsing non-negative integers: ASCII whitespace, at most one sign, then digits,
+/// however many, and whatever follows them; `nil` for a value absent or an error, as a number below 0 is ("-0" is 0),
+/// and `limit` for a number above it.
 private func nonNegativeInteger(_ value: String?, upTo limit: Int) -> Int? {
   var rest = (value ?? "").utf8.drop(while: isASCIIWhitespace)
-  if rest.first == UInt8(ascii: "+") { rest = rest.dropFirst() }
+  let isNegative = rest.first == UInt8(ascii: "-")
+  if isNegative || rest.first == UInt8(ascii: "+") { rest = rest.dropFirst() }
   let digits = rest.prefix(while: isASCIIDigit)
   guard !digits.isEmpty else { return nil }
-  return digits.reduce(0) { min($0 * 10 + Int($1 - UInt8(ascii: "0")), limit) }
+  let number = digits.reduce(0) { min($0 * 10 + Int($1 - UInt8(ascii: "0")), limit) }
+  return isNegative && number > 0 ? nil : number
 }
 
 /// tables.html's algorithm for processing rows, where a rowspan of 0 spans to the end of the row group.
