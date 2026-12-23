@@ -176,18 +176,18 @@ private func parameters(_ list: ArraySlice<Token>, in tokens: [Token]) -> [Swift
   return found
 }
 
-/// A type's `<` and `>` nest too, but not an arrow's, nor a default's comparison.
+/// A type's `<` and `>` nest too, but not a default's comparison.
 func nesting(_ token: Token, countingAngles: Bool) -> Int {
   guard token.kind == .symbol else { return 0 }
   if ["(", "[", "{"].contains(token.code) { return 1 }
   if [")", "]", "}"].contains(token.code) { return -1 }
-  guard countingAngles, token.code != "->" else { return 0 }
-  return angles(token)
+  return countingAngles ? angles(token) : 0
 }
 
-/// The `<`s of a mark less its `>`s, as the lexer joins several into one (`>>`, `>?`); 0 for what is no mark.
+/// The `<`s of a mark less its `>`s, as the lexer joins several into one (`>>`, `>?`); 0 for what is no mark, and for a
+/// function type's arrow, which closes no list.
 func angles(_ token: Token) -> Int {
-  guard token.kind == .symbol, let mark = token.code else { return 0 }
+  guard token.kind == .symbol, let mark = token.code, mark != "->" else { return 0 }
   return mark.count { $0 == "<" } - mark.count { $0 == ">" }
 }
 

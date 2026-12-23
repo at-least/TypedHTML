@@ -334,6 +334,7 @@ private func node(
     )
   ),
   ("struct Box<T>: Node {}", 1, node("Box", "Node")),
+  ("struct Box<T: Sequence<(Int) -> Void>, U>: Node {}", 1, node("Box", "Node")),
   ("final class Mixed: PhrasingOrHeading {}", 1, node("Mixed", "PhrasingOrHeading")),
   ("extension Kit.Badge: Flow {}", 1, node("Kit.Badge", "Flow")),
   (

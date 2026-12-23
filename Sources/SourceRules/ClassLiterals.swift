@@ -538,7 +538,7 @@ func calleeIndex(before open: Int, in tokens: [Token]) -> Int {
   var depth = 0
   for index in stride(from: open - 1, through: 1, by: -1) {
     let mark = tokens[index].kind == .symbol ? tokens[index].code : nil
-    if mark != "->" { depth -= angles(tokens[index]) }
+    depth -= angles(tokens[index])
     if depth <= 0 { return mark?.contains("<") == true ? index - 1 : index }
   }
   return open - 1

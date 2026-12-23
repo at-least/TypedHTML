@@ -84,7 +84,10 @@ func aCasesNameIsNoPartOfTheInitAfterIt(cases: String) {
 }
 
 /// A parameter's attribute is no part of its label, by its own name or by its module's too.
-@Test(arguments: [("@Wrapped", "@Clamped(to: 1)"), ("@Kit.Wrapped", "@Kit.Clamped<Int>(to: 1)")])
+@Test(arguments: [
+  ("@Wrapped", "@Clamped(to: 1)"), ("@Kit.Wrapped", "@Kit.Clamped<Int>(to: 1)"),
+  ("@Mapped<(Int) -> Int>", "@Clamped<() -> Int>(to: 1)"),
+])
 func aParametersAttributeIsNotItsLabel(wrapped: String, clamped: String) throws {
   let found = try onlyInit(
     "public struct A {\n  public init(\(wrapped) label: Words, \(clamped) _ width: Int) {}\n}\n")
