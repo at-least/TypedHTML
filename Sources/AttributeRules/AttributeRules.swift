@@ -146,7 +146,12 @@ private func attributeRule(_ name: String, element: String?) -> String? {
     return "\(who) give \(name), \(rule)"
   }
   if name.hasPrefix("data-") {
+    let part = String(name.dropFirst("data-".count))
+    if let rule = datasetRule(part, given: "\(who) give", element: read?.element) { return rule }
     return "\(who) give \(name): pass it as dataset: [DataAttribute(name:value:)]"
+      + (dataAttributeNameRefusal(part) == nil
+        ? ""
+        : ", under a name of lowercase ASCII letters, digits, \"-\", \"_\" or \".\" after data-, which begins with no other data-")
   }
   if name.hasPrefix("hx-on") {
     return "\(who) give \(name), an event handler, which runs inline script: \(hxOnFix(name))"
@@ -163,23 +168,27 @@ private func attributeRule(_ name: String, element: String?) -> String? {
 /// `name` is the part after `data-`. A name given twice is the element's refusal alone. Decision 61: a
 /// `StaticString`, as `attributeNameRefusal`'s.
 package func datasetRefusal(_ name: String, element: String) -> RefusalText? {
-  datasetRule(name, element: element).map { RefusalText(Wording(code: $0)) }
+  datasetRule(name, given: "\(element)'s dataset gives", element: element).map {
+    RefusalText(Wording(code: $0))
+  }
 }
 
-private func datasetRule(_ name: String, element: String) -> String? {
-  let read = "\(element)'s dataset gives data-\(name), which htmx reads as \(name)"
+/// Asked for a `data-*` name of `attributes:` too, whose fix is `dataset:` only where that takes it. `given` begins the
+/// refusal; `element` is nil where it is not read, as `attributeRefusal`'s.
+private func datasetRule(_ name: String, given: String, element: String?) -> String? {
+  let read = "\(given) data-\(name), which htmx reads as \(name)"
   if name.hasPrefix("hx-on") {
     return "\(read), an event handler, which runs inline script: \(hxOnFix(name))"
   }
-  let takesHx = takesHx(typedAttributes[element])
-  if let rule = evaluatedByHtmx(name, withoutHx: takesHx ? nil : element) {
+  let withoutHx = element.flatMap { takesHx(typedAttributes[$0]) ? nil : $0 }
+  if let rule = evaluatedByHtmx(name, withoutHx: withoutHx) {
     return "\(read), \(rule)"
   }
   guard hxAttributeNames.contains(name) else { return nil }
-  if takesHx { return "\(read): pass it as hx: Hx(…)" }
+  guard let withoutHx else { return "\(read): pass it as hx: Hx(…)" }
   return name == swapOOBName
     ? "\(read): pass it as attributes: [Attribute(name: \"\(name)\", value: …)]"
-    : "\(read), but \(element) takes no htmx attributes"
+    : "\(read), but \(withoutHx) takes no htmx attributes"
 }
 
 /// Why an attribute whose value htmx 2.0.11 evaluates as JavaScript is refused, with what to write instead, but for those

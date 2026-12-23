@@ -192,6 +192,39 @@ import TypedHTML
   #expect(missingRefusal(div, line: line, holding: "pass it as dataset:") == nil)
 }
 
+/// `dataset:` refuses these names too, so none of them is told to go there.
+@Test(
+  arguments: [
+    (
+      "data-hx-vars",
+      ", which htmx reads as hx-vars, which htmx evaluates as script: pass it as hx: Hx(vals: …), or a value computed in the browser from a Script file, which listens for htmx:configRequest and sets event.detail.parameters"
+    ),
+    (
+      "data-hx-request",
+      ", which htmx reads as hx-request, which htmx evaluates as script where it begins with \"js:\" or \"javascript:\": use a Script file, which listens for htmx:configRequest and sets event.detail.timeout, .withCredentials or .headers"
+    ),
+    (
+      "data-hx-on:click",
+      ", which htmx reads as hx-on:click, an event handler, which runs inline script: use a Script file, which adds the listener: addEventListener(\"click\", …)"
+    ),
+    ("data-hx-get", ", which htmx reads as hx-get: pass it as hx: Hx(…)"),
+    (
+      "data-é",
+      ": pass it as dataset: [DataAttribute(name:value:)], under a name of lowercase ASCII letters, digits, \"-\", \"_\" or \".\" after data-, which begins with no other data-"
+    ),
+    (
+      "data-data-x",
+      ": pass it as dataset: [DataAttribute(name:value:)], under a name of lowercase ASCII letters, digits, \"-\", \"_\" or \".\" after data-, which begins with no other data-"
+    ),
+  ] as [(StaticString, String)])
+func aDataAttributeThatDatasetRefusesIsToldWhatIsTaken(name: StaticString, fix: String) {
+  let line = #line + 1
+  let div = Div(attributes: [Attribute(name: name, value: "x")], children: [])
+  #expect(
+    missingRefusal(div, line: line, ending: "Div's attributes give \(name)" + fix) == nil)
+  #expect(div.render().html == "<div></div>")
+}
+
 @Test func anAttributeGivenTwiceIsRefused() {
   let line = #line + 1
   let div = Div(

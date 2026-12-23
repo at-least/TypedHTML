@@ -556,6 +556,14 @@ func anAttributeNameLiteralTheCheckRefusesIsRefusedByTheLint(expression: String,
     "Div's attributes give data-plan: pass it as dataset: [DataAttribute(name:value:)]"
   ),
   (
+    "Col(attributes: [Attribute(name: \"data-hx-get\", value: \"/\")])",
+    "Col's attributes give data-hx-get, which htmx reads as hx-get, but Col takes no htmx attributes"
+  ),
+  (
+    "let a = Attribute(name: \"data-hx-request\", value: \"{}\")",
+    "an element's attributes give data-hx-request, which htmx reads as hx-request, which htmx evaluates as script where it begins with \"js:\" or \"javascript:\": use a Script file, which listens for htmx:configRequest and sets event.detail.timeout, .withCredentials or .headers"
+  ),
+  (
     "A(attributes: [Attribute(name: \"href\", value: \"/\")])",
     "A's attributes give href, which TypedHTML decides for A: pass it as href:"
   ),
