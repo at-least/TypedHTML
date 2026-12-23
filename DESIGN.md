@@ -937,11 +937,11 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     literal, interpolated or not (`Class(stringLiteral: "\(name)")`), the standard library's `unicodeScalarLiteral:` and
     `extendedGraphemeClusterLiteral:` witnesses, and a bare `ID.init` passed as a function still compile, each tried
     with the same pair and resolving to the witness; a lint rule on those labels would refuse a site's own literal type
-    too. Those of a `Class`, where the type is written or declared beside it, are refused by decision 66, which rests on
-    a class being a literal. A `Substring` given to the written-out init is
-    now the deprecation, where it was a type error. With this and decision 49's check in each init, `LargePageTests`'
-    pages' function bodies type-check in 48 ms against 51 at the commit before both (their sum, fastest of seven,
-    alternated).
+    too. Those of a `Class`, where the type is written or declared beside it, and `Class.init` passed as a function are
+    refused by decision 66, which rests on a class being a literal, whether the target's line is `--stylesheet` or
+    `--unstyled`. A `Substring` given to the written-out init is now the deprecation, where it was a type error. With
+    this and decision 49's check in each init, `LargePageTests`' pages' function bodies type-check in 48 ms against 51
+    at the commit before both (their sum, fastest of seven, alternated).
 51. **A kit's part adds a question or an out-of-band swap to the page's `Hx`.** `hx.confirming(_: Words)` is the `Hx`
     with `hx-confirm` set and every other attribute kept, refused at the line the part passes on (32, 53) on words that
     are empty or whitespace and on an `Hx` that already asks, whose question the new one replaces. Its need: ciderui's
@@ -1213,8 +1213,16 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     and a name that an `if`, a `while`, a `for` or a `catch` binds in that block alone; and what an expression asks to
     choose a class (`["paid", "sent"].contains(state) ? … : …`) is taken back once its `?` shows what it was. Compared
     with the compiler's syntax tree of that server's two page targets, it found each of their 350 class literals and no
-    other string. A literal in `"""` and a class made under a literal protocol's label (`Class(stringLiteral:)`, 50) are
-    refused where they stand, as their text is not read.
+    other string.
+
+    **A class made of any text is refused in an `--unstyled` target too**: one made under a literal protocol's label
+    (`Class(stringLiteral:)`, 50), and `Class.init` passed as a function. `--unstyled` says that no stylesheet defines
+    the target's classes, and not that one may be a text put together or chosen at run time, which no lint can read in
+    the source: a kit's lint that refuses the kit's own classes in a site's sources finds them there or nowhere. This
+    rule lets every other class of such a target pass, a misspelt or an invalid name too. A literal in `"""` is refused
+    under `--stylesheet` alone, as this rule does not read its name: its text stands in the source, where
+    `Token.literalSegments` gives it to a kit's lint, a segment for each line, so a name that a `\` at a line's end
+    carries over to the next is in two.
 
     **The stylesheet is an input of the plugin's command**, so one built anew, or one that lost a rule, runs the lint
     again with no source changed (`scripts/plugin.sh`). The plugin does not build it: what does is the project's own (npm,

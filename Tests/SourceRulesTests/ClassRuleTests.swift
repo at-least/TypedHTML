@@ -134,6 +134,33 @@ func aKitsFolderIsToldFromTheConfigsFolder(folder: String, want: String) {
       == true)
 }
 
+/// That no stylesheet defines a target's classes does not let one be made of a text no lint can read: a kit's lint that
+/// refuses the kit's own classes in a site's sources reads them there, whatever the target's line is.
+@Test(arguments: [
+  (#"let name = Class(stringLiteral: "\(set)-message")"#, "Class(stringLiteral:)"),
+  (#"let name = Class(unicodeScalarLiteral: "cu" + "i-skip")"#, "Class(unicodeScalarLiteral:)"),
+  ("let names = words.map(Class.init)", "Class.init"),
+])
+func anUnstyledTargetsClassMadeOfATextNoReaderSeesIsRefused(call: String, named: String) throws {
+  let findings = try run(page + call + "\n", config: "--unstyled Site: none\n").findings
+  #expect(
+    findings == [
+      "/p/Site/Page.swift:4: error: \(named) takes any text, one put together or chosen at run time too, which no lint can read in the source: write the literal alone, as \"card\"; a class chosen at run time is a switch over literals"
+    ])
+}
+
+/// The text of each stands in the source: only a stylesheet tells a misspelt name, and `literalSegments()` gives a
+/// kit's lint the text of a literal in `"""`.
+@Test(arguments: [
+  #"let name: Class = "text-secondry""#, #"let name: Class = "two words""#,
+  "let name: Class = \"\"\"\n  card\n  \"\"\"",
+])
+func anUnstyledTargetsClassWhoseTextIsALiteralPasses(source: String) throws {
+  let result = try run(page + source + "\n", config: "--unstyled Site: none\n")
+  #expect(result.findings == [])
+  #expect(result.output.first?.contains("3 classes held to no stylesheet: none") == true)
+}
+
 /// A line for a target that writes no class would let the first one it writes pass unheld.
 @Test func anUnstyledLineForATargetThatWritesNoClassIsRefused() throws {
   #expect(
@@ -516,15 +543,15 @@ func aTypeIsReadAsWhoseItIsWritten(source: String) {
   ),
   (
     "let name = Class(stringLiteral: \"\\(size)\")",
-    #"Class(stringLiteral:) takes any text, which is not held to the stylesheet: write the literal alone, as "card"; a class chosen at run time is a switch over literals"#
+    #"Class(stringLiteral:) takes any text, one put together or chosen at run time too, which no lint can read in the source: write the literal alone, as "card"; a class chosen at run time is a switch over literals"#
   ),
   (
     "let name: Class = .init(unicodeScalarLiteral: text)",
-    #"Class(unicodeScalarLiteral:) takes any text, which is not held to the stylesheet: write the literal alone, as "card"; a class chosen at run time is a switch over literals"#
+    #"Class(unicodeScalarLiteral:) takes any text, one put together or chosen at run time too, which no lint can read in the source: write the literal alone, as "card"; a class chosen at run time is a switch over literals"#
   ),
   (
     "let names = words.map(Class.init)",
-    #"Class.init takes any text, which is not held to the stylesheet: write the literal alone, as "card"; a class chosen at run time is a switch over literals"#
+    #"Class.init takes any text, one put together or chosen at run time too, which no lint can read in the source: write the literal alone, as "card"; a class chosen at run time is a switch over literals"#
   ),
 ])
 func aClassMadeOfATextNoReaderSeesIsRefused(source: String, refusal: String) throws {
