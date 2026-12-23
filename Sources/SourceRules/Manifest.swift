@@ -71,22 +71,22 @@ private func targetCalls(_ tokens: [Token]) -> [TargetCall] {
   for index in tokens.indices.dropFirst().dropLast() {
     if tokens[index].code == "#if" { conditionDepth += 1 }
     if tokens[index].code == "#endif" { conditionDepth -= 1 }
-    guard let kind = callKinds[tokens[index].code], tokens[index - 1].code == ".",
+    guard let kind = tokens[index].code.flatMap({ callKinds[$0] }), tokens[index - 1].code == ".",
       tokens[index + 1].code == "(", !isDependency(call: index + 1, in: tokens)
     else { continue }
     var arguments: [String: ArraySlice<Token>] = [:]
     var depth = 0
     for position in (index + 1)..<max(index + 1, tokens.count - 2) {
-      let text = tokens[position].code
-      if ["(", "[", "{"].contains(text) { depth += 1 }
-      if [")", "]", "}"].contains(text) {
+      let code = tokens[position].code
+      if ["(", "[", "{"].contains(code) { depth += 1 }
+      if [")", "]", "}"].contains(code) {
         depth -= 1
         if depth == 0 { break }
       }
-      guard depth == 1, tokens[position + 1].code == ":",
+      guard depth == 1, let label = code, tokens[position + 1].code == ":",
         ["(", ","].contains(tokens[position - 1].code)
       else { continue }
-      arguments[text] = expression(tokens, from: position + 2)
+      arguments[label] = expression(tokens, from: position + 2)
     }
     guard let nameValue = arguments["name"], let first = nameValue.first else { continue }
     calls.append(
@@ -127,8 +127,9 @@ private func targetLoops(_ tokens: [Token]) -> [TargetLoop] {
     let isForEach =
       tokens[index..<(index + 6)].map(\.code) == ["package", ".", "targets", ".", "forEach", "{"]
     guard isFor || isForEach else { continue }
-    let variable = isFor ? tokens[index + 1].text : "$0"
-    guard let open = loopBody(tokens, from: isFor ? index + 6 : index + 5) else { continue }
+    guard let variable = isFor ? tokens[index + 1].code : "$0",
+      let open = loopBody(tokens, from: isFor ? index + 6 : index + 5)
+    else { continue }
     // The loop a cut manifest ends in has no body when its `{` is the last token.
     let body = tokens[(open + 1)..<max(open + 1, blockEnd(tokens, from: open))]
     loops.append(
@@ -152,14 +153,11 @@ private func expression(_ tokens: [Token], from start: Int) -> ArraySlice<Token>
   var depth = 0
   var end = start
   while end < tokens.count {
-    let text = tokens[end].code
-    if depth == 0
-      && ([",", ";"].contains(text) || (end > start && statementKeywords.contains(text)))
-    {
-      break
-    }
-    if ["(", "[", "{"].contains(text) { depth += 1 }
-    if [")", "]", "}"].contains(text) {
+    let code = tokens[end].code
+    let startsAStatement = end > start && code.map(statementKeywords.contains) ?? false
+    if depth == 0 && ([",", ";"].contains(code) || startsAStatement) { break }
+    if ["(", "[", "{"].contains(code) { depth += 1 }
+    if [")", "]", "}"].contains(code) {
       depth -= 1
       if depth < 0 { break }
     }
@@ -195,38 +193,44 @@ private func resolved(_ value: ArraySlice<Token>, in tokens: [Token]) -> (
   func substituted(
     _ value: ArraySlice<Token>, reaching: Set<String>, isPackage: Bool
   ) -> String {
-    var written = ""
+    var resolvedText = ""
     for index in value.indices {
       let token = tokens[index]
-      guard token.kind == .word, index > 1, !isImplicitMember(index, in: tokens),
+      guard token.kind == .word, let word = token.code, index > 1,
+        !isImplicitMember(index, in: tokens),
         !(index + 1 < tokens.count && tokens[index + 1].code == ":"
           && ["(", ","].contains(tokens[index - 1].code))
       else {
-        written += token.kind == .string ? "\"\(token.text)\"" : token.text
+        // Not `token.written`: a raw string `#"Site"#` is compared as `"Site"` is.
+        if token.kind == .string, let literal = token.literal {
+          resolvedText += "\"\(literal)\""
+        } else {
+          resolvedText += token.written
+        }
         continue
       }
       let isPackage =
         isPackage || tokens[index - 1].code == ":" && tokens[index - 2].code == "package"
       // The first of several values could be a word SwiftPM refuses.
-      if isPackage && placesGivingAValue(to: token.text, in: tokens) > 1 {
-        written += token.text
+      if isPackage && placesGivingAValue(to: word, in: tokens) > 1 {
+        resolvedText += word
         continue
       }
-      guard !reaching.contains(token.code),
+      guard !reaching.contains(word),
         let declared = tokens.indices.dropFirst().first(where: {
-          ["let", "var"].contains(tokens[$0 - 1].code) && tokens[$0].code == token.text
+          ["let", "var"].contains(tokens[$0 - 1].code) && tokens[$0].code == word
         }),
         let equals = tokens[declared...].firstIndex(where: { $0.code == "=" })
       else {
         unread = true
-        written += token.text
+        resolvedText += word
         continue
       }
-      written += substituted(
-        statement(tokens, from: equals + 1), reaching: reaching.union([token.text]),
+      resolvedText += substituted(
+        statement(tokens, from: equals + 1), reaching: reaching.union([word]),
         isPackage: isPackage)
     }
-    return written
+    return resolvedText
   }
   let read = substituted(value, reaching: [], isPackage: false)
   return (read, unread)
@@ -390,10 +394,10 @@ private func loopBody(_ tokens: [Token], from start: Int) -> Int? {
   var depth = 0
   var index = start
   while index < tokens.count {
-    let text = tokens[index].code
-    if ["(", "["].contains(text) { depth += 1 }
-    if [")", "]"].contains(text) { depth -= 1 }
-    if text == "{" && depth == 0 {
+    let code = tokens[index].code
+    if ["(", "["].contains(code) { depth += 1 }
+    if [")", "]"].contains(code) { depth -= 1 }
+    if code == "{" && depth == 0 {
       let close = blockEnd(tokens, from: index)
       guard close + 1 < tokens.count, tokens[close + 1].code == "{" else { return index }
       index = close
@@ -432,18 +436,17 @@ private func conditions(_ head: ArraySlice<Token>, variable: String) -> [(
   while true {
     guard head.indices.contains(position + 4), word(head, at: position) == variable,
       word(head, at: position + 1) == ".",
-      ["type", "name"].contains(word(head, at: position + 2)),
+      let field = word(head, at: position + 2), ["type", "name"].contains(field),
       ["==", "!="].contains(word(head, at: position + 3))
     else { return nil }
-    let field = head[position + 2].text
     let equal = head[position + 3].code == "=="
     if field == "type", word(head, at: position + 4) == ".", position + 5 < head.endIndex,
-      head[position + 5].kind == .word
+      head[position + 5].kind == .word, let kind = head[position + 5].code
     {
-      terms.append((field, equal, head[position + 5].text))
+      terms.append((field, equal, kind))
       position += 6
-    } else if field == "name", head[position + 4].kind == .string {
-      terms.append((field, equal, head[position + 4].text))
+    } else if field == "name", let name = head[position + 4].literal {
+      terms.append((field, equal, name))
       position += 5
     } else {
       return nil
@@ -465,13 +468,13 @@ private func unconditionalAssignment(
   let conditional: Set<String> = [
     "if", "#if", "guard", "switch", "continue", "break", "return", "?",
   ]
-  guard !body.contains(where: { conditional.contains($0.code) }) else { return nil }
+  guard !body.contains(where: { $0.code.map(conditional.contains) ?? false }) else { return nil }
   var depth = 0
   for index in body.indices.dropLast(3) {
-    let text = tokens[index].code
-    if ["(", "[", "{"].contains(text) { depth += 1 }
-    if [")", "]", "}"].contains(text) { depth -= 1 }
-    if depth == 0 && text == variable && tokens[index + 1].code == "."
+    let code = tokens[index].code
+    if ["(", "[", "{"].contains(code) { depth += 1 }
+    if [")", "]", "}"].contains(code) { depth -= 1 }
+    if depth == 0 && code == variable && tokens[index + 1].code == "."
       && tokens[index + 2].code == property && tokens[index + 3].code == "="
     {
       return statement(tokens, from: index + 4)

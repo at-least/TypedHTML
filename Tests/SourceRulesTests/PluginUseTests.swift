@@ -48,6 +48,25 @@ func aStringSpelledAsAMarkIsReadAsNone(value: String) {
   #expect(warningsAsErrors(manifest: manifest, target: "Site") == .set)
 }
 
+/// A raw string names the target, the plugin and its package as a plain one does.
+@Test func aRawStringInAManifestIsReadAsAPlainOne() {
+  let manifest = ##"""
+    let lint = #"TypedHTMLLint"#
+    let package = Package(
+      name: "site",
+      targets: [
+        .target(
+          name: #"Site"#,
+          swiftSettings: [.treatAllWarnings(as: .error)],
+          plugins: [.plugin(name: lint, package: #"typed-html"#)])
+      ]
+    )
+    """##
+  #expect(manifestTargets(manifest).map(\.name) == ["Site"])
+  #expect(manifestTargets(manifest).map(\.lint) == [.applied(package: "typed-html")])
+  #expect(warningsAsErrors(manifest: manifest, target: "Site") == .set)
+}
+
 /// A constant `plugins:` names is read, and the constants it is built from.
 @Test func aPluginsConstantIsRead() {
   let text = """

@@ -13,37 +13,39 @@ private struct TypeReader {
   let names: [String: ClassShape]
   private(set) var position: Int
   private(set) var isVariadic = false
-  /// What is left of the token at `position`: the lexer reads `>?` as one operator.
-  private var rest: Substring
+  /// What is left of the mark at `position`, as the lexer reads `>?` as one; `nil` where no mark stands there.
+  private var rest: Substring?
 
   init(tokens: [Token], at position: Int, names: [String: ClassShape]) {
     self.tokens = tokens
     self.position = position
     self.names = names
-    rest = tokens.indices.contains(position) ? tokens[position].text[...] : ""
+    rest = code(.symbol, at: position)?[...]
   }
 
-  private var isWord: Bool { position < tokens.count && tokens[position].kind == .word }
+  private func code(_ kind: Token.Kind, at index: Int) -> String? {
+    tokens.indices.contains(index) && tokens[index].kind == kind ? tokens[index].code : nil
+  }
+
+  private var word: String? { code(.word, at: position) }
 
   private mutating func advance(to next: Int? = nil) {
     position = next ?? position + 1
-    rest = position < tokens.count ? tokens[position].text[...] : ""
+    rest = code(.symbol, at: position)?[...]
   }
 
   private mutating func take(_ mark: String) -> Bool {
-    guard position < tokens.count, tokens[position].kind == .symbol, rest.hasPrefix(mark) else {
-      return false
-    }
-    rest = rest.dropFirst(mark.count)
-    if rest.isEmpty { advance() }
+    guard let whole = rest, whole.hasPrefix(mark) else { return false }
+    rest = whole.dropFirst(mark.count)
+    if whole.count == mark.count { advance() }
     return true
   }
 
   mutating func read() -> ClassShape {
-    while isWord {
+    while let word {
       if let next = endOfAttribute(at: position, in: tokens) {
         advance(to: next)
-      } else if typeModifiers.contains(String(rest)) {
+      } else if typeModifiers.contains(word) {
         advance()
       } else {
         break
@@ -56,12 +58,12 @@ private struct TypeReader {
       _ = take("]")
     } else if take("(") {
       shape = readParts()
-    } else if isWord {
-      shape = readNamed()
+    } else if let word {
+      shape = readNamed(word)
     }
     while take("?") || take("!") {}
     if take("...") { isVariadic = true }
-    while isWord, ["async", "throws", "rethrows"].contains(rest) {
+    while ["async", "throws", "rethrows"].contains(word) {
       advance()
       if take("(") { _ = readParts() }
     }
@@ -72,9 +74,9 @@ private struct TypeReader {
     var parts: [ClassShape] = []
     while position < tokens.count, !take(")") {
       let start = position
-      while isWord, position + 1 < tokens.count,
+      while let word, position + 1 < tokens.count,
         tokens[position + 1].kind == .word || tokens[position + 1].code == ":",
-        !rest.hasPrefix("@"), !typeModifiers.contains(String(rest))
+        !word.hasPrefix("@"), !typeModifiers.contains(word)
       {
         advance()
       }
@@ -88,8 +90,8 @@ private struct TypeReader {
     return parts.allSatisfy { $0 == .other } ? .other : .parts(parts)
   }
 
-  private mutating func readNamed() -> ClassShape {
-    var path = [String(rest)]
+  private mutating func readNamed(_ first: String) -> ClassShape {
+    var path = [first]
     var arguments: [ClassShape] = []
     advance()
     while true {
@@ -101,10 +103,9 @@ private struct TypeReader {
           _ = take(",")
           if position == start { break }
         }
-      } else if rest == ".", position + 1 < tokens.count, tokens[position + 1].kind == .word {
-        advance()
-        path.append(String(rest))
-        advance()
+      } else if rest == ".", let member = code(.word, at: position + 1) {
+        path.append(member)
+        advance(to: position + 2)
       } else {
         break
       }
@@ -166,8 +167,9 @@ struct ClassDeclarations {
     self.tokens = tokens
     self.names = names
     var pending: Scope?
-    for (index, token) in tokens.enumerated() where token.isCode {
-      switch token.code {
+    for (index, token) in tokens.enumerated() {
+      guard let code = token.code else { continue }
+      switch code {
       case let word where !containerTypes.contains(word) && isName(at: index, in: tokens): break
       case "{":
         var scope = pending ?? Scope()
@@ -176,12 +178,11 @@ struct ClassDeclarations {
         if let type = scope.type { types.append((type, scope.body)) }
         pending = nil
       case "}": _ = scopes.popLast()
-      case _ where typeKeywords.contains(token.code):
+      case _ where typeKeywords.contains(code):
         guard let type = declaredNames(after: index, in: tokens)?.last.map(unquoted) else { break }
-        pending = Scope(keyword: token.code, type: type)
+        pending = Scope(keyword: code, type: type)
       case "func":
-        guard index + 1 < tokens.count else { break }
-        let name = tokens[index + 1].text
+        guard let name = self.code(index + 1) else { break }
         readParameters(of: member(name), after: index + 1)
       case "init":
         guard let type = scopes.last?.type else { break }
@@ -193,7 +194,7 @@ struct ClassDeclarations {
       case "in": readNames(before: index)
       case "as": readCast(at: index)
       case "[": readListInit(at: index)
-      case _ where containerTypes.contains(token.code): readListInit(at: index)
+      case _ where containerTypes.contains(code): readListInit(at: index)
       default: break
       }
     }
@@ -208,15 +209,15 @@ struct ClassDeclarations {
     scopes.last?.type.map { "\($0).\(unquoted(name))" } ?? unquoted(name)
   }
 
-  private func text(_ index: Int) -> String {
-    tokens.indices.contains(index) ? tokens[index].code : ""
+  private func code(_ index: Int) -> String? {
+    tokens.indices.contains(index) ? tokens[index].code : nil
   }
 
   private func type(at index: Int) -> (shape: ClassShape, end: Int, isVariadic: Bool) {
     var reader = TypeReader(tokens: tokens, at: index, names: names)
     var shape = reader.read()
     // `static let card: Self` of an extension of Class.
-    if text(index) == "Self", scopes.last?.type == "Class" { shape = names["Class"] ?? .other }
+    if code(index) == "Self", scopes.last?.type == "Class" { shape = names["Class"] ?? .other }
     return (shape, reader.position, reader.isVariadic)
   }
 
@@ -229,17 +230,19 @@ struct ClassDeclarations {
     return shapes.allSatisfy { $0 == shapes[0] } ? shapes[0] : .other
   }
 
-  private mutating func name(_ variable: String, _ shape: ClassShape, in body: Range<Int>) {
+  /// Records the word or the mark at `index` as a variable's name; nothing where a literal or no token stands there.
+  private mutating func name(at index: Int, _ shape: ClassShape, in body: Range<Int>) {
+    guard let variable = code(index) else { return }
     variables[unquoted(variable), default: []].append((body, shape))
   }
 
   private mutating func readHead(at keyword: Int) {
     if endsARepeat(at: keyword, in: tokens) { return }
     var position = keyword + 1
-    while position < tokens.count, ![")", "]", "}", ";"].contains(text(position)) {
-      let isBracket = ["(", "[", "{"].contains(text(position))
+    while position < tokens.count, ![")", "]", "}", ";"].contains(code(position)) {
+      let isBracket = ["(", "[", "{"].contains(code(position))
       let close = isBracket ? matchingClose(after: position, in: tokens) ?? tokens.count : position
-      if text(position) == "{" {
+      if code(position) == "{" {
         heads.append((keyword..<position, close))
         return
       }
@@ -265,36 +268,35 @@ struct ClassDeclarations {
       tokens[open].code == "(", let close = matchingClose(after: open, in: tokens)
     else { return }
     let after = (close..<tokens.count).first {
-      ["{", "}"].contains(text($0))
+      ["{", "}"].contains(code($0))
         || startsADeclaration(at: $0, in: tokens)
     }
     let body = after.flatMap { start in
-      text(start) == "{" ? matchingClose(after: start, in: tokens).map { start..<$0 } : nil
+      code(start) == "{" ? matchingClose(after: start, in: tokens).map { start..<$0 } : nil
     }
     var position = open + 1
     var unlabelled = 0
     while position < close {
       position = afterAttributes(from: position, in: tokens)
       var label = "_"
-      if text(position + 1) == ":" {
-        label = text(position)
+      if code(position + 1) == ":", let name = code(position) {
+        label = name
         position += 2
-      } else if text(position + 2) == ":" {
-        label = text(position)
+      } else if code(position + 2) == ":", let name = code(position) {
+        label = name
         position += 3
       }
-      let variable = text(position - 2)
       let (shape, end, isVariadic) = type(at: position)
-      if text(position - 1) == ":", let body { name(variable, shape, in: body) }
+      if code(position - 1) == ":", let body { name(at: position - 2, shape, in: body) }
       let place = label == "_" ? String(unlabelled) : unquoted(label)
       unlabelled += label == "_" ? 1 : 0
       parameters.append(
         Parameter(key: "\(callee)#\(place)", shape: shape, isVariadic: isVariadic))
-      if text(end) == "=" { shapes[end] = shape }
+      if code(end) == "=" { shapes[end] = shape }
       position = max(end, position)
-      while position < close, text(position) != "," || tokens[position].kind != .symbol {
+      while position < close, code(position) != "," {
         position =
-          ["(", "[", "{"].contains(text(position))
+          ["(", "[", "{"].contains(code(position))
           ? (matchingClose(after: position, in: tokens) ?? close) + 1 : position + 1
       }
       position += 1
@@ -303,15 +305,14 @@ struct ClassDeclarations {
 
   private mutating func readCases(after keyword: Int) {
     var position = keyword + 1
-    while position < tokens.count, tokens[position].kind == .word {
-      let name = text(position)
+    while position < tokens.count, tokens[position].kind == .word, let name = code(position) {
       position += 1
-      if text(position) == "(", let close = matchingClose(after: position, in: tokens) {
+      if code(position) == "(", let close = matchingClose(after: position, in: tokens) {
         readParameters(of: member(name), after: position)
         position = close + 1
       }
-      if text(position) == "=" { position += 2 }
-      guard text(position) == "," else { return }
+      if code(position) == "=" { position += 2 }
+      guard code(position) == "," else { return }
       position += 1
     }
   }
@@ -319,37 +320,37 @@ struct ClassDeclarations {
   private mutating func readVariable(at keyword: Int) {
     let reach = reach(ofNameAt: keyword)
     var colon = keyword + 2
-    if text(keyword + 1) == "(" {
+    if code(keyword + 1) == "(" {
       guard let close = matchingClose(after: keyword + 1, in: tokens) else { return }
       colon = close + 1
       for index in (keyword + 2)..<close where tokens[index].kind == .word {
-        name(text(index), .other, in: reach)
+        name(at: index, .other, in: reach)
       }
     }
-    guard text(colon) == ":" else {
+    guard code(colon) == ":" else {
       // A variable whose type is not written hides one around it of its name.
-      name(text(keyword + 1), .other, in: reach)
+      name(at: keyword + 1, .other, in: reach)
       return
     }
     let (shape, end, _) = type(at: colon + 1)
-    let next = text(end)
+    let next = code(end)
     if ["=", "{"].contains(next) { shapes[end] = shape }
-    name(text(keyword + 1), shape, in: reach)
+    name(at: keyword + 1, shape, in: reach)
     // One with a body is computed; an extension's, an enum's, a class's or a static one is no struct's own value.
     guard let scope = scopes.last, scope.keyword == "struct", let type = scope.type, next != "{",
-      !Modifiers(before: keyword, in: tokens).isStatic
+      !Modifiers(before: keyword, in: tokens).isStatic, let property = code(keyword + 1)
     else { return }
     properties.append(
-      Parameter(key: "\(type)#\(unquoted(text(keyword + 1)))", shape: shape, isVariadic: false))
+      Parameter(key: "\(type)#\(unquoted(property))", shape: shape, isVariadic: false))
   }
 
   /// What a closure's parameters and a `for`'s pattern name hides a variable around it of that name.
   private mutating func readNames(before keyword: Int) {
     let reach = reach(ofNameAt: keyword)
     var index = keyword - 1
-    while index >= 0, !["{", "for", ";"].contains(text(index)) {
+    while index >= 0, !["{", "for", ";"].contains(code(index)) {
       if tokens[index].kind == .word {
-        name(text(index), text(index + 1) == ":" ? type(at: index + 2).shape : .other, in: reach)
+        name(at: index, code(index + 1) == ":" ? type(at: index + 2).shape : .other, in: reach)
       }
       index -= 1
     }
@@ -357,19 +358,19 @@ struct ClassDeclarations {
 
   private mutating func readResult(after arrow: Int) {
     var (shape, end, _) = type(at: arrow + 1)
-    if text(end) == "where" {
+    if code(end) == "where" {
       end = tokens[end...].firstIndex { $0.code == "{" } ?? end
     }
-    if ["{", "in"].contains(text(end)) { shapes[end] = shape }
+    if ["{", "in"].contains(code(end)) { shapes[end] = shape }
   }
 
   private mutating func readCast(at keyword: Int) {
-    let start = ["?", "!"].contains(text(keyword + 1)) ? keyword + 2 : keyword + 1
+    let start = ["?", "!"].contains(code(keyword + 1)) ? keyword + 2 : keyword + 1
     let shape = type(at: start).shape
     guard shape != .other, keyword > 0 else { return }
     if tokens[keyword - 1].kind == .string {
       shapes[keyword - 1] = shape
-    } else if ["]", ")"].contains(text(keyword - 1)),
+    } else if ["]", ")"].contains(code(keyword - 1)),
       let open = matchingOpen(before: keyword - 1, in: tokens), !follows(open, in: tokens)
     {
       shapes[open] = shape
@@ -379,7 +380,7 @@ struct ClassDeclarations {
   /// `[Class](…)` and `Set<Class>(…)`.
   private mutating func readListInit(at index: Int) {
     let (shape, end, _) = type(at: index)
-    if shape != .other, text(end) == "(", follows(end, in: tokens) { shapes[end] = shape }
+    if shape != .other, code(end) == "(", follows(end, in: tokens) { shapes[end] = shape }
   }
 }
 
@@ -403,25 +404,28 @@ func follows(_ open: Int, in tokens: [Token]) -> Bool {
   guard open > 0, tokens[open - 1].range.upperBound == tokens[open].range.lowerBound else {
     return false
   }
-  let previous = tokens[open - 1]
-  return previous.kind == .word || [")", "]", "}"].contains(previous.code)
-    || previous.code.hasSuffix(">") || previous.code.hasSuffix("?")
+  guard let previous = tokens[open - 1].code else { return false }
+  return tokens[open - 1].kind == .word || [")", "]", "}"].contains(previous)
+    || previous.hasSuffix(">") || previous.hasSuffix("?")
 }
 
 /// The type names a file gives another type, each with that type's names, a member's after its owner's, and where it
 /// starts.
 func typealiases(in tokens: [Token]) -> [(name: String, path: [String], start: Int)] {
   tokens.indices.compactMap { index in
-    guard tokens[index].kind == .word, tokens[index].code == "typealias", index + 3 < tokens.count,
-      tokens[index + 2].code == "="
+    guard tokens[index].code == "typealias", index + 3 < tokens.count,
+      let name = tokens[index + 1].code, tokens[index + 2].code == "=",
+      let first = tokens[index + 3].code
     else { return nil }
     var last = index + 3
-    var path = [unquoted(tokens[last].text)]
-    while last + 2 < tokens.count, tokens[last + 1].code == ".", tokens[last + 2].kind == .word {
+    var path = [unquoted(first)]
+    while last + 2 < tokens.count, tokens[last + 1].code == ".", tokens[last + 2].kind == .word,
+      let member = tokens[last + 2].code
+    {
       last += 2
-      path.append(unquoted(tokens[last].text))
+      path.append(unquoted(member))
     }
-    return (unquoted(tokens[index + 1].text), path, index + 3)
+    return (unquoted(name), path, index + 3)
   }
 }
 

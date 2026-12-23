@@ -46,8 +46,9 @@ public func swiftInits(in source: String) -> SwiftInits {
   var inits: [SwiftInit] = []
   var unread: [UnreadInit] = []
   var typePaths: Set<String> = []
-  for (index, token) in tokens.enumerated() where token.isCode {
-    switch token.code {
+  for (index, token) in tokens.enumerated() {
+    guard let code = token.code else { continue }
+    switch code {
     case "#if": conditionDepth += 1
     case "#endif": conditionDepth -= 1
     case "{":
@@ -55,10 +56,10 @@ public func swiftInits(in source: String) -> SwiftInits {
       pending = nil
     case "}":
       _ = scopes.popLast()
-    case _ where typeKeywords.contains(token.code):
+    case _ where typeKeywords.contains(code):
       guard let names = declaredNames(after: index, in: tokens) else { break }
       pending = (names, Modifiers(before: index, in: tokens).isUnavailable)
-      if token.code != "extension" {
+      if code != "extension" {
         typePaths.insert((scopes.flatMap(\.names) + names).joined(separator: "."))
       }
     case "init" where !isName(at: index, in: tokens):
@@ -93,14 +94,14 @@ private let wordsBeforeABlock = blockKeywords.union(["in", "return", "default"])
 func declaredNames(after keyword: Int, in tokens: [Token]) -> [String]? {
   var index = keyword + 1
   guard !isName(at: keyword, in: tokens), index < tokens.count, tokens[index].kind == .word,
-    !wordsBeforeABlock.contains(tokens[index].code)
+    let first = tokens[index].code, !wordsBeforeABlock.contains(first)
   else { return nil }
-  var names = [tokens[index].text]
+  var names = [first]
   while tokens[keyword].code == "extension", index + 2 < tokens.count,
     tokens[index + 1].code == ".",
-    tokens[index + 2].kind == .word
+    tokens[index + 2].kind == .word, let member = tokens[index + 2].code
   {
-    names.append(tokens[index + 2].text)
+    names.append(member)
     index += 2
   }
   let next = afterAngles(from: index + 1, in: tokens)
@@ -112,8 +113,9 @@ private func readInit(
 ) -> InitReading {
   let modifiers = Modifiers(before: index, in: tokens)
   guard modifiers.isPublic else { return .notPublic }
-  guard index + 1 < tokens.count else { return .unread("it has no parameter list") }
-  let next = tokens[index + 1].code
+  guard index + 1 < tokens.count, let next = tokens[index + 1].code else {
+    return .unread("it has no parameter list")
+  }
   if next.hasPrefix("?") || next.hasPrefix("!") { return .unread("it is failable (init?)") }
   if next.hasPrefix("<") { return .unread("it has generic parameters") }
   guard next == "(", let close = matchingClose(after: index + 1, in: tokens) else {
@@ -132,19 +134,17 @@ private func readInit(
         decoding: bytes[tokens[modifiers.start].range.lowerBound..<tokens[end].range.upperBound],
         as: UTF8.self),
       isUnavailable: modifiers.isUnavailable || inUnavailable,
-      parameters: parameters(tokens[(index + 2)..<close], in: tokens, bytes: bytes)))
+      parameters: parameters(tokens[(index + 2)..<close], in: tokens)))
 }
 
-private func parameters(_ list: ArraySlice<Token>, in tokens: [Token], bytes: [UInt8])
-  -> [SwiftParameter]
-{
+private func parameters(_ list: ArraySlice<Token>, in tokens: [Token]) -> [SwiftParameter] {
   var found: [SwiftParameter] = []
   var position = list.startIndex
   while position < list.endIndex {
     var names: [String] = []
     position = afterAttributes(from: position, in: tokens)
     while position < list.endIndex, tokens[position].code != ":" {
-      if tokens[position].kind == .word { names.append(tokens[position].text) }
+      if tokens[position].kind == .word, let name = tokens[position].code { names.append(name) }
       position += 1
     }
     position += 1
@@ -156,7 +156,7 @@ private func parameters(_ list: ArraySlice<Token>, in tokens: [Token], bytes: [U
       depth += nesting(token, countingAngles: true)
       position += 1
     }
-    let type = written(tokens[typeStart..<position], bytes: bytes)
+    let type = written(tokens[typeStart..<position])
     var defaultValue: String?
     if position < list.endIndex, tokens[position].code == "=" {
       position += 1
@@ -168,7 +168,7 @@ private func parameters(_ list: ArraySlice<Token>, in tokens: [Token], bytes: [U
         depth += nesting(token, countingAngles: false)
         position += 1
       }
-      defaultValue = written(tokens[valueStart..<position], bytes: bytes)
+      defaultValue = written(tokens[valueStart..<position])
     }
     found.append(SwiftParameter(label: names.first ?? "_", type: type, defaultValue: defaultValue))
     position += 1
@@ -182,16 +182,22 @@ func nesting(_ token: Token, countingAngles: Bool) -> Int {
   if ["(", "[", "{"].contains(token.code) { return 1 }
   if [")", "]", "}"].contains(token.code) { return -1 }
   guard countingAngles, token.code != "->" else { return 0 }
-  return token.text.filter { $0 == "<" }.count - token.text.filter { $0 == ">" }.count
+  return angles(token)
+}
+
+/// The `<`s of a mark less its `>`s, as the lexer joins several into one (`>>`, `>?`); 0 for what is no mark.
+func angles(_ token: Token) -> Int {
+  guard token.kind == .symbol, let mark = token.code else { return 0 }
+  return mark.count { $0 == "<" } - mark.count { $0 == ">" }
 }
 
 /// The tokens as the source writes them, a gap holding space or a comment one space.
-private func written(_ slice: ArraySlice<Token>, bytes: [UInt8]) -> String {
+private func written(_ slice: ArraySlice<Token>) -> String {
   var out = ""
   var end: Int?
   for token in slice {
     if let end, end < token.range.lowerBound { out += " " }
-    out += String(decoding: bytes[token.range], as: UTF8.self)
+    out += token.written
     end = token.range.upperBound
   }
   return out
@@ -209,7 +215,7 @@ func enclosingOpen(of index: Int, in tokens: [Token]) -> Int? {
 
 func matchingClose(after open: Int, in tokens: [Token]) -> Int? {
   var depth = 0
-  for index in open..<tokens.count where tokens[index].isCode {
+  for index in open..<tokens.count where tokens[index].code != nil {
     depth += nesting(tokens[index], countingAngles: false)
     if depth == 0 { return index }
   }
@@ -218,7 +224,7 @@ func matchingClose(after open: Int, in tokens: [Token]) -> Int? {
 
 func matchingOpen(before close: Int, in tokens: [Token]) -> Int? {
   var depth = 0
-  for index in stride(from: close, through: 0, by: -1) where tokens[index].isCode {
+  for index in stride(from: close, through: 0, by: -1) where tokens[index].code != nil {
     depth -= nesting(tokens[index], countingAngles: false)
     if depth == 0 { return index }
   }

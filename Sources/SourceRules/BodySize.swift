@@ -97,11 +97,10 @@ private func nameLiteral(_ tokens: ArraySlice<Token>) -> (attribute: String, val
     where tokens[index].kind == .word && tokens[index].code == attribute
       && tokens[index + 1].code == ":"
     {
-      var value = index + 2
-      if tokens[value].code == "[", value + 1 < tokens.endIndex { value += 1 }
-      let token = tokens[value]
-      if token.kind == .string, !token.text.isEmpty, !token.text.contains("\\") {
-        return (attribute, token.text)
+      var place = index + 2
+      if tokens[place].code == "[", place + 1 < tokens.endIndex { place += 1 }
+      if let value = tokens[place].literal, !value.isEmpty, !value.contains("\\") {
+        return (attribute, value)
       }
     }
   }
@@ -265,7 +264,7 @@ private struct BodyCounter: ~Copyable {
     if let call = bracket.call { callEnds[call] = index }
   }
 
-  private mutating func recordCall(_ token: Token, at index: Int, body: Int) {
+  private mutating func recordCall(_ name: String, at index: Int, body: Int) {
     let enclosing = brackets.last(where: { $0.call != nil })?.call
     let parent = enclosing.flatMap { calls[$0].body == body ? $0 : nil }
     let top = brackets.last
@@ -274,7 +273,7 @@ private struct BodyCounter: ~Copyable {
       && brackets[brackets.count - 2].call == parent
     calls.append(
       ElementCall(
-        name: token.text, line: token.line, body: body, parent: parent, container: top?.id,
+        name: name, line: tokens[index].line, body: body, parent: parent, container: top?.id,
         isInChildren: isInChildren, firstToken: index))
     calledNext = calls.count - 1
   }
@@ -289,13 +288,14 @@ private struct BodyCounter: ~Copyable {
   private func tuplePattern(at start: Int) -> (name: String, endLine: Int) {
     var name = ""
     var open = 0
-    for token in tokens[start...] where token.isCode {
-      switch token.code {
+    for token in tokens[start...] {
+      guard let code = token.code else { continue }
+      switch code {
       case "(": open += 1
       case ")": open -= 1
       default: break
       }
-      name += [",", ":"].contains(token.code) ? token.text + " " : token.text
+      name += [",", ":"].contains(code) ? code + " " : code
       if open == 0 { return (name, token.line) }
     }
     return (name, tokens[start].line)
@@ -308,8 +308,10 @@ private struct BodyCounter: ~Copyable {
   }
 
   mutating func countElements() {
-    for (index, token) in tokens.enumerated() where token.isCode {
-      let previous = index > 0 ? tokens[index - 1].code : ""
+    for (index, token) in tokens.enumerated() {
+      guard let code = token.code else { continue }
+      let previous = index > 0 ? tokens[index - 1].code : nil
+      let isPattern = previous.map(patternBefore.contains) ?? false
       let next = index + 1 < tokens.count ? tokens[index + 1] : nil
       if let property = pending, property.isProperty, token.line > property.line {
         pending = nil
@@ -320,8 +322,8 @@ private struct BodyCounter: ~Copyable {
       {
         initializer = nil
       }
-      switch token.code {
-      case _ where isName && !builders.contains(token.code):
+      switch code {
+      case _ where isName && !builders.contains(code):
         break
       case "(", "[":
         depth += 1
@@ -352,39 +354,39 @@ private struct BodyCounter: ~Copyable {
         if currentBody == nil, let body = property.body {
           initializer = (recordBody(body.name, line: body.line), frames.count)
         }
-      case "func" where next != nil:
+      case "func":
+        guard let name = next?.code else { break }
         pending = Pending(
-          body: (next?.text ?? "", token.line), depth: depth, isProperty: false, line: token.line)
-      case _ where ["init", "deinit", "subscript"].contains(token.code):
+          body: (name, token.line), depth: depth, isProperty: false, line: token.line)
+      case _ where ["init", "deinit", "subscript"].contains(code):
         pending = Pending(
-          body: (token.text, token.line), depth: depth, isProperty: false, line: token.line)
+          body: (code, token.line), depth: depth, isProperty: false, line: token.line)
       case _
-      where ["var", "let"].contains(token.code) && !patternBefore.contains(previous)
-        && next?.kind == .word:
+      where ["var", "let"].contains(code) && !isPattern && next?.kind == .word:
+        guard let name = next?.code else { break }
         pending = Pending(
-          body: (next?.text ?? "", token.line), depth: depth, isProperty: true, line: token.line)
+          body: (name, token.line), depth: depth, isProperty: true, line: token.line)
       case _
-      where ["var", "let"].contains(token.code) && !patternBefore.contains(previous)
-        && next?.code == "(":
+      where ["var", "let"].contains(code) && !isPattern && next?.code == "(":
         let pattern = tuplePattern(at: index + 1)
         pending = Pending(
           body: (pattern.name, token.line), depth: depth, isProperty: true, line: pattern.endLine)
       case "while" where endsARepeat(at: index, in: tokens):
         break
       case _
-      where typeKeywords.contains(token.code) && declaredNames(after: index, in: tokens) == nil:
+      where typeKeywords.contains(code) && declaredNames(after: index, in: tokens) == nil:
         break
-      case _ where blockKeywords.contains(token.code):
+      case _ where blockKeywords.contains(code):
         pending = Pending(body: nil, depth: depth, isProperty: false, line: token.line)
-      case _ where accessors.contains(token.code) && next?.code == "{":
+      case _ where accessors.contains(code) && next?.code == "{":
         pending = Pending(body: nil, depth: depth, isProperty: false, line: token.line)
       default:
-        guard token.kind == .word, builders.contains(token.code), next?.code == "(",
+        guard token.kind == .word, builders.contains(code), next?.code == "(",
           previous != "." || (index >= 2 && tokens[index - 2].code == "TypedHTML"),
           let body = currentBody
         else { break }
         counts[body] += 1
-        recordCall(token, at: index, body: body)
+        recordCall(code, at: index, body: body)
       }
     }
   }

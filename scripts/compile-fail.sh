@@ -8,6 +8,7 @@ set -euo pipefail
 }
 cd "$(dirname "$0")/.."
 swift build --product TypedHTML >/dev/null
+swift build --product SourceRules >/dev/null
 bin=$(swift build --show-bin-path)
 modules=$bin/Modules
 [[ -d $modules ]] || modules=$bin

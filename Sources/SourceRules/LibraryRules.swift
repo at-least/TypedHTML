@@ -47,25 +47,26 @@ public func sourceFindings(_ tokens: [Token], allowedImports: Set<String> = []) 
   var findings: [SourceFinding] = []
   var scopes: [Scope] = [.file]
   var pendingType: Scope?
-  for (index, token) in tokens.enumerated() where token.isCode {
+  for (index, token) in tokens.enumerated() {
+    guard let code = token.code else { continue }
     let next = index + 1 < tokens.count ? tokens[index + 1] : nil
-    switch token.code {
+    switch code {
     case "{":
       scopes.append(pendingType ?? .block)
       pendingType = nil
     case "}":
       if scopes.count > 1 { scopes.removeLast() }
-    case _ where typeKeywords.contains(token.code):
+    case _ where typeKeywords.contains(code):
       guard let names = declaredNames(after: index, in: tokens) else { break }
       let name = names.joined(separator: ".")
       pendingType = .type(
         name: name, isNoncopyable: suppressesCopyable(afterName: index + 1, in: tokens))
-      if ["class", "actor"].contains(token.code)
+      if ["class", "actor"].contains(code)
         && Modifiers(before: index, in: tokens).isPublic
       {
         findings.append(
           SourceFinding(
-            line: token.line, problem: "public \(token.text) \(name)",
+            line: token.line, problem: "public \(code) \(name)",
             fix:
               "every public type is a struct or an enum: make it a struct, holding a class of lets inside if it needs one reference (TypedHTML's decision 31)"
           ))
@@ -86,8 +87,8 @@ public func sourceFindings(_ tokens: [Token], allowedImports: Set<String> = []) 
           line: token.line, problem: "nonisolated(unsafe)",
           fix: "make the value a let of a Sendable type, which needs no exemption"))
     case "none"
-    where [",", ")"].contains(next?.code ?? "") && index >= 3
-      && tokens[index - 1].code.hasSuffix(".")
+    where [",", ")"].contains(next?.code) && index >= 3
+      && tokens[index - 1].code?.hasSuffix(".") == true
       && (tokens[index - 2].code == "=" || tokens[index - 3].code == "=")
       && enclosingOpen(of: index, in: tokens).map { tokens[$0].code } == "(":
       findings.append(
@@ -98,11 +99,11 @@ public func sourceFindings(_ tokens: [Token], allowedImports: Set<String> = []) 
         ))
     case "import"
     where !isName(at: index, in: tokens)
-      && !allowedImports.contains(next?.code ?? ""):
+      && next?.code.map(allowedImports.contains) != true:
       let allowed = ["the standard library"] + allowedImports.sorted()
       findings.append(
         SourceFinding(
-          line: token.line, problem: "import \(next?.text ?? "")",
+          line: token.line, problem: "import \(next?.written ?? "")",
           fix:
             "the library uses \(allowed.joined(separator: ", ")) alone, so a render reads nothing but the node (TypedHTML's decision 13)"
         ))
@@ -110,7 +111,7 @@ public func sourceFindings(_ tokens: [Token], allowedImports: Set<String> = []) 
     // exemption from the concurrency check is refused below, as shared state.
     case _
     where unsafeUse(at: index, in: tokens).map { $0 != "nonisolated(unsafe)" } == true
-      && !(token.code == "unsafe" && index >= 2 && tokens[index - 1].code == "{"
+      && !(code == "unsafe" && index >= 2 && tokens[index - 1].code == "{"
         && tokens[index - 2].code == "withUTF8Buffer"):
       findings.append(
         SourceFinding(
@@ -129,27 +130,27 @@ public func sourceFindings(_ tokens: [Token], allowedImports: Set<String> = []) 
     // Swift.precondition is the same call; another type's method of the name is not. An unavailable init's body,
     // fatalError("unavailable"), never runs.
     case _
-    where traps.contains(token.code) && next?.code == "("
+    where traps.contains(code) && next?.code == "("
       && (index < 2 || tokens[index - 1].code != "." || tokens[index - 2].code == "Swift")
-      && !(token.code == "fatalError" && index + 2 < tokens.count
-        && tokens[index + 2].kind == .string && tokens[index + 2].text == "unavailable"):
+      && !(code == "fatalError" && index + 2 < tokens.count
+        && tokens[index + 2].literal == "unavailable"):
       findings.append(
         SourceFinding(
-          line: token.line, problem: "\(token.text)(…)",
+          line: token.line, problem: "\(code)(…)",
           fix:
             "a node never ends the process, which ends every request a server holds: record the refusal for check() and render past it, a kit's rule as KitRefusal in its part's content (TypedHTML's decision 53)"
         ))
     default:
       // A declaration of the name is not a use of it: Lucide has an icon named shuffle.
-      guard token.kind == .word, let what = impureNames[token.text],
-        token.code != "open" || next?.code == "(",
+      guard token.kind == .word, let what = impureNames[code],
+        code != "open" || next?.code == "(",
         index == 0
           || !["let", "var", "func"].contains(tokens[index - 1].code)
             && !isCaseName(at: index, in: tokens)
       else { break }
       findings.append(
         SourceFinding(
-          line: token.line, problem: "\(token.text) reaches \(what)",
+          line: token.line, problem: "\(code) reaches \(what)",
           fix:
             "a render and a check depend on the node alone: take the value as a parameter from the site"
         ))
@@ -174,7 +175,7 @@ private func storedVarFinding(at index: Int, in tokens: [Token], scope: Scope) -
   let isStatic = Modifiers(before: index, in: tokens).isStatic
   if !isStatic, case .type(_, isNoncopyable: true) = scope { return nil }
   guard isStored(after: index, in: tokens) else { return nil }
-  let name = index + 1 < tokens.count ? tokens[index + 1].text : ""
+  let name = index + 1 < tokens.count ? tokens[index + 1].written : ""
   let line = tokens[index].line
   switch scope {
   case .file:
@@ -201,15 +202,15 @@ private func isStored(after index: Int, in tokens: [Token]) -> Bool {
   var previousLine = tokens[index].line
   for position in (index + 1)..<tokens.count {
     let token = tokens[position]
-    if depth == 0 && token.isCode {
+    if depth == 0, let code = token.code {
       let isWrapped =
         [":", ".", "->", "&"].contains(tokens[position - 1].code)
-        || ["{", "=", ".", "->", "&"].contains(token.code)
+        || ["{", "=", ".", "->", "&"].contains(code)
       if token.line > previousLine && !isWrapped { return true }
-      switch token.code {
+      switch code {
       case "=", ";", "}": return true
       case "{":
-        let first = position + 1 < tokens.count ? tokens[position + 1].code : ""
+        let first = position + 1 < tokens.count ? tokens[position + 1].code : nil
         return first == "willSet" || first == "didSet"
       default: break
       }

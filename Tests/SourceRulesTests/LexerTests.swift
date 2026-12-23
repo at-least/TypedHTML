@@ -2,8 +2,9 @@ import Foundation
 import SourceRules
 import Testing
 
+/// Each token's line and kind, with a literal's content or the word or mark.
 private func described(_ source: String) -> [String] {
-  lex(source).map { "\($0.line) \($0.kind) \($0.text)" }
+  lex(source).map { "\($0.line) \($0.kind) \($0.literal ?? $0.written)" }
 }
 
 @Test func aWordMayHoldLettersBeyondASCII() {
@@ -118,11 +119,52 @@ func aStringIsOneTokenOfItsText(source: String, want: [String]) {
     described("_ = #/\nab\n/#\nx") == ["1 word _", "1 symbol =", "1 regex \nab\n", "4 word x"])
 }
 
-/// Decision 35: a rule asks which mark or keyword a token is by its `code`, which a literal spelled as one has none of.
-@Test func aStringOrRegexSpelledAsAMarkOrAKeywordHasNoCode() {
-  let tokens = lex(#"if { "if" "{" #/if/# #/{/#"#)
-  #expect(tokens.map(\.text) == ["if", "{", "if", "{", "if", "{"])
-  #expect(tokens.map(\.code) == ["if", "{", "", "", "", ""])
+/// Decision 35: a literal spelled as a mark, a keyword, an operator or a name has no `code`, the code no `literal`, and
+/// the literal's `written` holds its delimiters, so no comparison of one property takes one for the other.
+@Test(arguments: ["{", "if", "==", "name"])
+func aLiteralSpelledAsCodeIsNotTakenForIt(spelling: String) throws {
+  let code = try #require(lex(spelling).first)
+  #expect(code.code == spelling)
+  #expect(code.literal == nil)
+  #expect(code.written == spelling)
+  let literals = [
+    ("\"\(spelling)\"", spelling), ("#\"\(spelling)\"#", spelling),
+    ("\"\"\"\n\(spelling)\n\"\"\"", "\n\(spelling)\n"), ("/\(spelling)/", spelling),
+    ("#/\(spelling)/#", spelling),
+  ]
+  for (source, content) in literals {
+    let tokens = lex(source)
+    #expect(tokens.count == 1, "\(source)")
+    let token = try #require(tokens.first)
+    #expect(token.code == nil, "\(source)")
+    #expect(token.literal == content, "\(source)")
+    #expect(token.written == source)
+  }
+}
+
+/// Decision 35: `literal` is as the source has it, delimiters left out, and `written` with them; the value is
+/// `literalSegments()`'s.
+@Test(arguments: [
+  (#""a\tb\u{41}""#, #"a\tb\u{41}"#),
+  (##"#"a\tb\u{41}"#"##, #"a\tb\u{41}"#),
+  ("\"\"\"\n    a\\t\n      \\(b)\n    \"\"\"", "\n    a\\t\n      \\(b)\n    "),
+  (#""cui-\(name) \(f("x"))""#, #"cui-\(name) \(f("x"))"#),
+  (#"/a\/\tb/"#, #"a\/\tb"#),
+  (##"#/a\/\tb/#"##, #"a\/\tb"#),
+])
+func aLiteralIsReadAsTheSourceWritesIt(source: String, content: String) throws {
+  let token = try #require(lex(source).first)
+  #expect(token.literal == content)
+  #expect(token.written == source)
+}
+
+@Test func oneLiteralOfAStringAndOfARawOneHasTwoValues() throws {
+  let normal = try #require(lex(#""a\tb""#).first)
+  let raw = try #require(lex(##"#"a\tb"#"##).first)
+  #expect(normal.literal == #"a\tb"#)
+  #expect(raw.literal == #"a\tb"#)
+  #expect(normal.literalSegments().map(\.text) == ["a\tb"])
+  #expect(raw.literalSegments().map(\.text) == [#"a\tb"#])
 }
 
 @Test func aSlashAfterAValueDivides() {

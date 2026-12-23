@@ -304,7 +304,7 @@ private func classes(in source: String, kit: String = "") -> [String] {
   "typealias Box = Div\nlet d = Box(class: [\"c-1\"], children: [\"x-1\"])",
 ])
 func eachLiteralThatIsAClassIsReadAndNoString(source: String) {
-  let words = lex(source).filter { $0.kind == .string }.map(\.text)
+  let words = lex(source).compactMap(\.literal)
   #expect(classes(in: source) == words.filter { $0.hasPrefix("c-") })
 }
 
@@ -359,7 +359,7 @@ private let kit = """
   #"pick { "x-1" } other: { "x-2" } ?? "c-1""#,
 ])
 func whatAConditionAsksIsNoClass(expression: String) {
-  let words = lex(expression).filter { $0.kind == .string }.map(\.text)
+  let words = lex(expression).compactMap(\.literal)
   let want = words.filter { $0.hasPrefix("c-") }
   #expect(classes(in: "func tone() -> Class { \(expression) }") == want)
   #expect(classes(in: "func tone() -> Class { return \(expression) }") == want)
@@ -375,7 +375,7 @@ func whatAConditionAsksIsNoClass(expression: String) {
   #"Set(["c-1"]).union(["x-1"]).sorted(by: earlier)"#,
 ])
 func aListOfClassesIsReadThroughItsMethods(expression: String) {
-  let words = lex(expression).filter { $0.kind == .string }.map(\.text)
+  let words = lex(expression).compactMap(\.literal)
   #expect(
     classes(in: "let box = Div(class: \(expression), children: [])")
       == words.filter { $0.hasPrefix("c-") })
@@ -418,7 +418,7 @@ func aListOfClassesIsReadThroughItsMethods(expression: String) {
   "struct Part { var tones: [Class]\n func f(tones: inout [String]) -> (case: Int, x: Int) { tones.append(\"x-1\") } }",
 ])
 func aNameIsReadWhereItIsDeclared(source: String) {
-  let words = lex(source).filter { $0.kind == .string }.map(\.text)
+  let words = lex(source).compactMap(\.literal)
   #expect(classes(in: source) == words.filter { $0.hasPrefix("c-") })
 }
 
@@ -458,7 +458,7 @@ func aNameIsReadWhereItIsDeclared(source: String) {
 ])
 func anArgumentIsAClassWhereItsFunctionTakesOne(call: String) {
   let source = "let made = \(call)"
-  let words = lex(source).filter { $0.kind == .string }.map(\.text)
+  let words = lex(source).compactMap(\.literal)
   #expect(classes(in: source, kit: kit) == words.filter { $0.hasPrefix("c-") })
 }
 
@@ -497,7 +497,7 @@ func aPropertyThatIsNoStructsOwnValueIsNoArgumentOfAnInit(declaration: String) {
   "struct Badge { var kind = Kind.static\n let tone: Class }\nlet d = Badge(tone: \"c-1\")",
 ])
 func aTypeIsReadAsWhoseItIsWritten(source: String) {
-  let words = lex(source).filter { $0.kind == .string }.map(\.text)
+  let words = lex(source).compactMap(\.literal)
   #expect(classes(in: source) == words.filter { $0.hasPrefix("c-") })
 }
 

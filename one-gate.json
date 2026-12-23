@@ -75,6 +75,7 @@
           "reads": [
             "Package.swift",
             "Sources/AttributeRules",
+            "Sources/SourceRules",
             "Sources/TypedHTML",
             "Tests/CompileFail",
             "scripts/compile-fail.sh"

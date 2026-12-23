@@ -172,8 +172,8 @@ private func buttonCommandKeywords(in sources: [String]) -> [String] {
   }
   guard let tokens = file else { return [] }
   return tokens.indices.dropFirst(4).filter {
-    tokens[$0].kind == .string && tokens[$0 - 1].text == ":" && tokens[$0 - 4].text == "case"
-  }.map { tokens[$0].text }.sorted()
+    tokens[$0 - 1].code == ":" && tokens[$0 - 4].code == "case"
+  }.compactMap { tokens[$0].literal }.sorted()
 }
 
 func walkedTypeNames(in sources: [String]) -> [String] {

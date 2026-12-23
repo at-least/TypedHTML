@@ -669,10 +669,10 @@ func aLiteralTheRenderTakesOrTheRuleCannotReadPasses(expression: String) throws 
   let tokens = lex(try String(contentsOf: library, encoding: .utf8))
   let name = try #require(
     tokens.indices.dropFirst().first {
-      tokens[$0 - 1].text == "enum" && tokens[$0].text == "HxInherited"
+      tokens[$0 - 1].code == "enum" && tokens[$0].code == "HxInherited"
     })
-  let declared = tokens[name...].prefix { $0.text != "var" }.split { $0.text == "case" }
-    .dropFirst().compactMap(\.first?.text)
+  let declared = tokens[name...].prefix { $0.code != "var" }.split { $0.code == "case" }
+    .dropFirst().compactMap(\.first?.code)
   #expect(cases.map { "\($0)" } == declared, "give cases each case HxInherited declares")
   let written = Div(hx: Hx(disinherit: .only(cases)), children: []).render().html
   let names = written.split(separator: "\"")[1].split(separator: " ").map(String.init)

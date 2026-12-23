@@ -78,7 +78,7 @@ private func literalFindings(_ tokens: [Token], declared: Set<String>) -> [Findi
   var found: [Finding] = []
   var open: [OpenBracket] = []
   for (index, token) in tokens.enumerated() {
-    guard token.isCode else {
+    guard let code = token.code else {
       if token.kind == .string,
         let refusal = literalRefusal(at: index, in: tokens, open: open, declared: declared)
       {
@@ -87,7 +87,7 @@ private func literalFindings(_ tokens: [Token], declared: Set<String>) -> [Findi
       }
       continue
     }
-    switch token.code {
+    switch code {
     case "(":
       open.append(
         OpenBracket(
@@ -106,11 +106,13 @@ private func literalFindings(_ tokens: [Token], declared: Set<String>) -> [Findi
 }
 
 private func callee(before index: Int, in tokens: [Token], declared: Set<String>) -> String? {
-  guard index >= 1, tokens[index - 1].kind == .word else { return nil }
-  guard index >= 2, tokens[index - 2].code == "." else {
-    return typedHTMLName(tokens[index - 1].text, declared: declared)
+  guard index >= 1, tokens[index - 1].kind == .word, let name = tokens[index - 1].code else {
+    return nil
   }
-  return index >= 3 && tokens[index - 3].code == "TypedHTML" ? tokens[index - 1].text : nil
+  guard index >= 2, tokens[index - 2].code == "." else {
+    return typedHTMLName(name, declared: declared)
+  }
+  return index >= 3 && tokens[index - 3].code == "TypedHTML" ? name : nil
 }
 
 private func isListItem(call index: Int, in tokens: [Token]) -> Bool {
@@ -150,7 +152,9 @@ private func literalRefusal(
   let label = tokens[index - 2].code
   let isArgument =
     previous == ":" && ["(", ","].contains(tokens[index - 3].code) && [",", ")"].contains(next)
-  if isArgument, top.label == nil, let kind = literalParameters[top.callee ?? ""]?[label] {
+  if isArgument, top.label == nil, let label,
+    let kind = literalParameters[top.callee ?? ""]?[label]
+  {
     return kind.refusal(text)
   }
   // Decision 58: a StaticString, which the table of typed values does not hold.

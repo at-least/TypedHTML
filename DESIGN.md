@@ -92,7 +92,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     typechecking each bare name beside `import Foundation`. A standard-library name takes none: TypedHTML's `Span`
     shadows the standard library's with no ambiguity, which is `Swift.Span` in a file importing TypedHTML.
 15. **What TypedHTML refuses at compile time is tested**: each `Tests/CompileFail/*.swift` must fail to typecheck
-    against the built module, its first error ending with the text its first line gives, so a fix lost from it or left
+    against the built modules, its first error ending with the text its first line gives, so a fix lost from it or left
     out of the line is refused (`scripts/compile-fail.sh`, in the gate). Warnings are errors there, as in a consuming
     package's build (46), so a deprecated overload naming its fix is a refusal (42).
 16. **An attribute's keywords are one enum per keyword list**, named for the attribute (`Dir`, `Loading`); with its
@@ -401,14 +401,20 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
       class, any `import` but 13's, and the names `impureNames` lists with what each reaches). The rules are
       `sourceFindings` in the `SourceRules` product, with the small lexer decision 40's tool shares (not swift-syntax,
       which a consumer would download and build for one test), so a package building parts on TypedHTML applies them to
-      its own library from its tests, naming the modules it may import and adding its own rules over the same tokens (a
-      string or regex token keeps its literal's text, which the rules do not read as code, and any bytes lex without a
-      trap). Such a rule asks which mark or keyword a token is by `Token.code`, `""` for a string or a regex: compared
-      by its `text`, the string `"{"` is taken for the brace. The lexer, those rules and decision 63's init reader are
-      the product's public surface, which `thePublicSurfaceIsTheLexerTheRulesAndTheInitReader` holds; what only
-      `typedhtml-lint` and this package's tests use is `package`, so it can change with them. No compile-time check was
-      found: the compiler accepts a stored `var` in a `Sendable` struct. Swift 6 already refuses a stored `static var`,
-      so that rule only says why earlier.
+      its own library from its tests, naming the modules it may import and adding its own rules over the same tokens
+      (any bytes lex without a trap). Such a rule asks which mark, keyword or name a token is by `Token.code`, reads
+      what a string or a regex holds by `Token.literal`, and quotes a token by `Token.written`, whose comments say what
+      each gives: the string `"{"` is never taken for the brace. `Token.text`, one name for the three, is unavailable
+      and names them (45). `code` is `nil` for a literal and not `""`, which a comparison can meet by mistake; and an
+      optional joined, or put into a message under warnings as errors, does not compile. `literal` is as written and not
+      the value it stands for: a string with an interpolation has none, nor one with an escape Swift does not define,
+      and a regex's escapes are its own syntax; `Token.literalSegments` decodes a string's text. Not taken: `written`
+      and `literal` alone. `written == "{"` is right too, as a literal's `written` begins with its delimiter, but a
+      search in it (`hasPrefix("#")`, `contains("<")`) meets a literal. The lexer, those rules and decision 63's init
+      reader are the product's public surface, which `thePublicSurfaceIsTheLexerTheRulesAndTheInitReader` holds; what
+      only `typedhtml-lint` and this package's tests use is `package`, so it can change with them. No compile-time check
+      was found: the compiler accepts a stored `var` in a `Sendable` struct. Swift 6 already refuses a stored `static
+      var`, so that rule only says why earlier.
     - The one exception is by shape, not by name: a stored `var` stands in a struct whose own inheritance clause is `~Copyable` (not a generic
       parameter's), whose one owner is
       the only one to see it change. Those are the accumulators of one pass (`HTMLWriter`, the page check's walker);
@@ -759,14 +765,15 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
 
 45. **Every common mistake's first compile error names its fix.** Decision 5 made a rule: each
     mistake an agent makes writing pages (a prototype's 8, then each structure field given the wrong kind, a `String`
-    where a value made from a literal is taken, an enum given a literal, a required parameter left out, habits from other
-    libraries, a `Raw` reason from a `String`) is a fixture of `Tests/CompileFail`, which holds its code and its first
-    error (15) and is the one list of them. An error names the fix when it says what to write, or when the change is
-    plain from it alone: wrap a value in a list, unwrap an optional, drop an argument, take a label it names, write the
-    type it names as the given one is written. A fixture whose error cannot says why on its second line. Before the rule
-    27 of 137 first errors named the fix, and with it 130. A misspelled type or label has no fixture, as it tests Swift:
-    the compiler names no candidate, and no declaration can stand for every misspelling. Each fix is an unavailable
-    declaration (decision 50's seven are deprecated, for its reason), so none is a second way to write anything:
+    where a value made from a literal is taken, an enum given a literal, a required parameter left out, habits from
+    other libraries, a `Raw` reason from a `String`), or writing a rule over tokens (`Token.text`, 35), is a fixture of
+    `Tests/CompileFail`, which holds its code and its first error (15) and is the one list of them. An error names the
+    fix when it says what to write, or when the change is plain from it alone: wrap a value in a list, unwrap an
+    optional, drop an argument, take a label it names, write the type it names as the given one is written. A fixture
+    whose error cannot says why on its second line. Before the rule 27 of 137 first errors named the fix, and with it
+    130. A misspelled type or label has no fixture, as it tests Swift: the compiler names no candidate, and no
+    declaration can stand for every misspelling. Each fix is an unavailable declaration (decision 50's seven are
+    deprecated, for its reason), so none is a second way to write anything:
     - Beside each element's init, generated (`Sources/generate/Refusals.swift`): an init with one parameter typed as
       the mistake, required, so it matches only a call that makes it. A `String` for an `ID`, `[ID]`, `[Class]`,
       `Words`, `LanguageTag`, `URLValue` or `FormName` (on `ARIA` too), and a `Double` for an `SVGLength` (SVG's

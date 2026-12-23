@@ -23,19 +23,19 @@ private let modifierWords: Set<String> = [
 private let modifierArguments: Set<String> = ["set", "safe", "unsafe", "nonsending"]
 
 /// What stands before a declaration's keyword.
-struct Modifiers {
+package struct Modifiers {
   /// Each modifier, without what it takes in parentheses.
   private var words: Set<String> = []
   /// Where the first modifier or attribute stands, or the keyword where there is none.
   private(set) var start: Int
   /// `@available(…, unavailable, …)` is one of them.
-  private(set) var isUnavailable = false
+  package private(set) var isUnavailable = false
 
   var isPublic: Bool { !words.isDisjoint(with: ["public", "open"]) }
   /// A property or a method of the type and not of its values.
   var isStatic: Bool { !words.isDisjoint(with: ["static", "class"]) }
 
-  init(before keyword: Int, in tokens: [Token]) {
+  package init(before keyword: Int, in tokens: [Token]) {
     start = keyword
     while start > 0 {
       if let attribute = startOfAttribute(endingAt: start, in: tokens) {
@@ -49,14 +49,15 @@ struct Modifiers {
       }
       var word = start - 1
       if word >= 3, tokens[word].code == ")", tokens[word - 2].code == "(",
-        modifierArguments.contains(tokens[word - 1].code)
+        let argument = tokens[word - 1].code, modifierArguments.contains(argument)
       {
         word -= 3
       }
-      guard modifierWords.contains(tokens[word].code), !isName(at: word, in: tokens),
+      guard let modifier = tokens[word].code, modifierWords.contains(modifier),
+        !isName(at: word, in: tokens),
         !isCaseName(at: word, in: tokens)
       else { return }
-      words.insert(tokens[word].code)
+      words.insert(modifier)
       start = word
     }
   }
@@ -71,8 +72,7 @@ let memberDots: Set<String> = [".", "?.", "!."]
 /// but `let`, `var` and `inout` as a label. Each reader that looks for a keyword asks this first.
 func isName(at index: Int, in tokens: [Token]) -> Bool {
   guard tokens[index].kind == .word else { return false }
-  let before = index > 0 ? tokens[index - 1].code : ""
-  if memberDots.contains(before) { return true }
+  if index > 0, let before = tokens[index - 1].code, memberDots.contains(before) { return true }
   guard index + 1 < tokens.count else { return false }
   if tokens[index + 1].code == ":" { return true }
   guard !["let", "var", "inout"].contains(tokens[index].code), tokens[index + 1].kind == .word,
@@ -104,11 +104,10 @@ func isCaseName(at index: Int, in tokens: [Token]) -> Bool {
 
 /// Whether the token at `index` is the word a declaration starts with, and no name spelled as it is.
 func startsADeclaration(at index: Int, in tokens: [Token]) -> Bool {
-  guard declarationStarts.contains(tokens[index].code), !isName(at: index, in: tokens) else {
-    return false
-  }
-  return !typeKeywords.contains(tokens[index].code)
-    || declaredNames(after: index, in: tokens) != nil
+  guard let code = tokens[index].code, declarationStarts.contains(code),
+    !isName(at: index, in: tokens)
+  else { return false }
+  return !typeKeywords.contains(code) || declaredNames(after: index, in: tokens) != nil
 }
 
 package struct Declaration {
@@ -126,9 +125,10 @@ package struct Declaration {
 
 package func declarations(in tokens: [Token]) -> [Declaration] {
   var found: [Declaration] = []
-  for (index, keyword) in tokens.enumerated()
-  where typeKeywords.contains(keyword.code) {
-    guard let names = declaredNames(after: index, in: tokens) else { continue }
+  for (index, token) in tokens.enumerated() {
+    guard let keyword = token.code, typeKeywords.contains(keyword),
+      let names = declaredNames(after: index, in: tokens)
+    else { continue }
     var position = afterAngles(from: index + 2 * names.count, in: tokens)
     var inherited: [String] = []
     if tokens[position].code == ":" {
@@ -138,20 +138,20 @@ package func declarations(in tokens: [Token]) -> [Declaration] {
         guard position < tokens.count else { break }
         let token = tokens[position]
         if token.code == ".", position + 1 < tokens.count, tokens[position + 1].kind == .word,
-          !inherited.isEmpty
+          let member = tokens[position + 1].code, !inherited.isEmpty
         {
-          inherited[inherited.count - 1] += "." + tokens[position + 1].text
+          inherited[inherited.count - 1] += "." + member
           position += 2
           continue
         }
-        if token.kind == .word { inherited.append(token.text) }
+        if token.kind == .word, let name = token.code { inherited.append(name) }
         position = afterAngles(from: position + 1, in: tokens)
       }
     }
     let modifiers = Modifiers(before: index, in: tokens)
     found.append(
       Declaration(
-        keyword: keyword.text, name: names.joined(separator: "."), line: keyword.line,
+        keyword: keyword, name: names.joined(separator: "."), line: token.line,
         inherited: inherited, isPublic: modifiers.isPublic, isUnavailable: modifiers.isUnavailable))
   }
   return found
@@ -174,11 +174,11 @@ func afterAttributes(from position: Int, in tokens: [Token]) -> Int {
 /// module's or an outer type's before it or not, then its generic arguments and what it takes in parentheses, each
 /// touching what stands before it: `@Kit.Clamped<Int>(to: 1)`.
 func endOfAttribute(at position: Int, in tokens: [Token]) -> Int? {
-  guard position < tokens.count, tokens[position].code.hasPrefix("@") else { return nil }
+  guard position < tokens.count, tokens[position].code?.hasPrefix("@") == true else { return nil }
   var end = position + 1
   while end + 1 < tokens.count, tokens[end].code == ".", tokens[end + 1].kind == .word { end += 2 }
   func touches(_ mark: String) -> Bool {
-    end < tokens.count && tokens[end].code.hasPrefix(mark)
+    end < tokens.count && tokens[end].code?.hasPrefix(mark) == true
       && tokens[end].range.lowerBound == tokens[end - 1].range.upperBound
   }
   if touches("<") { end = afterAngles(from: end, in: tokens) }
@@ -202,15 +202,12 @@ private func startOfAttribute(endingAt end: Int, in tokens: [Token]) -> Int? {
 /// The lexer joins `>>` into one symbol, so each symbol's `<`s and `>`s are counted.
 func afterAngles(from position: Int, in tokens: [Token]) -> Int {
   guard position < tokens.count, tokens[position].kind == .symbol,
-    tokens[position].code.hasPrefix("<")
+    tokens[position].code?.hasPrefix("<") == true
   else { return position }
   var depth = 0
   var current = position
   while current < tokens.count {
-    let token = tokens[current]
-    if token.kind == .symbol {
-      depth += token.text.filter { $0 == "<" }.count - token.text.filter { $0 == ">" }.count
-    }
+    depth += angles(tokens[current])
     current += 1
     if depth <= 0 { break }
   }
@@ -222,19 +219,18 @@ func afterAngles(from position: Int, in tokens: [Token]) -> Int {
 /// `try !g()` negates what g returns, and in `"\(name) \(!flag)"` the two interpolations' tokens do not touch.
 func forced(at index: Int, in tokens: [Token]) -> String? {
   let token = tokens[index]
-  guard token.kind == .symbol, token.code.hasPrefix("!"), !token.code.hasPrefix("!="), index > 0
+  guard token.kind == .symbol, let mark = token.code, mark.hasPrefix("!"), !mark.hasPrefix("!="),
+    index > 0
   else { return nil }
   let before = tokens[index - 1]
-  guard before.range.upperBound == token.range.lowerBound else { return nil }
+  guard before.range.upperBound == token.range.lowerBound, let code = before.code else {
+    return nil
+  }
   let isPostfix =
-    switch before.kind {
-    case .word where before.code == "try": true
-    case .word: !keywordsBeforeAnExpression.contains(before.code)
-    case .symbol: [")", "]"].contains(before.code)
-    case .string, .regex: false
-    }
+    before.kind == .word
+    ? code == "try" || !keywordsBeforeAnExpression.contains(code) : [")", "]"].contains(code)
   guard isPostfix else { return nil }
-  return ["as", "try"].contains(before.code) ? "\(before.text)!" : "a force unwrap (!)"
+  return ["as", "try"].contains(code) ? "\(code)!" : "a force unwrap (!)"
 }
 
 /// Decision 56: the unsafe construct the token at `index` names: the `unsafe` marker or attribute (and
@@ -242,17 +238,17 @@ func forced(at index: Int, in tokens: [Token]) -> String? {
 /// memory safety lets each through once marked; a page has no pointer to handle, so the rules refuse it.
 func unsafeUse(at index: Int, in tokens: [Token]) -> String? {
   let token = tokens[index]
-  guard token.kind == .word else { return nil }
-  if token.code == "@unsafe" { return token.text }
-  if token.code == "unsafe" {
+  guard token.kind == .word, let word = token.code else { return nil }
+  if word == "@unsafe" { return word }
+  if word == "unsafe" {
     let isExemption =
       index >= 2 && tokens[index - 1].code == "(" && tokens[index - 2].code == "nonisolated"
     if isExemption { return "nonisolated(unsafe)" }
     return isUnsafeMarker(at: index, in: tokens) ? "unsafe" : nil
   }
   let isPointerType =
-    token.code.hasPrefix("Unsafe") && token.text.dropFirst(6).first?.isUppercase == true
-  return isPointerType || unsafeFunctions.contains(token.code) ? token.text : nil
+    word.hasPrefix("Unsafe") && word.dropFirst(6).first?.isUppercase == true
+  return isPointerType || unsafeFunctions.contains(word) ? word : nil
 }
 
 /// Whether the `unsafe` at `index` is the marker, which an expression follows on its line, or a name, as Swift reads

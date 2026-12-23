@@ -8,7 +8,7 @@ extension Token {
   /// The decoded value of a single-line `.string` token with no interpolation and no escape Swift does not define,
   /// or `nil` otherwise: what the lint cannot read it lets pass (decision 36).
   func unescapedString() -> String? {
-    guard kind == .string, !text.contains("\n"), pieces.count == 1 else { return nil }
+    guard kind == .string, literal?.contains("\n") == false, pieces.count == 1 else { return nil }
     let piece = decoded(pieces[0], rawHashes: rawHashes)
     return piece.hasUnknownEscape ? nil : piece.segments.map(\.text).joined()
   }

@@ -161,8 +161,8 @@ package struct ClassReader {
       return stretch.map { Place(shape: $0.shape, origin: depth) } ?? top.place
     }
 
-    private func text(_ index: Int) -> String {
-      tokens.indices.contains(index) ? tokens[index].code : ""
+    private func code(_ index: Int) -> String? {
+      tokens.indices.contains(index) ? tokens[index].code : nil
     }
 
     mutating func read() -> [ClassLiteral] {
@@ -175,7 +175,7 @@ package struct ClassReader {
         }
         if token.kind == .string {
           readString(at: index)
-        } else if token.isCode {
+        } else if token.code != nil {
           readCode(at: index)
         }
       }
@@ -200,11 +200,11 @@ package struct ClassReader {
     private mutating func readString(at index: Int) {
       let place = declarations.shapes[index].map { Place(shape: $0, origin: depth + 1) } ?? current
       // What is added to another text is a String, and so is one whose member is named.
-      guard place.shape == .classes, text(index - 1) != "+", text(index + 1) != "+",
-        !isDot(index + 1)
+      guard place.shape == .classes, code(index - 1) != "+", code(index + 1) != "+",
+        !isDot(index + 1), let literal = tokens[index].literal
       else { return }
       let token = tokens[index]
-      if token.text.contains("\n") {
+      if literal.contains("\n") {
         add(.severalLines, line: token.line, origin: place.origin)
       } else if let name = token.unescapedString() {
         add(.name(name), line: token.line, origin: place.origin)
@@ -212,7 +212,7 @@ package struct ClassReader {
     }
 
     private mutating func readCode(at index: Int) {
-      switch text(index) {
+      switch code(index) {
       case let word where word != "Class" && isName(at: index, in: tokens): break
       case "(": open(call(at: index))
       case "[":
@@ -249,8 +249,10 @@ package struct ClassReader {
           // What the item held so far was a dictionary's key.
           takeBack(from: frames[frames.count - 1].item, declaredAt: depth)
         }
-        if ["(", ","].contains(text(index - 2)), tokens[index - 1].kind == .word {
-          startArgument(unquoted(text(index - 1)), line: tokens[index - 1].line)
+        if ["(", ","].contains(code(index - 2)), tokens[index - 1].kind == .word,
+          let label = code(index - 1)
+        {
+          startArgument(unquoted(label), line: tokens[index - 1].line)
         }
         startExpression()
       case "=", "+=":
@@ -273,10 +275,10 @@ package struct ClassReader {
       case "if", "guard", "while", "switch", "for", "catch":
         head = Stretch(depth: depth, start: index)
       case "Class"
-      where reader.isClass(type(at: index)) && text(index + 1) == "."
-        && text(index + 2) == "init":
+      where reader.isClass(type("Class", at: index)) && code(index + 1) == "."
+        && code(index + 2) == "init":
         // Class.init passed as a function makes a class of any text.
-        if text(index + 3) != "(" {
+        if code(index + 3) != "(" {
           add(.madeByLabel("init"), line: tokens[index].line, origin: depth + 1)
         }
       default: break
@@ -284,7 +286,9 @@ package struct ClassReader {
     }
 
     /// Whether the token at `index` is the dot before a member's name.
-    private func isDot(_ index: Int) -> Bool { memberDots.contains(text(index)) }
+    private func isDot(_ index: Int) -> Bool {
+      code(index).map(memberDots.contains) ?? false
+    }
 
     /// Whether the token at `index` ends where the next one starts.
     private func touches(_ index: Int) -> Bool {
@@ -315,13 +319,11 @@ package struct ClassReader {
     private func keepsItsItems(after close: Int) -> Bool {
       var index = close + 1
       while isDot(index) {
-        let member = text(index + 1)
-        index += 2
-        guard ["(", "{"].contains(text(index)), let end = matchingClose(after: index, in: tokens)
+        guard let member = code(index + 1), ["(", "{"].contains(code(index + 2)),
+          let end = matchingClose(after: index + 2, in: tokens)
         else { return false }
-        let isItself =
-          tokens[(index + 1)..<end].map(\.code) == ["$0"]
-          || tokens[(index + 1)..<end].last?.code == "self"
+        let taken = tokens[(index + 3)..<end]
+        let isItself = taken.map(\.code) == ["$0"] || taken.last?.code == "self"
         guard listMembers.contains(member) || member == "compactMap" && isItself else {
           return false
         }
@@ -339,40 +341,44 @@ package struct ClassReader {
       if let shape = declarations.shapes[index] { return Place(shape: shape, origin: depth + 1) }
       guard index > 0 else { return current }
       // A call's second closure after its parentheses, `} other: {`.
-      if text(index - 1) == ":", text(index - 3) == "}" {
+      if code(index - 1) == ":", code(index - 3) == "}" {
         return Place(shape: .other, origin: depth)
       }
       // A closure after a call is what the function takes it for: map's gives the items.
       var callee = index - 1
-      if text(callee) == ")", let open = matchingOpen(before: callee, in: tokens) {
+      if code(callee) == ")", let open = matchingOpen(before: callee, in: tokens) {
         callee = open - 1
       }
-      guard callee >= 0, tokens[callee].kind == .word, !wordsBeforeABody.contains(text(callee))
+      guard callee >= 0, tokens[callee].kind == .word, let function = code(callee),
+        !wordsBeforeABody.contains(function)
       else { return current }
-      return ["map", "flatMap", "compactMap"].contains(text(callee))
+      return ["map", "flatMap", "compactMap"].contains(function)
         ? current : Place(shape: .other, origin: depth)
     }
 
     /// The shape of the variable an `=` or a `+=` gives a value: `list`, `self.list`, `list[0]`.
     private func assigned(before index: Int) -> ClassShape? {
       var name = index - 1
-      if text(name) == "]", let open = matchingOpen(before: name, in: tokens) { name = open - 1 }
+      if code(name) == "]", let open = matchingOpen(before: name, in: tokens) { name = open - 1 }
       return variable(at: name)
     }
 
     /// The shape declared for the variable named at `index`; a member of another value is not known.
     private func variable(at index: Int) -> ClassShape? {
       guard tokens.indices.contains(index), tokens[index].kind == .word,
-        !["let", "var"].contains(text(index - 1)),
-        !isDot(index - 1) || text(index - 2) == "self" && !isDot(index - 3)
+        !["let", "var"].contains(code(index - 1)),
+        !isDot(index - 1) || code(index - 2) == "self" && !isDot(index - 3),
+        let name = code(index)
       else { return nil }
-      return declarations.variable(text(index), at: index)
+      return declarations.variable(name, at: index)
     }
 
-    /// The type written at `index`, whatever stands there: a caller asks it of a name it reads as one.
-    private func type(at index: Int) -> NamedType {
-      let name = unquoted(text(index))
-      return reader.type(isDot(index - 1) ? [text(index - 2), name] : [name])
+    /// The type of the name written at `index`, a member of whatever stands before its dot.
+    private func type(_ name: String, at index: Int) -> NamedType {
+      guard isDot(index - 1), let owner = code(index - 2) else {
+        return reader.type([unquoted(name)])
+      }
+      return reader.type([owner, unquoted(name)])
     }
 
     private func call(at index: Int) -> (Call, Place, Place) {
@@ -390,15 +396,17 @@ package struct ClassReader {
       let other = Place(shape: .other, origin: depth + 1)
       var name = calleeIndex(before: index, in: tokens)
       let types = declarations.types(around: index)
-      var isSelf = text(name) == "Self"
-      if text(name) == "init" {
-        guard text(name - 1) == ".", touches(name - 2), tokens[name - 2].kind == .word,
-          text(name - 2) != "super"
+      var isSelf = code(name) == "Self"
+      if code(name) == "init" {
+        guard code(name - 1) == ".", touches(name - 2), tokens[name - 2].kind == .word,
+          code(name - 2) != "super"
         else { return (.implicitInit, place, place) }
         name -= 2
-        isSelf = ["self", "Self"].contains(text(name))
+        isSelf = ["self", "Self"].contains(code(name))
       }
-      let type = isSelf ? types.first.map { reader.type([$0]) } ?? type(at: name) : type(at: name)
+      guard let calleeName = code(name) else { return (.function("", of: .other), other, other) }
+      let own = isSelf ? types.first : nil
+      let type = own.map { reader.type([$0]) } ?? type(calleeName, at: name)
       var callee = type.name
       if reader.isClass(type) {
         let declared = Place(shape: .classes, origin: depth + 1)
@@ -424,9 +432,9 @@ package struct ClassReader {
 
     /// The function a lowercase name calls, as `parameters` has it.
     private func function(_ callee: String, at name: Int, in types: [String]) -> String? {
-      if isDot(name - 1), text(name - 2) != "self" {
-        let owner = text(name - 2) == "Self" ? types.first ?? "" : text(name - 2)
-        return "\(reader.type([unquoted(owner)]).name).\(callee)"
+      if isDot(name - 1), code(name - 2) != "self" {
+        let owner = code(name - 2) == "Self" ? types.first : code(name - 2)
+        return owner.map { "\(reader.type([unquoted($0)]).name).\(callee)" }
       }
       if let method = types.lazy.map({ "\($0).\(callee)" }).first(where: reader.callees.contains) {
         return method
@@ -531,9 +539,9 @@ private func aliasShapes(_ files: [[Token]], readsClass: Bool) -> [String: Class
 func calleeIndex(before open: Int, in tokens: [Token]) -> Int {
   var depth = 0
   for index in stride(from: open - 1, through: 1, by: -1) {
-    let text = tokens[index].kind == .symbol && tokens[index].code != "->" ? tokens[index].text : ""
-    depth += text.filter { $0 == ">" }.count - text.filter { $0 == "<" }.count
-    if depth <= 0 { return text.contains("<") ? index - 1 : index }
+    let mark = tokens[index].kind == .symbol ? tokens[index].code : nil
+    if mark != "->" { depth -= angles(tokens[index]) }
+    if depth <= 0 { return mark?.contains("<") == true ? index - 1 : index }
   }
   return open - 1
 }

@@ -23,9 +23,9 @@ func theLibraryBreaksNoSourceRule(target: String, allowedImports: Set<String>) t
       "Sources/\(target)/\(file):\($0)"
     }
     // A consumer of TypedHTML never imports the module or sees its names.
-    for (index, token) in tokens.enumerated() where token.kind == .word && token.text == "import" {
+    for (index, token) in tokens.enumerated() where token.code == "import" {
       #expect(
-        tokens[..<index].last?.text == "internal",
+        tokens[..<index].last?.code == "internal",
         "\(file):\(token.line): write internal import AttributeRules")
     }
   }
@@ -33,32 +33,39 @@ func theLibraryBreaksNoSourceRule(target: String, allowedImports: Set<String>) t
 }
 
 /// What a consumer applies the rules with, and the init reader a kit's generator reads its parts with (decision 63);
-/// the rest is `package`, `typedhtml-lint`'s and this package's tests'.
+/// the rest is `package`, `typedhtml-lint`'s and this package's tests'. A name whose `@available(…, unavailable, …)`
+/// stands right before its `public` is none a consumer can use, and is held apart.
 @Test func thePublicSurfaceIsTheLexerTheRulesAndTheInitReader() throws {
   let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
     .deletingLastPathComponent().deletingLastPathComponent().appending(path: "Sources/SourceRules")
   var declared: Set<String> = []
+  var unavailable: Set<String> = []
   for file in try FileManager.default.contentsOfDirectory(atPath: sources.path)
   where file.hasSuffix(".swift") {
     let tokens = lex(try String(contentsOf: sources.appending(path: file), encoding: .utf8))
-    for (index, token) in tokens.enumerated() where token.kind == .word && token.text == "public" {
+    for (index, token) in tokens.enumerated() where token.code == "public" {
       guard
         let keyword = tokens[(index + 1)...].firstIndex(where: {
           ["struct", "enum", "func", "let", "var", "init", "class", "protocol", "typealias"]
-            .contains($0.text)
-        })
+            .contains($0.code)
+        }), let name = tokens[tokens[keyword].code == "init" ? keyword : keyword + 1].code
       else { continue }
-      declared.insert(tokens[keyword].text == "init" ? "init" : tokens[keyword + 1].text)
+      if Modifiers(before: index, in: tokens).isUnavailable {
+        unavailable.insert(name)
+      } else {
+        declared.insert(name)
+      }
     }
   }
   #expect(
     declared == [
-      "Token", "Kind", "kind", "text", "line", "code", "literalSegments", "lex",
+      "Token", "Kind", "kind", "code", "literal", "written", "line", "literalSegments", "lex",
       "SourceFinding", "problem", "fix", "init", "description", "sourceFindings",
       "SwiftInit", "typePath", "declaration", "isUnavailable", "parameters", "SwiftParameter",
       "label", "type", "defaultValue", "UnreadInit", "reason", "SwiftInits", "inits", "unread",
       "typePaths", "swiftInits",
     ])
+  #expect(unavailable == ["text"])
 }
 
 /// Decision 53: a kit refuses a value its part writes into no element by `KitRefusal(refusing:)`, so each type an
@@ -102,15 +109,14 @@ private func typesWithRefusals(in tokens: [Token]) -> Set<String> {
   var found: Set<String> = []
   var depth = 0
   var type = ""
-  for (index, token) in tokens.enumerated().dropLast(2) where [.word, .symbol].contains(token.kind)
-  {
-    let next = tokens[index + 1].text
-    switch token.text {
+  for (index, token) in tokens.enumerated().dropLast(2) {
+    let next = tokens[index + 1].code
+    switch token.code {
     case "{": depth += 1
     case "}": depth -= 1
-    case "struct", "enum", "extension": if depth == 0 { type = next }
+    case "struct", "enum", "extension": if depth == 0, let next { type = next }
     case "func" where next == "check":
-      if tokens[index...].prefix(while: { $0.text != "{" }).contains(where: { $0.text == "into" }) {
+      if tokens[index...].prefix(while: { $0.code != "{" }).contains(where: { $0.code == "into" }) {
         found.insert(type)
       }
     case "let" where next == "refused": found.insert(type)
@@ -394,15 +400,16 @@ func anImportNoSiteWritesIsFound(source: String, want: [String]) {
 
 private func importsNoSiteWrites(_ source: String) -> [String] {
   let modules: Set<String> = ["TypedHTML", "Testing", "Foundation", "Synchronization"]
-  let tokens = lex(source).filter { $0.kind != .string }
+  let tokens = lex(source)
   return tokens.enumerated().compactMap { index, token in
-    let next = tokens.dropFirst(index + 1).prefix(3).map(\.text)
-    switch token.text {
+    let next = tokens.dropFirst(index + 1).prefix(3)
+    let imported = next.first?.written ?? ""
+    switch token.code {
     case "@testable": return "\(token.line): @testable"
-    case "@_spi" where next != ["(", "Raw", ")"]:
-      return "\(token.line): @_spi\(next.joined())"
-    case "import" where !modules.contains(next.first ?? ""):
-      return "\(token.line): import \(next.first ?? "")"
+    case "@_spi" where next.map(\.code) != ["(", "Raw", ")"]:
+      return "\(token.line): @_spi\(next.map(\.written).joined())"
+    case "import" where !modules.contains(imported):
+      return "\(token.line): import \(imported)"
     default: return nil
     }
   }
