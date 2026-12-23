@@ -679,13 +679,14 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     element, as no init takes it there and a part has no line; the page check below catches its usual harm.
 
     `checkWords` asks each child that is no `Words` whether it is a list, at run time, by a conformance most children do
-    not have. It stays, as each list type is found with nothing to answer, so none can be forgotten. Not taken: a
-    requirement on `Node` by which each type says whether it can hold words, which puts one more public name on every
-    element, and by which a list type that forgets to answer lets blank words through unsaid; nor skipping a `String`
-    first, one more special case, with no gain on the large and the interactive page. The question costs 0.02 to 0.10 ms
-    of a page built and rendered, over the four pages measured: version 0.17.0, measured once, on one Linux machine in a
-    release build, and not kept up. A page on which building takes a share of the request that somebody can measure
-    would open it again.
+    not have. It stays, as `Array` is the one list there is (8: it and `Optional` are the one way to repeat a child or
+    leave it out, and there is no fragment type): one conformance beside `checkWords` says so, and no other type has
+    anything to answer. Not taken: a requirement on `Node` by which each type says whether it can hold words, which puts
+    one more public name on every element for the time below; nor skipping a `String` first, one more special case, with
+    no gain on the large and the interactive page. Either way, a list type added later that does not say it is one would
+    let blank words through unsaid. The question costs 0.02 to 0.10 ms of a page built and rendered, over the four pages
+    measured: version 0.17.0, measured once, on one Linux machine in a release build, and not kept up. A page on which
+    building takes a share of the request that somebody can measure would open it again.
 
     Words join into Words: `Words`' interpolation takes `Words` and integers (52), so `"\(title) - \(wordmark)"`
     is `Words`, and `Words` inside it that are empty or whitespace are refused where

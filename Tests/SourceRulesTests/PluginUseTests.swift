@@ -38,7 +38,7 @@ private func read(_ manifest: String) -> [String] {
     .deletingLastPathComponent()
   let readme = try String(contentsOf: root.appending(path: "README.md"), encoding: .utf8)
   let address = "https://github.com/at-least/typed-html"
-  let dependencies = readme.matches(of: /\.package\(.*/).map { String($0.output) }
+  let dependencies = readme.matches(of: /\.package\([^`].*/).map { String($0.output) }
   #expect(
     dependencies == [".package(url: \"\(address)\", .upToNextMinor(from: \"<newest tag>\"))"])
   let listings = readme.matches(of: /git ls-remote.*/).map { String($0.output) }

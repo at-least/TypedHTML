@@ -259,6 +259,8 @@ func aPublicClassOrActorIsRefused(source: String, want: String) {
   "enum Ring<let count: Int> {\n  case shut, open(Int)\n}",
   "enum Door: Int {\n  case shut = -1, open\n  final class Box {}\n}",
   "enum Door: Double {\n  case shut = -1.5e-3, ajar = 2, open\n  final class Box {}\n}",
+  "enum Door: String {\n  case shut = \"s\", open\n  final class Box {}\n}",
+  "enum Door: Int {\n  case shut=1, open\n  final class Box {}\n}",
   "indirect enum Door<Key>: Equatable where Key: Equatable {\n  case shut(Key, [Int]), open\n  final class Box {}\n}",
 ])
 func aCaseSpelledAsAModifierIsNone(source: String) {

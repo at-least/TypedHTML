@@ -254,8 +254,8 @@ private func spanning(_ span: String) -> Col {
   #expect(lines(page) == [])
 }
 
-/// common-microsyntaxes.html's rules for parsing non-negative integers: ASCII whitespace, one sign, then digits, and
-/// whatever follows them. tables.html makes an error or a 0 a span of 1.
+/// common-microsyntaxes.html's rules for parsing non-negative integers: ASCII whitespace, at most one sign, then digits,
+/// and whatever follows them. tables.html makes an error or a 0 a span of 1.
 @Test(arguments: [
   ("2", 2), (" 2", 2), ("\t\n2", 2), ("+2", 2), (" +2", 2), ("2px", 2), ("2 3", 2),
   ("+ 2", 1), ("++2", 1), ("+-2", 1), ("-2", 1), ("-0", 1), ("-", 1), ("\u{A0}2", 1), ("two", 1),

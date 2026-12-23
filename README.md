@@ -72,7 +72,7 @@ For `<newest tag>` write the first version that this lists, which is the newest:
 git ls-remote --tags --refs --sort=-version:refname https://github.com/at-least/typed-html 'refs/tags/[0-9]*'
 ```
 
-The line says `.upToNextMinor`, as a new minor version may refuse what the one before it took.
+The manifest's `.package(` line says `.upToNextMinor`, as a new minor version may refuse what the one before it took.
 
 htmx's attributes are typed too (`hx: Hx(request: .post("/subscribe"), target: .id(email))`), as are ARIA's
 (`aria: ARIA(label: "Close")`, only where ARIA in HTML allows them) and the SVG icon sets draw. What TypedHTML
