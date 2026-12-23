@@ -87,6 +87,21 @@ public struct Hx: Sendable {
     return Hx(storage: storage.confirming(question.text, refused: found.list))
   }
 
+  /// Decision 51: this `Hx` swapped out of band by `swap`, for a kit's part handed out for a reply. Refuses at
+  /// `fileID` and `line` (the site's, which the part passes on) what the init refuses of a `swapOOB:`, and an `Hx`
+  /// that already has one, whose swap this one replaces (53).
+  public func swappingOOB(
+    _ swap: HxSwapOOB, fileID: StaticString = #fileID, line: UInt = #line
+  ) -> Hx {
+    var found = Refusals(CallSite(fileID: fileID, line: line))
+    swap.check(into: &found)
+    found.require(
+      storage.swapOOB == nil,
+      "Hx swappingOOB: this Hx already gives a swap out of band: give the swap once, and leave swapOOB: out of the Hx"
+    )
+    return Hx(storage: storage.swappingOOB(swap, refused: found.list))
+  }
+
   private init(storage: Storage) {
     self.storage = storage
   }
@@ -173,6 +188,18 @@ public struct Hx: Sendable {
     }
 
     func confirming(_ question: String, refused: [Refused]) -> Storage {
+      copy(confirm: question, swapOOB: swapOOB, addingRefused: refused)
+    }
+
+    func swappingOOB(_ swap: HxSwapOOB, refused: [Refused]) -> Storage {
+      copy(confirm: confirm, swapOOB: swap, addingRefused: refused)
+    }
+
+    /// The parameters are the fields decision 51's operations change, with no default: each operation gives its own new
+    /// value, and the other field as it stands.
+    private func copy(
+      confirm: String?, swapOOB: HxSwapOOB?, addingRefused refused: [Refused]
+    ) -> Storage {
       Storage(
         request: request,
         target: target,
@@ -180,7 +207,7 @@ public struct Hx: Sendable {
         trigger: trigger,
         select: select,
         vals: vals,
-        confirm: question,
+        confirm: confirm,
         indicator: indicator,
         pushURL: pushURL,
         boost: boost,

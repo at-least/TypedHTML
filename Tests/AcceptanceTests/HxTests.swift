@@ -506,14 +506,84 @@ import TypedHTML
     ) == nil)
 }
 
+/// Every attribute `Hx` writes but the two a kit's part adds, which are the caller's.
+private func everyAttribute(confirm: Words? = nil, swapOOB: HxSwapOOB? = nil) -> Hx {
+  Hx(
+    request: .post("/save"), target: .closest("tr"), swap: HxSwap(.outerHTML),
+    trigger: [.every(.seconds(5))], select: "main", vals: ["a": "1"], confirm: confirm,
+    indicator: [.find(".spinner")], pushURL: .false, boost: false, disabledElt: [.this],
+    include: [.closest("form")], params: .noParams, headers: ["X": "y"],
+    sync: HxSync(.closest("form"), strategy: .abort), swapOOB: swapOOB,
+    disinherit: .only([.select]))
+}
+
+private func rows(_ hx: Hx) -> Tbody {
+  Tbody(id: "rows", hx: hx, rows: [])
+}
+
 /// Decision 51: a kit's part holding the question adds it to the page's Hx, every other attribute kept.
 @Test func anHxConfirmingAQuestionWritesItBesideItsOwnAttributes() {
-  let page = Hx(
-    request: .delete("/jobs/7"), target: .closest("tr"), swapOOB: .bySelector(.delete, "tr"))
+  let before = rows(everyAttribute(swapOOB: .replace)).render().html
+  let after = rows(everyAttribute(swapOOB: .replace).confirming("Delete this job?"))
   #expect(
-    Button(hx: page.confirming("Delete this job?"), children: []).render().html
-      == #"<button hx-delete="/jobs/7" hx-target="closest tr" hx-confirm="Delete this job?" hx-swap-oob="delete:tr"></button>"#
-  )
+    after.render().html.replacing(#" hx-confirm="Delete this job?""#, with: "") == before)
+  #expect(
+    after.render().html
+      == rows(everyAttribute(confirm: "Delete this job?", swapOOB: .replace)).render().html)
+  #expect(after.check() == [])
+}
+
+/// Decision 51: a kit's part handed out for a reply adds the swap to the page's Hx, every other attribute kept.
+@Test func anHxSwappingOutOfBandWritesTheSwapBesideItsOwnAttributes() {
+  let before = rows(everyAttribute(confirm: "Sure?")).render().html
+  let after = rows(everyAttribute(confirm: "Sure?").swappingOOB(.replace))
+  #expect(after.render().html.replacing(#" hx-swap-oob="true""#, with: "") == before)
+  #expect(
+    after.render().html
+      == rows(everyAttribute(confirm: "Sure?", swapOOB: .replace)).render().html)
+  #expect(after.check() == [])
+}
+
+@Test func anHxSwappingOutOfBandKeepsWhatItsInitAndItsValuesRefused() {
+  let page = Hx(
+    target: .inherit, trigger: [.every(.zero, fileID: "Site/Page.swift", line: 8)],
+    fileID: "Site/Page.swift", line: 7)
+  let before = rows(page).check()
+  #expect(before.map(\.line) == [7, 8])
+  #expect(rows(page.swappingOOB(.replace)).check() == before)
+}
+
+@Test func swappingAnHxThatAlreadySwapsOutOfBandIsRefusedAndTheNewSwapWritten() {
+  let line = #line + 1
+  let log = Div(id: "log", hx: Hx(swapOOB: .replace).swappingOOB(.byID(.beforeend)), children: [])
+  #expect(
+    log.check().map(\.description) == [
+      "\(#fileID):\(line): div: Hx swappingOOB: this Hx already gives a swap out of band: give the swap once, and leave swapOOB: out of the Hx"
+    ])
+  #expect(log.render().html == #"<div id="log" hx-swap-oob="beforeend"></div>"#)
+}
+
+@Test func swappingOutOfBandByWhatTheInitRefusesIsRefusedAtTheLineGiven() {
+  func refusals(_ swap: HxSwapOOB) -> [String] {
+    let hx = Hx().swappingOOB(swap, fileID: "Site/Page.swift", line: 7)
+    return Div(id: "log", hx: hx, children: []).check().map(\.withValue)
+  }
+  #expect(
+    refusals(.byID(.outerHTML)) == [
+      "Site/Page.swift:7: div#log: Hx swapOOB: .byID(.outerHTML) is htmx's true: write .replace"
+    ])
+  #expect(
+    refusals(.bySelector(.beforeend, "#log")) == [
+      ##"Site/Page.swift:7: div#log: Hx swapOOB: .bySelector(.beforeend, _:)'s selector "#log" names one id: give this element that id as its id:, the ID that element's id takes, and write .byID(.beforeend)"##
+    ])
+}
+
+@Test func swappingOutOfBandByItsOwnIDWithNoIDIsRefused() {
+  let line = #line + 1
+  let body = Tbody(hx: Hx(request: .get("/rows")).swappingOOB(.replace), rows: [])
+  #expect(
+    missingRefusal(body, line: line, holding: "Tbody's hx gives swapOOB: .replace with no id: ")
+      == nil)
 }
 
 @Test func confirmingAnHxThatAlreadyAsksIsRefused() {

@@ -848,22 +848,22 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     through `attributes:`, text no check read: that server's pages (24) wrote the first seven times and the second
     naming two attributes the `Hx` beside it wrote. `swapOOB:` is hx-swap-oob.html's three forms: `.replace` (`true`),
     `.byID(HxSwapStyle)` and `.bySelector(HxSwapStyle, CSSSelector)`; `.byID(.outerHTML)`, the page's other spelling of
-    `true`, is refused naming `.replace`. htmx finds the element to swap by the swapped element's own id unless a selector
-    is given, and swaps nothing without one, so each element's init refuses `.replace` or `.byID` with no `id:`,
-    naming both fixes; the init, not `Hx`'s, as only it sees the id, and not the page check, which a fragment's test
-    may never call. Not an argument of the element's beside `id:`: the attribute is htmx's, and every other of htmx's
-    is in `hx:`. A selector that is one `#id` is the second spelling of that id on the element, in text where an `ID`
-    stands (6), so `.bySelector` is refused on it naming `.replace` or `.byID`. `disinherit:` is `.all` (`*`) or
-    `.only([HxInherited])`, the attributes `Hx` writes whose pinned page says "is inherited", so a name is never
-    misspelled; `.only([])` is refused. No verb is among them, though hx-disinherit.html's own example names `hx-get`: no
-    page of a verb is pinned, and no pinned page says a verb is inherited. An inherited attribute `Hx` does not write
-    (`hx-ext`) is disinherited by `.all` alone, until a site needs it by name (38). Not checked against what the same
-    `Hx` sets: hx-disinherit.html's third example disinherits what an ancestor set. `attributes:` refuses both names
-    as it does every name `Hx` writes (28), but takes `hx-swap-oob` on an element with no `hx:` (an SVG element,
-    `col`), which the page swaps out of band inside an `svg` in a `template`: there it is an attribute TypedHTML does
-    not type, its value text and its id unchecked as any `attributes:` value is, and `dataset:` names `attributes:`
-    for it. Not taken: `hx-inherit`, which only a page setting `htmx.config.disableInheritance` reads, no site having
-    needed it (38).
+    `true`, is refused naming `.replace`. htmx finds the element to swap by the swapped element's own id unless a
+    selector is given, and swaps nothing without one, so each element's init refuses `.replace` or `.byID` with no
+    `id:`, naming both fixes, a swap a kit's part added (51) as well; the init, not `Hx`'s, as only it sees the id, and
+    not the page check, which a fragment's test may never call. Not an argument of the element's beside `id:`: the
+    attribute is htmx's, and every other of htmx's is in `hx:`. A selector that is one `#id` is the second spelling of
+    that id on the element, in text where an `ID` stands (6), so `.bySelector` is refused on it naming `.replace` or
+    `.byID`. `disinherit:` is `.all` (`*`) or `.only([HxInherited])`, the attributes `Hx` writes whose pinned page says
+    "is inherited", so a name is never misspelled; `.only([])` is refused. No verb is among them, though
+    hx-disinherit.html's own example names `hx-get`: no page of a verb is pinned, and no pinned page says a verb is
+    inherited. An inherited attribute `Hx` does not write (`hx-ext`) is disinherited by `.all` alone, until a site needs
+    it by name (38). Not checked against what the same `Hx` sets: hx-disinherit.html's third example disinherits what an
+    ancestor set. `attributes:` refuses both names as it does every name `Hx` writes (28), but takes `hx-swap-oob` on an
+    element with no `hx:` (an SVG element, `col`), which the page swaps out of band inside an `svg` in a `template`:
+    there it is an attribute TypedHTML does not type, its value text and its id unchecked as any `attributes:` value is,
+    and `dataset:` names `attributes:` for it. Not taken: `hx-inherit`, which only a page setting
+    `htmx.config.disableInheritance` reads, no site having needed it (38).
 50. **A literal type made from a `String` by its init names the one spelling.** `ID(text)` drew "no exact matches in
     call to initializer", whose notes offer the literal protocols' labels, and `ID(stringLiteral: text)` then compiled
     beside `"\(text)"`; `Class(stringLiteral: name)` let a class chosen at run time past the rule that it is a switch
@@ -882,17 +882,27 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     now the deprecation, where it was a type error. With this and decision 49's check in each init, `LargePageTests`'
     pages' function bodies type-check in 48 ms against 51 at the commit before both (their sum, fastest of seven,
     alternated).
-51. **A kit's part adds the question to the page's `Hx`.** `hx.confirming(_: Words)` is the `Hx` with `hx-confirm` set
-    and every other attribute kept, refused at the line the part passes on (32, 53) on words that are empty or
-    whitespace and on an `Hx` that already asks, whose question the new one replaces. Its need: ciderui's `ConsoleButton(confirm:)` writes the confirm
-    dialog's `data-confirm-*` while the question stayed the page's `Hx(confirm:)`, so a button given the first with
-    no question wrote data nothing reads, and the kit could not refuse it. With this the kit's value holds the
-    question and a confirm without one has no spelling. Not taken: a public `confirm` or `hasConfirm` on `Hx`, which
-    ciderui asked for: the kit would refuse at run time what its own parameter can require, and a getter is the first
-    of a way back from each typed attribute (39's `ID` and `DataAttribute`: a kit derives, it does not read). No
-    general copy with any parameter changed: one need, one attribute (38). `Hx(confirm:)` takes `Words` too: htmx
-    asks nothing for `""`, so a question that is empty or whitespace is refused at the `Hx`'s line as "Hx confirm: Words
-    …", and a `String` given is refused naming the spelling (45).
+51. **A kit's part adds a question or an out-of-band swap to the page's `Hx`.** `hx.confirming(_: Words)` is the `Hx`
+    with `hx-confirm` set and every other attribute kept, refused at the line the part passes on (32, 53) on words that
+    are empty or whitespace and on an `Hx` that already asks, whose question the new one replaces. Its need: ciderui's
+    `ConsoleButton(confirm:)` writes the confirm dialog's `data-confirm-*` while the question stayed the page's
+    `Hx(confirm:)`, so a button given the first with no question wrote data nothing reads, and the kit could not refuse
+    it. With this the kit's value holds the question and a confirm without one has no spelling. Not taken: a public
+    `confirm` or `hasConfirm` on `Hx`, which ciderui asked for: the kit would refuse at run time what its own parameter
+    can require, and a getter is the first of a way back from each typed attribute (39's `ID` and `DataAttribute`: a kit
+    derives, it does not read). `Hx(confirm:)` takes `Words` too: htmx asks nothing for `""`, so a question that is
+    empty or whitespace is refused at the `Hx`'s line as "Hx confirm: Words …", and a `String` given is refused naming
+    the spelling (45).
+
+    `hx.swappingOOB(_: HxSwapOOB)` is the `Hx` with `hx-swap-oob` set and every other attribute kept, refused at the
+    line the part passes on for what `Hx(swapOOB:)` refuses (49) and on an `Hx` that already has a swap, which the new
+    one replaces. Its need: ciderui's `ConsoleTable` takes the page's `hx:` for its `<tbody>` (a poll, for one) and hands
+    that body out for a reply that swaps the rows. The browser's parser drops a bare `<tbody>` after another element in a
+    reply, and the update is lost with no word, so the part handed out is a `Table` around the same body, swapped by the
+    body's id: a copy that keeps what the page's `Hx` says, which the kit cannot read, and adds the swap.
+
+    No general copy with any parameter changed: each operation comes with its need and changes one attribute (38), and a
+    copy that takes any would let a part replace what the page wrote (its request, its target) with no refusal.
 52. **Text made at run time becomes `Words` by `Words(text)`, which is `nil` when it is blank.** `Words`' interpolation
     took any `CustomStringConvertible`, and every refusal of a `String` where `Words` are taken advised `"\(text)"` "for
     a String known never to be empty", which nothing let the writer know: `Head(title: "\(album.name)")` compiled,
