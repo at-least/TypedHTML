@@ -138,6 +138,46 @@ import TypedHTML
   #expect(div.render().html == "<div></div>")
 }
 
+/// htmx reads a trigger by UTF-16 unit: a "[" or a "," with a scalar that extends it is one Character and still starts a
+/// filter or another trigger; U+FEFF is whitespace to its `\s`, and "/", "'" and "\"" start a string.
+@Test(arguments: [
+  "click[\u{FF9E}=alert(1)]", "a,\u{FF9E}load", "a\u{600} b", "a\u{FEFF}b", "cart/updated", "it's",
+  "a\"b",
+])
+func aCustomEventsNameIsJudgedAsHtmxReadsIt(name: String) {
+  let line = #line + 1
+  let div = Div(hx: Hx(trigger: [HxTrigger(.custom(name), once: true)]), children: [])
+  #expect(
+    missingRefusal(
+      div, line: line,
+      ending:
+        "): an event name holds no whitespace, comma, \"[\", \"/\" or quote, which htmx reads as the name's end or a string's start: dispatch the event under a name without them, such as \"cart:updated\"; give a filter as HxTrigger(_:filter:)"
+    ) == nil)
+  #expect(div.render().html == "<div></div>")
+}
+
+/// htmx reads "every" as a poll, whose interval ends at the next "[", and what follows there as its filter.
+@Test func aCustomEventNamedEveryIsRefusedAndLeftOut() {
+  let line = #line + 1
+  let div = Div(hx: Hx(trigger: [HxTrigger(.custom("every"), target: "[a]")]), children: [])
+  #expect(
+    missingRefusal(
+      div, line: line,
+      ending:
+        "HxEvent.custom(\"every\"): htmx reads every as a poll, not an event: write HxTrigger.every(_:), or dispatch the event under another name"
+    ) == nil)
+  #expect(div.render().html == "<div></div>")
+}
+
+@Test func aCustomEventsNameHtmxReadsWholeIsWritten() {
+  let names = ["htmx:afterSwap", "cart-updated", "cart.updated", "é\u{301}", "\u{FF9E}"]
+  for name in names {
+    let div = Div(hx: Hx(trigger: [HxTrigger(.custom(name))]), children: [])
+    #expect(div.render().html == "<div hx-trigger=\"\(name)\"></div>")
+    #expect(div.check() == [])
+  }
+}
+
 /// Decision 53: a refused trigger is left out, the others written; htmx runs what follows "[" as script.
 /// Decision 58: the refusal names `HxTrigger(_:filter:)`, not `HxTrigger.raw`.
 @Test func aRefusedTriggerIsLeftOut() {

@@ -195,7 +195,11 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     element's own value; htmx's bare `next` and `previous` are `.nextSibling` and `.previousSibling`, as Swift refuses
     `case next` beside `case next(_:)` ("invalid redeclaration"). Timings are the standard library's `Duration`.
     `vals` and `headers` are `[String: String]` written as JSON in key order, so no value is spliced into JSON by
-    hand. What the pages leave open stays `String`: a `CSSSelector`'s text, a `Paint.color`, an event filter.
+    hand. What the pages leave open stays `String`: a `CSSSelector`'s text, a `Paint.color`. What `hx-trigger` and `hx-swap` split is
+    judged as htmx reads it, by UTF-16 unit and JavaScript's `\s` (U+FEFF among it), so by scalar and never by `Character`: a `[`
+    with a scalar that extends it is one `Character` that equals no `[`, and starts a filter all the same. A custom event's
+    name holds none of what ends it there (whitespace, a comma, `[`) or starts a string (`/`, a quote), and is not `every`,
+    which htmx reads as a poll whose filter starts at the next `[`.
     `hx-on*` is not taken (inline script): `attributes:` refuses it, and `dataset:` `data-hx-on*`, as an event
     handler, its fix a Script file, which `hx:` is not, and the listener the file adds, the attribute's event read
     as hx-on.html writes it (`hx-on::after-request` names `addEventListener("htmx:after-request", …)`). The htmx

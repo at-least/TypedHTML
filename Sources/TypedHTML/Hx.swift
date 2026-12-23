@@ -647,10 +647,21 @@ public enum HxEvent: Sendable {
 
   func check(into found: inout Refusals) {
     guard case .custom(let name) = self else { return }
+    // A poll's interval ends at the next "[", in a selector after it too, and a filter starts there.
     found.require(
-      !name.isEmpty && !name.contains(where: { $0.isWhitespace || $0 == "," || $0 == "[" }),
+      name != "every",
       "HxEvent.custom", .argument(name),
-      ": an event name holds no whitespace, comma or \"[\"; give a filter as HxTrigger(_:filter:)")
+      ": htmx reads every as a poll, not an event: write HxTrigger.every(_:), or dispatch the event under another name"
+    )
+    // By scalar: a "[" with a scalar that extends it is one Character, no "[" to `==`, and starts a filter for htmx.
+    found.require(
+      !name.isEmpty
+        && !name.unicodeScalars.contains {
+          isHtmxSpace($0) || [",", "[", "/", "'", "\""].contains($0)
+        },
+      "HxEvent.custom", .argument(name),
+      ": an event name holds no whitespace, comma, \"[\", \"/\" or quote, which htmx reads as the name's end or a string's start: dispatch the event under a name without them, such as \"cart:updated\"; give a filter as HxTrigger(_:filter:)"
+    )
   }
 }
 
@@ -838,6 +849,13 @@ public enum HxSyncStrategy: String, Sendable {
   case queueFirst = "queue first"
   case queueLast = "queue last"
   case queueAll = "queue all"
+}
+
+/// JavaScript's `\s`, at which htmx 2.0.11 splits its attributes' values and which its `trim()` takes off: Unicode's
+/// White_Space without U+0085, and U+FEFF. Of a scalar, as htmx reads UTF-16 units: a Character may hold a space after
+/// a scalar that joins it (U+0600), and is then no whitespace.
+private func isHtmxSpace(_ scalar: Unicode.Scalar) -> Bool {
+  scalar == "\u{FEFF}" || scalar.properties.isWhitespace && scalar != "\u{85}"
 }
 
 /// Nil when refused (decision 53): the modifier is left out, as the time written would not be the one given.
