@@ -743,6 +743,16 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     a kit's element from a site's (a part passes the site's line to the elements it builds), so such a rule is a
     source rule, `typedhtml-lint`'s kind (40), built when a site needs it.
 
+    Not taken: `Class.refused(_:rule:)` and `URLValue.refused(_:)`, which ciderui asked for: a value a kit's rule refused,
+    which the element taking it leaves out and whose refusal it returns. It would be a second way to write a kit's
+    refusal (1) beside `KitRefusal` in the part's content, which a rule over several values (the two tabs) needs all the
+    same. A value no element takes would lose its refusal, as a part that forgets to write its list of them does: the
+    hole moves and does not close. A `URLValue` also stands where nothing can be left out (a `Script`'s required `src:`,
+    an `HxRequest`'s verb), and TypedHTML refuses no URL, so every `URLValue` would come to carry an `Origin` (53) for
+    this alone. A class of a kit's own in a site's sources can be refused before any page is built: a `Class` is a
+    literal (50, 66), which the kit's lint plugin, applied by each target that reaches the kit (60), reads. A rule at run
+    time repeats it.
+
 45. **Every common mistake's first compile error names its fix.** Decision 5 made a rule: each
     mistake an agent makes writing pages (a prototype's 8, then each structure field given the wrong kind, a `String`
     where a value made from a literal is taken, an enum given a literal, a required parameter left out, habits from other
