@@ -845,6 +845,14 @@ func aDatasetItemHtmxReadsIsRefused(expression: String, want: String) {
     #"an element's attributes give ping "/a javascript:x": a browser runs"#
   ),
   (
+    "A(attributes: [Attribute(name: \"href\", value: \"javascript:x\")], children: [\"x\"])",
+    "A's attributes give href, which TypedHTML decides for A: pass it as href:"
+  ),
+  (
+    "Div(attributes: [Attribute(name: \"data-hx-replace-url\", value: \"javascript:x\")])",
+    #"Div's attributes give data-hx-replace-url, which htmx reads as hx-replace-url, "javascript:x": a browser runs"#
+  ),
+  (
     "Div(dataset: [DataAttribute(name: \"hx-replace-url\", value: \"javascript:x\")])",
     #"Div's dataset gives data-hx-replace-url, which htmx reads as hx-replace-url, "javascript:x": a browser runs"#
   ),

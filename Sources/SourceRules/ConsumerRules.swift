@@ -211,32 +211,22 @@ private func literalRefusal(
   {
     return kind.itemRefusal(text)
   }
-  // The name of `Attribute(name: "…", value: "…")`, a `DataAttribute`'s too, is four tokens before the value's literal, with ",", `value` and ":" between.
-  if isArgument, label == "value", index - 4 == top.index + 3,
-    let name = tokens[index - 4].unescapedString()
-  {
-    if top.callee == "Attribute" {
-      return attributeURLRefusal(
-        name, value: text,
-        element: enclosingElement(of: top, listed: "attributes", in: tokens, open: open))
-    }
-    if top.callee == "DataAttribute" {
-      return datasetURLRefusal(
-        name, value: text,
-        element: enclosingElement(of: top, listed: "dataset", in: tokens, open: open))
-    }
-  }
   guard label == "name", isArgument, tokens[index - 3].code == "(", next == "," else { return nil }
+  // Judged with its name, as the library does, and at the name's line. Nil where it is no literal.
+  let value =
+    index + 5 < tokens.count && tokens[index + 2].code == "value" && tokens[index + 3].code == ":"
+      && [",", ")"].contains(tokens[index + 5].code) ? tokens[index + 4].unescapedString() : nil
   if top.callee == "DataAttribute" {
     return dataAttributeNameRefusal(text)
-      ?? enclosingElement(of: top, listed: "dataset", in: tokens, open: open).flatMap {
-        datasetRefusal(text, element: $0)
-      }
+      ?? datasetRefusal(
+        text, value: value,
+        element: enclosingElement(of: top, listed: "dataset", in: tokens, open: open))
   }
   guard top.callee == "Attribute" else { return nil }
   return attributeNameRefusal(text)
     ?? attributeRefusal(
-      text, element: enclosingElement(of: top, listed: "attributes", in: tokens, open: open))
+      text, value: value,
+      element: enclosingElement(of: top, listed: "attributes", in: tokens, open: open))
 }
 
 /// The element whose `<list>: [` holds the call `top` opens as an item.

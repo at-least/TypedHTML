@@ -47,25 +47,25 @@ func anIDHoldingWhitespaceIsRefused(space: String) {
 
 /// An event handler is `on` and lowercase letters alone; `on-thing` is no handler.
 @Test func aNameStartingWithOnIsAHandlerOnlyInLowercaseLetters() {
-  #expect(attributeRefusal("on-thing", element: "Div") == nil)
+  #expect(attributeRefusal("on-thing", value: nil, element: "Div") == nil)
 }
 
 /// An element not read (a site's part) is taken to take `hx:`.
 @Test func anElementNotReadTakesHx() {
   #expect(
-    attributeRefusal("onclick", element: nil)?.withValue
+    attributeRefusal("onclick", value: nil, element: nil)?.withValue
       == "an element's attributes give onclick, an event handler, which runs inline script: use htmx (hx:) or a Script file"
   )
 }
 
 /// An element not read refuses only what every element types: `hidden` is typed by HTML's elements, not SVG's.
 @Test func anElementNotReadRefusesOnlyWhatEveryElementTypes() {
-  #expect(attributeRefusal("hidden", element: "Div") != nil)
-  #expect(attributeRefusal("hidden", element: nil) == nil)
+  #expect(attributeRefusal("hidden", value: nil, element: "Div") != nil)
+  #expect(attributeRefusal("hidden", value: nil, element: nil) == nil)
 }
 
 @Test func aDatasetNameHtmxDoesNotReadIsTaken() {
-  #expect(datasetRefusal("plan", element: "Div") == nil)
+  #expect(datasetRefusal("plan", value: nil, element: "Div") == nil)
 }
 
 @Test(arguments: ["x", "i", "X", "I"])
@@ -74,5 +74,5 @@ func aBarePrivateUseOrGrandfatheredPrefixIsNotALanguageTag(tag: String) {
 }
 
 @Test func anAttributeNamedOnAloneIsNotAnEventHandler() {
-  #expect(attributeRefusal("on", element: "Div") == nil)
+  #expect(attributeRefusal("on", value: nil, element: "Div") == nil)
 }

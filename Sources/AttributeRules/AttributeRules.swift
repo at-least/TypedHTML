@@ -87,9 +87,8 @@ package func urlRefusal(_ value: String) -> RefusalText? {
     ) : nil
 }
 
-/// Decision 67: the same of an attribute no parameter writes, given through `attributes:`. `element` as
-/// `attributeRefusal`'s.
-package func attributeURLRefusal(_ name: String, value: String, element: String?) -> RefusalText? {
+/// Decision 67: the same of an attribute no parameter writes, given through `attributes:`.
+private func attributeURLRefusal(_ name: String, value: String, element: String?) -> RefusalText? {
   guard urlAttributeNames.contains(name) || urlAttributesOutsideTheIndex.contains(name),
     isScriptURL(value.utf8)
       || name == "ping"
@@ -98,11 +97,11 @@ package func attributeURLRefusal(_ name: String, value: String, element: String?
   return scriptURLRefusal("\(whose(element, "attributes")) give \(name)", value)
 }
 
-/// Decision 67: the same of the one name that htmx reads as a URL under `data-` and that `datasetRefusal` lets pass.
-package func datasetURLRefusal(_ name: String, value: String, element: String?) -> RefusalText? {
+/// Decision 67: the same of the one name that htmx reads as a URL under `data-` and that `datasetRule` lets pass. `given`
+/// begins the refusal.
+private func dataURLRefusal(_ name: String, value: String, given: String) -> RefusalText? {
   guard name == replaceURLName, isScriptURL(value.utf8) else { return nil }
-  return scriptURLRefusal(
-    "\(whose(element, "dataset")) gives data-\(name), which htmx reads as \(name),", value)
+  return scriptURLRefusal("\(given) data-\(name), which htmx reads as \(name),", value)
 }
 
 private func whose(_ element: String?, _ list: String) -> String {
@@ -169,9 +168,18 @@ package func dataAttributeNameRefusal(_ name: String) -> RefusalText? {
 
 /// A name given twice is the element's refusal alone, as only it sees the list. `element` is a type name; with none, or one with
 /// no row (a site's own part), only what every element refuses. Decision 61: `name` is a `StaticString`, as
-/// `attributeNameRefusal`'s.
-package func attributeRefusal(_ name: String, element: String?) -> RefusalText? {
-  attributeRule(name, element: element).map { RefusalText(Wording(code: $0)) }
+/// `attributeNameRefusal`'s. One refusal of an attribute: its value, nil where none is given or read, is judged only under a
+/// name that is taken, or that `dataset:` takes and refuses with this value.
+package func attributeRefusal(_ name: String, value: String?, element: String?) -> RefusalText? {
+  if let value, name.hasPrefix("data-"),
+    let refusal = dataURLRefusal(
+      String(name.dropFirst("data-".count)), value: value,
+      given: "\(whose(element, "attributes")) give")
+  {
+    return refusal
+  }
+  return attributeRule(name, element: element).map { RefusalText(Wording(code: $0)) }
+    ?? value.flatMap { attributeURLRefusal(name, value: $0, element: element) }
 }
 
 private func attributeRule(_ name: String, element: String?) -> String? {
@@ -230,11 +238,12 @@ private func attributeRule(_ name: String, element: String?) -> String? {
 }
 
 /// `name` is the part after `data-`. A name given twice is the element's refusal alone. Decision 61: a
-/// `StaticString`, as `attributeNameRefusal`'s.
-package func datasetRefusal(_ name: String, element: String) -> RefusalText? {
-  datasetRule(name, given: "\(element)'s dataset gives", element: element).map {
-    RefusalText(Wording(code: $0))
-  }
+/// `StaticString`, as `attributeNameRefusal`'s. The value is judged as `attributeRefusal`'s; with no element, it alone is.
+package func datasetRefusal(_ name: String, value: String?, element: String?) -> RefusalText? {
+  let given = "\(whose(element, "dataset")) gives"
+  return element.flatMap { datasetRule(name, given: given, element: $0) }
+    .map { RefusalText(Wording(code: $0)) }
+    ?? value.flatMap { dataURLRefusal(name, value: $0, given: given) }
 }
 
 /// Asked for a `data-*` name of `attributes:` too, whose fix is `dataset:` only where that takes it. `given` begins the

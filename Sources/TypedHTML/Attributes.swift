@@ -97,10 +97,8 @@ func checkUntyped(
     refusals.require(
       names.insert(name).inserted,
       "\(element)'s attributes give \(code: name) twice: give it once")
-    if let refusal = attributeRefusal(name, element: element.description) {
-      refusals.refuse(refusal)
-    } else if let value = attribute.value,
-      let refusal = attributeURLRefusal(name, value: value, element: element.description)
+    if let refusal = attributeRefusal(
+      name, value: attribute.value, element: element.description)
     {
       refusals.refuse(refusal)
     }
@@ -115,10 +113,7 @@ func checkUntyped(
     refusals.require(
       dataNames.insert(name).inserted,
       "\(element)'s dataset gives data-\(code: name) twice: give it once")
-    if let refusal = datasetRefusal(name, element: element.description) {
-      refusals.refuse(refusal)
-    }
-    if let refusal = datasetURLRefusal(name, value: attribute.value, element: element.description) {
+    if let refusal = datasetRefusal(name, value: attribute.value, element: element.description) {
       refusals.refuse(refusal)
     }
     if refusals.list.isEmpty && !attribute.isNameRefused { keptData.append(attribute) }

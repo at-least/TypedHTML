@@ -628,7 +628,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     a library init whose label takes `Words` (55), `ID`, `LanguageTag`, `FormName` or `URLValue` (67), or an item of a label's `[ID]` or
     `[Class]` list, read by the generator from each type's inits (`literalParameters`, leaving out a label another init
     of the type takes as another type, a `String` among them), so `Label(for:)`, `Button(commandfor:)` and
-    `ARIA(labelledby: [`'s items are judged as `id:` is; a blank literal in `Alt.text("…")`; a script's URL in `URLValue("…")`, in a case that takes one (`MediaResource.src`, `HxRequest`'s, `HxPushURL.url`) and as the `value:` of an `Attribute` or a `DataAttribute` that names a URL (67); an `HxTrigger(_:filter:)` filter and an `HxTrigger.raw("…")` text htmx would not read to its end (58); an `Attribute(name:` the init
+    `ARIA(labelledby: [`'s items are judged as `id:` is; a blank literal in `Alt.text("…")`; a script's URL in `URLValue("…")`, in a case that takes one (`MediaResource.src`, `HxRequest`'s, `HxPushURL.url`) and as the `value:` of an `Attribute` or a `DataAttribute` that names a URL (67), judged with the name, so refused once; an `HxTrigger(_:filter:)` filter and an `HxTrigger.raw("…")` text htmx would not read to its end (58); an `Attribute(name:` the init
     refuses (`attributeNameRefusal`), and one the element's `attributes:` refuses where the call is
     an item of an element's `attributes: [` (the names it types,
     `Sources/AttributeRules/AttributeNames.generated.swift`, from the generator's tables, and `HxAttribute`'s, with
@@ -651,7 +651,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `Opaque`) and write refused literals (`AttributeTests`) to hold its fallback and its refusals. Not an import rule:
     the tests import TypedHTML as a consumer does. The literal rule and the library's refusals call one set of functions
     with their texts, the `AttributeRules` target below both (`idRefusal`, `classRefusal`, `languageTagRefusal`,
-    `formNameRefusal`, `wordsRefusal`, `urlRefusal`, `attributeURLRefusal`, `datasetURLRefusal`, `hxTriggerFilterRefusal`, `hxTriggerRawRefusal`, `attributeNameRefusal`,
+    `formNameRefusal`, `wordsRefusal`, `urlRefusal`, `hxTriggerFilterRefusal`, `hxTriggerRawRefusal`, `attributeNameRefusal`,
     `dataAttributeNameRefusal`, `attributeRefusal`, with the element's row of the generated table, and the element's
     `datasetRefusal`), so the build's refusal is the check's (a test runs both on one literal), and the
     plugin builds that target without TypedHTML (a clean build of the tool takes about 5 s; `scripts/plugin.sh`
@@ -1320,7 +1320,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     **The other ways a URL is written.** `attributes:` refuses the same under each name the HTML index gives a URL or a list of
     them (`urlAttributeNames`, from the generator: `Object`'s `data`, which no parameter writes, and `ping`, each URL of
     it), under `xlink:href` and under `hx-replace-url`. `dataset:` refuses it under `hx-replace-url`,
-    which htmx reads as `data-hx-replace-url` too; the other names htmx reads there are refused whole (27). `Raw`
+    which htmx reads as `data-hx-replace-url` too; the other names htmx reads there are refused whole (27); and
+    `attributes:` refuses it under `data-hx-replace-url`, whose own refusal would lead to `dataset:`. An attribute has one
+    refusal: under a name that is refused, the value is not judged, as it is where the fix leads. `Raw`
     is the site's own markup (10). A literal is refused by `typedhtml-lint` (40) with the same words.
 
     **Asking before the page is built**: a page that wants to show something else for such an address judges the text

@@ -175,6 +175,16 @@ func aScriptURLThroughAttributesIsRefusedAndLeftOut(name: StaticString, value: S
       == #"<object data="/a.pdf" ping="/a /b" x-title="javascript: the parts"></object>"#)
 }
 
+/// The name's refusal says where the value goes, which judges it there.
+@Test func aScriptURLUnderANameThatIsRefusedIsRefusedOnce() {
+  let line = #line + 1
+  let link = A(attributes: [Attribute(name: "href", value: "javascript:x")], children: ["x"])
+  #expect(
+    link.render().refusals.map(\.withValue) == [
+      "AcceptanceTests/URLTests.swift:\(line): A's attributes give href, which TypedHTML decides for A: pass it as href:"
+    ])
+}
+
 /// htmx reads `data-hx-replace-url` as `hx-replace-url`; the other names it reads under `data-` are refused whole.
 @Test func aScriptURLThroughDatasetIsRefusedAndLeftOut() {
   let line = #line + 1
@@ -187,6 +197,14 @@ func aScriptURLThroughAttributesIsRefusedAndLeftOut(name: StaticString, value: S
         #"Div's dataset gives data-hx-replace-url, which htmx reads as hx-replace-url, "javascript:x""#
         + attributeFix) == nil)
   #expect(div.render().html == "<div></div>")
+  let attributeLine = #line + 1
+  let attribute = Div(attributes: [Attribute(name: "data-hx-replace-url", value: "javascript:x")])
+  #expect(
+    attribute.check().map(\.withValue) == [
+      #"AcceptanceTests/URLTests.swift:\#(attributeLine): div: Div's attributes give data-hx-replace-url, which htmx reads as hx-replace-url, "javascript:x""#
+        + attributeFix
+    ])
+  #expect(attribute.render().html == "<div></div>")
   let written = Div(
     dataset: [
       DataAttribute(name: "hx-replace-url", value: "/a"),
