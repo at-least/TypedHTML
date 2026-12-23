@@ -152,11 +152,10 @@ func aPluginLoopUnderIfDoesNotApplyThePlugin(loop: String) {
     ])
 }
 
-/// A target's name and the plugin's given through a constant are read where they stand.
+/// A target's name and the plugin's given through a constant are read where they stand, of two on one line too.
 @Test func aNameGivenThroughAConstantIsRead() {
   let text = """
-    let lintName = "TypedHTMLLint"
-    let siteName = "Site"
+    let siteName = "Site"; let lintName = "TypedHTMLLint"
     let package = Package(
       name: "site",
       targets: [
@@ -167,7 +166,7 @@ func aPluginLoopUnderIfDoesNotApplyThePlugin(loop: String) {
     """
   #expect(
     read(text) == [
-      "Site:6 applied", #"Gen:7 unread("its plugins: names what the reader does not follow")"#,
+      "Site:5 applied", #"Gen:6 unread("its plugins: names what the reader does not follow")"#,
     ])
 }
 
@@ -352,6 +351,36 @@ private func site(before: String = "", plugins: String, after: String = "") -> S
         "for target in package.targets where target.name == \"Site\" {\n  target.plugins = [.plugin(name: \"TypedHTMLLint\", package: \"typed-html\")]\n}"
     ), "typed-html"
   ),
+  // Another constant of the same loop, or of the same list, has two values or a property's name: the package has one word.
+  (
+    site(
+      before:
+        "let plugins: [Target.PluginUsage] = [.plugin(name: \"TypedHTMLLint\", package: \"typed-html\")]",
+      plugins: "",
+      after:
+        "for target in package.targets where target.name == \"Site\" { target.plugins = plugins }"),
+    "typed-html"
+  ),
+  (
+    site(
+      before: "let swiftSettings: [SwiftSetting] = [.treatAllWarnings(as: .error)]", plugins: "",
+      after:
+        "for target in package.targets where target.name == \"Site\" {\n  target.swiftSettings = swiftSettings\n  target.plugins = [.plugin(name: \"TypedHTMLLint\", package: \"typed-html\")]\n}"
+    ), "typed-html"
+  ),
+  (
+    site(
+      before:
+        "var plugins: [Target.PluginUsage] = [.plugin(name: \"TypedHTMLLint\", package: \"typed-html\")]; plugins += [.plugin(name: \"CiderLint\", package: \"cider-ui\")]",
+      plugins: ", plugins: plugins"), "typed-html"
+  ),
+  (
+    site(
+      before: "let path = \"typed-html\"", plugins: "",
+      after:
+        "for target in package.targets where target.name == \"Site\" {\n  target.path = \"Site\"\n  target.plugins = [.plugin(name: \"TypedHTMLLint\", package: path)]\n}"
+    ), "typed-html"
+  ),
 ])
 func theRefusalOfATargetWithoutThePluginNamesThePackageAsTheManifestDoes(
   manifest: String, package: String
@@ -376,6 +405,13 @@ func theRefusalOfATargetWithoutThePluginNamesThePackageAsTheManifestDoes(
       "#if os(Linux)\nlet library = \"TypedHTML\"\n#else\nlet library = \"typed-html\"\n#endif"),
   site(plugins: ", plugins: [.plugin(name: \"TypedHTMLLint\", package: library())]"),
   site(
+    before: "var library = \"typed\"; library += \"-html\"",
+    plugins: ", plugins: [.plugin(name: \"TypedHTMLLint\", package: library)]"),
+  site(
+    before:
+      "var library = \"TypedHTML\"; if !local { library = \"typed-html\" }; let taken = library",
+    plugins: ", plugins: [.plugin(name: \"TypedHTMLLint\", package: taken)]"),
+  site(
     before: "let library = \"typed\"",
     plugins: ", plugins: [.plugin(name: \"TypedHTMLLint\", package: \"\\(library)-html\")]"),
   site(plugins: ", plugins: [.plugin(name: \"TypedHTMLLint\", package: \"typed\" + \"-html\")]"),
@@ -388,7 +424,7 @@ func theRefusalOfATargetWithoutThePluginNamesThePackageAsTheManifestDoes(
 func theRefusalOfATargetWithoutThePluginSaysWhosePackageItCouldNotRead(manifest: String) throws {
   #expect(
     try run("Site", manifest: manifest).findings == [
-      "/p/Package.swift:7: error: target Tool builds without the TypedHTMLLint plugin: add .plugin(name: \"TypedHTMLLint\", package: <package>) to its plugins:, where <package> is what the manifest gives this plugin for target Site (/p/Package.swift:8), in its plugins:, in a constant or in a loop over package.targets: write the same, as this lint does not follow it to one name, or name it in typedhtml-lint.txt as --unlinted Tool: <why it builds no page>"
+      "/p/Package.swift:7: error: target Tool builds without the TypedHTMLLint plugin: add that plugin to its plugins: as the manifest gives it to target Site (/p/Package.swift:8), .plugin(name: \"TypedHTMLLint\", package: …) with the same package:, which this lint does not read as one name (look in Site's plugins:, in a constant it names, or in a loop over package.targets); or name Tool in typedhtml-lint.txt as --unlinted Tool: <why it builds no page>"
     ])
 }
 

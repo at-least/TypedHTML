@@ -421,7 +421,7 @@ package func lint(
           notJudged.append("\(name): \(why)")
         } else {
           findings.append(
-            "\(manifest.path):\(other.line): error: target \(name) builds without the TypedHTMLLint plugin: add \(pluginToAdd(as: judging, of: target)), or name it in typedhtml-lint.txt as --unlinted \(name): <why it builds no page>"
+            "\(manifest.path):\(other.line): error: target \(name) builds without the TypedHTMLLint plugin: \(fixOfAMissingPlugin(on: name, asOn: judging, of: target))"
           )
         }
       }
@@ -515,14 +515,18 @@ package func lint(
   return LintResult(output: output, findings: findings.map(inDependencyCheckout))
 }
 
-/// Decision 47: the plugin with the `package:` that `judging`, as the manifest has `target`, gives it, which SwiftPM has
-/// just taken, as this is the run of that plugin.
-private func pluginToAdd(as judging: ManifestTarget, of target: LintTarget) -> String {
+/// Decision 47: what mends the target `name`: the plugin to add, with the `package:` the manifest gives it for
+/// `judging`, the target this run is for, or the line of typedhtml-lint.txt that names the target.
+private func fixOfAMissingPlugin(
+  on name: String, asOn judging: ManifestTarget, of target: LintTarget
+) -> String {
+  let line = "in typedhtml-lint.txt as --unlinted \(name): <why it builds no page>"
   if case .applied(let package?) = judging.lint {
-    return ".plugin(name: \"TypedHTMLLint\", package: \"\(package)\") to its plugins:"
+    return
+      "add .plugin(name: \"TypedHTMLLint\", package: \"\(package)\") to its plugins:, or name it \(line)"
   }
   return
-    ".plugin(name: \"TypedHTMLLint\", package: <package>) to its plugins:, where <package> is what the manifest gives this plugin for target \(target.name) (\(target.manifest.path):\(judging.line)), in its plugins:, in a constant or in a loop over package.targets: write the same, as this lint does not follow it to one name"
+    "add that plugin to its plugins: as the manifest gives it to target \(target.name) (\(target.manifest.path):\(judging.line)), .plugin(name: \"TypedHTMLLint\", package: …) with the same package:, which this lint does not read as one name (look in \(target.name)'s plugins:, in a constant it names, or in a loop over package.targets); or name \(name) \(line)"
 }
 
 /// Decision 62: a refusal in a package SwiftPM or Xcode checked out as a dependency is no line its reader can mend
