@@ -563,7 +563,7 @@ private func runWithKit(config: String = "") throws -> LintResult {
 /// Decision 60: a target reaching a kit applies the plugin the kit's typedhtml-kit.txt names, an unlinted one too.
 @Test func aTargetReachingAKitWithoutItsPluginIsRefusedUnlintedOrNot() throws {
   let refusal = { (target: String, line: Int) in
-    "/p/Package.swift:\(line): error: target \(target) depends on cider-ui, whose kit is checked by its CiderLint plugin: add .plugin(name: \"CiderLint\", package: \"cider-ui\") to its plugins:"
+    "/p/Package.swift:\(line): error: target \(target) depends on cider-ui, whose kit is checked by its CiderLint plugin: add .plugin(name: \"CiderLint\", package: \"cider-ui\") to its plugins: (or, where the manifest gives that dependency a name: of its own, that name as the package:)"
   }
   #expect(
     try runWithKit().findings == [

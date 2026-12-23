@@ -1031,10 +1031,14 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `--reaches <target>=<package id>` for each target whose dependencies reach one of the kit's targets. The
     reporting run refuses such a target that does not apply the kit's plugin, at its `name:` line: `target <T>
     depends on <id>, whose kit is checked by its <P> plugin: add .plugin(name: "<P>", package: "<id>") to its
-    plugins:`. A target named `--unlinted` is not exempt: that line spares it TypedHTML's body rules, which would
-    refuse code that builds no page, while a kit's plugin judges only the kit's own names and costs such a target
-    nothing (that server (24) met an unlinted target that came to depend on ciderui pass). One the reader cannot follow
-    is listed as not judged. `Tests/testdata/PluginKit` is a kit for the fixture.
+    plugins: (or, where the manifest gives that dependency a name: of its own, that name as the package:)`. The id is the
+    end of the kit's address or folder, which SwiftPM refuses as the `package:` of a dependency with a `name:`; that name
+    no run is told, as SwiftPM tells a plugin a package's id and the name its own manifest declares, and the site's
+    manifest gives it to the kit's plugin only where another target applies that already. A target named `--unlinted` is
+    not exempt: that line spares it TypedHTML's body rules, which would refuse code that builds no page, while a kit's
+    plugin judges only the kit's own names and costs such a target nothing (that server (24) met an unlinted target that
+    came to depend on ciderui pass). One the reader cannot follow is listed as not judged. `Tests/testdata/PluginKit` is
+    a kit for the fixture.
 
 61. **A refusal's logged text holds no value from the page.** `Rendered.refusals` are logged in production (53, the
     README's `log.error("\(refusal)")`), but a refusal quoted the value it refused (`Words "…" are empty`, `ID "two

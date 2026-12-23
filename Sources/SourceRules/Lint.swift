@@ -437,7 +437,7 @@ package func lint(
         case .unread(let why): notJudged.append("\(need.target) for \(need.plugin): \(why)")
         case .omitted:
           findings.append(
-            "\(manifest.path):\(other.line): error: target \(need.target) depends on \(need.package), whose kit is checked by its \(need.plugin) plugin: add .plugin(name: \"\(need.plugin)\", package: \"\(need.package)\") to its plugins:"
+            "\(manifest.path):\(other.line): error: target \(need.target) depends on \(need.package), whose kit is checked by its \(need.plugin) plugin: add .plugin(name: \"\(need.plugin)\", package: \"\(need.package)\") to its plugins: (or, where the manifest gives that dependency a name: of its own, that name as the package:)"
           )
         }
       }
