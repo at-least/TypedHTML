@@ -802,8 +802,13 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `.plugin(name: "TypedHTMLLint"`, each constant it names (in its `name:` too) read where it stands, as decision 46
     reads settings, or a `for <t> in package.targets { <t>.plugins = … }` gives it to the target. It refuses each that
     does not, at its `name:` line: `<path>/Package.swift:<line>: error: target <T> builds without the TypedHTMLLint
-    plugin: add .plugin(name: "TypedHTMLLint", package: "TypedHTML") to its plugins:, or name it in
-    typedhtml-lint.txt as --unlinted <T>: <why it builds no page>`. A target that builds no page (a generator, the lint's
+    plugin: add .plugin(name: "TypedHTMLLint", package: "<P>") to its plugins:, or name it in
+    typedhtml-lint.txt as --unlinted <T>: <why it builds no page>`. `<P>` is the `package:` that the manifest gives the
+    plugin of the target whose run judges, as SwiftPM has just taken that word: it is the end of the address the
+    dependency is taken from, or the `name:` the manifest gives it, so a word fixed in the tool, or the package's id in the
+    build, is one SwiftPM refuses in some manifests. Where the reader does not follow that `package:`, or the manifest
+    has two words for it (a `?:`, a constant of each branch of an `#if`), the refusal names no word, but the target whose
+    plugin has it and that target's line. A target that builds no page (a generator, the lint's
     own tests) is a line of `typedhtml-lint.txt`, `--unlinted <target>: <reason>`, refused at its line without a reason, naming no `.target`, `.executableTarget` or
     `.testTarget` of the manifest (a target removed, or a `.binaryTarget`, which is not checked; taken when a target's
     name is not read, as it may be that one), or naming one that applies the plugin (a line no longer true); a passing

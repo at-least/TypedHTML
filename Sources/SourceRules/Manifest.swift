@@ -153,7 +153,11 @@ private func expression(_ tokens: [Token], from start: Int) -> ArraySlice<Token>
   var end = start
   while end < tokens.count {
     let text = tokens[end].code
-    if depth == 0 && (text == "," || (end > start && statementKeywords.contains(text))) { break }
+    if depth == 0
+      && ([",", ";"].contains(text) || (end > start && statementKeywords.contains(text)))
+    {
+      break
+    }
     if ["(", "[", "{"].contains(text) { depth += 1 }
     if [")", "]", "}"].contains(text) {
       depth -= 1
@@ -179,14 +183,20 @@ private func setsWarningsAsErrors(_ settingsText: String) -> Bool {
     || unconditionedFlags(in: settingsText).contains("\"-warnings-as-errors\"")
 }
 
-/// The expression's text, each constant it names replaced where it stands by its own expression's text; `unread` when
-/// it names a word no `let` or `var` declares (a function, a loop's variable) or a constant reached from itself. An
-/// argument label and an implicit member are no constant's name; a member named through its type (`Settings.strict`)
-/// is.
-private func resolved(_ value: ArraySlice<Token>, in tokens: [Token]) -> (
-  text: String, unread: Bool
-) {
+private struct Resolved {
+  let text: String
+  /// It names a word no `let` or `var` declares (a function, a loop's variable) or a constant reached from itself.
+  let unread: Bool
+  /// It names a constant the manifest gives a value at more than one place (each branch of an `#if`, an assignment
+  /// after its `var`), of which `text` has the first.
+  let severalValues: Bool
+}
+
+/// The expression's text, each constant it names replaced where it stands by its own expression's text. An argument
+/// label and an implicit member are no constant's name; a member named through its type (`Settings.strict`) is.
+private func resolved(_ value: ArraySlice<Token>, in tokens: [Token]) -> Resolved {
   var unread = false
+  var severalValues = false
   func substituted(_ value: ArraySlice<Token>, reaching: Set<String>) -> String {
     var written = ""
     for index in value.indices {
@@ -208,13 +218,23 @@ private func resolved(_ value: ArraySlice<Token>, in tokens: [Token]) -> (
         written += token.text
         continue
       }
+      if placesGivingAValue(to: token.text, in: tokens) > 1 { severalValues = true }
       written += substituted(
         statement(tokens, from: equals + 1), reaching: reaching.union([token.text]))
     }
     return written
   }
   let read = substituted(value, reaching: [])
-  return (read, unread)
+  return Resolved(text: read, unread: unread, severalValues: severalValues)
+}
+
+/// At how many places a constant of this name is declared or, where it is a `var`, assigned.
+private func placesGivingAValue(to name: String, in tokens: [Token]) -> Int {
+  tokens.indices.dropFirst().dropLast().count {
+    tokens[$0].code == name
+      && (["let", "var"].contains(tokens[$0 - 1].code)
+        || ["=", "+="].contains(tokens[$0 + 1].code))
+  }
 }
 
 private func isImplicitMember(_ index: Int, in tokens: [Token]) -> Bool {
@@ -240,10 +260,17 @@ package struct ManifestTarget: Equatable, Sendable {
   }
 
   package enum Lint: Equatable, Sendable {
-    case applied
+    /// With the `package:` its `.plugin(name:package:)` is given, the word by which SwiftPM knows the plugin's package
+    /// in this manifest; `nil` when that is no literal, nor a constant the reader follows to one, when the manifest has
+    /// more than one word for it, or when none is given, as only in the package that declares the plugin.
+    case applied(package: String?)
     case omitted
     /// Neither refused nor taken as applying it, with the reason the reporting run's summary gives.
     case unread(String)
+
+    package var isApplied: Bool {
+      if case .applied = self { true } else { false }
+    }
   }
 
   /// `nil` when its `name:` is no literal, nor a constant the reader follows to one.
@@ -255,6 +282,28 @@ package struct ManifestTarget: Equatable, Sendable {
 
 /// The text a `plugins:` list holds, spaces left out, where it applies the plugin of this name.
 private func pluginText(_ plugin: String) -> String { ".plugin(name:\"\(plugin)\"" }
+
+/// `.applied` where the resolved text holds a call of `lintPluginText`, `nil` where it holds none.
+private func applied(_ read: Resolved, lintPluginText: String) -> ManifestTarget.Lint? {
+  let calls = read.text.ranges(of: lintPluginText)
+  guard !calls.isEmpty else { return nil }
+  // A choice between two calls (`local ? … : …`) has a word for each.
+  let packages = Set(calls.map { package(after: $0.upperBound, in: read.text) })
+  return .applied(
+    package: packages.count == 1 && !read.severalValues ? packages.first ?? nil : nil)
+}
+
+/// The literal a `.plugin(name:` call's `package:` is given; `nil` where it is given more than a literal (a sum, an
+/// interpolation's tokens), or nothing.
+private func package(after name: String.Index, in text: String) -> String? {
+  let label = ",package:\""
+  let rest = text[name...]
+  guard rest.hasPrefix(label) else { return nil }
+  let word = rest.dropFirst(label.count).prefix { $0 != "\"" }
+  let end = text[word.endIndex...].dropFirst()
+  return end.hasPrefix(")") || end.hasPrefix(",)") ? String(word) : nil
+}
+
 private let callKinds: [String: ManifestTarget.Kind] = [
   "target": .regular, "executableTarget": .executable, "testTarget": .test,
 ]
@@ -272,17 +321,17 @@ package func manifestTargets(_ manifest: String, plugin: String = "TypedHTMLLint
     var lint: ManifestTarget.Lint = .omitted
     if let plugins = call.arguments["plugins"] {
       let read = resolved(plugins, in: tokens)
-      if read.text.contains(lintPluginText) {
-        lint = .applied
+      if let applied = applied(read, lintPluginText: lintPluginText) {
+        lint = applied
       } else if read.unread {
         lint = .unread("its plugins: names what the reader does not follow")
       }
     }
     let given = loops.compactMap { $0(call.name, call.kind) }
-    if lint != .applied, let loop = given.first(where: { $0 == .applied }) ?? given.first {
+    if !lint.isApplied, let loop = given.first(where: \.isApplied) ?? given.first {
       lint = loop
     }
-    if call.name == nil && lint != .applied {
+    if call.name == nil && !lint.isApplied {
       lint = .unread("its name: is no literal the reader follows")
     }
     if call.underIf {
@@ -292,7 +341,7 @@ package func manifestTargets(_ manifest: String, plugin: String = "TypedHTMLLint
   }
 }
 
-private func literal(_ read: (text: String, unread: Bool)) -> String? {
+private func literal(_ read: Resolved) -> String? {
   guard !read.unread, read.text.count >= 2, read.text.first == "\"", read.text.last == "\"" else {
     return nil
   }
@@ -315,16 +364,15 @@ private func pluginLoops(_ loops: [TargetLoop], tokens: [Token], lintPluginText:
     let named = loop.body.indices.dropFirst().contains {
       tokens[$0].code == "plugins" && tokens[$0 - 1].code == "." && tokens[$0 + 1].code != ":"
     }
-    guard named, read.text.contains(lintPluginText) || namesAnUnreadPlugin(read.text) else {
-      return nil
-    }
-    guard read.text.contains(lintPluginText),
+    let applied = applied(read, lintPluginText: lintPluginText)
+    guard named, applied != nil || namesAnUnreadPlugin(read.text) else { return nil }
+    guard let applied,
       unconditionalAssignment(of: "plugins", in: loop.body, variable: loop.variable, tokens: tokens)
         != nil
     else { return { _, _ in unread } }
     return { name, kind in
       switch loop.reaches(name: name, kind: kind) {
-      case true?: .applied
+      case true?: applied
       case false?: nil
       case nil: unread
       }

@@ -4,10 +4,12 @@ import Testing
 
 // Decision 47.
 
-private let lintPlugin = ".plugin(name: \"TypedHTMLLint\", package: \"TypedHTML\")"
+private let lintPlugin = ".plugin(name: \"TypedHTMLLint\", package: \"typed-html\")"
 
 private func read(_ manifest: String) -> [String] {
-  manifestTargets(manifest).map { "\($0.name ?? "-"):\($0.line) \($0.lint)" }
+  manifestTargets(manifest).map {
+    "\($0.name ?? "-"):\($0.line) \($0.lint.isApplied ? "applied" : "\($0.lint)")"
+  }
 }
 
 @Test func eachTargetIsReadWithWhetherItAppliesThePlugin() {
@@ -38,11 +40,11 @@ func aStringSpelledAsAMarkIsReadAsNone(value: String) {
         .target(
           name: "Site",
           swiftSettings: [.define("MARK", to: "\(value)"), .treatAllWarnings(as: .error)],
-          plugins: [.plugin(name: "TypedHTMLLint", package: "TypedHTML")])
+          plugins: [.plugin(name: "TypedHTMLLint", package: "typed-html")])
       ]
     )
     """
-  #expect(manifestTargets(manifest).map(\.lint) == [.applied])
+  #expect(manifestTargets(manifest).map(\.lint) == [.applied(package: "typed-html")])
   #expect(warningsAsErrors(manifest: manifest, target: "Site") == .set)
 }
 
@@ -92,7 +94,7 @@ func aPluginLoopUnderIfDoesNotApplyThePlugin(loop: String) {
     )
     \(loop)
     """
-  #expect(manifestTargets(text).map(\.lint) != [.applied])
+  #expect(manifestTargets(text).map(\.lint.isApplied) == [false])
 }
 
 /// Only the target's own arguments count: not a dependency's or a product's `name:`, nor a nested list's.
@@ -103,7 +105,7 @@ func aPluginLoopUnderIfDoesNotApplyThePlugin(loop: String) {
       targets: [
         .target(
           name: "Site",
-          dependencies: [.target(name: "Kit"), .product(name: "TypedHTML", package: "TypedHTML")],
+          dependencies: [.target(name: "Kit"), .product(name: "TypedHTML", package: "typed-html")],
           swiftSettings: [.define("X", .when(platforms: [.linux]))]),
         .target(name: "Kit"),
       ]
@@ -158,8 +160,8 @@ func aPluginLoopUnderIfDoesNotApplyThePlugin(loop: String) {
     let package = Package(
       name: "site",
       targets: [
-        .target(name: siteName, plugins: [.plugin(name: lintName, package: "TypedHTML")]),
-        .target(name: "Gen", plugins: [.plugin(name: pluginName(), package: "TypedHTML")]),
+        .target(name: siteName, plugins: [.plugin(name: lintName, package: "typed-html")]),
+        .target(name: "Gen", plugins: [.plugin(name: pluginName(), package: "typed-html")]),
       ]
     )
     """
@@ -294,8 +296,100 @@ private func run(
     ])
 }
 
-private func refusal(_ target: String, line: Int) -> String {
-  "/p/Package.swift:\(line): error: target \(target) builds without the TypedHTMLLint plugin: add \(lintPlugin) to its plugins:, or name it in typedhtml-lint.txt as --unlinted \(target): <why it builds no page>"
+private func refusal(_ target: String, line: Int, package: String = "typed-html") -> String {
+  "/p/Package.swift:\(line): error: target \(target) builds without the TypedHTMLLint plugin: add .plugin(name: \"TypedHTMLLint\", package: \"\(package)\") to its plugins:, or name it in typedhtml-lint.txt as --unlinted \(target): <why it builds no page>"
+}
+
+/// A site whose target Tool applies no plugin and whose Site, at line 8, is given `plugins`.
+private func site(before: String = "", plugins: String, after: String = "") -> String {
+  """
+  let strict: [SwiftSetting] = [.treatAllWarnings(as: .error)]
+  \(before)
+  let package = Package(
+    name: "site",
+    targets: [
+      .testTarget(name: "SiteTests", plugins: [.plugin(name: "TypedHTMLLint", package: tests())]),
+      .executableTarget(name: "Tool"),
+      .target(name: "Site", swiftSettings: strict\(plugins)),
+    ]
+  )
+  \(after)
+  """
+}
+
+/// The word SwiftPM knows the package by is the manifest's: the end of the address it is taken from, or the `name:` the
+/// manifest gives the dependency. So the line to add has the word the plugin of the target that judges is given.
+@Test(arguments: [
+  (
+    site(plugins: ", plugins: [.plugin(name: \"TypedHTMLLint\", package: \"typed-html\")]"),
+    "typed-html"
+  ),
+  (
+    site(plugins: ", plugins: [.plugin(name: \"TypedHTMLLint\", package: \"TypedHTML\")]"),
+    "TypedHTML"
+  ),
+  (
+    site(
+      plugins:
+        ", plugins: [.plugin(name: \"CiderLint\", package: \"cider-ui\"), .plugin(name: \"TypedHTMLLint\", package: \"typed-html\",)]"
+    ), "typed-html"
+  ),
+  (
+    site(
+      before: "let library = \"typed-html\"",
+      plugins: ", plugins: [.plugin(name: \"TypedHTMLLint\", package: library)]"), "typed-html"
+  ),
+  (
+    site(
+      before:
+        "let library = \"typed-html\"; let lint: [Target.PluginUsage] = [.plugin(name: \"TypedHTMLLint\", package: library)]",
+      plugins: ", plugins: lint"), "typed-html"
+  ),
+  (
+    site(
+      plugins: "",
+      after:
+        "for target in package.targets where target.name == \"Site\" {\n  target.plugins = [.plugin(name: \"TypedHTMLLint\", package: \"typed-html\")]\n}"
+    ), "typed-html"
+  ),
+])
+func theRefusalOfATargetWithoutThePluginNamesThePackageAsTheManifestDoes(
+  manifest: String, package: String
+) throws {
+  #expect(
+    try run("Site", manifest: manifest).findings == [refusal("Tool", line: 7, package: package)])
+}
+
+/// No word is guessed where the reader does not follow the one the manifest gives, or finds two: the refusal says whose
+/// it is.
+@Test(arguments: [
+  site(
+    plugins:
+      ", plugins: [local ? .plugin(name: \"TypedHTMLLint\", package: \"TypedHTML\") : .plugin(name: \"TypedHTMLLint\", package: \"typed-html\")]"
+  ),
+  site(
+    before: "var library = \"TypedHTML\"; if !local { library = \"typed-html\" }",
+    plugins: ", plugins: [.plugin(name: \"TypedHTMLLint\", package: library)]"),
+  site(
+    plugins: ", plugins: [.plugin(name: \"TypedHTMLLint\", package: library)]",
+    after:
+      "#if os(Linux)\nlet library = \"TypedHTML\"\n#else\nlet library = \"typed-html\"\n#endif"),
+  site(plugins: ", plugins: [.plugin(name: \"TypedHTMLLint\", package: library())]"),
+  site(
+    before: "let library = \"typed\"",
+    plugins: ", plugins: [.plugin(name: \"TypedHTMLLint\", package: \"\\(library)-html\")]"),
+  site(plugins: ", plugins: [.plugin(name: \"TypedHTMLLint\", package: \"typed\" + \"-html\")]"),
+  site(
+    plugins: "",
+    after:
+      "for target in package.targets where target.name == \"Site\" {\n  target.plugins = [.plugin(name: \"TypedHTMLLint\", package: library())]\n}"
+  ),
+])
+func theRefusalOfATargetWithoutThePluginSaysWhosePackageItCouldNotRead(manifest: String) throws {
+  #expect(
+    try run("Site", manifest: manifest).findings == [
+      "/p/Package.swift:7: error: target Tool builds without the TypedHTMLLint plugin: add .plugin(name: \"TypedHTMLLint\", package: <package>) to its plugins:, where <package> is what the manifest gives this plugin for target Site (/p/Package.swift:8), in its plugins:, in a constant or in a loop over package.targets: write the same, as this lint does not follow it to one name, or name it in typedhtml-lint.txt as --unlinted Tool: <why it builds no page>"
+    ])
 }
 
 /// The first target applying the plugin refuses each that does not, so a build prints each refusal once.
@@ -411,14 +505,14 @@ private func runWithKit(config: String = "") throws -> LintResult {
       name: "site",
       targets: [
         .target(name: "Site", swiftSettings: strict, plugins: lint),
-        .target(name: "Console", plugins: [\(lintPlugin), .plugin(name: "CiderLint", package: "ciderui")]),
+        .target(name: "Console", plugins: [\(lintPlugin), .plugin(name: "CiderLint", package: "cider-ui")]),
         .executableTarget(name: "Seed"),
       ]
     )
     """
   let targets = manifestTargets(text)
   let needs = ["Site", "Console", "Seed"].map {
-    LintTarget.KitPlugin(target: $0, package: "ciderui", plugin: "CiderLint")
+    LintTarget.KitPlugin(target: $0, package: "cider-ui", plugin: "CiderLint")
   }
   return lint(
     [(path: "/p/Sources/Site/Page.swift", text: "func page() {}\n")], partSources: [],
@@ -433,7 +527,7 @@ private func runWithKit(config: String = "") throws -> LintResult {
 /// Decision 60: a target reaching a kit applies the plugin the kit's typedhtml-kit.txt names, an unlinted one too.
 @Test func aTargetReachingAKitWithoutItsPluginIsRefusedUnlintedOrNot() throws {
   let refusal = { (target: String, line: Int) in
-    "/p/Package.swift:\(line): error: target \(target) depends on ciderui, whose kit is checked by its CiderLint plugin: add .plugin(name: \"CiderLint\", package: \"ciderui\") to its plugins:"
+    "/p/Package.swift:\(line): error: target \(target) depends on cider-ui, whose kit is checked by its CiderLint plugin: add .plugin(name: \"CiderLint\", package: \"cider-ui\") to its plugins:"
   }
   #expect(
     try runWithKit().findings == [

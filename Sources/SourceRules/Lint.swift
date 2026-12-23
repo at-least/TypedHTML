@@ -407,10 +407,12 @@ package func lint(
     // Decision 47: one target judges the others, so a build says each refusal once; not a test target when another
     // applies the plugin, as a plain `swift build` builds no test target.
     let targets = manifestTargets(manifest.text)
-    let applying = targets.filter { $0.lint == .applied && $0.name != nil }
-    if (applying.first { $0.kind != .test } ?? applying.first)?.name == target.name {
+    let applying = targets.filter { $0.lint.isApplied && $0.name != nil }
+    if let judging = applying.first(where: { $0.kind != .test }) ?? applying.first,
+      judging.name == target.name
+    {
       // Decision 59: a target whose dependencies do not reach TypedHTML builds no page, and is not judged.
-      for other in targets where other.lint != .applied {
+      for other in targets where !other.lint.isApplied {
         if let name = other.name, !target.usingTypedHTML.contains(name) { continue }
         let name = other.name ?? "\(manifest.path):\(other.line)"
         if let line = other.name.flatMap({ target.config.unlinted[$0] }) {
@@ -419,7 +421,7 @@ package func lint(
           notJudged.append("\(name): \(why)")
         } else {
           findings.append(
-            "\(manifest.path):\(other.line): error: target \(name) builds without the TypedHTMLLint plugin: add .plugin(name: \"TypedHTMLLint\", package: \"TypedHTML\") to its plugins:, or name it in typedhtml-lint.txt as --unlinted \(name): <why it builds no page>"
+            "\(manifest.path):\(other.line): error: target \(name) builds without the TypedHTMLLint plugin: add \(pluginToAdd(as: judging, of: target)), or name it in typedhtml-lint.txt as --unlinted \(name): <why it builds no page>"
           )
         }
       }
@@ -511,6 +513,16 @@ package func lint(
     output.append(summary)
   }
   return LintResult(output: output, findings: findings.map(inDependencyCheckout))
+}
+
+/// Decision 47: the plugin with the `package:` that `judging`, as the manifest has `target`, gives it, which SwiftPM has
+/// just taken, as this is the run of that plugin.
+private func pluginToAdd(as judging: ManifestTarget, of target: LintTarget) -> String {
+  if case .applied(let package?) = judging.lint {
+    return ".plugin(name: \"TypedHTMLLint\", package: \"\(package)\") to its plugins:"
+  }
+  return
+    ".plugin(name: \"TypedHTMLLint\", package: <package>) to its plugins:, where <package> is what the manifest gives this plugin for target \(target.name) (\(target.manifest.path):\(judging.line)), in its plugins:, in a constant or in a loop over package.targets: write the same, as this lint does not follow it to one name"
 }
 
 /// Decision 62: a refusal in a package SwiftPM or Xcode checked out as a dependency is no line its reader can mend
