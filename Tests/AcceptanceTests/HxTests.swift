@@ -105,6 +105,13 @@ import TypedHTML
       })
 }
 
+/// "#" and a scalar that extends it are one Character, and an id's selector all the same.
+@Test func aCSSSelectorOfAnIDThatStartsWithACombiningScalarIsRefused() {
+  let line = #line + 1
+  let div = Div(hx: Hx(target: .css("#\u{301}a")), children: [])
+  #expect(missingRefusal(div, line: line, holding: "names one id: use .id with that id") == nil)
+}
+
 @Test func aCSSSelectorStartingWithAnHtmxKeywordIsRefused() {
   let line = #line + 1
   let div = Div(hx: Hx(target: .css("closest tr")), children: [])
@@ -262,6 +269,109 @@ func aCustomEventsNameIsJudgedAsHtmxReadsIt(name: String) {
   let alone = Div(hx: Hx(trigger: [HxTrigger(.click, from: .element(.closest("tr:not(.a)")))]))
   #expect(alone.render().html == #"<div hx-trigger="click from:closest tr:not(.a)"></div>"#)
   #expect(alone.check() == [])
+}
+
+/// htmx reads a trigger by UTF-16 unit, so a ")", a "}", a comma or a space that a neighbour joins to one Character
+/// still ends the selector or starts another trigger.
+@Test(arguments: [
+  "a, b)\u{301}z,load[alert`1`]",
+  "a,\u{FF9E}[1)},\u{FF9E}=this.alert(1),\u{FF9E}={\u{FF9E}:(1]",
+  "a b}\u{301}", "a\u{600} b)", "a\u{FEFF}b)",
+])
+func aTriggerSelectorIsJudgedAsHtmxReadsIt(selector: String) {
+  let line = #line + 2
+  let triggers = [
+    HxTrigger(.click, target: "\(selector)"),
+    HxTrigger(.click, from: .element(.closest("\(selector)"))),
+  ]
+  for (offset, trigger) in triggers.enumerated() {
+    let div = Div(hx: Hx(trigger: [trigger]), children: [])
+    #expect(missingRefusal(div, line: line + offset, holding: "to its first \")\" or \"}\"") == nil)
+    #expect(div.render().html == "<div></div>")
+  }
+}
+
+/// A space or a comma that one Character hides, and U+FEFF, which htmx's `\s` holds, need parentheses too.
+@Test func aTriggerSelectorsHiddenSpaceOrCommaIsParenthesized() {
+  for selector in ["a\u{600} b", "a,\u{FF9E}b", "a\u{FEFF}b"] {
+    #expect(
+      Div(hx: Hx(trigger: [HxTrigger(.click, target: "\(selector)")]), children: []).render().html
+        == "<div hx-trigger=\"click target:(\(selector))\"></div>")
+  }
+}
+
+/// htmx starts a string at "/" and at a quote, and reads to its next, the triggers after it included.
+@Test(arguments: ["a/b", "[href^='/x]", "[title=\"a]", #"#a\"b"#, #"[title="a\"]"#])
+func aTriggerSelectorThatStartsAStringItDoesNotEndIsRefused(selector: String) {
+  let line = #line + 1
+  let div = Div(hx: Hx(trigger: [HxTrigger(.click, target: "\(selector)")]), children: [])
+  #expect(
+    missingRefusal(
+      div, line: line,
+      ending:
+        "HxTrigger selector \"\(selector)\": htmx starts a string at a \"/\" outside quotes and at a quote with no partner, and reads what follows as its text: name the elements by a class, or by an attribute selector with its value in quotes, such as [id=\"a/b\"]"
+    ) == nil)
+  #expect(div.render().html == "<div></div>")
+}
+
+/// `CSS.escape` writes "a/b" as "a\/b", whose "/" starts a string for htmx all the same.
+@Test func aTriggerFromAnIDHoldingASlashIsRefusedAndLeftOut() {
+  let line = #line + 1
+  let div = Div(hx: Hx(trigger: [HxTrigger(.click, from: .element(.id("a/b")))]), children: [])
+  #expect(
+    missingRefusal(div, line: line, holding: ##"HxTrigger selector "#a\/b": htmx starts"##) == nil)
+  #expect(div.render().html == "<div></div>")
+}
+
+@Test func aTriggerSelectorThatBeginsWithABracketIsRefused() {
+  for selector in ["(a)", "{a}", "(a b", "'{'a", "\"(\"a"] {
+    let line = #line + 1
+    let div = Div(hx: Hx(trigger: [HxTrigger(.click, target: "\(selector)")]), children: [])
+    #expect(
+      missingRefusal(
+        div, line: line,
+        ending:
+          "HxTrigger selector \"\(selector)\": begin it with an element's name, a class or an attribute selector: one that begins with \"(\" or \"{\", or with a string that holds either, htmx reads to its first \")\" or \"}\""
+      ) == nil)
+    #expect(div.render().html == "<div></div>")
+  }
+}
+
+@Test func aTriggerSelectorWhoseStringsEndIsWritten() {
+  let line =
+    #"<div hx-trigger="click target:[href=&quot;/a&quot;], click target:([title='a, b'] i)"></div>"#
+  let div = Div(
+    hx: Hx(trigger: [
+      HxTrigger(.click, target: #"[href="/a"]"#), HxTrigger(.click, target: "[title='a, b'] i"),
+    ]), children: [])
+  #expect(div.render().html == line)
+  #expect(div.check() == [])
+}
+
+/// htmx splits hx-swap by JavaScript's `\s`, and what follows a space is a modifier of its own.
+@Test func aScrollSelectorsHiddenSpaceIsRefusedAndLeftOut() {
+  for selector in ["a\u{600} show:none", "a\u{FEFF}show:none"] {
+    let line = #line + 1
+    let div = Div(hx: Hx(swap: HxSwap(.innerHTML, scroll: .topOf("\(selector)"))), children: [])
+    #expect(missingRefusal(div, line: line, holding: "htmx splits hx-swap at each space") == nil)
+    #expect(div.render().html == #"<div hx-swap="innerHTML"></div>"#)
+  }
+}
+
+/// htmx trims a selector by JavaScript's whitespace, U+FEFF among it, before it looks for its keyword.
+@Test func aSelectorIsBlankOrAKeywordsAsHtmxTrimsIt() {
+  let line = #line + 1
+  let keyword = Div(hx: Hx(target: .css("\u{FEFF}closest tr")), children: [])
+  #expect(missingRefusal(keyword, line: line, holding: "use .closest") == nil)
+  let blank = Div(hx: Hx(target: .closest("\u{FEFF}")), children: [])
+  #expect(missingRefusal(blank, line: line + 2, holding: "give the selector") == nil)
+}
+
+/// htmx ends the filter at a "]" that a scalar extends too.
+@Test func aFiltersBracketWithAnAccentIsRefused() {
+  let line = #line + 1
+  let input = Input(name: "q", hx: Hx(trigger: [HxTrigger(.input, filter: "a]\u{301}b")]))
+  #expect(missingRefusal(input, line: line, holding: "to its first \"]\"") == nil)
 }
 
 /// htmx would read "form:top" as a modifier of its own, one it does not know, and scroll to nothing.

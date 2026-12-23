@@ -72,7 +72,7 @@ package func formNameRefusal(_ value: String) -> RefusalText? {
 
 /// Decision 58: the filter is a StaticString, the code's own, so the words quote it.
 package func hxTriggerFilterRefusal(_ text: String) -> RefusalText? {
-  !isBlank(text) && !text.contains("]")
+  !isBlank(text) && !text.utf8.contains(UInt8(ascii: "]"))
     ? nil
     : RefusalText(
       "HxTrigger filter \(code: text.debugDescription): htmx reads the filter to its first \"]\": give a condition holding none, such as \"this.value!==''\""

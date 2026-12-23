@@ -302,7 +302,7 @@ public struct CSSSelector: Hashable, Sendable, ExpressibleByStringInterpolation 
 
   func check(into found: inout Refusals) {
     found.require(
-      ![[], ["#"]].contains(value.split(whereSeparator: \.isWhitespace)), "CSSSelector",
+      !["", "#"].contains(htmxWords(value).joined(separator: " ")), "CSSSelector",
       .quoted(value),
       ": give the selector, as in \"tr\"")
   }
@@ -313,7 +313,8 @@ public struct CSSSelector: Hashable, Sendable, ExpressibleByStringInterpolation 
 
   /// A selector that is `#id` alone: an element an `ID` names (decision 6).
   var namesOneID: Bool {
-    value.hasPrefix("#") && value != "#" && !value.contains(where: \.isWhitespace)
+    value.unicodeScalars.first == "#" && value != "#"
+      && !value.unicodeScalars.contains(where: isHtmxSpace)
       && value.utf8.dropFirst().allSatisfy { $0 >= 0x80 || isCSSNameByte($0) }
   }
 }
@@ -325,16 +326,53 @@ private func modifierText(_ selector: String) -> String {
 }
 
 private func needsParentheses(_ selector: String) -> Bool {
-  selector.contains { $0.isWhitespace || $0 == "," }
+  selector.unicodeScalars.contains { isHtmxSpace($0) || $0 == "," }
 }
 
-/// htmx 2.0.11 reads parentheses to the first ")" or "}", so a selector that needs them and holds either is cut there.
+/// Refuses a selector that htmx 2.0.11 would not read to its end, so that what it reads next is the trigger's own words
+/// and never the selector's: its text may be a page's data, and a trigger of its own there has a filter that runs as
+/// script. Judged by scalar, as `HxEvent.custom`'s name is.
 private func checkModifier(_ selector: String, into found: inout Refusals) {
-  found.require(
-    !needsParentheses(selector) || !selector.contains { $0 == ")" || $0 == "}" },
-    "HxTrigger selector", .quoted(selector),
-    ": htmx reads a selector with a space or a comma to its first \")\" or \"}\": give each selector an HxTrigger of its own, or name the elements by a class"
-  )
+  let scalars = selector.unicodeScalars
+  func refuse(_ fix: Wording) {
+    found.refuse("HxTrigger selector", .quoted(selector), fix)
+  }
+  if let first = scalars.first, ["(", "{", "\"", "'"].contains(first) {
+    refuse(
+      ": begin it with an element's name, a class or an attribute selector: one that begins with \"(\" or \"{\", or with a string that holds either, htmx reads to its first \")\" or \"}\""
+    )
+  } else if !endsItsStrings(selector) {
+    refuse(
+      ": htmx starts a string at a \"/\" outside quotes and at a quote with no partner, and reads what follows as its text: name the elements by a class, or by an attribute selector with its value in quotes, such as [id=\"a/b\"]"
+    )
+  } else if needsParentheses(selector) && scalars.contains(where: { $0 == ")" || $0 == "}" }) {
+    refuse(
+      ": htmx reads a selector with a space or a comma to its first \")\" or \"}\": give each selector an HxTrigger of its own, or name the elements by a class"
+    )
+  }
+}
+
+/// Whether each string htmx's `tokenizeString` starts in the selector ends in it: a quote's at its next, but one after a
+/// "\\". A "/" starts one too, and none that a selector holds outside quotes is CSS's but an escaped one (`a\/b`), so it
+/// is never let start one.
+private func endsItsStrings(_ selector: String) -> Bool {
+  var quote: Unicode.Scalar?
+  var isEscaped = false
+  for scalar in selector.unicodeScalars {
+    guard let open = quote else {
+      if scalar == "/" { return false }
+      if scalar == "\"" || scalar == "'" { quote = scalar }
+      continue
+    }
+    if isEscaped {
+      isEscaped = false
+    } else if scalar == "\\" {
+      isEscaped = true
+    } else if scalar == open {
+      quote = nil
+    }
+  }
+  return quote == nil
 }
 
 /// htmx's extended CSS selector.
@@ -394,9 +432,8 @@ public enum HxSelector: Hashable, Sendable {
 
   private func checkCSS(_ selector: CSSSelector, into found: inout Refusals) {
     selector.check(into: &found)
-    let words = selector.value.split(whereSeparator: \.isWhitespace)
     // The keyword is the table's key, which the selector's first word equals.
-    if let first = words.first, let index = htmxKeywords.index(forKey: String(first)) {
+    if let first = htmxWords(selector.value).first, let index = htmxKeywords.index(forKey: first) {
       let (keyword, fix) = htmxKeywords[index]
       found.refuse(
         "HxSelector.css", .argument(selector.value),
@@ -456,7 +493,7 @@ private func scrollModifier(
 ) -> String? {
   switch place {
   case .topOf(let selector), .bottomOf(let selector):
-    guard !selector.value.contains(where: \.isWhitespace) else {
+    guard !selector.value.unicodeScalars.contains(where: isHtmxSpace) else {
       found.refuse(
         "HxSwap \(name) selector", .quoted(selector.value),
         ": htmx splits hx-swap at each space: give a selector holding none, such as the element's id (\"#results\"), a class or \"main>form\""
@@ -856,6 +893,10 @@ public enum HxSyncStrategy: String, Sendable {
 /// a scalar that joins it (U+0600), and is then no whitespace.
 private func isHtmxSpace(_ scalar: Unicode.Scalar) -> Bool {
   scalar == "\u{FEFF}" || scalar.properties.isWhitespace && scalar != "\u{85}"
+}
+
+private func htmxWords(_ text: String) -> [String] {
+  text.unicodeScalars.split(whereSeparator: isHtmxSpace).map { String($0) }
 }
 
 /// Nil when refused (decision 53): the modifier is left out, as the time written would not be the one given.

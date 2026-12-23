@@ -199,7 +199,11 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     judged as htmx reads it, by UTF-16 unit and JavaScript's `\s` (U+FEFF among it), so by scalar and never by `Character`: a `[`
     with a scalar that extends it is one `Character` that equals no `[`, and starts a filter all the same. A custom event's
     name holds none of what ends it there (whitespace, a comma, `[`) or starts a string (`/`, a quote), and is not `every`,
-    which htmx reads as a poll whose filter starts at the next `[`.
+    which htmx reads as a poll whose filter starts at the next `[`. The selector of a
+    trigger's `from:` or `target:` is one that htmx reads to its end, in parentheses where it holds whitespace or a comma,
+    so its text never becomes a modifier, a filter or a trigger of its own; refused are one that needs the parentheses and
+    holds a `)` or a `}`, at which they end, one with a `/` outside quotes or a quote with no partner (an id `a/b` too,
+    which `CSS.escape` writes `a\/b`), and one that begins with `(`, `{` or a quote.
     `hx-on*` is not taken (inline script): `attributes:` refuses it, and `dataset:` `data-hx-on*`, as an event
     handler, its fix a Script file, which `hx:` is not, and the listener the file adds, the attribute's event read
     as hx-on.html writes it (`hx-on::after-request` names `addEventListener("htmx:after-request", …)`). The htmx
@@ -1013,8 +1017,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     empty; an htmx timing
     refused (negative, part of a millisecond, past a browser timer's 24.8 days), whose milliseconds would overflow or
     wrap; an `HxSwap`'s `scroll:` or `show:` whose selector is blank or holds a space, at which htmx splits `hx-swap`; an
-    `HxTrigger` refused whole, as `every 0s` polls with no gap and a custom event's `[` starts a filter htmx
-    runs as script; and an element's children when it holds 128 levels (31's cap), so freeing a tree, which recurses,
+    `HxTrigger` refused whole, as `every 0s` polls with no gap, and what follows a custom event's `[`, or a selector that
+    htmx ends early (27), may be a filter, which htmx runs as script; and an element's children when it holds 128 levels (31's cap), so freeing a tree, which recurses,
     fits a 128 KB thread whatever the data (a tree 1,000 deep keeps its top 104 levels, the rest cut where each 128
     ended). Its children are the field of a whole content category, by which a tree of any depth nests: a `Video`'s
     `fallback` and a `Ruby`'s `base` as much as a `Div`'s `children`. Its other fields (a `caption`, a `summary`) are
