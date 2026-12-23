@@ -55,6 +55,20 @@ private func missing(_ id: String, path: String) -> String {
   #expect(lines(page) == [])
 }
 
+/// parsing.html reads a character reference by code point, whatever stands beside it: U+0600 before its "&" and U+0301
+/// after its ";" each join it to one Character.
+@Test func anIDInRawWhoseReferenceTouchesACombiningScalarIsRead() {
+  let page = document([
+    Raw(
+      reason: "a vendor's widget",
+      html: "<i id=\"\u{600}&amp;a\"></i><i id=\"b&amp;\u{301}\"></i>"),
+    P(children: [
+      Label(for: "\u{600}&a", children: ["A"]), Label(for: "b&\u{301}", children: ["B"]),
+    ]),
+  ])
+  #expect(lines(page) == [])
+}
+
 @Test func anIDInRawsCommentScriptOrTemplateIsNotOne() {
   let page = document([
     Raw(

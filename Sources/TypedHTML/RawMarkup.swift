@@ -136,23 +136,23 @@ private func asciiLowercasedString(_ bytes: [UInt8]) -> String {
   String(decoding: bytes.map(asciiLowercased), as: UTF8.self)
 }
 
+/// By scalar, as parsing.html reads them: a "&" or a ";" that its neighbour joins to one Character is one all the same.
 private func decodedCharacterReferences(_ value: String) -> String {
-  guard value.contains("&") else { return value }
-  var out = ""
-  var rest = Substring(value)
+  var out = String.UnicodeScalarView()
+  var rest = value.unicodeScalars[...]
   while let ampersand = rest.firstIndex(of: "&") {
     out += rest[..<ampersand]
-    rest = rest[rest.index(after: ampersand)...]
+    rest = rest[ampersand...].dropFirst()
     let reference = rest.prefix { $0 != ";" && $0 != "&" }
     let after = rest[reference.endIndex...]
-    if after.hasPrefix(";"), let text = referencedText(reference) {
-      out += text
+    if after.first == ";", let text = referencedText(Substring(reference)) {
+      out += text.unicodeScalars
       rest = after.dropFirst()
     } else {
-      out += "&"
+      out.append("&")
     }
   }
-  return out + rest
+  return String(out + rest)
 }
 
 /// What `reference`, the text between "&" and ";", stands for, or nil when it is no reference read here.

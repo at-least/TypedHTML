@@ -719,8 +719,8 @@ func referenceRule(_ visit: Visit, ids: Set<String>) -> [Broken] {
         ", which no element has",
         fix: "give the element it means that id, or drop the reference"))
   }
-  if let href = visit.element["href"], href.hasPrefix("#") {
-    let fragment = String(href.dropFirst())
+  if let href = visit.element["href"], href.unicodeScalars.first == "#" {
+    let fragment = String(href.unicodeScalars.dropFirst())
     let decoded = percentDecoded(fragment)
     guard
       !fragment.isEmpty && !ids.contains(fragment) && !ids.contains(decoded)

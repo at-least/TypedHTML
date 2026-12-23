@@ -335,6 +335,18 @@ private func document(head: [any Metadata] = [], _ body: [any Flow]) -> Document
     ])
 }
 
+/// url.html parses a URL by code point: a fragment starts at a "#" that U+0301 joins to one Character too.
+@Test func aFragmentLinkThatStartsWithACombiningScalarIsJudged() {
+  let page = document([
+    P(id: "\u{301}a", children: ["A"]), A(href: "#\u{301}a", children: ["A"]),
+    A(href: "#\u{301}b", children: ["B"], fileID: "Pages/Jobs.swift", line: 42),
+  ])
+  #expect(
+    lines(page) == [
+      "Pages/Jobs.swift:42: body > a:nth-of-type(2): href \"#\u{301}b\" names an id no element has: give the element it means the id it names, percent-decoded, or link elsewhere"
+    ])
+}
+
 @Test func aTemplatesContentsAreAFragmentOfTheirOwn() {
   let page = document([
     Span(id: "row", children: []),
