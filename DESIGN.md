@@ -1030,7 +1030,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     it was given and escaped, which cannot end a tag or an element, a `noscript` whose content the parser reads as raw
     text included (12): an id holding a space, a blank title, `nan` in SVG. What could break the markup, or would do what the refusal is there to stop, is not stored: an attribute that
     `attributes:` or `dataset:` refuses (a name that could end the tag, one a parameter writes, one whose value runs as
-    script or is a document, one given twice); a URL of the scheme `javascript`, for which `about:invalid` is stored (67); a script's or style's source that would end its element or a `noscript` around it (29), stored
+    script or is a document, one given twice); a URL of the scheme `javascript`, for which `about:invalid` is stored, or nothing for a `Base` (67); a script's or style's source that would end its element or a `noscript` around it (29), stored
     empty; an htmx timing
     refused (negative, part of a millisecond, past a browser timer's 24.8 days), which htmx would misread or a browser wrap; an `HxSwap`'s `scroll:` or `show:` whose selector is blank or holds a space, at which htmx splits `hx-swap`; an
     `HxTrigger` refused whole, as `every 0s` polls with no gap, and what follows a custom event's `[`, or a selector that
@@ -1313,7 +1313,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     (css-values-4, appendix B: "a non-existent document with a generic error condition") is safe in the places
     that cannot be left out: a link, a form or a frame goes to no document, a `Script` or a
     picture loads nothing, and htmx sends no request, as it is of another origin. A refused `pushURL:` is written as `false`, htmx's word for none, as
-    htmx hands a URL to `history.pushState` before it swaps the response in, and that throws for one of another origin. Not `""` or `"#"`, which are the page
+    htmx hands a URL to `history.pushState` before it swaps the response in, and that throws for one of another origin. A `Base` is written without its `href`: `about:invalid` parses, so
+    "set the frozen base URL" would keep it, and no relative address of the page would resolve; with none the document's own
+    address is the base, as it is where the browser gives up the text itself. Not `""` or `"#"`, which are the page
     itself: a form refused would be sent to it, and a frame would load it within itself. Two refused texts are two
     `URLValue`s: `==` and the hash read the bytes given, as a kit compares a link with the page's address (39).
 

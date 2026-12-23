@@ -432,7 +432,8 @@ public struct FormName: Hashable, Sendable, ExpressibleByStringInterpolation {
 }
 
 /// A URL whose scheme a browser reads as `javascript` is refused by the element that takes it, and `about:invalid` is
-/// written in its place (decision 67). Any other scheme is the site's to judge, before it makes the value.
+/// written in its place, or no `href` for a `Base` (decision 67). Any other scheme is the site's to judge, before it
+/// makes the value.
 public struct URLValue: Hashable, Sendable, ExpressibleByStringLiteral {
   /// What is written.
   let value: String
@@ -474,6 +475,9 @@ public struct URLValue: Hashable, Sendable, ExpressibleByStringLiteral {
   }
 
   var isRefused: Bool { origin?.refused != nil }
+
+  /// For a `Base`, whose `about:invalid` each relative address of its page would be resolved against (decision 67).
+  var unlessRefused: URLValue? { isRefused ? nil : self }
 
   /// The text it was made from, by its bytes: two refused texts are two URLs still.
   private var given: String.UTF8View {

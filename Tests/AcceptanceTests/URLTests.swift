@@ -213,6 +213,20 @@ func aScriptURLThroughAttributesIsRefusedAndLeftOut(name: StaticString, value: S
   #expect(written.check() == [])
 }
 
+/// semantics.html, "set the frozen base URL": `about:invalid` parses, so it would be kept, and no relative address of the
+/// page resolved. With no `href` the document's own address is the base.
+@Test(arguments: scriptURLs)
+func aRefusedBaseURLIsLeftOut(url: String) {
+  let base = Base(href: URLValue(url), target: "_top", fileID: site, line: 42)
+  #expect(
+    base.render().refusals.map(\.withValue) == [
+      "Pages/Jobs.swift:42: URLValue \(url.debugDescription)\(fix)"
+    ])
+  #expect(refusals(base) { $0.check() }.count == 1)
+  #expect(base.render().html == #"<base target="_top">"#)
+  #expect(Base(href: "/docs/").render().html == #"<base href="/docs/">"#)
+}
+
 /// htmx pushes `about:invalid` before it swaps the response in, and the browser throws.
 @Test(arguments: scriptURLs)
 func aRefusedPushURLPushesNothing(url: String) {

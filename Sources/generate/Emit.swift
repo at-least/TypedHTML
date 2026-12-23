@@ -333,6 +333,9 @@ struct Emitter {
           ? "      levels: levels"
           : "      levels: isTooDeep ? \(levels(of: nestedFields(content).filter { !children.contains($0) })) : levels"
       }
+      if element.name == "base" && field.name == "href" {
+        return "      href: href?.unlessRefused"
+      }
       guard field.name == "global" else { return "      \(label): \(field.name)" }
       return "      global: GlobalAttributes(\n"
         + (globalArguments + shared).map { "        \($0)" }.joined(separator: ",\n") + ")"

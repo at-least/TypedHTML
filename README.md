@@ -82,7 +82,7 @@ script or is a document (`onclick`, `hx-on:click`, `hx-vars`, `srcdoc`), or thro
 sees only with `@_spi(Raw) import TypedHTML`.
 
 A `URLValue` of the scheme `javascript:`, which a browser runs as script, is refused where an element takes it, and
-`about:invalid` is written in its place. Every other scheme is the site's to judge: a page that links to an address from
+`about:invalid` is written in its place, or no `href` for a `Base`. Every other scheme is the site's to judge: a page that links to an address from
 its data lets pass the schemes it means (`https:`, `http:`, `mailto:`) before it makes the `URLValue`, and there writes
 something else for the rest, such as the address as text. A `Script`'s `src:` runs whatever address it is given, so it is
 never one from data.

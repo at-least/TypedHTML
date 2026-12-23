@@ -3452,7 +3452,7 @@ public struct Base: Metadata, WalkedNode {
     let levels = 1
     let refused = found.list
     storage = Storage(
-      href: href,
+      href: href?.unlessRefused,
       target: target,
       global: GlobalAttributes(
         id: id,
