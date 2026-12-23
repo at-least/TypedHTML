@@ -75,9 +75,11 @@ git ls-remote --tags --refs --sort=-version:refname https://github.com/at-least/
 The manifest's `.package(` line says `.upToNextMinor`, as a new minor version may refuse what the one before it took.
 
 htmx's attributes are typed too (`hx: Hx(request: .post("/subscribe"), target: .id(email))`), as are ARIA's
-(`aria: ARIA(label: "Close")`, only where ARIA in HTML allows them) and the SVG icon sets draw. What TypedHTML
-does not type is written through `attributes:`, which refuses what it does type, or through `Raw` and `InlineScript`,
-which a file sees only with `@_spi(Raw) import TypedHTML`.
+(`aria: ARIA(label: "Close")`, only where ARIA in HTML allows them) and the SVG icon sets draw. An htmx
+trigger's `filter:` and `HxTrigger.raw`, which htmx may run as script, take a literal alone, never a page's data. What
+TypedHTML does not type is written through `attributes:`, which refuses what it does type and a name whose value runs as
+script or is a document (`onclick`, `hx-on:click`, `hx-vars`, `srcdoc`), or through `Raw` and `InlineScript`, which a file
+sees only with `@_spi(Raw) import TypedHTML`.
 
 Text that names something is `Words` (an `aria-label`, a `title`, an image's alt text, the page's title, a kit's
 label), never empty: `ARIA(label: "")` is refused at its line. Text made at run time becomes Words by `Words(text)`,
