@@ -266,8 +266,9 @@ private func consumerLint(_ source: String, target: Bool = true, kit: String? = 
 }
 
 /// Decision 35: a source whose brackets do not match, as one is while it is written, is read to its end by every
-/// reader, so that the build shows the compiler's error at the bracket and no tool that crashed; and what stands before
-/// the bracket is read as it is written.
+/// reader, so that the build shows the compiler's error at the bracket and no tool that crashed. What stands in no body
+/// that holds the bracket is read as it is written; one that holds it may be given a body size or a shape it has not, at
+/// a line above the bracket, which is let be, as such a file does not compile.
 @Test(arguments: [
   "func f() { ]\n let x = 1 }",
   "func f() { ]\n x in y }",

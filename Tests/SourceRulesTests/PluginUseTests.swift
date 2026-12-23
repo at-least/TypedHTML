@@ -30,25 +30,34 @@ private func read(_ manifest: String) -> [String] {
   #expect(read(text) == ["Kit:4 omitted", "Server:5 applied", "SiteTests:7 applied"])
 }
 
-/// SwiftPM knows a package taken from an address by the address's last part, without `.git` and in lower case, and
-/// refuses a `package:` that names it otherwise.
+/// SwiftPM knows a package taken from an address by the address's last part, in lower case, and refuses a `package:`
+/// that names it otherwise. The version is no number, which would age, and a minor version may break a site, so the
+/// line takes none past the one written.
 @Test func readmesManifestNamesThePackageAsItsAddressDoes() throws {
   let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     .deletingLastPathComponent()
   let readme = try String(contentsOf: root.appending(path: "README.md"), encoding: .utf8)
-  let addresses = readme.matches(of: /\.package\(url: "([^"]+)"/).map { String($0.output.1) }
-  let address = try #require(addresses.first)
-  #expect(addresses.count == 1)
-  let last = try #require(address.split(separator: "/").last)
-  let identity = (last.hasSuffix(".git") ? last.dropLast(4) : last).lowercased()
-  let named = readme.matches(of: /\.(product|plugin)\(name: "[^"]+", package: "([^"]+)"\)/)
-  #expect(Set(named.map(\.output.1)) == ["product", "plugin"])
-  #expect(Set(named.map { String($0.output.2) }) == [identity], "write package: \"\(identity)\"")
+  let address = "https://github.com/at-least/typed-html"
+  let dependencies = readme.matches(of: /\.package\(.*/).map { String($0.output) }
   #expect(
-    readme.matches(of: /package: "/).count == named.count, "a package: this test does not read")
+    dependencies == [".package(url: \"\(address)\", .upToNextMinor(from: \"<newest tag>\"))"])
+  let listings = readme.matches(of: /git ls-remote.*/).map { String($0.output) }
+  #expect(
+    listings == [
+      "git ls-remote --tags --refs --sort=-version:refname \(address) 'refs/tags/[0-9]*'"
+    ])
+  let identity = try #require(address.split(separator: "/").last)
   let manifest = try #require(
     readme.split(separator: "```").first { $0.hasPrefix("swift\n// swift-tools-version") })
   let own = try String(contentsOf: root.appending(path: "Package.swift"), encoding: .utf8)
+  let declared = own.matches(of: #/\.(library|plugin)\(name: "([^"]+)", targets: /#).map {
+    ($0.output.1 == "library" ? "product" : "plugin", $0.output.2)
+  }
+  let allowed = declared.map { ".\($0)(name: \"\($1)\", package: \"\(identity)\")" }
+  let taken = readme.matches(of: #/\.(product|plugin)\(name: .*?\)/#).map { String($0.output.0) }
+  #expect(taken.count == 2)
+  #expect(taken.allSatisfy(allowed.contains), "\(taken): Package.swift declares \(allowed)")
+  #expect(readme.matches(of: /package: "/).count == taken.count, "a package: not read here")
   for line in try [#/swift-tools-version: .*/#, #/platforms: .*/#].map({
     try #require(own.firstMatch(of: $0))
   }) {

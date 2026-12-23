@@ -66,8 +66,13 @@ let package = Package(
   ])
 ```
 
-For `<newest tag>` write the newest version that `git ls-remote --tags https://github.com/at-least/typed-html` lists.
-`.upToNextMinor`, as a new minor version may refuse what the one before it took.
+For `<newest tag>` write the first version that this lists, which is the newest:
+
+```
+git ls-remote --tags --refs --sort=-version:refname https://github.com/at-least/typed-html 'refs/tags/[0-9]*'
+```
+
+The line says `.upToNextMinor`, as a new minor version may refuse what the one before it took.
 
 htmx's attributes are typed too (`hx: Hx(request: .post("/subscribe"), target: .id(email))`), as are ARIA's
 (`aria: ARIA(label: "Close")`, only where ARIA in HTML allows them) and the SVG icon sets draw. What TypedHTML
@@ -118,9 +123,9 @@ respond(page.html)
 A page's test renders it from rows of blank and odd text, as data can hold, and expects `check()` to return `[]`.
 
 A page built in one function body costs a debug stack frame and a type check that grow with it, so a page is written
-as parts, each its own function. The `TypedHTMLLint` build plugin, declared on a target
-(`plugins: [.plugin(name: "TypedHTMLLint", package: "typed-html")]`), fails the build of a body that builds
-more than 100 elements, naming its line and the subtree to move into a part:
+as parts, each its own function. The `TypedHTMLLint` build plugin, declared on a target by the `plugins:` line of the
+manifest above, fails the build of a body that builds more than 100 elements, naming its line and the subtree to move
+into a part:
 
 ```
 /work/site/Sources/Site/Jobs.swift:12: error: jobsPage builds 141 elements in one body (limit 100): move the Section at line 15 (88 elements, class "job-list") into a part, e.g. JobList
@@ -135,7 +140,7 @@ and a literal `check()` would refuse: an element's `id:` or `class:` item empty 
 name the site declares itself (its own `Node` or `Attribute`) is its own, unless written `TypedHTML.<name>`. A
 `typedhtml-lint.txt` beside the package's `Package.swift` takes `--exclude <path>=<reason>`, a line per file left out.
 `swift run typedhtml-lint --counts <path>...` prints each body's count. The plugin also refuses a target that does not
-build with warnings as errors (`swiftSettings: [.treatAllWarnings(as: .error)]`), as some refusals (`Words` written into
+build with warnings as errors (the `swiftSettings:` line of the manifest above), as some refusals (`Words` written into
 a `String`, `ID(stringLiteral: text)`) are only warnings, and a target of the package's manifest whose dependencies
 reach TypedHTML (directly or through a kit) that does not declare the plugin, so a target building pages cannot skip
 these rules by leaving it out; such a target that builds no page (a generator, a tool's tests) is named in
