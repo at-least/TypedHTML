@@ -30,6 +30,34 @@ private func read(_ manifest: String) -> [String] {
   #expect(read(text) == ["Kit:4 omitted", "Server:5 applied", "SiteTests:7 applied"])
 }
 
+/// SwiftPM knows a package taken from an address by the address's last part, without `.git` and in lower case, and
+/// refuses a `package:` that names it otherwise.
+@Test func readmesManifestNamesThePackageAsItsAddressDoes() throws {
+  let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    .deletingLastPathComponent()
+  let readme = try String(contentsOf: root.appending(path: "README.md"), encoding: .utf8)
+  let addresses = readme.matches(of: /\.package\(url: "([^"]+)"/).map { String($0.output.1) }
+  let address = try #require(addresses.first)
+  #expect(addresses.count == 1)
+  let last = try #require(address.split(separator: "/").last)
+  let identity = (last.hasSuffix(".git") ? last.dropLast(4) : last).lowercased()
+  let named = readme.matches(of: /\.(product|plugin)\(name: "[^"]+", package: "([^"]+)"\)/)
+  #expect(Set(named.map(\.output.1)) == ["product", "plugin"])
+  #expect(Set(named.map { String($0.output.2) }) == [identity], "write package: \"\(identity)\"")
+  #expect(
+    readme.matches(of: /package: "/).count == named.count, "a package: this test does not read")
+  let manifest = try #require(
+    readme.split(separator: "```").first { $0.hasPrefix("swift\n// swift-tools-version") })
+  let own = try String(contentsOf: root.appending(path: "Package.swift"), encoding: .utf8)
+  for line in try [#/swift-tools-version: .*/#, #/platforms: .*/#].map({
+    try #require(own.firstMatch(of: $0))
+  }) {
+    #expect(manifest.contains(line.output), "README.md's manifest needs what this package does")
+  }
+  #expect(read(String(manifest)) == ["Site:13 applied"])
+  #expect(warningsAsErrors(manifest: String(manifest), target: "Site") == .set)
+}
+
 /// A string's text is no bracket and no word of the manifest: neither ends or skips a target's arguments.
 @Test(arguments: [")", "]", "{", ",", "#if", "for"])
 func aStringSpelledAsAMarkIsReadAsNone(value: String) {

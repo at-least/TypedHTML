@@ -44,6 +44,31 @@ Menu(items:)"), a `Head` without its title, or a `Div` among a `Ul`'s items: an 
 (a list, a table, a `select`, the document) takes them by named fields. Each common mistake's first error names its
 fix: `Tests/CompileFail` holds each mistake with its error.
 
+A site's `Package.swift` takes TypedHTML from its address, and each `package:` names it by the last part of that
+address, `typed-html`:
+
+```swift
+// swift-tools-version: 6.2
+import PackageDescription
+
+let package = Package(
+  name: "site",
+  platforms: [.macOS(.v15)],
+  dependencies: [
+    .package(url: "https://github.com/at-least/typed-html", .upToNextMinor(from: "<newest tag>"))
+  ],
+  targets: [
+    .executableTarget(
+      name: "Site",
+      dependencies: [.product(name: "TypedHTML", package: "typed-html")],
+      swiftSettings: [.treatAllWarnings(as: .error)],
+      plugins: [.plugin(name: "TypedHTMLLint", package: "typed-html")])
+  ])
+```
+
+For `<newest tag>` write the newest version that `git ls-remote --tags https://github.com/at-least/typed-html` lists.
+`.upToNextMinor`, as a new minor version may refuse what the one before it took.
+
 htmx's attributes are typed too (`hx: Hx(request: .post("/subscribe"), target: .id(email))`), as are ARIA's
 (`aria: ARIA(label: "Close")`, only where ARIA in HTML allows them) and the SVG icon sets draw. What TypedHTML
 does not type is written through `attributes:`, which refuses what it does type, or through `Raw` and `InlineScript`,
