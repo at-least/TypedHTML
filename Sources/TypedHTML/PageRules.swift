@@ -597,8 +597,8 @@ private func hasNameFromALabel(_ visit: Visit, labels: PageLabels) -> Bool {
     }
 }
 
-/// Not the `input`s that html-aam-1.0.html names by their `value`, `alt` or the browser's own word; one of type `button`
-/// with no `value` has no name and is missed. wai-aria-1.2.html requires a name of each role html-aria.html allows on
+/// Not a hidden `input`, which has no name and needs none, nor those html-aam-1.0.html names by their `value`, `alt` or
+/// the browser's own word; one of type `button` with no `value` has no name and is missed. wai-aria-1.2.html requires a name of each role html-aria.html allows on
 /// the others but `menu`, a `select`'s.
 private func isControlNamedByItsLabel(_ element: CheckedElement) -> Bool {
   switch element.name {

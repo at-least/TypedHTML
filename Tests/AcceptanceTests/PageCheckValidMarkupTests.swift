@@ -303,7 +303,8 @@ private struct Badge: Flow {
   func render(into writer: inout HTMLWriter) {}
 }
 
-/// html-aam-1.0.html names each by its value, its alt or the browser's own word.
+/// Decision 42: a hidden input has no name and needs none, and html-aam-1.0.html names the others by their value, their
+/// alt or the browser's own word, but for a button without a value, which has no name and is missed.
 @Test(arguments: [InputType.hidden, .submit, .reset, .image, .button])
 func anInputNamedByNoLabelPasses(type: InputType) {
   #expect(lines(document([Input(type: type)])) == [])

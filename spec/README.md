@@ -34,12 +34,13 @@ and is not here; its refusal says how an item names a file. What an item says of
   each element's `role:` and `aria:` (decision 25) and for the roles and `aria-*` the page check allows on each element
   (decision 33).
 - `wai-aria-1.2.html`: the roles and the states and properties, with their value types and values, which the
-  generator reads for `Role` and `ARIA` (decision 23), and each role's supported and prohibited states and
-  properties, for the page check (decision 33).
-- `accname-1.2.html` and `html-aam-1.0.html`: how a link's and a button's accessible name is computed, which the page
-  check's name rule follows (decision 42).
-- `syntax.html` and `parsing.html`: the raw text elements and the tokenizer, which the page check's reading of `Raw`'s
-  ids approximates (decision 36).
+  generator reads for `Role` and `ARIA` (decision 23), each role's supported and prohibited states and properties, for
+  the page check (decision 33), and which roles require an accessible name, for the page check's name rule (decision 42),
+  which `aMenuIsTheOneRoleOfAControlThatRequiresNoName` reads.
+- `accname-1.2.html` and `html-aam-1.0.html`: how the accessible name of a link, a button and a form's control is
+  computed, which the page check's name rule follows (decision 42).
+- `syntax.html` and `parsing.html`: the raw text elements and the tokenizer, which the page check's reading of a
+  `Raw`'s ids and of its labels' `for` (decision 42) approximates (decision 36).
 - `browsing-the-web.html`: a URL's indicated part, for an `href` of `#id` (decision 36); `url.html`,
   percent-decoding.
 - `interaction.html`: `hidden` and inert subtrees and what is disabled, which take no focus (decision 36);

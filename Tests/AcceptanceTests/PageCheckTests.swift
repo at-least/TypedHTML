@@ -604,6 +604,7 @@ private let unnamedLink =
     children: [
       " ", Img(alt: .decorative, src: "/i.png"), Span(hidden: true, children: ["Jobs"]),
       Span(aria: ARIA(hidden: true), children: ["Jobs"]),
+      Datalist(options: [Option(text: "Jobs")]),
     ], fileID: "Pages/Jobs.swift", line: 42)
   #expect(lines(page) == [unnamedLink])
 }
