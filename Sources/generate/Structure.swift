@@ -188,7 +188,7 @@ let structures: [String: [Structure]] = [
         "Runs code, so it is behind the Raw SPI with a reason, as `Raw` is (decision 29).",
       spi: "Raw"),
   ],
-  // "text that gives a conformant style sheet": raw text, which must not hold "</style".
+  // "text that gives a conformant style sheet": raw text, which must not hold "</style" or "</noscript" (decision 29).
   "style": [
     Structure(
       conformances: ["Metadata", "Flow"],

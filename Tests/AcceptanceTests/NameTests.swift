@@ -55,7 +55,7 @@ import TypedHTML
   ).render().html
   #expect(
     html
-      == #"<img alt="A <cat>" src="/cat.png" title="Tabby" aria-label="Cat" aria-roledescription="photo">"#
+      == #"<img alt="A &lt;cat&gt;" src="/cat.png" title="Tabby" aria-label="Cat" aria-roledescription="photo">"#
   )
 }
 

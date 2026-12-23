@@ -54,8 +54,8 @@ import TypedHTML
 
 @Test func attributeValuesAndTextAreEscaped() {
   #expect(
-    A(href: URLValue(#"/find?q="x"&n=1"#), children: ["<x> & y"]).render().html
-      == #"<a href="/find?q=&quot;x&quot;&amp;n=1">&lt;x&gt; &amp; y</a>"#)
+    A(href: URLValue(#"/find?q="x"&n=<1>"#), children: ["<x> & y"]).render().html
+      == #"<a href="/find?q=&quot;x&quot;&amp;n=&lt;1&gt;">&lt;x&gt; &amp; y</a>"#)
 }
 
 @Test func classesAreWrittenSpaceSeparated() {

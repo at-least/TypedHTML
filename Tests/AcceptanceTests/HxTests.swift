@@ -243,7 +243,7 @@ import TypedHTML
     #expect(left.render().html == #"<div hx-swap="innerHTML"></div>"#)
   }
   let child = Div(hx: Hx(swap: HxSwap(.innerHTML, show: .topOf("main>form"))))
-  #expect(child.render().html == #"<div hx-swap="innerHTML show:main>form:top"></div>"#)
+  #expect(child.render().html == #"<div hx-swap="innerHTML show:main&gt;form:top"></div>"#)
   #expect(child.check() == [])
 }
 

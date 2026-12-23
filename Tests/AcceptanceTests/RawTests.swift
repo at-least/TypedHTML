@@ -46,6 +46,38 @@ import Testing
       == "<body><noscript><p>Turn on JavaScript</p></noscript></body>")
 }
 
+/// parsing.html, "in body": where scripting is on, a noscript's content is raw text to the first "</noscript", an
+/// attribute's quotes included.
+@Test func anAttributeValueCannotEndANoscript() {
+  #expect(
+    Noscript(children: [Img(alt: .text("</noscript><img src=x>"), src: "/p.jpg")]).render().html
+      == #"<noscript><img alt="&lt;/noscript&gt;&lt;img src=x&gt;" src="/p.jpg"></noscript>"#)
+}
+
+@Test func aStyleHoldingANoscriptsEndTagIsRefusedAndNotWritten() {
+  let line = #line + 1
+  let style = Style(source: "a::after { content: '</NoScript>' }")
+  #expect(
+    missingRefusal(
+      style, line: line,
+      ending:
+        #"Style source holds "</noscript", which ends a noscript around the style element: write its "<" as \3C in CSS"#
+    ) == nil)
+  #expect(style.render().html == "<style></style>")
+}
+
+@Test func anInlineScriptHoldingANoscriptsEndTagIsRefusedAndNotWritten() {
+  let line = #line + 1
+  let script = InlineScript(reason: "test", source: "let s = '</NoScript>'")
+  #expect(
+    missingRefusal(
+      script, line: line,
+      ending:
+        #"InlineScript source holds "</noscript", which ends a noscript around the script element: write its "<" as \x3C in a string (\u003C in JSON)"#
+    ) == nil)
+  #expect(script.render().html == "<script></script>")
+}
+
 @Test func aRawWithAnEmptyReasonIsRefused() {
   let line = #line + 1
   let p = P(children: [Raw(reason: " ", html: "<x-badge></x-badge>")])

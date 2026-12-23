@@ -96,11 +96,15 @@ public struct HTMLWriter: ~Copyable, Sendable {
     }
   }
 
+  /// The attribute mode of parsing.html's "Escaping a string": "<" and ">" too, as a noscript's content is raw text where
+  /// scripting is on, which a "</noscript" in a quoted value ends (decision 12).
   mutating func attributeValue(_ value: String) {
     guard !isDeferring else { return stack.append(.attributeValue(value)) }
     for byte in value.utf8 {
       switch byte {
       case UInt8(ascii: "&"): bytes.append(contentsOf: "&amp;".utf8)
+      case UInt8(ascii: "<"): bytes.append(contentsOf: "&lt;".utf8)
+      case UInt8(ascii: ">"): bytes.append(contentsOf: "&gt;".utf8)
       case UInt8(ascii: "\""): bytes.append(contentsOf: "&quot;".utf8)
       default: bytes.append(byte)
       }
@@ -114,7 +118,7 @@ public struct HTMLWriter: ~Copyable, Sendable {
   }
 
   /// Unescaped: `Raw`'s markup (decision 10), and a raw text element's source, whose init refused what would end
-  /// the element (29).
+  /// the element or a noscript around it (29).
   mutating func raw(_ value: String) {
     guard !isDeferring else { return stack.append(.raw(value)) }
     bytes.append(contentsOf: value.utf8)

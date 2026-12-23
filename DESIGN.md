@@ -74,7 +74,13 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     what no type can hold, each with the node's path and its fix (decision 33).
 12. **Output is UTF-8 bytes** written by `HTMLWriter`, whose initializer and methods are internal: only TypedHTML's
     own types write, so nothing reaches the output unescaped but through `Raw` and the raw text of `InlineScript` and
-    `Style`, refused when it would end its element (decision 29). Rendering cannot fail and throws nothing.
+    `Style`, refused when it would end its element or a `noscript` around it (decision 29). Text has `&`, `<` and `>`
+    escaped, and an attribute's value those and `"`, as parsing.html's "Escaping a string" has it (a U+00A0 is left as it
+    is, which the parser reads the same). Its quotes hold a value in its tag wherever the parser reads tags; it reads none
+    in a `noscript` where scripting is on ("in body"), whose content is raw text to the first `</noscript`, inside a quoted
+    value too. The parser gives `<` and `>` back, so they are escaped in every attribute, and the writer keeps no state of
+    where it stands. No other element built here has children read as raw text: a `textarea`'s and a `title`'s are escaped
+    text, which the parser gives back, and an `iframe` has none. Rendering cannot fail and throws nothing.
 13. **No Foundation, no environment.** The library uses the standard library alone, so its names never collide with a
     site's imports and it builds fast on Linux; decision 35's source rules refuse any `import` under
     `Sources/TypedHTML` but `internal import AttributeRules`, a target of this package and no product, itself with no
@@ -223,7 +229,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     reason:, source:)`, behind the Raw SPI with a reason as `Raw` is, because its source runs as code, as dangerous as
     raw markup. `Style(source:)` is public: CSS runs no code. Each init refuses what would end or change its element, which the render does not write (53),
     ASCII case-insensitively: in a script `<!--`, `<script` and `</script`, which scripting.html's "Restrictions for
-    contents of script elements" says to escape; in a style `</style`. A script's `<!--` is refused though
+    contents of script elements" says to escape; in a style `</style`; in both `</noscript`, which ends a `noscript`
+    around the element where scripting is on (12), and is refused wherever the element stands, as its init does not know
+    where that is. A script's `<!--` is refused though
     scripting.html allows it when a `-->` follows: escaping it is what that section calls "the easiest and safest way",
     and the refusal names it. `Template(children: [any Node])` takes any node, as its contents are a fragment of their
     own. `Noscript` is flow content: in `head`, where it holds metadata, it is not built (a page's styles do not depend
@@ -994,10 +1002,11 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     stands, as the element would (ciderui's sidebar label and empty option group). A refusal is one rule, its fix in it (`Refusal.rule`, `fix` empty), and the value it names apart (61).
 
     An init stores only what it can write safely, and the render writes what was stored, checking nothing: a value as
-    it was given and escaped, which cannot end a tag or an element (an id holding a space, a blank title, `nan` in
-    SVG). What could break the markup, or would do what the refusal is there to stop, is not stored: an attribute that
+    it was given and escaped, which cannot end a tag or an element, a `noscript` whose content the parser reads as raw
+    text included (12): an id holding a space, a blank title, `nan` in SVG. What could break the markup, or would do what the refusal is there to stop, is not stored: an attribute that
     `attributes:` or `dataset:` refuses (a name that could end the tag, one a parameter writes or that runs a script,
-    one given twice); a script's or style's source that would end its element (29), stored empty; an htmx timing
+    one given twice); a script's or style's source that would end its element or a `noscript` around it (29), stored
+    empty; an htmx timing
     refused (negative, part of a millisecond, past a browser timer's 24.8 days), whose milliseconds would overflow or
     wrap; an `HxSwap`'s `scroll:` or `show:` whose selector is blank or holds a space, at which htmx splits `hx-swap`; an
     `HxTrigger` refused whole, as `every 0s` polls with no gap and a custom event's `[` starts a filter htmx

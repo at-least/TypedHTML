@@ -45,7 +45,7 @@ enum RawTextElement {
 }
 
 /// scripting.html's "Restrictions for contents of script elements" (decision 29). Decision 53: a source refused is
-/// stored empty, as it would end the element and write what follows as markup.
+/// stored empty, as it would end the element, or a noscript around it, and write what follows as markup.
 func checkedRawText(_ text: String, element: RawTextElement, into found: inout Refusals) -> String {
   let refusals = rawTextRefusals(text, element: element)
   for refusal in refusals {
@@ -54,21 +54,31 @@ func checkedRawText(_ text: String, element: RawTextElement, into found: inout R
   return refusals.isEmpty ? text : ""
 }
 
-/// What would end the element and write what follows as markup.
+/// What would end the element, or a noscript around it, whose content is raw text where scripting is on (parsing.html,
+/// "in body"), and write what follows as markup. The init does not know where the element will stand, so it refuses
+/// "</noscript" everywhere.
 /// Decision 61: a refusal names what the source holds by the library's own text, never the source.
 func rawTextRefusals(_ text: String, element: RawTextElement) -> [Wording] {
+  func held(_ sought: [StaticString]) -> [StaticString] {
+    sought.filter { text.containsIgnoringASCIICase($0.description) }
+  }
   switch element {
   case .script:
-    (["<!--", "<script", "</script"] as [StaticString]).filter {
-      text.containsIgnoringASCIICase($0.description)
-    }.map {
-      "InlineScript source holds \"\($0)\", which ends or changes the script element: write its \"<\" as \\x3C in a string (\\u003C in JSON)"
+    let fix: StaticString = "write its \"<\" as \\x3C in a string (\\u003C in JSON)"
+    return held(["<!--", "<script", "</script"]).map {
+      "InlineScript source holds \"\($0)\", which ends or changes the script element: \(fix)"
     }
+      + held(["</noscript"]).map {
+        "InlineScript source holds \"\($0)\", which ends a noscript around the script element: \(fix)"
+      }
   case .style:
-    text.containsIgnoringASCIICase("</style")
-      ? [
-        "Style source holds \"</style\", which ends the element: write its \"<\" as \\3C in CSS"
-      ] : []
+    let fix: StaticString = "write its \"<\" as \\3C in CSS"
+    return held(["</style"]).map {
+      "Style source holds \"\($0)\", which ends the element: \(fix)"
+    }
+      + held(["</noscript"]).map {
+        "Style source holds \"\($0)\", which ends a noscript around the style element: \(fix)"
+      }
   }
 }
 
