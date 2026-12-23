@@ -699,9 +699,12 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     (accname-1.2.html's Name From Content), `title`, and for the text types of its 4.1.1 and a `textarea` the
     `placeholder`, then `aria-placeholder`; a blank placeholder is none (a kit writes `placeholder: " "` for its
     stylesheet). A `label` names only by words, read as a link's subtree is, without the control itself, whose value,
-    options or text do not name it. The need for the controls: ciderui's `ConsoleCheckbox(label: "")` wrote a box that
-    nothing names. Where a control has a label, the refusal gives that label's line and says to give it text, as an
-    agent told to write a label would write a second one. A control in the label of another is refused for that alone.
+    options or text do not name it. Of what stands in a link, a button or a label, a range's `aria-valuetext` or
+    `aria-valuenow` is a name only where the user adjusts it, the roles `slider` and `spinbutton` (accname-1.2.html's
+    Embedded Control step): a progress bar's names nothing. The need for the controls: ciderui's
+    `ConsoleCheckbox(label: "")` wrote a box that nothing names. Where a control has a label, the refusal gives that
+    label's line and says to give it text, as an agent told to write a label would write a second one. A control in the
+    label of another is refused for that alone.
 
     Under decision 36, what it cannot read passes: a `Raw` or a site's own node in the subtree, the text an
     `aria-labelledby` names (not computed), CSS generated content (a name only there fails WCAG 2's F87 anyway), and a

@@ -320,6 +320,7 @@ func anInputNamedByNoLabelPasses(type: InputType) {
     Label(children: [Img(alt: .text("Size"), src: "/i.png"), Select(options: [])]),
     Label(title: "Notes", children: [Textarea(text: "")]),
     Label(children: [Input(), Span(role: .slider, aria: ARIA(valuenow: "5"), children: [])]),
+    Label(children: [Input(), Span(role: .spinbutton, aria: ARIA(valuetext: "5"), children: [])]),
   ]
   for control in controls {
     #expect(lines(document([control, P(id: help, children: ["Help"])])) == [])

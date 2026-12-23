@@ -670,8 +670,12 @@ private func nameStep(_ node: CheckedElement) -> Bool? {
   {
     return false
   }
-  // Its Embedded Control step reads a range's value.
-  if node.has("aria-valuetext") || node.has("aria-valuenow") { return true }
+  // Its Embedded Control step reads the value of a range "where the user can adjust the embedded control's value".
+  if ["slider", "spinbutton"].contains(node["role"])
+    && (node.has("aria-valuetext") || node.has("aria-valuenow"))
+  {
+    return true
+  }
   if hasNamingAttribute(node) { return true }
   if node.name == "img" { return (node["alt"] ?? "") != "" }
   return nil

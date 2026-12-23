@@ -585,6 +585,19 @@ private let unnamedLink =
     ])
 }
 
+/// accname-1.2.html reads the value of an embedded range where the user adjusts it, which a progress bar's is not.
+@Test func aButtonHoldingAProgressBarAloneIsRefused() {
+  let page = Button(
+    children: [
+      Span(role: .progressbar, aria: ARIA(valuenow: "40", valuetext: "40%"), children: [])
+    ],
+    fileID: "Pages/Jobs.swift", line: 42)
+  #expect(
+    lines(page) == [
+      "Pages/Jobs.swift:42: button: <button> with no accessible name: give it text, an Img of alt text, an SVG with an SVGTitle, or aria: ARIA(label: …)"
+    ])
+}
+
 @Test func whitespaceADecorativeImageAndHiddenTextNameNoLink() {
   let page = A(
     href: "/jobs",
