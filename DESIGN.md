@@ -678,6 +678,15 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `aria-valuetext`, `value`, `placeholder`). Not checked: `Words` standing bare in a part's content, outside any
     element, as no init takes it there and a part has no line; the page check below catches its usual harm.
 
+    `checkWords` asks each child that is no `Words` whether it is a list, at run time, by a conformance most children do
+    not have. It stays, as each list type is found with nothing to answer, so none can be forgotten. Not taken: a
+    requirement on `Node` by which each type says whether it can hold words, which puts one more public name on every
+    element, and by which a list type that forgets to answer lets blank words through unsaid; nor skipping a `String`
+    first, one more special case, with no gain on the large and the interactive page. The question costs 0.02 to 0.10 ms
+    of a page built and rendered, over the four pages measured: version 0.17.0, measured once, on one Linux machine in a
+    release build, and not kept up. A page on which building takes a share of the request that somebody can measure
+    would open it again.
+
     Words join into Words: `Words`' interpolation takes `Words` and integers (52), so `"\(title) - \(wordmark)"`
     is `Words`, and `Words` inside it that are empty or whitespace are refused where
     the whole is taken, as they would alone, though the rest has text (`" - Acme"`). An `ID`, a `URLValue` or an
