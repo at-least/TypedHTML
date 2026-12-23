@@ -348,7 +348,14 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     class, or a queue of releases outside the node, a cost on every element of every page; instead each element's
     init bounds the tree below it (53): it records the levels its fields hold, and keeps none of its children when
     they hold 128, so no tree is taller than the cap but by the level or few that fields add (a `Details` over a
-    `Summary` at the cap, a `Table` over a cell), a tree from data of any depth included.
+    `Summary` at the cap, a `Table` over a cell), a tree of elements from data of any depth included.
+
+    **A part that holds nodes already built is not counted through.** It is a site's own type, whose nodes an init cannot
+    see, so it is one level to the element that takes it, and a chain of such parts, each in the next, is as tall as the
+    site builds it. The render and the check stop at the cap; freeing the chain recurses, and ends the process where
+    the stack ends. A chain of parts that each hold the next in an array, freed on Linux x86-64, release and debug alike:
+    861 and not 892 on a thread of 128 KB, 3,520 and not 3,675 on 512 KB, 57,882 and not 59,444 on 8 MB (2026-12-24). A
+    site that nests a part once for each item of its data bounds the depth itself, as README.md says.
 
     **So the render and the check stop at 128 levels**, an element and a part each a level (`nestingLimit`). Real
     pages are far below: ciderui's 74 example fragments nest at most 8 deep (console-table/selected, footer/directory),
@@ -1028,7 +1035,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     refused (negative, part of a millisecond, past a browser timer's 24.8 days), which htmx would misread or a browser wrap; an `HxSwap`'s `scroll:` or `show:` whose selector is blank or holds a space, at which htmx splits `hx-swap`; an
     `HxTrigger` refused whole, as `every 0s` polls with no gap, and what follows a custom event's `[`, or a selector that
     htmx ends early (27), may be a filter, which htmx runs as script; and an element's children when it holds 128 levels (31's cap), so freeing a tree, which recurses,
-    fits a 128 KB thread whatever the data (a tree 1,000 deep keeps its top 104 levels, the rest cut where each 128
+    fits a 128 KB thread whatever the data its elements nest by, though not where a site's parts hold one another (31) (a tree 1,000 deep keeps its top 104 levels, the rest cut where each 128
     ended). Its children are the field of a whole content category, by which a tree of any depth nests: a `Video`'s
     `fallback` and a `Ruby`'s `base` as much as a `Div`'s `children`. Its other fields (a `caption`, a `summary`) are
     kept, as a required one cannot be left out, and their levels still count, so the element around it is cut in

@@ -132,6 +132,10 @@ for refusal in page.refusals { log.error("\(refusal)") }
 respond(page.html)
 ```
 
+One thing the site bounds itself: the 128 levels are not counted through a part that holds nodes already built. A site
+that nests such a part once for each item of its data (a chain of replies) stops at a depth of its own, as freeing some
+800 of them, one in the other, ends the process on a thread of 128 KB, and some 3,500 on one of 512 KB.
+
 A page's test renders it from rows of blank and odd text, as data can hold, and expects `check()` to return `[]`.
 
 A page built in one function body costs a debug stack frame and a type check that grow with it, so a page is written

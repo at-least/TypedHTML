@@ -82,7 +82,7 @@ private func nested(_ depth: Int) -> any Flow {
   #expect(refusals == [])
 }
 
-/// The element whose children hold 128 levels keeps none of them (decision 53), so no tree a page holds is taller than
+/// The element whose children hold 128 levels keeps none of them (decision 53), so no tree of elements is taller than
 /// the cap, and freeing it fits the thread.
 @Test(.timeLimit(.minutes(1))) func anElementPastTheCapKeepsNoChildren() {
   let tree = nested(129)
