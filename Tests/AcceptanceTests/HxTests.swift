@@ -491,6 +491,36 @@ func aTriggerFromASiblingKeepsWhatFollowsIt(sibling: HxSelector, written: String
       == nil)
 }
 
+/// `Duration.components` traps on each of these, whose seconds an Int64 does not hold: a page that doubles a delay
+/// reaches them.
+@Test(arguments: [
+  (
+    Duration(attoseconds: .max),
+    ": a browser's timer waits at most 2147483647 ms (about 24.8 days); give a shorter duration"
+  ),
+  (
+    Duration.seconds(UInt64.max),
+    ": a browser's timer waits at most 2147483647 ms (about 24.8 days); give a shorter duration"
+  ),
+  (Duration(attoseconds: .min), ": give a duration of zero or more"),
+])
+func aTimingPastAnInt64OfSecondsIsRefused(duration: Duration, rest: String) {
+  let hx = Hx(
+    swap: HxSwap(
+      .innerHTML, swapDelay: duration, settleDelay: duration, fileID: "Pages/Jobs.swift", line: 42),
+    trigger: [
+      .every(duration, fileID: "Pages/Jobs.swift", line: 42),
+      HxTrigger(
+        .input, delay: duration, throttle: duration, fileID: "Pages/Jobs.swift", line: 42),
+    ])
+  let div = Div(hx: hx, children: [])
+  let want = Array(
+    repeating: "Pages/Jobs.swift:42: htmx timing \(duration)\(rest)", count: 5)
+  #expect(div.render().refusals.map(\.withValue) == want)
+  #expect(div.check().count == 5)
+  #expect(div.render().html == #"<div hx-swap="innerHTML"></div>"#)
+}
+
 @Test func theLongestTimingABrowserTimerWaitsIsWritten() {
   #expect(
     Div(hx: Hx(trigger: [.every(.milliseconds(2_147_483_647))]), children: []).render().html

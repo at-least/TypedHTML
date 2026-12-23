@@ -933,29 +933,27 @@ private func htmxWords(_ text: String) -> [String] {
 
 /// Nil when refused (decision 53): the modifier is left out, as the time written would not be the one given.
 private func timing(_ duration: Duration, into found: inout Refusals) -> String? {
-  let (seconds, attoseconds) = duration.components
-  guard seconds >= 0 && attoseconds >= 0 else {
+  // Compared whole first: `components` traps where the seconds pass an Int64, and a delay a page computes may be that long.
+  guard duration >= .zero else {
     found.refuse("htmx timing", .bare("\(duration)"), ": give a duration of zero or more")
     return nil
   }
+  // A browser converts a timer's delay to a 32-bit integer of milliseconds, so a longer one wraps and fires at once.
+  guard duration <= .milliseconds(2_147_483_647) else {
+    found.refuse(
+      "htmx timing", .bare("\(duration)"),
+      ": a browser's timer waits at most 2147483647 ms (about 24.8 days); give a shorter duration")
+    return nil
+  }
+  let (seconds, attoseconds) = duration.components
   guard attoseconds % 1_000_000_000_000_000 == 0 else {
     found.refuse(
       "htmx timing", .bare("\(duration)"),
       ": htmx reads whole milliseconds; give a multiple of 1 ms")
     return nil
   }
-  // A browser converts a timer's delay to a 32-bit integer of milliseconds, so a longer one wraps and fires at once;
-  // the seconds are bounded first, so the milliseconds cannot overflow.
-  let milliseconds =
-    seconds < 2_147_484 ? seconds * 1000 + attoseconds / 1_000_000_000_000_000 : .max
-  guard milliseconds <= 2_147_483_647 else {
-    found.refuse(
-      "htmx timing", .bare("\(duration)"),
-      ": a browser's timer waits at most 2147483647 ms (about 24.8 days); give a shorter duration")
-    return nil
-  }
   if attoseconds == 0 { return "\(seconds)s" }
-  return "\(milliseconds)ms"
+  return "\(seconds * 1000 + attoseconds / 1_000_000_000_000_000)ms"
 }
 
 /// Keys sorted, so a page writes the same bytes (decision 35).

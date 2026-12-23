@@ -1025,8 +1025,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `attributes:` or `dataset:` refuses (a name that could end the tag, one a parameter writes, one whose value runs as
     script or is a document, one given twice); a URL of the scheme `javascript`, for which `about:invalid` is stored (67); a script's or style's source that would end its element or a `noscript` around it (29), stored
     empty; an htmx timing
-    refused (negative, part of a millisecond, past a browser timer's 24.8 days), whose milliseconds would overflow or
-    wrap; an `HxSwap`'s `scroll:` or `show:` whose selector is blank or holds a space, at which htmx splits `hx-swap`; an
+    refused (negative, part of a millisecond, past a browser timer's 24.8 days), which htmx would misread or a browser wrap; an `HxSwap`'s `scroll:` or `show:` whose selector is blank or holds a space, at which htmx splits `hx-swap`; an
     `HxTrigger` refused whole, as `every 0s` polls with no gap, and what follows a custom event's `[`, or a selector that
     htmx ends early (27), may be a filter, which htmx runs as script; and an element's children when it holds 128 levels (31's cap), so freeing a tree, which recurses,
     fits a 128 KB thread whatever the data (a tree 1,000 deep keeps its top 104 levels, the rest cut where each 128
@@ -1052,7 +1051,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     prefix not), each a trap on a value the code did not expect, and so
     does `typedhtml-lint` in every target a site builds pages in: one `!` meeting a `nil` ends the server as a trap
     did. What no source rule reads, an index out of range or an arithmetic overflow, was read by hand at each place a
-    page's value reaches one (the timing above, tables.html's clamps on a span, the cap). `scripts/release-trap.sh`
+    page's value reaches one (the timing above, compared as a `Duration` before it is taken apart, as
+    `Duration.components` traps where the seconds pass an `Int64`; tables.html's clamps on a span, the cap). `scripts/release-trap.sh`
     and its target went with the traps they read. Decision 48's `check(named:)` is `named(_:fileID:line:)`, the value
     carrying its name and line to where an element takes it. Measured (release, `LargePageTests`' interactive, large
     and structured pages, best of two runs of three, alternated) against the render that returned a `String` and kept
