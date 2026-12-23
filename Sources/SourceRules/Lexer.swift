@@ -12,13 +12,15 @@ public struct Token: Equatable, Sendable {
 
   public let kind: Kind
   /// The token as the source has it, a string's or a regex's delimiters and `#`s included: for a message that quotes
-  /// the token, or source put together again. Which mark or word stands there is `code`'s to say: a raw string meets
-  /// `written.hasPrefix("#")` as `#if` does.
+  /// the token, or source put together again. A string's holds its interpolations, whose tokens follow it in what `lex`
+  /// gives, so all tokens joined have them twice. Which mark or word stands there is `code`'s to say: a raw string
+  /// meets `written.hasPrefix("#")` as `#if` does.
   public let written: String
   /// What stands between the delimiters of a string or a regex, exactly as the source writes it; `nil` for a word or a
-  /// mark. The delimiters and a raw string's `#`s are not in it; an escape (`\t`, `\u{41}`), an interpolation and a
+  /// mark. The delimiters and the `#`s around them are not in it; an escape (`\t`, `\u{41}`), an interpolation and a
   /// multi-line literal's line breaks and indentation stand in it as the source has them. So `"a\tb"` and `#"a\tb"#`
-  /// have one `literal` and two values: `literalSegments()` gives a string's text with its escapes decoded.
+  /// have one `literal` and two values: `literalSegments()` gives a string's text with its escapes decoded. A string
+  /// that nothing closes runs to the end of the source.
   public let literal: String?
   public let line: Int
   /// The `#` count around a `.string` or `.regex` literal; 0 for normal literals and code tokens.
@@ -33,8 +35,9 @@ public struct Token: Equatable, Sendable {
   /// string, continues nothing it is part of.
   let endsInterpolation: Bool
 
-  init(
-    kind: Kind, written: String, literal: String? = nil, line: Int, range: Range<Int>,
+  /// `literal` has no default: a string made without it would give its `written` as `code`.
+  fileprivate init(
+    kind: Kind, written: String, literal: String?, line: Int, range: Range<Int>,
     rawHashes: Int = 0, pieces: [LiteralPiece] = [], endsInterpolation: Bool = false
   ) {
     self.kind = kind
@@ -71,6 +74,9 @@ package struct LiteralPiece: Equatable, Sendable {
   package let text: String
 }
 
+/// The source's words, marks, strings and regexes in its order, its spaces and comments left out. A string is one
+/// token, and the tokens of the code in its interpolations follow it, though its `written` and its `literal` hold that
+/// code too.
 public func lex(_ source: String) -> [Token] {
   var lexer = Lexer(bytes: Array(source.utf8))
   lexer.readCode(untilParenthesis: false)
@@ -112,7 +118,8 @@ private struct Lexer: ~Copyable {
   /// The token from `start` to the current position.
   private mutating func append(_ kind: Token.Kind, from start: Int) {
     tokens.append(
-      Token(kind: kind, written: text(from: start), line: line, range: start..<position))
+      Token(
+        kind: kind, written: text(from: start), literal: nil, line: line, range: start..<position))
   }
 
   mutating func readCode(untilParenthesis: Bool) {

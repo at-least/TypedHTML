@@ -792,6 +792,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
       literal). An enum case given the wrong payload has an unavailable
       static function of its name (`TableRows.rows(_: [any Node])`, `Alt.text(_: String)`, `HxSelector.id(_:
       String)`). `Attribute` and `DataAttribute` take an unavailable `String` name.
+    - A property that a rule over tokens would read for three things is an unavailable property, whose message names the
+      property for each: `Token.text` (35).
     - A type of HTML or of habit with no type here is an unavailable type: `Text` (41), `Title`, `Html`. The compiler
       reports an unavailable type only once its call typechecks, so each takes the calls a habit writes. `Int`,
       `Double` and `Substring` have an unavailable `Phrasing` conformance.

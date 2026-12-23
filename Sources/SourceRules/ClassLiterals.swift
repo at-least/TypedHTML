@@ -64,8 +64,9 @@ package struct ClassReader {
     let name: String
     let owner: Owner
 
-    init(path: [String]) {
-      name = path.last ?? ""
+    /// `nil` in the path is a literal, whose member is another type's.
+    init(path: [String?]) {
+      name = path.last.flatMap(\.self) ?? ""
       owner = path.count < 2 ? .unwritten : path == ["TypedHTML", name] ? .typedHTML : .other
     }
   }
@@ -375,10 +376,7 @@ package struct ClassReader {
 
     /// The type of the name written at `index`, a member of whatever stands before its dot.
     private func type(_ name: String, at index: Int) -> NamedType {
-      guard isDot(index - 1), let owner = code(index - 2) else {
-        return reader.type([unquoted(name)])
-      }
-      return reader.type([owner, unquoted(name)])
+      reader.type(isDot(index - 1) ? [code(index - 2), unquoted(name)] : [unquoted(name)])
     }
 
     private func call(at index: Int) -> (Call, Place, Place) {
@@ -494,7 +492,7 @@ package struct ClassReader {
   }
 
   /// The type a path of names stands for, through a typealias of the last.
-  private func type(_ path: [String]) -> NamedType {
+  private func type(_ path: [String?]) -> NamedType {
     let written = NamedType(path: path)
     return aliases[written.name] ?? written
   }

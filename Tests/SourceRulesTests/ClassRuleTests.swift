@@ -478,6 +478,7 @@ func aPropertyThatIsNoStructsOwnValueIsNoArgumentOfAnInit(declaration: String) {
 /// the site's, and a property in backticks is given by the label without them.
 @Test(arguments: [
   #"let d = Kit.Div(class: "x-1")"#,
+  "extension String { func Div(class: String) {} }\nlet d = \"x\".Div(class: \"x-1\")",
   "struct Div { let `class`: String }\nlet d = Div(class: \"x-1\")",
   "struct Card { let `class`: Class }\nlet d = Card(class: \"c-1\")",
   "func f(`in`: Class) {}\nfunc g() { f(in: \"c-1\") }",

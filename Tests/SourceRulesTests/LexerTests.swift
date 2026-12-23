@@ -67,6 +67,18 @@ func aStringIsOneTokenOfItsText(source: String, want: [String]) {
       "1 word _", "1 symbol =", #"1 string \(f(a)) b"#, "1 word f", "1 symbol (", "1 word a",
       "1 symbol )", "1 symbol +", "1 word c",
     ])
+  let string = lex(#""\(f(a)) b""#)
+  #expect(string.map(\.written) == [#""\(f(a)) b""#, "f", "(", "a", ")"])
+}
+
+/// A string that nothing closes runs to the end of the source: its `literal` is all that follows the opening delimiter,
+/// a quote without the raw string's `#` included.
+@Test(arguments: ["\"a b", "#\"a b", "\"\"\"a b", "#\"a b\""])
+func aStringNothingClosesRunsToTheEndOfTheSource(source: String) throws {
+  let token = try #require(lex(source).first)
+  #expect(token.written == source)
+  #expect(source.hasSuffix(try #require(token.literal)))
+  #expect(token.literal?.hasPrefix("a b") == true)
 }
 
 @Test func aMultilineStringIsAtItsOpeningLine() {

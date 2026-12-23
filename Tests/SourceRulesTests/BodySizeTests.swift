@@ -341,12 +341,12 @@ private func brs(_ count: Int) -> String {
 }
 
 /// A cut is described by a class or id literal its own call holds, written plainly: not an empty one, one with an
-/// escape, or one of an element after it.
+/// escape, a regex or one of an element after it.
 @Test func aCutIsDescribedOnlyByAPlainLiteralItHolds() {
   let source = """
     func page() -> Main {
       Main(children: [
-        Div(class: [""], id: "jobs-\\(x)", children: [\(brs(60))]),
+        Div(class: [""], id: "jobs-\\(x)", hidden: rows.matches(id: /row/), children: [\(brs(60))]),
         P(class: ["note"]),
         \(brs(45)),
       ])
