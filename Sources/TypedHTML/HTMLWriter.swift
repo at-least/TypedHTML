@@ -66,7 +66,7 @@ public struct HTMLWriter: ~Copyable, Sendable {
     guard !content.isEmpty else { return }
     guard depth < nestingLimit else {
       // The page check names the path; one refusal for a part that contains itself.
-      if !refusals.contains(where: { $0.rule == nestedPastTheCap.text }) {
+      if !refusals.contains(where: { $0.rule.hasBytes(of: nestedPastTheCap.text) }) {
         refusals.append(
           Refusal(
             fileID: String(describing: part), line: 0, path: "", pathWithoutIDs: "",

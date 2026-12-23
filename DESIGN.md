@@ -198,7 +198,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `case next` beside `case next(_:)` ("invalid redeclaration"); in a trigger's `from:` they write `nextElementSibling` and
     `previousElementSibling`, which htmx's code takes as well, as its trigger parser takes what follows a bare `next` for
     that word's selector. Timings are the standard library's `Duration`.
-    `vals` and `headers` are `[String: String]` written as JSON in key order, so no value is spliced into JSON by
+    `vals` and `headers` are `[String: String]` written as JSON in the order of their keys' bytes (68), so no value is spliced into JSON by
     hand. What the pages leave open stays `String`: a `CSSSelector`'s text, a `Paint.color`. What `hx-trigger` and `hx-swap` split is
     judged as htmx reads it, by UTF-16 unit and JavaScript's `\s` (U+FEFF among it), so by scalar and never by `Character`: a `[`
     with a scalar that extends it is one `Character` that equals no `[`, and starts a filter all the same. A custom event's
@@ -1313,3 +1313,17 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     **Asking before the page is built**: a page that wants to show something else for such an address judges the text
     before it makes the `URLValue`, letting pass the schemes it means, which is more than this refusal does; whether
     TypedHTML would refuse a value it holds, `KitRefusal(refusing: url).check().isEmpty` says.
+
+68. **A text known at run time is compared, sorted and walked by its bytes or its scalars.** Swift takes two spellings of
+    one accent as equal, so `==`, `<`, a hash, a `Dictionary`'s or a `Set`'s lookup and a `Character`'s comparison bring
+    each text to one Unicode form first, which sorts a run of combining marks in the square of its length. A name of 1 MB
+    from a page's data, a letter and such marks, held a server's processor for half a minute at each comparison, a
+    selector's with a keyword of htmx's or a form control's name with `isindex` (a release build, by a 16th of the text).
+    The library sets no bound on a text's length, so each init and the render take a time that grows as the text does:
+    `hasBytes(of:)` compares, `lexicographicallyPrecedes` of two `utf8` sorts, and a scalar is what a specification's
+    whitespace or "[" is judged as (27). It is the right reading too: HTML and htmx compare code points.
+    `LongTextTests` renders one page with such a text in each place that takes one, under a limit between the two times.
+
+    Outside the rule: a text the library or the site's source writes (an attribute's name, a type's), which is short; the
+    key of `vals:` and `headers:`, which the site's own `Dictionary` hashes before the library is given it, so a page
+    makes no key of a text from its data; and `check()`, a test's, whose tables have ids and attributes' values as keys.

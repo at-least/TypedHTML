@@ -27,7 +27,8 @@ public enum ButtonCommand: Hashable, Sendable {
   func check(into found: inout Refusals) {
     guard case .custom(let name) = self else { return }
     found.require(
-      name.hasPrefix("--") && name.count > 2 && !name.contains(where: \.isWhitespace),
+      name.utf8.starts(with: "--".utf8) && name.utf8.count > 2
+        && !name.unicodeScalars.contains(where: \.properties.isWhitespace),
       "ButtonCommand.custom", .argument(name),
       ": a custom command begins with \"--\", as in \"--save-draft\", and holds no whitespace")
   }

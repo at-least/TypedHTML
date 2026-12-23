@@ -1,6 +1,14 @@
 // Shared by TypedHTML's refusals and typedhtml-lint's refusal of a literal, so both say the same words (DESIGN.md
 // decisions 13, 28 and 40).
 
+extension String {
+  /// Decision 68: byte for byte, in the time of the shorter, where `==` first brings each text to one Unicode form, which takes
+  /// the square of the length of a run of combining marks.
+  package func hasBytes(of other: String) -> Bool {
+    utf8.elementsEqual(other.utf8)
+  }
+}
+
 private func isOneToken(_ text: String) -> Bool {
   !text.isEmpty && !text.utf8.contains(where: isASCIIWhitespace)
 }
@@ -62,7 +70,7 @@ package func languageTagRefusal(_ value: String) -> RefusalText? {
 
 /// Decision 43; form-control-infrastructure.html refuses `isindex`.
 package func formNameRefusal(_ value: String) -> RefusalText? {
-  !value.isEmpty && value != "isindex"
+  !value.isEmpty && !value.hasBytes(of: "isindex")
     ? nil
     : RefusalText(
       "FormName", .escaped(value),

@@ -313,7 +313,7 @@ public struct CSSSelector: Hashable, Sendable, ExpressibleByStringInterpolation 
 
   func check(into found: inout Refusals) {
     found.require(
-      !["", "#"].contains(htmxWords(value).joined(separator: " ")), "CSSSelector",
+      namesElements, "CSSSelector",
       .quoted(value),
       ": give the selector, as in \"tr\"")
   }
@@ -322,9 +322,15 @@ public struct CSSSelector: Hashable, Sendable, ExpressibleByStringInterpolation 
     value = String(stringInterpolation: stringInterpolation)
   }
 
+  /// Not blank, and not an id's "#" with no id.
+  private var namesElements: Bool {
+    let words = htmxWords(value)
+    return words.count > 1 || words.first.map { !$0.hasBytes(of: "#") } ?? false
+  }
+
   /// A selector that is `#id` alone: an element an `ID` names (decision 6).
   var namesOneID: Bool {
-    value.unicodeScalars.first == "#" && value != "#"
+    value.unicodeScalars.first == "#" && value.utf8.count > 1
       && !value.unicodeScalars.contains(where: isHtmxSpace)
       && value.utf8.dropFirst().allSatisfy { $0 >= 0x80 || isCSSNameByte($0) }
   }
@@ -444,9 +450,10 @@ public enum HxSelector: Hashable, Sendable {
 
   private func checkCSS(_ selector: CSSSelector, into found: inout Refusals) {
     selector.check(into: &found)
-    // The keyword is the table's key, which the selector's first word equals.
-    if let first = htmxWords(selector.value).first, let index = htmxKeywords.index(forKey: first) {
-      let (keyword, fix) = htmxKeywords[index]
+    // The refusal writes the table's keyword, which the selector's first word equals.
+    if let first = htmxWords(selector.value).first,
+      let (keyword, fix) = htmxKeywords.first(where: { first.hasBytes(of: $0.keyword) })
+    {
       found.refuse(
         "HxSelector.css", .argument(selector.value),
         " starts with htmx's keyword \(code: keyword): use \(code: fix)")
@@ -459,10 +466,10 @@ public enum HxSelector: Hashable, Sendable {
   }
 }
 
-private let htmxKeywords: [String: String] = [
-  "this": ".this", "closest": ".closest", "find": ".find", "next": ".next or .nextSibling",
-  "previous": ".previous or .previousSibling",
-  "inherit": ".inherit, which stands only in include, indicator or disabledElt",
+private let htmxKeywords: [(keyword: String, fix: String)] = [
+  ("this", ".this"), ("closest", ".closest"), ("find", ".find"),
+  ("next", ".next or .nextSibling"), ("previous", ".previous or .previousSibling"),
+  ("inherit", ".inherit, which stands only in include, indicator or disabledElt"),
 ]
 
 public struct HxSwap: Sendable {
@@ -715,7 +722,7 @@ public enum HxEvent: Sendable {
     guard case .custom(let name) = self else { return }
     // A poll's interval ends at the next "[", in a selector after it too, and a filter starts there.
     found.require(
-      name != "every",
+      !name.hasBytes(of: "every"),
       "HxEvent.custom", .argument(name),
       ": htmx reads every as a poll, not an event: write HxTrigger.every(_:), or dispatch the event under another name"
     )
@@ -956,10 +963,12 @@ private func timing(_ duration: Duration, into found: inout Refusals) -> String?
   return "\(seconds * 1000 + attoseconds / 1_000_000_000_000_000)ms"
 }
 
-/// Keys sorted, so a page writes the same bytes (decision 35).
+/// Keys sorted, so a page writes the same bytes (decision 35), by their own bytes (68).
 private func json(_ fields: [String: String]) -> String {
   "{"
-    + fields.sorted { $0.key < $1.key }.map { jsonString($0.key) + ":" + jsonString($0.value) }
+    + fields.sorted { $0.key.utf8.lexicographicallyPrecedes($1.key.utf8) }.map {
+      jsonString($0.key) + ":" + jsonString($0.value)
+    }
     .joined(separator: ",") + "}"
 }
 
@@ -983,7 +992,7 @@ private func jsonString(_ text: String) -> String {
 
 /// CSSOM's `CSS.escape`.
 func cssIdentifier(_ id: String) -> String {
-  if id == "-" { return "\\-" }
+  if id.hasBytes(of: "-") { return "\\-" }
   var out = ""
   let bytes = Array(id.utf8)
   for (index, scalar) in id.unicodeScalars.enumerated() {
