@@ -287,6 +287,20 @@ func aSourceWhoseBracketsDoNotMatchIsReadToItsEnd(source: String) {
   #expect(warningsAsErrors(manifest: source, target: "Site") != .set)
 }
 
+/// A `<` that nothing closes ends with the list it stands in: the init is read, whether a `>` stands below it or none.
+@Test(arguments: [
+  "@Clamped<Int(to: 1) size: Int", "@Clamped<<Int(to: 1) size: Int",
+  "size: Int, @Kit.Clamped<Int(to: 1)",
+  "@Clamped<",
+])
+func anAttributesOpenAngleEndsWithItsParameterList(parameters: String) {
+  let source = "public struct S {\n  public init(\(parameters)) {}\n}\n"
+  #expect(consumerLint(source) == [])
+  #expect(swiftInits(in: source).inits.map(\.line) == [2])
+  let compared = source + "let isWide = 2 > 1\npublic struct T {\n  public init(width: Int) {}\n}\n"
+  #expect(swiftInits(in: compared).inits.map(\.line) == [2, 6])
+}
+
 private let partFix = "conform to FlowPart (or PhrasingPart) and give its content"
 
 private func node(

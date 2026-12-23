@@ -219,14 +219,19 @@ private func startOfAttribute(endingAt end: Int, in tokens: [Token]) -> Int? {
   return endOfAttribute(at: start, in: tokens) == end ? start : nil
 }
 
-/// The lexer joins `>>` into one symbol, so each symbol's `<`s and `>`s are counted.
+/// The first token after the `<…>` that starts at `position`; `position` where none does. The lexer joins `>>` into one
+/// symbol, so each symbol's `<`s and `>`s are counted. One that nothing closes ends at the bracket that closes what it
+/// stands in, so a reader of a parameter list is never taken past the list's `)`; in none, at the source's end.
 func afterAngles(from position: Int, in tokens: [Token]) -> Int {
   guard position < tokens.count, tokens[position].kind == .symbol,
     tokens[position].code?.hasPrefix("<") == true
   else { return position }
   var depth = 0
+  var brackets = 0
   var current = position
   while current < tokens.count {
+    brackets += nesting(tokens[current], countingAngles: false)
+    if brackets < 0 { break }
     depth += angles(tokens[current])
     current += 1
     if depth <= 0 { break }
