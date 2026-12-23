@@ -374,6 +374,20 @@ func aTriggerSelectorThatStartsAStringItDoesNotEndIsRefused(selector: String) {
   #expect(missingRefusal(input, line: line, holding: "to its first \"]\"") == nil)
 }
 
+@Test(arguments: [0, 1])
+func aBlankRawTriggerIsRefusedAndLeftOut(index: Int) {
+  let line = #line + 1
+  let trigger = [HxTrigger.raw(""), HxTrigger.raw(" \u{FEFF}")][index]
+  let div = Div(hx: Hx(trigger: [trigger, HxTrigger(.click)]), children: [])
+  #expect(
+    missingRefusal(
+      div, line: line,
+      ending:
+        "HxTrigger.raw: the text is empty or whitespace, which htmx reads as no trigger: write the trigger, such as \"intersect threshold:0.5\", or leave it out of the list"
+    ) == nil)
+  #expect(div.render().html == #"<div hx-trigger="click"></div>"#)
+}
+
 /// htmx would read "form:top" as a modifier of its own, one it does not know, and scroll to nothing.
 @Test func aScrollSelectorThatIsBlankOrHoldsASpaceIsRefusedAndLeftOut() {
   let line = #line + 1

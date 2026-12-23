@@ -639,9 +639,29 @@ public struct HxTrigger: Sendable {
     return HxTrigger(text: found.list.isEmpty ? text ?? "" : "", refused: found.list)
   }
 
-  /// For what the parameters lack (`intersect`'s options); an event filter is `HxTrigger(_:filter:)` (decision 58).
-  public static func raw(_ text: String) -> HxTrigger {
-    HxTrigger(text: text, refused: [])
+  /// For what the parameters lack (`intersect`'s options); an event filter is `HxTrigger(_:filter:)` (decision 58). A
+  /// literal as that filter is: htmx reads one in this text too, and runs it as script. Blank, it would be no trigger and
+  /// leave the element its default one, so it is refused.
+  public static func raw(
+    _ text: StaticString, fileID: StaticString = #fileID, line: UInt = #line
+  ) -> HxTrigger {
+    var found = Refusals(CallSite(fileID: fileID, line: line))
+    found.require(
+      !htmxWords(text.description).isEmpty,
+      "HxTrigger.raw: the text is empty or whitespace, which htmx reads as no trigger: write the trigger, such as \"intersect threshold:0.5\", or leave it out of the list"
+    )
+    return HxTrigger(text: found.list.isEmpty ? text.description : "", refused: found.list)
+  }
+
+  @available(
+    *, unavailable,
+    message:
+      "raw takes a literal, as its text may hold a filter, which htmx runs as script: write each trigger in the source, and give what varies to the page as data (hx-vals, an attribute)"
+  )
+  public static func raw(
+    _ text: String, fileID: StaticString = #fileID, line: UInt = #line
+  ) -> HxTrigger {
+    fatalError("unavailable")
   }
 }
 

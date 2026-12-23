@@ -1099,8 +1099,11 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `HxTrigger.raw`, losing the typed modifiers beside it. `HxTrigger(_:filter:…)` takes the filter as a
     `StaticString`: htmx runs it as JavaScript on each event, so no text from a page's data may reach it, and a
     `String` given is refused naming that (fixture `hx-trigger-filter-from-string`). A filter that is blank or holds
-    "]" is refused, as htmx reads the filter to its first "]", and the trigger is left out (53). `raw` stays for what
-    is untyped.
+    "]" is refused, as htmx reads the filter to its first "]", and the trigger is left out (53). `HxTrigger.raw` stays for
+    what is untyped (`intersect`'s options), a `StaticString` too, as htmx reads a filter anywhere in a trigger's text and
+    runs it: a `String` given is refused naming that (fixture `hx-trigger-raw-from-string`), and a blank text is refused as
+    the trigger it is not. A page's data so reaches a trigger only as a custom event's name or a selector, neither of
+    which can end early and start a filter (27).
 
 59. **Only a target whose dependencies reach TypedHTML is judged by decision 47.** A package of about 80 targets
     needed 69 `--unlinted` lines for targets that never import TypedHTML (that server (24)), and a target named
