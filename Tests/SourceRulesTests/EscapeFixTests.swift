@@ -50,6 +50,24 @@ private func title(ofCSS css: String) throws -> String {
   }
 }
 
+/// Where a place takes a CSSSelector, the examples are its literal alone, and hold no space, as hx-swap is split at one.
+@Test(
+  arguments: [
+    { (css: CSSSelector) in Hx(swap: HxSwap(.innerHTML, scroll: .topOf(css))) },
+    { Hx(swap: HxSwap(.innerHTML, show: .bottomOf($0))) },
+    { Hx(swapOOB: .bySelector(.innerHTML, $0)) },
+  ] as [@Sendable (CSSSelector) -> Hx])
+func theEscapesOfASwapsMessageAreItsPlacesOwnSource(hx: @Sendable (CSSSelector) -> Hx) throws {
+  let message = try #require(refusals(hx("[title='a/>b,c']")).first)
+  let examples = message.matches(of: /as in (#".*?"#) for the title "a<b" and (#".*?"#) for/)
+  let example = try #require(examples.first, "\(message)")
+  for (source, named) in [(example.1, "a<b"), (example.2, "a/>b")] {
+    let css = try #require(lex(String(source)).first).literalSegments().map(\.text).joined()
+    #expect(try title(ofCSS: css) == named, "\(message)")
+    #expect(refusals(hx("\(css)")) == [], "\(message)")
+  }
+}
+
 /// The escape in a name: CSS takes the first space after it for its end, and the second is the one between two elements.
 @Test func theEscapeOfACommaInANameIsSwiftSourceOfTheSelectorItNames() throws {
   let source = { (css: String) in

@@ -83,7 +83,13 @@ func aSelectorGivenWithHtmxsMarksIsRefused(css: String) {
 }
 
 private let marksInAString =
-  ##": htmx counts each "<" and each "/>" in its strings among the marks that it puts around a selector, and splits it, or the list that it stands in, at another comma: write them as CSS's escapes, as in .css(#"[title='a \00003c\000020b']"#) for the title "a < b" and .css(#"[title='a\00002f>b']"#) for the title "a/>b""##
+  ": htmx counts each \"<\" and each \"/>\" in its strings among the marks that it puts around a selector, and splits it, or the list that it stands in, at another comma: write them as CSS's escapes, as in "
+private let marksInAnHxSelector =
+  marksInAString
+  + ##".css(#"[title='a \00003c\000020b']"#) for the title "a < b" and .css(#"[title='a\00002f>b']"#) for the title "a/>b""##
+private let marksInASwapsSelector =
+  marksInAString
+  + ##"#"[title='a\00003cb']"# for the title "a<b" and #"[title='a\00002f>b']"# for the title "a/>b""##
 
 /// htmx counts the "<" and the "/>" of the whole list, those of a string too, and reads the items after an odd one as
 /// one selector with it. After the last item none is lost.
@@ -96,7 +102,7 @@ func aMarkInAStringThatJoinsTheNextItemIsRefused(
   selector: HxSelector, name: String, text: String
 ) {
   let want =
-    "Pages/Jobs.swift:42: div: HxSelector.\(name)(\(text.debugDescription))\(marksInAString)"
+    "Pages/Jobs.swift:42: div: HxSelector.\(name)(\(text.debugDescription))\(marksInAnHxSelector)"
   let list = [selector, .closest("#w")]
   for hx in [
     Hx(include: list, fileID: place, line: 42), Hx(indicator: list, fileID: place, line: 42),
@@ -111,20 +117,29 @@ func aMarkInAStringThatJoinsTheNextItemIsRefused(
 @Test func aMarkInAStringThatEndsHtmxsBeforeACommaIsRefusedWhereverItStands() {
   let css = "[title='a/>b,c']"
   let argument = "(\(css.debugDescription))"
-  for (hx, subject) in [
-    (Hx(target: .css("\(css)"), fileID: place, line: 42), "HxSelector.css\(argument)"),
-    (Hx(include: [.find("\(css)")], fileID: place, line: 42), "HxSelector.find\(argument)"),
-    (Hx(sync: HxSync(.next("\(css)")), fileID: place, line: 42), "HxSelector.next\(argument)"),
+  for (hx, want) in [
+    (
+      Hx(target: .css("\(css)"), fileID: place, line: 42),
+      "HxSelector.css\(argument)\(marksInAnHxSelector)"
+    ),
+    (
+      Hx(include: [.find("\(css)")], fileID: place, line: 42),
+      "HxSelector.find\(argument)\(marksInAnHxSelector)"
+    ),
+    (
+      Hx(sync: HxSync(.next("\(css)")), fileID: place, line: 42),
+      "HxSelector.next\(argument)\(marksInAnHxSelector)"
+    ),
     (
       Hx(swapOOB: .bySelector(.innerHTML, "\(css)"), fileID: place, line: 42),
-      "Hx swapOOB: .bySelector's selector \(css.debugDescription)"
+      "Hx swapOOB: .bySelector's selector \(css.debugDescription)\(marksInASwapsSelector)"
     ),
     (
       Hx(swap: HxSwap(.innerHTML, show: .topOf("\(css)"), fileID: place, line: 42)),
-      "HxSwap show: selector \(css.debugDescription)"
+      "HxSwap show: selector \(css.debugDescription)\(marksInASwapsSelector)"
     ),
   ] {
-    #expect(refusals(hx) == ["Pages/Jobs.swift:42: div: \(subject)\(marksInAString)"])
+    #expect(refusals(hx) == ["Pages/Jobs.swift:42: div: \(want)"])
   }
   #expect(refusals(Hx(target: .css("[title='a,b/>c']"))) == [])
   #expect(refusals(Hx(target: .css("[title='<a/>,b']"))) == [])

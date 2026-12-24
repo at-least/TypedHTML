@@ -102,6 +102,12 @@ private let heldElsewhere: [String: (file: String, test: String)] = [
     "Tests/AcceptanceTests/HxSelectorListTests.swift",
     "aMarkInAStringThatEndsHtmxsBeforeACommaIsRefusedWhereverItStands"
   ),
+  // The page's swaps have no selector with a mark in a string.
+  "#\"[title='a\\00003cb']\"# for the title \"a<b\" and #\"[title='a\\00002f>b']\"# for the title \"a/>b\"":
+    (
+      "Tests/AcceptanceTests/HxSelectorListTests.swift",
+      "aMarkInAStringThatEndsHtmxsBeforeACommaIsRefusedWhereverItStands"
+    ),
   // Two swaps of one id in a reply: the page is a document, in which no swap is read.
   " is swapped again in one reply, and this swap takes out all that the swap at … left in the element":
     (

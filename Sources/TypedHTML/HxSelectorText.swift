@@ -131,7 +131,7 @@ extension CSSSelector {
         subject, .escaped(value), " starts with htmx's keyword \(code: word)\(fix)")
     }
     if !isOneItem(markedForHtmx(value), isLast: true) {
-      found.refuse(subject, .escaped(value), marksInAString)
+      found.refuse(subject, .escaped(value), marksInASwapsSelector)
     }
   }
 
@@ -142,8 +142,18 @@ extension CSSSelector {
   }
 }
 
-let marksInAString: Wording =
-  ##": htmx counts each "<" and each "/>" in its strings among the marks that it puts around a selector, and splits it, or the list that it stands in, at another comma: write them as CSS's escapes, as in .css(#"[title='a \00003c\000020b']"#) for the title "a < b" and .css(#"[title='a\00002f>b']"#) for the title "a/>b""##
+private func marksInAString(_ examples: Wording) -> Wording {
+  ": htmx counts each \"<\" and each \"/>\" in its strings among the marks that it puts around a selector, and splits it, or the list that it stands in, at another comma: write them as CSS's escapes, as in \(examples)"
+}
+
+let marksInAnHxSelector = marksInAString(
+  ##".css(#"[title='a \00003c\000020b']"#) for the title "a < b" and .css(#"[title='a\00002f>b']"#) for the title "a/>b""##
+)
+
+/// Each example is the literal alone, and holds no space, at which hx-swap is split.
+private let marksInASwapsSelector = marksInAString(
+  ##"#"[title='a\00003cb']"# for the title "a<b" and #"[title='a\00002f>b']"# for the title "a/>b""##
+)
 
 /// Whether findAttributeTargets, which looks for the word in the whole attribute, finds it between two commas.
 func holdsInherit(_ selector: String) -> Bool {

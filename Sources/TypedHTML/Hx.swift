@@ -459,7 +459,7 @@ private func isRead(_ item: HxSelector, isLast: Bool, into found: inout Refusals
   let isRead = item.check(in: .attribute, into: &found)
   guard let selector = item.css, !selector.holdsHtmxsMarks, !isOneItem(item.text, isLast: isLast)
   else { return isRead }
-  found.refuse(item.subject, .argument(selector.value), marksInAString)
+  found.refuse(item.subject, .argument(selector.value), marksInAnHxSelector)
   return false
 }
 
