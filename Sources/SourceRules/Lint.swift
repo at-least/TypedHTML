@@ -451,7 +451,11 @@ package func lint<Failure: Error>(
   var settings: (text: String, isRead: Bool)?
   var unlinted: [String] = []
   var notJudged: [(target: String, why: String)] = []
+  /// Decision 47: the targets found to apply the plugin, by the run that judges them.
+  var judged: [String] = []
   var knowsNoOther = false
+  /// Decision 47: the target whose run judges the others, where that is not this one.
+  var judgedElsewhere: String?
   if let target {
     let manifest = target.manifest
     // Decision 47: one target judges the others, so a build says each refusal once; not a test target when another
@@ -466,6 +470,7 @@ package func lint<Failure: Error>(
       ?? applying.first
     // With none read as applying the plugin no run is the one that judges: each says so of itself.
     if judging == nil || judging?.name == target.name {
+      judged = applying.compactMap(\.name).filter(target.usingTypedHTML.contains)
       // Decision 59: a target whose dependencies do not reach TypedHTML builds no page, and is not judged.
       for other in targets where !other.lint.isApplied {
         guard let name = other.name, target.usingTypedHTML.contains(name) else { continue }
@@ -519,6 +524,8 @@ package func lint<Failure: Error>(
           "\(config):\(line.line): error: --unlinted \(name): \(name)'s dependencies do not reach TypedHTML, so it builds no page and is not judged; delete this line"
         )
       }
+    } else if !target.usingTypedHTML.isEmpty {
+      judgedElsewhere = judging?.name
     }
     switch warningsAsErrors(manifest: manifest.text, target: target.name) {
     case .set:
@@ -531,7 +538,7 @@ package func lint<Failure: Error>(
   }
   let reader = target.map { _ in ClassReader(names.classes, declared: names.declared) }
   var sizes: [(file: String, size: BodySize)] = []
-  var judged: [(path: String, body: [Finding], consumer: [Finding])] = []
+  var judgedFiles: [(path: String, body: [Finding], consumer: [Finding])] = []
   var written: [(path: String, literals: [ClassLiteral])] = []
   for path in scanned {
     // The second read of these files, as their tokens are not kept. One written between the two is judged as it stands
@@ -541,7 +548,7 @@ package func lint<Failure: Error>(
     let tokens = lex(try read(path))
     let found = bodyRuleFindings(tokens, builders: names.builders, example: example)
     sizes += found.sizes.map { (path, $0) }
-    judged.append(
+    judgedFiles.append(
       (
         path, found.findings,
         target == nil ? [] : consumerFindings(tokens, declared: names.declared)
@@ -550,7 +557,7 @@ package func lint<Failure: Error>(
   }
   let classes = target.map { classFindings(of: $0, in: written) }
   findings += classes?.targetFindings ?? []
-  for (path, body, consumer) in judged {
+  for (path, body, consumer) in judgedFiles {
     // A class no name at all is refused by both readers, in one text.
     let undefined = (classes?.findings[path] ?? []).filter { !consumer.contains($0) }
     let ordered = (body + consumer + undefined).enumerated().sorted {
@@ -576,6 +583,13 @@ package func lint<Failure: Error>(
       "typedhtml-lint: \(files.count - excludedFiles.count) files, largest body \(largest ?? "none"), limit \(bodyElementLimit)"
     if !excludedFiles.isEmpty {
       summary += "; \(excludedFiles.count) excluded (\(excludedFiles.joined(separator: "; ")))"
+    }
+    if !judged.isEmpty {
+      summary +=
+        "; \(judged.count) targets judged for the plugin (\(judged.joined(separator: ", ")))"
+    }
+    if let judgedElsewhere {
+      summary += "; targets judged for the plugin by the run of target \(judgedElsewhere)"
     }
     if !unlinted.isEmpty {
       summary += "; \(unlinted.count) unlinted (\(unlinted.joined(separator: "; ")))"

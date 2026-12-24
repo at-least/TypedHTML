@@ -45,7 +45,7 @@ private let mark =
   #expect(result.findings == [])
   #expect(
     result.output == [
-      "typedhtml-lint: 1 files, largest body 1 elements (/p/Site/Page.swift:1 page), limit 100; 1 unlinted (Kit: holds no page); 2 classes, each in public/site.css; target Site builds with warnings as errors"
+      "typedhtml-lint: 1 files, largest body 1 elements (/p/Site/Page.swift:1 page), limit 100; 2 targets judged for the plugin (Site, Admin); 1 unlinted (Kit: holds no page); 2 classes, each in public/site.css; target Site builds with warnings as errors"
     ])
 }
 

@@ -1017,13 +1017,14 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     Whether the settings hold one is read by the reader, and answered with the one of three answers, that decision 47
     says of its `plugins:`: a target is refused only where its settings are read whole and hold none, and what is not
     followed (settings a function builds, a `?:` of which one branch alone gives it, a `var`) lets the target pass (36).
-    A passing run's summary line says which it was: `target <T> builds with warnings as errors`, or `target <T>'s
-    settings not read (<path>): swiftSettings: not followed at line <n>: <what>`. So a pass is told from a skip without
-    a rerun. A setting under a `.when(…)` is none, as the other builds would only warn; one whose condition is written
-    in another way (a constant, a `?:`) is not followed; and any `as: .warning` for every warning or the deprecation's,
-    under a condition too, and `-no-warnings-as-errors` take the others back, as the reader does not judge which of two
-    settings the compiler takes last. Not read: a `Package@swift-<version>.swift` SwiftPM would choose over
-    `Package.swift`. The manifest is an input of the build command, so an edit to it runs the check again.
+    A passing run's summary line says which it was, of its own target alone: `target <T> builds with warnings as
+    errors`, or `target <T>'s settings not read (<path>): swiftSettings: not followed at line <n>: <what>`. So a pass is
+    told from a skip without a rerun. A setting under a `.when(…)` is none, as the other builds would only warn; one
+    whose condition is written in another way (a constant, a `?:`) is not followed; and any `as: .warning` for every
+    warning or the deprecation's, under a condition too, and `-no-warnings-as-errors` take the others back, as the
+    reader does not judge which of two settings the compiler takes last. Not read: a `Package@swift-<version>.swift`
+    SwiftPM would choose over `Package.swift`. The manifest is an input of the build command, so an edit to it runs the
+    check again.
 
 47. **Every target of a consumer's manifest applies the lint plugin, or is named as building no page.** (Decision 59: every target whose dependencies reach TypedHTML.) Decision 40's
     rules run on a target only when its manifest declares the plugin on it, so a target building pages skipped them by
@@ -1048,10 +1049,10 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     read as several. It is the run of the first target in manifest order that applies the plugin and is no
     `.testTarget`, as a plain `swift build` builds no test target; of the first test target applying it when no other
     does; and of one that SwiftPM names as reaching TypedHTML, a test target too, before any it does not, as a manifest
-    may declare a target for some builds alone. Another run says nothing of this rule, nor does a run by hand on another
-    target. The rule holds once one target is read as applying the plugin: with none, no run refuses another target, for
-    a kit's plugin (60) either, and each run's passing summary names every target as not judged, one that lacks the
-    plugin too.
+    may declare a target for some builds alone. Another run says of this rule only whose it is, `; targets judged for
+    the plugin by the run of target <T>`, as does a run by hand on another target. The rule holds once one target is
+    read as applying the plugin: with none, no run refuses another target, for a kit's plugin (60) either, and each
+    run's passing summary names every target as not judged, one that lacks the plugin too.
 
     The reader has three answers for a target's `plugins:`, and the same for its `swiftSettings:` (46): it has the item,
     it lacks it, or it is not followed. It follows a short list, and everything else is not followed, whether that gives
@@ -1077,10 +1078,11 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     takes rules of its own, each of which can be wrong. A list has the plugin where one item gives it, whatever stands
     beside it; it holds warnings as errors only where all of it is followed, as another setting may take them back. What
     is not followed is never refused and never judges the others (36): the judging run's passing summary names each
-    target, those of one reason together, `; <n> targets not judged (<T>, <T>: plugins: not followed at line <n>:
-    <what>; …)`, but one named `--unlinted`, which is listed as unlinted, and ends with what can be done about it.
-    `eachShapeOfAManifestIsReadWholeOrToldAsNotFollowed` and `whatMayGiveAnItemOrTakeItAwayIsTold` have a row for each
-    shape met.
+    target it found to apply the plugin, `; <n> targets judged for the plugin (<T>, <T>)`, and each it could not judge,
+    those of one reason together, `; <n> targets not judged (<T>, <T>: plugins: not followed at line <n>: <what>; …)`,
+    but one named `--unlinted`, which is listed as unlinted, and ends with what can be done about it. So a manifest
+    followed whole is told from a run that judges no other target. `eachShapeOfAManifestIsReadWholeOrToldAsNotFollowed`
+    and `whatMayGiveAnItemOrTakeItAwayIsTold` have a row for each shape met.
 
     A target is read where a call gives it a name that is a literal or a `let` of one value that is one. A `.target(`
     with a `name:` alone, or with a `condition:`, may be a dependency, so it is read as a target only in the list the

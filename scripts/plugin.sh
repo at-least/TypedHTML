@@ -212,9 +212,9 @@ snippets="Tests/testdata/PluginSnippets"
 touch "$snippets/Package.swift"
 build "$snippets" plugin-folder Site
 summary="$(grep -F "typedhtml-lint: 1 files, largest body" <<<"$said" || true)"
-[[ $code == 0 && $summary == *", limit 100; target Site builds with warnings as errors" ]] || {
+[[ $code == 0 && $summary == *", limit 100; 1 targets judged for the plugin (Site); target Site builds with warnings as errors" ]] || {
   log=$(kept "$said")
-  echo "plugin: the build of $snippets exited $code, its lint's summary \"$summary\", where nothing stands between the limit and target Site's settings; its whole output is $log" >&2
+  echo "plugin: the build of $snippets exited $code, its lint's summary \"$summary\", where between the limit and target Site's settings stands that Site alone was judged; its whole output is $log" >&2
   echo "  look at the targets Plugins/TypedHTMLLint names in --uses-typedhtml and --reaches: a snippet is none of them" >&2
   exit 1
 }

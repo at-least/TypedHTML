@@ -142,7 +142,7 @@ private let big = "func page() -> P {\n  P(children: [\(brs(100))])\n}\n"
   #expect(result.findings == [])
   #expect(
     result.output == [
-      "typedhtml-lint: 1 files, largest body none, limit 100; 2 excluded (/p/A.swift: a fixture; /p/B.swift: generated); target Site builds with warnings as errors"
+      "typedhtml-lint: 1 files, largest body none, limit 100; 2 excluded (/p/A.swift: a fixture; /p/B.swift: generated); 1 targets judged for the plugin (Site); target Site builds with warnings as errors"
     ])
 }
 
@@ -159,7 +159,7 @@ func anExcludedPathMatchesHoweverEitherSideSpellsIt(scanned: String) throws {
   #expect(result.findings == [])
   #expect(
     result.output == [
-      "typedhtml-lint: 0 files, largest body none, limit 100; 1 excluded (\(scanned): a fixture); target Site builds with warnings as errors"
+      "typedhtml-lint: 0 files, largest body none, limit 100; 1 excluded (\(scanned): a fixture); 1 targets judged for the plugin (Site); target Site builds with warnings as errors"
     ])
 }
 
@@ -173,7 +173,7 @@ func anExcludedPathMatchesHoweverEitherSideSpellsIt(scanned: String) throws {
     target: site(config: config))
   #expect(
     result.output == [
-      "typedhtml-lint: 1 files, largest body none, limit 100; target Site builds with warnings as errors"
+      "typedhtml-lint: 1 files, largest body none, limit 100; 1 targets judged for the plugin (Site); target Site builds with warnings as errors"
     ])
 }
 
@@ -214,7 +214,7 @@ func anExcludedPathMatchesHoweverEitherSideSpellsIt(scanned: String) throws {
     ])
   #expect(
     lint(file, partSources: [], printsCounts: false, target: site()).output == [
-      "typedhtml-lint: 1 files, largest body none, limit 100; target Site builds with warnings as errors"
+      "typedhtml-lint: 1 files, largest body none, limit 100; 1 targets judged for the plugin (Site); target Site builds with warnings as errors"
     ])
 }
 

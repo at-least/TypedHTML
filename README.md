@@ -224,7 +224,8 @@ until it applies that plugin too, an `--unlinted` one as well. That check is mad
 the build of the first target applying the plugin (a test target only when no other does), so it holds once one target
 does. The check refuses only what it can follow: lists written out in the manifest, `let` constants and `+`; whatever
 else gives a target its `name:`, `plugins:` or `swiftSettings:` is let pass, and the last line of that build's lint names
-the target, the line of the manifest and what was not followed there.
+the targets it judged, and each it did not with the line of the manifest and what was not followed there; the lint of
+any other target names the one whose build judges them.
 
 A target that writes a class names the stylesheet that defines it, in `typedhtml-lint.txt`, with the path from that
 file's folder and the command that builds it:

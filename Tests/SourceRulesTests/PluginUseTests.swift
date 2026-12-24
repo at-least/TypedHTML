@@ -723,7 +723,38 @@ func theRefusalOfATargetWithoutThePluginSaysWhosePackageItCouldNotRead(manifest:
   #expect(site.findings == [])
   #expect(
     site.output == [
-      "typedhtml-lint: 1 files, largest body none, limit 100; 1 unlinted (Data: holds files); 2 targets not judged (Gen: plugins: not followed at line 6: what lintPlugins() gives; Linux: plugins: not followed at line 12: the target is declared under #if); target Site builds with warnings as errors; \(advice)"
+      "typedhtml-lint: 1 files, largest body none, limit 100; 1 targets judged for the plugin (Site); 1 unlinted (Data: holds files); 2 targets not judged (Gen: plugins: not followed at line 6: what lintPlugins() gives; Linux: plugins: not followed at line 12: the target is declared under #if); target Site builds with warnings as errors; \(advice)"
+    ])
+}
+
+/// The run that judges names each target it found to apply the plugin, itself with them; each other run names that run;
+/// and one given no --uses-typedhtml, which judges no other target, says neither.
+@Test(arguments: [
+  ("Site", ["Site", "SiteTests"], "2 targets judged for the plugin (Site, SiteTests); "),
+  ("Site", ["Site"], "1 targets judged for the plugin (Site); "),
+  (
+    "SiteTests", ["Site", "SiteTests"], "targets judged for the plugin by the run of target Site; "
+  ),
+  // SwiftPM does not have Site in this build.
+  ("SiteTests", ["SiteTests"], "1 targets judged for the plugin (SiteTests); "),
+  ("Site", [], "no other target judged for the plugin: no --uses-typedhtml; "),
+  ("SiteTests", [], ""),
+])
+func theSummarySaysWhichTargetsWereJudgedOrWhichRunJudgesThem(
+  target: String, using: [String], said: String
+) throws {
+  let targets = ["target", "testTarget"].map { kind in
+    ".\(kind)(name: \"\(kind == "target" ? "Site" : "SiteTests")\", swiftSettings: [.treatAllWarnings(as: .error)], plugins: [\(lintPlugin)])"
+  }
+  let result = try run(
+    target,
+    manifest:
+      "let package = Package(name: \"site\", targets: [\(targets.joined(separator: ", "))])",
+    using: Set(using))
+  #expect(result.findings == [])
+  #expect(
+    result.output == [
+      "typedhtml-lint: 1 files, largest body none, limit 100; \(said)target \(target) builds with warnings as errors"
     ])
 }
 
@@ -750,30 +781,30 @@ private func notJudged(
 @Test(arguments: [
   (
     "[SITE, .target(name: \"Pa\" + \"ge\", plugins: PLUGINS)]", "",
-    "1 targets not judged (Page: the reader does not follow where the manifest declares it; a name: it does not follow is at line 1); ADVICE"
+    "1 targets judged for the plugin (Site); 1 targets not judged (Page: the reader does not follow where the manifest declares it; a name: it does not follow is at line 1); ADVICE"
   ),
   (
     "[SITE, .target(name: \"Pa\" + \"ge\")]", "--unlinted Page: writes text\n",
-    "1 unlinted (Page: writes text); "
+    "1 targets judged for the plugin (Site); 1 unlinted (Page: writes text); "
   ),
   (
     "[SITE, .init(name: \"Page\")]", "",
-    "1 targets not judged (Page: the reader does not follow where the manifest declares it); ADVICE"
+    "1 targets judged for the plugin (Site); 1 targets not judged (Page: the reader does not follow where the manifest declares it); ADVICE"
   ),
   (
     "[SITE, .target(name: \"Page\", plugins: local ? PLUGINS : [])]", "",
-    "1 targets not judged (Page: plugins: not followed at line 1: the ways of a choice differ); ADVICE"
+    "1 targets judged for the plugin (Site); 1 targets not judged (Page: plugins: not followed at line 1: the ways of a choice differ); ADVICE"
   ),
   // Targets of one reason are named together.
   (
     "[SITE, .target(name: \"Page\", plugins: lint()), .target(name: \"Tool\", plugins: lint())]",
     "",
-    "2 targets not judged (Page, Tool: plugins: not followed at line 1: what lint() gives); ADVICE"
+    "1 targets judged for the plugin (Site); 2 targets not judged (Page, Tool: plugins: not followed at line 1: what lint() gives); ADVICE"
   ),
   // It may be a dependency's, or the target's that a loop then gives what it depends on.
   (
     "pages + [SITE]); let pages: [Target] = [.target(name: \"Page\")", "",
-    "1 targets not judged (Page: .target(name: \"Page\") at line 1, which gives nothing but a name, may be a dependency); ADVICE"
+    "1 targets judged for the plugin (Site); 1 targets not judged (Page: .target(name: \"Page\") at line 1, which gives nothing but a name, may be a dependency); ADVICE"
   ),
 ])
 func theSummaryNamesEachTargetReachingTypedHTMLThatTheReaderDoesNotFollow(
@@ -844,11 +875,11 @@ func theSummaryNamesEachTargetReachingTypedHTMLThatTheReaderDoesNotFollow(
   #expect(site.findings == [])
   #expect(
     site.output == [
-      "typedhtml-lint: 1 files, largest body none, limit 100; 2 unlinted (Kit: reads files, builds no page; Tool: writes no page); target Site builds with warnings as errors"
+      "typedhtml-lint: 1 files, largest body none, limit 100; 2 targets judged for the plugin (Site, SiteTests); 2 unlinted (Kit: reads files, builds no page; Tool: writes no page); target Site builds with warnings as errors"
     ])
   #expect(
     try run("SiteTests", config: config).output == [
-      "typedhtml-lint: 1 files, largest body none, limit 100; target SiteTests builds with warnings as errors"
+      "typedhtml-lint: 1 files, largest body none, limit 100; targets judged for the plugin by the run of target Site; target SiteTests builds with warnings as errors"
     ])
 }
 
@@ -970,7 +1001,7 @@ private func runWithKit(config: String = "") throws -> LintResult {
       ]))
   #expect(
     result.output == [
-      "typedhtml-lint: 1 files, largest body none, limit 100; 1 targets not judged (Page for CiderLint: the reader does not follow where the manifest declares it); target Site builds with warnings as errors; \(advice)"
+      "typedhtml-lint: 1 files, largest body none, limit 100; 1 targets judged for the plugin (Site); 1 targets not judged (Page for CiderLint: the reader does not follow where the manifest declares it); target Site builds with warnings as errors; \(advice)"
     ])
 }
 
