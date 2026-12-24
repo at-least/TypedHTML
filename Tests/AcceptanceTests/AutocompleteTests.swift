@@ -240,3 +240,56 @@ func onAndOffOnAHiddenInputAreRefused(value: Autocomplete, word: String) {
   #expect(
     Div(children: [KitRefusal(refusing: Autocomplete.field(.tel, contact: .fax))]).check() == [])
 }
+
+/// What takes an `Autocomplete`.
+private enum Taker {
+  case inputElement(InputType?)
+  case selectElement
+  case textareaElement
+  case kitRefusal
+
+  func node(_ autocomplete: Autocomplete) -> any Flow {
+    switch self {
+    case .inputElement(let type): input(autocomplete, type: type)
+    case .selectElement: select(autocomplete)
+    case .textareaElement: textarea(autocomplete)
+    case .kitRefusal: KitRefusal(refusing: autocomplete)
+    }
+  }
+}
+
+/// Decision 48: each refusal that an `Autocomplete` has, unnamed and named by a kit. The name stands in the place of
+/// what the unnamed one begins with, and the rest is one text.
+@Test(
+  arguments: [
+    (.off, .inputElement(.hidden), "Input's autocomplete: "),
+    (.field(.email), .inputElement(.number), "Input's autocomplete: "),
+    (.field(.streetAddress), .inputElement(nil), "Input's autocomplete: "),
+    (.field(.username, webauthn: true), .selectElement, "Select's autocomplete: "),
+    (.field(.email, section: "a b"), .textareaElement, "Autocomplete "),
+    (.field(.name, contact: .work), .textareaElement, "Autocomplete"),
+    (.field(.name, contact: .work), .kitRefusal, "Autocomplete"),
+  ] as [(Autocomplete, Taker, String)])
+private func anAutocompleteAKitNamesIsRefusedNamingItsParameterInPlaceOfTheElement(
+  value: Autocomplete, taker: Taker, subject: String
+) throws {
+  let unnamed = refusals(Div(children: [taker.node(value)]))
+  #expect(unnamed.count == 1)
+  let rule = try #require(unnamed.first)
+  #expect(rule.hasPrefix(subject), "\(rule)")
+  let named = taker.node(
+    value.named("Field autocomplete", fileID: "Pages/Jobs.swift", line: 12))
+  let found = Div(children: [named]).check()
+  #expect(found.count == 1)
+  let text = try #require(found.first?.withValue)
+  #expect(text.hasPrefix("Pages/Jobs.swift:12: "), "\(text)")
+  #expect(text.hasSuffix(": Field autocomplete: " + rule.dropFirst(subject.count)), "\(text)")
+}
+
+@Test func aNamedAutocompleteWritesWhatItWroteAndIsRefusedForNothingMore() {
+  let value = Autocomplete.field(.tel, section: "blue", address: .shipping, contact: .home)
+  let named = input(value.named("Field autocomplete"), type: .tel)
+  #expect(named.render().html == input(value, type: .tel).render().html)
+  #expect(named.check() == [])
+  #expect(Div(children: [KitRefusal(refusing: value.named("Field autocomplete"))]).check() == [])
+}

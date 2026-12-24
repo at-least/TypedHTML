@@ -984,14 +984,14 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
       one unlabeled `any Node` or more (not none, which would catch a call of no arguments first), as `P("Hello")` and
       `Button("Save")` drew "missing argument label 'id:'" and "'command:'", the first defaulted label, which sent the
       agent the wrong way. A not-flow conformance names the parent's field (`Tr(cells:)`, `Dl(groups: .divs)`).
-    - An enum a literal is written for has an unavailable literal conformance naming its cases: each keyword enum
-      (generated) and `Role`, `Alt`, `ButtonCommand`, `Autocomplete`, `Paint`, `PreserveAspectRatio`, `SVGAlignment`,
-      `SVGMeetOrSlice`, `StrokeLinecap`, `StrokeLinejoin`, `SVGLength` (integer and float), `FigureCaption`, the `Hx`
-      enums (`HxSwapOOB` a Boolean literal too, `HxDisinherit` an array literal), `DlGroups`, `TableRows` and
-      `MediaResource` (an array literal). An enum case given the wrong payload has an unavailable static function of its
-      name (`TableRows.rows(_: [any Node])`, `Alt.text(_: String)`, `HxSelector.id(_: String)`), and a case of
-      `AutofillField` written where an `Autocomplete` stands an unavailable property of its name (generated).
-      `Attribute` and `DataAttribute` take an unavailable `String` name.
+    - An enum a literal is written for, or a struct written as one (`Autocomplete`, 70), has an unavailable literal
+      conformance naming its cases: each keyword enum (generated) and `Role`, `Alt`, `ButtonCommand`, `Autocomplete`,
+      `Paint`, `PreserveAspectRatio`, `SVGAlignment`, `SVGMeetOrSlice`, `StrokeLinecap`, `StrokeLinejoin`, `SVGLength`
+      (integer and float), `FigureCaption`, the `Hx` enums (`HxSwapOOB` a Boolean literal too, `HxDisinherit` an array
+      literal), `DlGroups`, `TableRows` and `MediaResource` (an array literal). An enum case given the wrong payload has
+      an unavailable static function of its name (`TableRows.rows(_: [any Node])`, `Alt.text(_: String)`,
+      `HxSelector.id(_: String)`), and a case of `AutofillField` written where an `Autocomplete` stands an unavailable
+      property of its name (generated). `Attribute` and `DataAttribute` take an unavailable `String` name.
     - A property that a rule over tokens would read for three things is an unavailable property, whose message names the
       property for each: `Token.text` (35).
     - A type of HTML or of habit with no type here is an unavailable type: `Text` (41), `Title`, `Html`. The compiler
@@ -1117,10 +1117,13 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
 48. **A kit checks a value it was given under its own parameter's name.** A value made from a literal is checked where an
     element takes it (32), at the line a part passes on: the site's call of the part. A part taking several values of
     one type (five `Words`) left the site's agent a refusal it could not place. `Words`, `ID`, `Class`, `FormName`,
-    `LanguageTag`, `URLValue` and `Alt` each have `named(_:fileID:line:)`, the value carrying the name the kit gives and the line
-    it passes (53), so the element taking it refuses it at that line, its rule after the name (`GlobalNav
-    skipLabel: Words are empty or whitespace: …`, the value apart, 61). It is the same check under a name, not a second rule: the text
-    and the rule stay in one place. Equality and hashing read the value alone.
+    `LanguageTag`, `URLValue`, `Alt` and `Autocomplete` each have `named(_:fileID:line:)`, the value carrying the name the
+    kit gives and the line it passes (53), so the element taking it refuses it at that line, its rule after the name
+    (`GlobalNav skipLabel: Words are empty or whitespace: …`, the value apart, 61). It is the same check under a name, not
+    a second rule: the text and the rule stay in one place. Equality and hashing read the value alone. A refusal of an
+    `Autocomplete` begins with what takes it, "Input's autocomplete: …", an element that a page calling a part never
+    wrote, so there the name stands in its place: `Field autocomplete: .field(.email) on type: .number: …`
+    (`anAutocompleteAKitNamesIsRefusedNamingItsParameterInPlaceOfTheElement`).
 
     `named` is for a value whose rule and fix are the library's. Where the fix is the kit's own, another spelling of its
     part ("a box whose words stand elsewhere is ConsoleCheckbox(ariaLabel:name:)"), the library knows no such spelling,
@@ -1769,7 +1772,10 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `section:`, `address:`, `contact:` and `webauthn:` are written in the order that form-control-infrastructure.html's
     "autofill detail tokens" have, as a browser reads nothing of a list in another; what is left out has a default, so
     most are `.field(.email)`. The field is a case inside `.field`, not of `Autocomplete` itself, as only a field takes
-    those four. A form's `autocomplete` is on or off alone and stays a `Bool` (24).
+    those four. A form's `autocomplete` is on or off alone and stays a `Bool` (24). The three are static members of a
+    struct and no enum's cases, which have no room beside them for the name that a kit gives the value (48). They are
+    written the same; what is lost is a `switch` over an `Autocomplete`, which nothing needs: a kit makes one or hands on
+    the page's.
 
     `AutofillField`, `AutofillAddress` and `AutofillContact` are generated (`Sources/generate/Autofill.swift`) from the
     lists of those tokens, and what each field may stand with from the table after them and the control groups under it.
