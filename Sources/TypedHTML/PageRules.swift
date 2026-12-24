@@ -66,7 +66,7 @@ struct Broken {
 }
 
 func pageRules(_ visit: Visit, page: inout PageState, isDocument: Bool) -> [Broken] {
-  var broken = descendantRules(visit)
+  var broken = descendantRules(visit, labels: page.labels)
   broken += mainRules(visit, page: &page, isDocument: isDocument)
   broken += structureRules(visit, page: &page)
   broken += ariaRules(visit)
@@ -144,7 +144,7 @@ private let descendantRuleTable: [DescendantRule] = [
 /// other ancestor.
 let ruledAncestorNames = Set(descendantRuleTable.flatMap(\.ancestors) + ["label"])
 
-private func descendantRules(_ visit: Visit) -> [Broken] {
+private func descendantRules(_ visit: Visit, labels: PageLabels) -> [Broken] {
   var broken: [Broken] = []
   let element = visit.element
   var judged: Set<Int> = []
@@ -163,12 +163,12 @@ private func descendantRules(_ visit: Visit) -> [Broken] {
       break
     }
   }
-  broken += labelRules(visit)
+  broken += labelRules(visit, labels: labels)
   return broken
 }
 
 /// forms.html, the label element.
-private func labelRules(_ visit: Visit) -> [Broken] {
+private func labelRules(_ visit: Visit, labels: PageLabels) -> [Broken] {
   let element = visit.element
   guard isLabelable(element), let label = labelAround(visit) else { return [] }
   if let target = label["for"] {
@@ -179,9 +179,7 @@ private func labelRules(_ visit: Visit) -> [Broken] {
         fix: "move the <\(code: element.name)> out of the label, or point the label's for: at it")
     ]
   }
-  guard label.descendants.first(where: isLabelable) !== element else {
-    return []
-  }
+  guard labels.firstControl(in: label) !== element else { return [] }
   return [
     Broken(
       "a second labelable <\(code: element.name)> inside one <label>",
@@ -190,7 +188,7 @@ private func labelRules(_ visit: Visit) -> [Broken] {
 }
 
 /// input.html: an input is labelable only "If the type attribute is not in the Hidden state".
-private func isLabelable(_ element: CheckedElement) -> Bool {
+func isLabelable(_ element: CheckedElement) -> Bool {
   labelableElements.contains(element.name)
     && !(element.name == "input" && element["type"] == "hidden")
 }
@@ -247,7 +245,7 @@ private func structureRules(_ visit: Visit, page: inout PageState) -> [Broken] {
           fix: "give it attributes: [Attribute(name: \"srclang\", value: \"en\")]"))
     }
   case "th":
-    broken += scopeRules(visit)
+    broken += scopeRules(visit, columnGroups: &page.columnGroups)
   case "base":
     // semantics.html, the base element.
     page.bases += 1
@@ -301,7 +299,7 @@ private func defaultTrackRules(_ media: CheckedElement) -> [Broken] {
 }
 
 /// tables.html, the th element.
-private func scopeRules(_ visit: Visit) -> [Broken] {
+private func scopeRules(_ visit: Visit, columnGroups: inout ColumnGroups) -> [Broken] {
   let cell = visit.element
   switch cell["scope"] {
   case "rowgroup":
@@ -318,11 +316,7 @@ private func scopeRules(_ visit: Visit) -> [Broken] {
     guard let group = visit.ancestorsNearestFirst.dropFirst().first,
       let table = visit.ancestorsNearestFirst.first(where: { $0.name == "table" })
     else { return [] }
-    let column = column(of: cell, inRowsOf: group)
-    let grouped = table.children.filter { $0.name == "colgroup" }.reduce(0) { total, group in
-      total + max(1, group.children.reduce(0) { $0 + columnSpan($1["span"]) })
-    }
-    guard column >= grouped else { return [] }
+    guard !columnGroups.hold(cell, inRowsOf: group, of: table) else { return [] }
     return [
       Broken(
         "<th scope=colgroup> outside a column group",
@@ -355,28 +349,57 @@ private func nonNegativeInteger(_ value: String?, upTo limit: Int) -> Int? {
   return isNegative && number > 0 ? nil : number
 }
 
-/// tables.html's algorithm for processing rows, where a rowspan of 0 spans to the end of the row group.
-private func column(of cell: CheckedElement, inRowsOf group: CheckedElement) -> Int {
-  var rowsLeft: [Int] = []
-  for row in group.children where row.name == "tr" {
-    var x = 0
-    for current in row.children where current.name == "td" || current.name == "th" {
-      while x < rowsLeft.count && rowsLeft[x] > 0 { x += 1 }
-      if current === cell { return x }
-      let columns = columnSpan(current["colspan"])
-      let rowspan = nonNegativeInteger(current["rowspan"], upTo: rowspanLimit) ?? 1
-      let rows = rowspan == 0 ? Int.max : rowspan
-      if rowsLeft.count < x + columns {
-        rowsLeft += Array(repeating: 0, count: x + columns - rowsLeft.count)
-      }
-      for column in x..<(x + columns) {
-        rowsLeft[column] = rows
-      }
-      x += columns
-    }
-    rowsLeft = rowsLeft.map { $0 == Int.max ? $0 : max(0, $0 - 1) }
+/// Which `th` of `scope: .colgroup` stand in a column of their table's column groups: each table's columns are counted
+/// once and each row group's rows walked once, however many ask. Noncopyable, so what it gathers has one owner
+/// (decision 35).
+struct ColumnGroups: ~Copyable {
+  /// Of each table asked for, how many columns its groups have.
+  private var columns: [ObjectIdentifier: Int] = [:]
+  /// Of each row group asked for, its `th` of that scope outside them.
+  private var outside: [ObjectIdentifier: Set<ObjectIdentifier>] = [:]
+
+  mutating func hold(
+    _ cell: CheckedElement, inRowsOf group: CheckedElement, of table: CheckedElement
+  ) -> Bool {
+    let counted = columns[ObjectIdentifier(table)] ?? groupedColumns(of: table)
+    columns[ObjectIdentifier(table)] = counted
+    let cells = outside[ObjectIdentifier(group)] ?? columnHeaders(past: counted, inRowsOf: group)
+    outside[ObjectIdentifier(group)] = cells
+    return counted > 0 && !cells.contains(ObjectIdentifier(cell))
   }
-  return 0
+}
+
+private func groupedColumns(of table: CheckedElement) -> Int {
+  table.children.filter { $0.name == "colgroup" }.reduce(0) { total, group in
+    total + max(1, group.children.reduce(0) { $0 + columnSpan($1["span"]) })
+  }
+}
+
+/// tables.html's algorithm for processing rows, where a rowspan of 0 spans to the end of the row group, over the first
+/// `columns` alone: a cell past them is past them, wherever it stands.
+private func columnHeaders(
+  past columns: Int, inRowsOf group: CheckedElement
+) -> Set<ObjectIdentifier> {
+  var found: Set<ObjectIdentifier> = []
+  /// The last row that a cell above covers in each column.
+  var coveredTo = Array(repeating: -1, count: columns)
+  for (row, cells) in group.children.filter({ $0.name == "tr" }).enumerated() {
+    var x = 0
+    for cell in cells.children where cell.name == "td" || cell.name == "th" {
+      while x < columns && coveredTo[x] >= row { x += 1 }
+      guard x < columns else {
+        if cell["scope"] == "colgroup" { found.insert(ObjectIdentifier(cell)) }
+        continue
+      }
+      let end = x + columnSpan(cell["colspan"])
+      let rowspan = nonNegativeInteger(cell["rowspan"], upTo: rowspanLimit) ?? 1
+      for column in x..<min(end, columns) {
+        coveredTo[column] = rowspan == 0 ? Int.max : row + rowspan - 1
+      }
+      x = end
+    }
+  }
+  return found
 }
 
 /// nil for an element the table has no row for (SVG's shapes).
@@ -534,8 +557,10 @@ private func isDisabled(_ path: [CheckedElement]) -> Bool {
   if element.has("disabled") { return true }
   var below = element
   for ancestor in ancestors {
+    // Only a legend is looked for among the children, which its fieldset writes first.
     if ancestor.name == "fieldset" && ancestor.has("disabled")
-      && ancestor.children.first(where: { $0.name == "legend" }) !== below
+      && (below.name != "legend"
+        || ancestor.children.first(where: { $0.name == "legend" }) !== below)
     {
       return true
     }
@@ -554,7 +579,8 @@ private func nameRules(
   let isLink = element.name == "a" && element.has("href")
   let isControl = isControlNamedByItsLabel(element)
   guard page.judgesNames, isLink || isControl || element.name == "button",
-    isRenderedAtLoad([element] + visit.ancestorsNearestFirst), labelRules(visit).isEmpty,
+    isRenderedAtLoad([element] + visit.ancestorsNearestFirst),
+    labelRules(visit, labels: page.labels).isEmpty,
     !hasNamingAttribute(element)
   else { return [] }
   if isControl { return controlNameRule(visit, labels: page.labels, isDocument: isDocument) }
@@ -584,7 +610,7 @@ private func controlNameRule(_ visit: Visit, labels: PageLabels, isDocument: Boo
   }
   // An agent told to write a label where one is would write a second.
   let fix: Wording =
-    if let label = labelAround(visit) ?? labels.ofID(control["id"]).first?.label {
+    if let label = labelAround(visit) ?? labels.firstLabel(ofID: control["id"]) {
       "its <label> at \(code: label.site.description) has no words, hidden ones aside: give that label text, or give the <\(code: tag)> aria: ARIA(label: …)"
     } else {
       "write a Label(for: …, children: [...]) whose for: is the <\(code: tag)>'s id: (give it one if it has none), or give the <\(code: tag)> aria: ARIA(label: …), or hidden: true where the page never shows it"
@@ -596,15 +622,12 @@ private func labelAround(_ visit: Visit) -> CheckedElement? {
   visit.ruledAncestors.last { $0.name == "label" }
 }
 
-/// By a label around it or one of its id. accname-1.2.html reads the hidden text of a label that is hidden itself, so
-/// one not rendered gives a name whatever it holds, as does one a `Raw` writes.
+/// By a label around it or one of its id, or by one a `Raw` writes, whatever that holds.
 private func hasNameFromALabel(_ visit: Visit, labels: PageLabels) -> Bool {
   let element = visit.element
-  return labelAround(visit).map { hasNameFromLabel($0, of: element) } == true
+  return labelAround(visit).map { labels.words(of: $0, name: element) } == true
     || element["id"].map(labels.idsLabelledByRaw.contains) == true
-    || labels.ofID(element["id"]).contains {
-      !$0.isRendered || hasNameFromLabel($0.label, of: element)
-    }
+    || labels.ofItsID(name: element)
 }
 
 /// Not a hidden `input`, which has no name and needs none, nor those html-aam-1.0.html names by their `value`, `alt` or
@@ -641,26 +664,18 @@ private func mayHaveALabelElsewhere(
   return labelAround(visit) == nil && (!isDocument || labels.mayStandAround)
 }
 
-/// html-aam-1.0.html: "the text equivalent computation of the associated label element's subtree", without the control
-/// itself, whose value, options or text do not name it.
-private func hasNameFromLabel(_ label: CheckedElement, of control: CheckedElement) -> Bool {
-  hasNamingAttribute(label) || hasNameFromContent(label, without: control)
-}
-
 /// accname-1.2.html's LabelledBy, AriaLabel and Tooltip steps. The text an aria-labelledby names is not computed: a
 /// missed refusal at worst.
-private func hasNamingAttribute(_ element: CheckedElement) -> Bool {
+func hasNamingAttribute(_ element: CheckedElement) -> Bool {
   element.has("aria-label") || element.has("aria-labelledby") || element.has("title")
 }
 
 /// accname-1.2.html's Name From Content: the element's text, or a descendant whose steps give a name.
-private func hasNameFromContent(
-  _ element: CheckedElement, without excluded: CheckedElement? = nil
-) -> Bool {
+private func hasNameFromContent(_ element: CheckedElement) -> Bool {
   var pending = [element]
   while let node = pending.popLast() {
     if node.content.hasText || node.content.isOpaque { return true }
-    for child in node.children where child !== excluded {
+    for child in node.children {
       switch nameStep(child) {
       case .some(true): return true
       case .some(false): continue
@@ -673,7 +688,7 @@ private func hasNameFromContent(
 
 /// accname-1.2.html's steps for one descendant, nil when its name comes from its own content. A `Raw` may hold text the
 /// walk cannot read, so it gives a name.
-private func nameStep(_ node: CheckedElement) -> Bool? {
+func nameStep(_ node: CheckedElement) -> Bool? {
   if node.name == CheckedElement.raw { return true }
   if ["template", "datalist"].contains(node.name) || node.has("hidden")
     || node["aria-hidden"] == "true"

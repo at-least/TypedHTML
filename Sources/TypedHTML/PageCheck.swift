@@ -357,19 +357,6 @@ final class CheckedElement {
   func has(_ attribute: String) -> Bool {
     attributes.values[attribute] != nil
   }
-
-  /// Not a template's contents: they are a fragment of their own.
-  var descendants: [CheckedElement] {
-    var found: [CheckedElement] = []
-    var pending = Array(children.reversed())
-    while let element = pending.popLast() {
-      found.append(element)
-      if element.name != "template" {
-        pending += element.children.reversed()
-      }
-    }
-    return found
-  }
 }
 
 struct CheckedContent {
@@ -430,65 +417,41 @@ private func checkFragments(_ roots: [CheckedElement], isDocument: Bool) -> [Ref
   return refusals
 }
 
-private struct Entry {
+struct Entry {
   let element: CheckedElement
   let depth: Int
-  let siblings: [CheckedElement]
+  /// Its number among its siblings of the same name, from 1, or nil where it is the one.
+  let place: Int?
 }
 
-/// The labels of a fragment that name their control by its id, and where one may stand that the walk cannot read.
-struct PageLabels {
-  /// forms.html, the label element: its for "must be the ID of a labelable element", which it labels.
-  private let byID: [String: [(label: CheckedElement, isRendered: Bool)]]
-  /// The `for` of each label a `Raw` writes, which is taken to have words.
-  let idsLabelledByRaw: Set<String>
-  /// A `Raw` leaves a label open, so a typed control after it may stand in that label.
-  let mayStandAround: Bool
-  /// A node type of a site's own may write a label for any id.
-  let mayNameAnyID: Bool
-
-  fileprivate init(_ entries: [Entry]) {
-    var byID: [String: [(label: CheckedElement, isRendered: Bool)]] = [:]
-    var path: [CheckedElement] = []
-    for entry in entries {
-      path.removeLast(path.count - entry.depth)
-      path.append(entry.element)
-      if entry.element.name == "label", let id = entry.element["for"] {
-        byID[id, default: []].append((entry.element, isRenderedAtLoad(path.reversed())))
-      }
+/// Each name is counted once for all the siblings, so a long list takes a step for each.
+private func entries(_ siblings: [CheckedElement], depth: Int) -> [Entry] {
+  let counts = Dictionary(siblings.map { ($0.name, 1) }, uniquingKeysWith: +)
+  var places: [String: Int] = [:]
+  return siblings.map { element in
+    guard let count = counts[element.name], count > 1 else {
+      return Entry(element: element, depth: depth, place: nil)
     }
-    self.byID = byID
-    let raws = entries.compactMap(\.element.raw)
-    idsLabelledByRaw = Set(raws.flatMap(\.labelledIDs))
-    mayStandAround = raws.contains(where: \.leavesALabelOpen)
-    mayNameAnyID = entries.contains {
-      $0.element.name != "template" && $0.element.content.isOpaque
-    }
-  }
-
-  func ofID(_ id: String?) -> [(label: CheckedElement, isRendered: Bool)] {
-    id.flatMap { byID[$0] } ?? []
+    let place = places[element.name, default: 0] + 1
+    places[element.name] = place
+    return Entry(element: element, depth: depth, place: place)
   }
 }
 
 private func checkFragment(
   _ roots: [CheckedElement], isDocument: Bool, isTemplate: Bool
 ) -> (refusals: [Refusal], templates: [CheckedElement]) {
-  var entries: [Entry] = []
-  var pending = roots.reversed().map { Entry(element: $0, depth: 0, siblings: roots) }
+  var fragment: [Entry] = []
+  var pending = Array(entries(roots, depth: 0).reversed())
   while let entry = pending.popLast() {
-    entries.append(entry)
-    let element = entry.element
-    if element.name != "template" {
-      let children = element.children
-      pending += children.reversed().map {
-        Entry(element: $0, depth: entry.depth + 1, siblings: children)
-      }
+    fragment.append(entry)
+    if entry.element.name != "template" {
+      pending += entries(entry.element.children, depth: entry.depth + 1).reversed()
     }
   }
   let idCounts = Dictionary(
-    entries.flatMap(\.element.ids).map { ($0, 1) }, uniquingKeysWith: +)
-  var page = PageState(labels: PageLabels(entries), judgesNames: !isTemplate)
+    fragment.flatMap(\.element.ids).map { ($0, 1) }, uniquingKeysWith: +)
+  var page = PageState(labels: PageLabels(fragment), judgesNames: !isTemplate)
   let ids = Set(idCounts.keys)
   var refusals: [Refusal] = []
   var referenceRefusals: [Refusal] = []
@@ -497,7 +460,7 @@ private func checkFragment(
   var ruledAncestors: [CheckedElement] = []
   var ruledDepths: [Int] = []
   var segments: [PathSegment] = []
-  for entry in entries {
+  for entry in fragment {
     ancestors.removeLast(ancestors.count - entry.depth)
     while let depth = ruledDepths.last, depth >= entry.depth {
       ruledDepths.removeLast()
@@ -507,7 +470,7 @@ private func checkFragment(
     segments.append(
       isDocument && entry.depth == 0
         ? PathSegment(withID: "html", withoutID: "html")
-        : pathSegment(entry.element, siblings: entry.siblings, idCounts: idCounts))
+        : pathSegment(entry, idCounts: idCounts))
     do {
       // A document's path starts at head or body: every path would start with html.
       let visit = Visit(
@@ -583,6 +546,7 @@ struct PageState: ~Copyable {
   let labels: PageLabels
   let judgesNames: Bool
   var ids: Set<String> = []
+  var columnGroups = ColumnGroups()
   var visibleMains = 0
   var bases = 0
 }
@@ -593,16 +557,9 @@ struct PathSegment {
   let withoutID: String
 }
 
-private func pathSegment(
-  _ element: CheckedElement, siblings: [CheckedElement], idCounts: [String: Int]
-) -> PathSegment {
-  let same = siblings.filter { $0.name == element.name }
-  let placed =
-    same.count > 1
-    ? same.firstIndex(where: { $0 === element }).map { index in
-      element.name + ":nth-of-type(\(index + 1))"
-    } : nil
-  let withoutID = placed ?? element.name
+private func pathSegment(_ entry: Entry, idCounts: [String: Int]) -> PathSegment {
+  let element = entry.element
+  let withoutID = element.name + (entry.place.map { ":nth-of-type(\($0))" } ?? "")
   guard let id = element["id"], idCounts[id] == 1 else {
     return PathSegment(withID: withoutID, withoutID: withoutID)
   }
