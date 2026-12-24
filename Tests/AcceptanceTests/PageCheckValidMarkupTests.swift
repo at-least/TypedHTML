@@ -334,20 +334,28 @@ func aColumnGroupHeaderPastAThousandColumnsOfAColIsRefused(spans: [String]) {
   #expect(lines(page) == [])
 }
 
-/// A list's item is a listitem, though one under a `ul` of another role is not.
+/// A list's item is a listitem, and one under a `ul` of another role is none. The check does not model the list's role,
+/// so it takes there too what a listitem takes (decision 36).
 @Test func anItemsPlaceInItsSetIsTaken() {
-  let list = Ul(items: [Li(aria: ARIA(level: 1, posinset: 1, setsize: 3), children: ["One"])])
-  #expect(lines(list) == [])
+  for role in [nil, .tree] as [Role?] {
+    let list = Ul(
+      role: role,
+      items: [Li(aria: ARIA(level: 1, posinset: 1, setsize: 3), children: ["One"])])
+    #expect(lines(list) == [])
+  }
 }
 
-/// A `td` is a gridcell in a table of role grid or treegrid, and a cell in another.
+/// A `td` is a gridcell in a table of role grid or treegrid, and a cell in another, where WAI-ARIA supports no
+/// aria-selected. The check does not model the table's role, so it takes there too what a gridcell takes (decision 36).
 @Test func aGridsCellTakesWhatAGridcellDoes() {
-  let grid = Table(
-    role: .grid,
-    rows: .rows([
-      Tr(cells: [Td(aria: ARIA(expanded: false, selected: true), children: ["May"])])
-    ]))
-  #expect(lines(grid) == [])
+  for role in [.grid, nil] as [Role?] {
+    let table = Table(
+      role: role,
+      rows: .rows([
+        Tr(cells: [Td(aria: ARIA(expanded: false, selected: true), children: ["May"])])
+      ]))
+    #expect(lines(table) == [])
+  }
 }
 
 /// ARIA in HTML says of a section's `generic` that it "SHOULD NOT be used", which allows it.
@@ -458,7 +466,10 @@ func anInputNamedByItsPlaceholderPasses(type: InputType) {
     Raw(reason: "a vendor's label", html: "<label>Email <input></label>"),
     Input(fileID: "Pages/Jobs.swift", line: 42),
   ])
-  #expect(lines(page).map { $0.prefix(35) } == ["Pages/Jobs.swift:42: body > input: "])
+  #expect(
+    lines(page) == [
+      "Pages/Jobs.swift:42: body > input: <input> with no accessible name: write a Label(for: …, children: [...]) whose for: is the <input>'s id: (give it one if it has none), or give the <input> aria: ARIA(label: …), or hidden: true where the page never shows it"
+    ])
 }
 
 /// A label may hold what the check cannot read, or a node type of a site's own write the label.
