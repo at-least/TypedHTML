@@ -238,7 +238,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     commas again, none after the first is a word of htmx's (`htmxPieceWords`), in `form, body` neither, where it is the
     same element, as one rule holds for all, and none loses whitespace or marks that stand in a string. A fix that is
     CSS's escape is given as the Swift literal that holds it, and `EscapeFixTests` reads it out of each message. In a
-    list `.this` is refused, a word only as the whole value. `sync:`: `hx-sync` is split at each `:` and its first two pieces are the
+    list `.this` is refused, a word only as the whole value. A `.css` that starts with a word of htmx's (`htmxKeywords`) is refused with the case
+    that says it, or told to leave the word out, and so is a selector of `scroll:`, `show:` or `.bySelector`, where htmx
+    looks for its words too. `body` is taken: it is the same element to htmx and to CSS. `sync:`: `hx-sync` is split at each `:` and its first two pieces are the
     selector and the strategy, so its selector holds none, but an id's, written as an escape. `params:`: `hx-params` is
     split at each comma and each piece trimmed, so a name holds no comma and no whitespace at its ends and is not blank;
     and the whole value is first compared with `*`, `none`, `unset` and a beginning `not `, so `.only` is not one of the

@@ -26,6 +26,63 @@ func isOneItem(_ item: String, isLast: Bool) -> Bool {
   return isLast || marks == 0
 }
 
+/// Where an `HxSelector` stands: in an attribute of its own, or in a trigger's `from:`.
+enum HxSelectorPlace {
+  case attribute
+  case triggerSource
+}
+
+/// The words that htmx reads at a selector's start, each with the case that says it, if any, and with what a trigger's
+/// `from:` takes in its place. Not "body", which is the same element to it and to CSS.
+private let htmxKeywords: [(keyword: String, use: Wording?, inTriggerSource: Wording?)] = [
+  ("this", ".this", ": \(leaveFromOut)"), ("closest", ".closest", nil), ("find", ".find", nil),
+  ("next", ".next or .nextSibling", nil), ("nextElementSibling", ".nextSibling", nil),
+  ("previous", ".previous or .previousSibling", nil),
+  ("previousElementSibling", ".previousSibling", nil),
+  ("inherit", ".inherit, which stands only in include, indicator or disabledElt", nil),
+  ("document", nil, ": write from: .document"), ("window", nil, ": write from: .window"),
+  ("root", nil, nil), ("host", nil, nil), ("global", nil, nil),
+]
+
+let leaveFromOut: Wording = "leave from: out, as a trigger listens on its own element"
+
+extension CSSSelector {
+  /// What a refusal of `.css` says after the selector where it starts with a word of htmx's.
+  func keywordRefusal(in place: HxSelectorPlace) -> Wording? {
+    guard let (keyword, use, inTriggerSource) = keyword(in: place) else { return nil }
+    let start: Wording = " starts with htmx's keyword \(code: keyword)"
+    if place == .triggerSource, let inTriggerSource { return "\(start)\(inTriggerSource)" }
+    if let use { return "\(start): use \(use)" }
+    return
+      "\(start), which no case of HxSelector says: leave it out, and name an element of the page"
+  }
+
+  /// Of a selector that stands where no `HxSelector` does and that htmx reads as one. `subject` begins each refusal;
+  /// `window` is the fix where the place has a case for it.
+  func checkInSwap(_ subject: Wording, window: Wording? = nil, into found: inout Refusals) {
+    check(into: &found)
+    guard !holdsHtmxsMarks else { return }
+    if let (keyword, _, _) = keyword(in: .attribute) {
+      let fix: Wording =
+        window.flatMap { keyword == "window" ? $0 : nil }
+        ?? ", which is no CSS: give the CSS of the element itself, such as a class or \"main>form\""
+      found.refuse(
+        subject, .escaped(value), " starts with htmx's keyword \(code: keyword)\(fix)")
+    }
+    if !isOneItem(markedForHtmx(value), isLast: true) {
+      found.refuse(subject, .escaped(value), marksInAString)
+    }
+  }
+
+  private func keyword(
+    in place: HxSelectorPlace
+  ) -> (keyword: String, use: Wording?, inTriggerSource: Wording?)? {
+    let read = place == .triggerSource ? htmxPieces[0].text : value
+    guard let first = htmxWords(read).first else { return nil }
+    return htmxKeywords.first { first.hasBytes(of: $0.keyword) }
+  }
+}
+
 let marksInAString: Wording =
   ##": htmx counts each "<" and each "/>" in its strings among the marks that it puts around a selector, and splits it, or the list that it stands in, at another comma: write them as CSS's escapes, as in .css(#"[title='a \00003c\000020b']"#) for the title "a < b" and .css(#"[title='a\00002f>b']"#) for the title "a/>b""##
 

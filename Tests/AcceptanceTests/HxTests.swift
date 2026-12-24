@@ -126,21 +126,82 @@ import TypedHTML
   #expect(missingRefusal(div, line: line, holding: "names one id: use .id with that id") == nil)
 }
 
-/// `theWordsOfHxSelectorAreHtmxs` holds that each of htmx's words is refused.
+private let noCaseSaysIt =
+  ", which no case of HxSelector says: leave it out, and name an element of the page"
+
+/// Each word that querySelectorAllExt and findAttributeTargets of htmx 2.0.11 read at a selector's start, alone and
+/// before a space. `theWordsOfHxSelectorAreHtmxs` holds that each word a case writes is refused.
 @Test(arguments: [
-  ("this", ".this"), ("closest", ".closest"), ("find", ".find"),
-  ("next", ".next or .nextSibling"), ("previous", ".previous or .previousSibling"),
-  ("inherit", ".inherit, which stands only in include, indicator or disabledElt"),
+  ("this", ": use .this"), ("closest", ": use .closest"), ("find", ": use .find"),
+  ("next", ": use .next or .nextSibling"), ("nextElementSibling", ": use .nextSibling"),
+  ("previous", ": use .previous or .previousSibling"),
+  ("previousElementSibling", ": use .previousSibling"),
+  ("inherit", ": use .inherit, which stands only in include, indicator or disabledElt"),
+  ("document", noCaseSaysIt), ("window", noCaseSaysIt), ("root", noCaseSaysIt),
+  ("host", noCaseSaysIt), ("global", noCaseSaysIt),
 ])
 func aCSSSelectorStartingWithAnHtmxKeywordIsRefused(keyword: String, fix: String) {
-  let line = #line + 1
-  let div = Div(hx: Hx(target: .css("\(keyword) tr")), children: [])
-  #expect(
-    missingRefusal(
-      div, line: line,
-      ending:
-        #"HxSelector.css("\#(keyword) tr") starts with htmx's keyword \#(keyword): use \#(fix)"#
-    ) == nil)
+  for text in [keyword, "\(keyword) tr", " \(keyword) tr, a"] {
+    let line = #line + 1
+    let div = Div(hx: Hx(target: .css("\(text)"), include: [.css("\(text)")]), children: [])
+    let want =
+      "AcceptanceTests/HxTests.swift:\(line): div: HxSelector.css(\(text.debugDescription)) starts with htmx's keyword \(keyword)\(fix)"
+    #expect(div.check().map(\.withValue) == [want, want])
+  }
+}
+
+/// "body" is the one element to htmx's word and to CSS, and a word further on, or in a longer one, is CSS's.
+@Test(arguments: ["body", "body > main", "next-steps", ".next", "main next"])
+func aCSSSelectorThatHtmxReadsAsCSSIsTaken(text: String) {
+  let div = Div(
+    hx: Hx(
+      target: .css("\(text)"),
+      trigger: [HxTrigger(.click, from: .element(.css("\(text)")))],
+      swapOOB: .bySelector(.innerHTML, "\(text)")), children: [])
+  #expect(div.check() == [])
+}
+
+/// In `from:` the document and the window have a case, and the element itself is what a trigger listens on.
+@Test(arguments: [
+  ("document", ": write from: .document"), ("window", ": write from: .window"),
+  ("this", ": leave from: out, as a trigger listens on its own element"),
+  ("closest", ": use .closest"), ("nextElementSibling", ": use .nextSibling"),
+  ("root", noCaseSaysIt),
+])
+func aTriggersSourceStartingWithAnHtmxKeywordIsRefused(keyword: String, fix: String) {
+  for text in [keyword, "\(keyword) tr", "\(keyword),tr"] {
+    let line = #line + 1
+    let trigger = HxTrigger(.click, from: .element(.css("\(text)")))
+    #expect(
+      Div(hx: Hx(trigger: [trigger]), children: []).check().map(\.withValue) == [
+        "AcceptanceTests/HxTests.swift:\(line): div: HxSelector.css(\(text.debugDescription)) starts with htmx's keyword \(keyword)\(fix)"
+      ])
+  }
+}
+
+private let itsOwnCSS =
+  ", which is no CSS: give the CSS of the element itself, such as a class or \"main>form\""
+
+/// A swap's scroll and an out-of-band swap's selector are CSS's alone, and htmx looks for its keywords there too.
+@Test(arguments: ["next", "previousElementSibling", "document", "window", "global"])
+func aSelectorOfASwapStartingWithAnHtmxKeywordIsRefused(keyword: String) {
+  let line = #line + 2
+  let swaps = [
+    Hx(swap: HxSwap(.innerHTML, scroll: .topOf("\(keyword)"))),
+    Hx(swap: HxSwap(.innerHTML, show: .bottomOf("\(keyword)"))),
+    Hx(swapOOB: .bySelector(.innerHTML, "\(keyword) tr")),
+  ]
+  let subjects = [
+    "HxSwap scroll: selector \"\(keyword)\"", "HxSwap show: selector \"\(keyword)\"",
+    "Hx swapOOB: .bySelector's selector \"\(keyword) tr\"",
+  ]
+  for (index, hx) in swaps.enumerated() {
+    let fix = keyword == "window" && index < 2 ? ": use .windowTop or .windowBottom" : itsOwnCSS
+    #expect(
+      Div(hx: hx, children: []).check().map(\.withValue) == [
+        "AcceptanceTests/HxTests.swift:\(line + index): div: \(subjects[index]) starts with htmx's keyword \(keyword)\(fix)"
+      ])
+  }
 }
 
 @Test func anInheritedTargetIsRefused() {

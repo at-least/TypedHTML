@@ -67,6 +67,26 @@ private let heldElsewhere: [String: (file: String, test: String)] = [
     "Tests/AcceptanceTests/HxWordTests.swift",
     "anAddressToPushThatIsAWordOfHtmxsIsRefusedAndNotPushed"
   ),
+  // The page's selectors start with words that a case says, in no trigger and in no swap.
+  "…, which no case of HxSelector says: leave it out, and name an element of the page": (
+    "Tests/AcceptanceTests/HxTests.swift", "aCSSSelectorStartingWithAnHtmxKeywordIsRefused"
+  ),
+  ": write from: .document": (
+    "Tests/AcceptanceTests/HxTests.swift", "aTriggersSourceStartingWithAnHtmxKeywordIsRefused"
+  ),
+  ": write from: .window": (
+    "Tests/AcceptanceTests/HxTests.swift", "aTriggersSourceStartingWithAnHtmxKeywordIsRefused"
+  ),
+  "leave from: out, as a trigger listens on its own element": (
+    "Tests/AcceptanceTests/HxTests.swift", "aTriggersSourceStartingWithAnHtmxKeywordIsRefused"
+  ),
+  ": use .windowTop or .windowBottom": (
+    "Tests/AcceptanceTests/HxTests.swift", "aSelectorOfASwapStartingWithAnHtmxKeywordIsRefused"
+  ),
+  ", which is no CSS: give the CSS of the element itself, such as a class or \"main>form\"":
+    (
+      "Tests/AcceptanceTests/HxTests.swift", "aSelectorOfASwapStartingWithAnHtmxKeywordIsRefused"
+    ),
   // The page's swap by a selector names one id.
   "Hx swapOOB: .bySelector's selector": (
     "Tests/AcceptanceTests/HxSelectorListTests.swift",
