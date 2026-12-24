@@ -104,23 +104,36 @@ import Testing
   #expect(script.render().html == "<script></script>")
 }
 
-/// Decision 53: a source that would end the element is not written.
-@Test func anInlineScriptHoldingAnEndTagInAnyCaseIsRefusedAndNotWritten() {
-  let line = #line + 1
-  let script = InlineScript(reason: "test", source: "let s = '</SCRIPT><p>x'")
-  #expect(missingRefusal(script, line: line, holding: "holds \"</script\"") == nil)
+/// Decisions 29 and 53: a source that would end or change the element is not written, and is taken once written as the
+/// refusal says.
+@Test(arguments: [
+  ("let s = '<!--'", "<!--"), ("let s = '<ScRipt>'", "<script"),
+  ("let s = '</SCRIPT><p>x'", "</script"),
+])
+func anInlineScriptWhoseSourceEndsOrChangesItIsRefusedAndNotWritten(source: String, held: String) {
+  let script = InlineScript(
+    reason: "test", source: source, fileID: "Pages/Home.swift", line: 12)
+  #expect(
+    script.check().map(\.withValue) == [
+      #"Pages/Home.swift:12: script: InlineScript source holds "\#(held)", which ends or changes the script element: write its "<" as \x3C in a string (\u003C in JSON)"#
+    ])
   #expect(script.render().html == "<script></script>")
-}
-
-@Test func anInlineScriptHoldingACommentOpenerIsRefused() {
-  let line = #line + 1
-  let script = InlineScript(reason: "test", source: "let s = '<!--'")
-  #expect(missingRefusal(script, line: line, holding: "holds \"<!--\"") == nil)
+  let mended = source.replacing("<", with: #"\x3C"#)
+  let taken = InlineScript(reason: "test", source: mended)
+  #expect(taken.check() == [])
+  #expect(taken.render().html == "<script>\(mended)</script>")
 }
 
 @Test func aStyleHoldingItsEndTagIsRefusedAndNotWritten() {
-  let line = #line + 1
-  let style = Style(source: "a::after { content: '</Style>' }")
-  #expect(missingRefusal(style, line: line, holding: "holds \"</style\"") == nil)
+  let style = Style(
+    source: "a::after { content: '</Style>' }", fileID: "Pages/Home.swift", line: 12)
+  #expect(
+    style.check().map(\.withValue) == [
+      #"Pages/Home.swift:12: style: Style source holds "</style", which ends the element: write its "<" as \3C in CSS"#
+    ])
   #expect(style.render().html == "<style></style>")
+  let mended = #"a::after { content: '\3C/Style>' }"#
+  let taken = Style(source: mended)
+  #expect(taken.check() == [])
+  #expect(taken.render().html == "<style>\(mended)</style>")
 }
