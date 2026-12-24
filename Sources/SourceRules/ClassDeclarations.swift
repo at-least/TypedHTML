@@ -94,7 +94,7 @@ private struct TypeReader {
     }
     while take("?") || take("!") {}
     if take("...") { isVariadic = true }
-    while ["async", "throws", "rethrows"].contains(word) {
+    while let word, functionTypeEffects.contains(word) {
       advance()
       if take("(") { _ = readParts() }
     }
@@ -149,6 +149,9 @@ private struct TypeReader {
     return names.map(shape.resolved) ?? shape
   }
 }
+
+/// The words between a function type's parameters and its arrow.
+let functionTypeEffects: Set<String> = ["async", "throws", "rethrows"]
 
 private let typeModifiers: Set<String> = [
   "inout", "some", "any", "borrowing", "consuming", "sending", "isolated",

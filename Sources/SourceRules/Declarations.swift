@@ -206,7 +206,8 @@ func afterAttributes(from position: Int, in tokens: [Token]) -> Int {
 
 /// The first token after the attribute that starts at `position`; `nil` where none does. It is a name with its `@`, a
 /// module's or an outer type's before it or not, then its generic arguments and what it takes in parentheses, each
-/// touching what stands before it: `@Kit.Clamped<Int>(to: 1)`.
+/// touching what stands before it: `@Kit.Clamped<Int>(to: 1)`. Parentheses with a function type's effect or its arrow
+/// after them are that type's parameters, though they touch: `@Sendable() throws(MyError) -> Class`.
 func endOfAttribute(at position: Int, in tokens: [Token]) -> Int? {
   guard position < tokens.count, tokens[position].code?.hasPrefix("@") == true else { return nil }
   var end = position + 1
@@ -216,7 +217,12 @@ func endOfAttribute(at position: Int, in tokens: [Token]) -> Int? {
       && tokens[end].range.lowerBound == tokens[end - 1].range.upperBound
   }
   if touches("<") { end = afterAngles(from: end, in: tokens) }
-  if touches("(") { end = (matchingClose(after: end, in: tokens) ?? end) + 1 }
+  if touches("(") {
+    let next = (matchingClose(after: end, in: tokens) ?? end) + 1
+    let after = next < tokens.count ? tokens[next].code : nil
+    if let after, after == "->" || functionTypeEffects.contains(after) { return end }
+    end = next
+  }
   return end
 }
 
