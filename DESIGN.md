@@ -1339,7 +1339,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     The library sets no bound on a text's length, so each init and the render take a time that grows as the text does:
     `hasBytes(of:)` compares, `lexicographicallyPrecedes` of two `utf8` sorts, and a scalar is what a specification's
     whitespace or "[" is judged as (27). It is the right reading too: HTML and htmx compare code points.
-    `LongTextTests` renders one page with such a text in each place that takes one, under a limit between the two times.
+    `LongTextTests` builds and renders each place that takes a text with such a one, of two lengths, and compares the two
+    times (`Growth`): the ratio tells a walk from a square on any machine, and the thread's processor time holds none of
+    another program's.
 
     Outside the rule: a text the library or the site's source writes (an attribute's name, a type's), which is short; the
     key of `vals:` and `headers:`, which the site's own `Dictionary` hashes before the library is given it, so a page
