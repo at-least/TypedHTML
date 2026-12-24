@@ -120,8 +120,13 @@ private struct Sidebar: FlowPart {
     KitRefusal(refusing: attribute),
     KitRefusal(refusing: data),
   ])
-  let checked = page.check()
-  #expect(checked.count == 4, "\(checked.map(\.withValue))")
+  #expect(
+    page.check().map(\.withValue) == [
+      #"Kit/Part.swift:5: div: Words "" are empty or whitespace: words name something, so write them, or leave out the parameter or child they stand in"#,
+      #"Kit/Part.swift:6: div: ButtonCommand.custom("bad"): a custom command begins with "--", as in "--save-draft", and holds no whitespace"#,
+      #"Kit/Part.swift:7: div: Attribute name "Bad": the HTML parser lowers a name (and gives SVG's its capitals back): write it as "bad""#,
+      #"Kit/Part.swift:8: div: DataAttribute name "Bad": give the part after data-, in lowercase ASCII letters, digits, "-", "_" or ".""#,
+    ])
   let clean = Div(children: [
     KitRefusal(refusing: ARIA(label: "Menu")),
     KitRefusal(refusing: ButtonCommand.showModal),
