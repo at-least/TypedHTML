@@ -615,6 +615,42 @@ func anInitWithNoTypeWrittenIsOfTheTypeOfItsPlace(source: String, want: [String]
   #expect(classes(in: source) == want)
 }
 
+private let initsOfSelf: [(source: String, want: [String])] = [
+  (#"extension Class { static let id = ID.self.init(stringLiteral: "\(x)") }"#, []),
+  ("extension Class { static let id = Site.ID<Int>.self.init(stringLiteral: x) }", []),
+  ("extension Class { static let id = ID<Box<Int>>.self.init(stringLiteral: x) }", []),
+  ("extension Class { static let course = School.Class.self.init(stringLiteral: x) }", []),
+  (
+    "struct Badge { init(tone: String) {} }\nstruct Page { let tone: Class\n static let a = Badge.self.init(tone: \"x-1\") }",
+    []
+  ),
+  ("extension Class { static let a = Class.self.init(stringLiteral: x) }", ["stringLiteral at 1"]),
+  (
+    "extension Class { static let a = TypedHTML.Class.self.init(stringLiteral: x) }",
+    ["stringLiteral at 1"]
+  ),
+  ("extension Class { static let a = Self.self.init(stringLiteral: x) }", ["stringLiteral at 1"]),
+  (
+    "typealias Tone = Class\nextension Class { static let a = Tone.self.init(stringLiteral: x) }",
+    ["stringLiteral at 2"]
+  ),
+  (
+    "extension Class { init(kind: Kind) { self.init(stringLiteral: kind.word) } }",
+    ["stringLiteral at 1"]
+  ),
+  (
+    "struct Row<Item> { init(tone: Class) {}\n static func a() { _ = Row<Int>.self.init(tone: \"c-1\") } }",
+    ["c-1"]
+  ),
+]
+
+/// The `self` before an `.init` is the type around it where it stands alone or after that type's own name; after the
+/// name of another it is that one.
+@Test(arguments: initsOfSelf)
+func aSelfAfterATypesNameIsThatType(source: String, want: [String]) {
+  #expect(classes(in: source) == want)
+}
+
 @Test func aSitesOwnClassTypeIsNotTypedHTMLs() {
   let files = [lex("struct Class {}\nlet a: Class = \"x\"\nlet b: TypedHTML.Class = \"c\"")]
   let found = ClassReader(files, declared: ["Class"]).literals(in: files[0])

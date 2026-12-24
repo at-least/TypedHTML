@@ -428,7 +428,7 @@ package struct ClassReader {
           code(name - 2) != "super"
         else { return (.implicitInit, place, place) }
         name -= 2
-        isSelf = ["self", "Self"].contains(code(name))
+        isSelf = code(name) == "Self" || isSelfOfTypeAround(at: name, around: types)
       }
       guard let calleeName = code(name) else { return (.function("", of: .other), other, other) }
       let own = isSelf ? types.first : nil
@@ -454,6 +454,22 @@ package struct ClassReader {
       }
       let first = reader.shape(of: "0", callee: callee, owner: type.owner)
       return (.function(callee, of: type.owner), other, Place(shape: first, origin: depth + 1))
+    }
+
+    /// Whether the word at `index` is a `self` of the innermost of the types around it: one alone, or one after that
+    /// type's own name. `ID.self` is the type `ID` in the body of any other. After a bracket, `(Class).self`, whose type
+    /// is not read, it is taken for the type around.
+    private func isSelfOfTypeAround(at index: Int, around types: [String]) -> Bool {
+      guard code(index) == "self", let around = types.first else { return false }
+      // The lexer reads the end of a generic name and its dot as one mark, `>.` or `>>.`.
+      let isGeneric = code(index - 1)?.hasPrefix(">") == true
+      guard isGeneric || isDot(index - 1) else { return true }
+      let name = calleeIndex(before: isGeneric ? index : index - 1, in: tokens)
+      guard tokens[name].kind == .word, let written = code(name), written != "Self" else {
+        return true
+      }
+      let (own, named) = (reader.type([around]), type(written, at: name))
+      return own.name == named.name && reader.isClass(own) == reader.isClass(named)
     }
 
     /// The function a lowercase name calls, as `parameters` has it.
