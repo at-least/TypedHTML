@@ -395,6 +395,9 @@ struct Emitter {
     render += "    writer.startTag(\"\(element.name)\")\n"
     render += "    renderAttributes(into: &writer)\n"
     render += "    writer.markup(\">\")\n"
+    if newlineDroppingElements.contains(element.name) {
+      render += "    writer.keepFirstNewline()\n"
+    }
     if let firstContent = structure?.firstContent {
       render += "    writer.markup(\(swiftLiteral(firstContent)))\n"
     }

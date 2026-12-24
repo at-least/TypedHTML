@@ -83,6 +83,13 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     value too. The parser gives `<` and `>` back, so they are escaped in every attribute, and the writer keeps no state of
     where it stands. No other element built here has children read as raw text: a `textarea`'s and a `title`'s are escaped
     text, which the parser gives back, and an `iframe` has none. Rendering cannot fail and throws nothing.
+
+    The parser drops one newline that comes right after the start tag of a `textarea` or a `pre` (parsing.html, "in
+    body"), so a stored text lost one at each save of its form. Where the first text of either begins with `\n` or `\r`,
+    which the parser reads as a newline too, the writer writes one `\n` before it, as syntax.html requires; no other page
+    has a byte more. It decides as it writes that text, which a part or a `Raw` in the `pre` may hold; one behind a
+    tag, as in `<pre><code>`, is not the token the parser drops. A `Raw` that begins with a newline written as a
+    reference (`&#10;`) still loses it. `FirstNewlineTests` holds it.
 13. **No Foundation, no environment.** The library uses the standard library alone, so its names never collide with a
     site's imports and it builds fast on Linux; decision 35's source rules refuse any `import` under
     `Sources/TypedHTML` but `internal import AttributeRules`, a target of this package and no product, itself with no

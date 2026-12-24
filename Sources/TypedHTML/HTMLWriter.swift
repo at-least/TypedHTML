@@ -6,6 +6,8 @@ public struct HTMLWriter: ~Copyable, Sendable {
   private var bytes: [UInt8] = []
   private var stack: [Step] = []
   private var deferredFrom = 0
+  /// Where the content of the last `pre` or `textarea` starts, in `bytes`.
+  private var newlineDroppedAt: Int?
   private var openElements = 0
   private var openParts = OpenParts()
   private var hasRefusedNesting = false
@@ -18,6 +20,7 @@ public struct HTMLWriter: ~Copyable, Sendable {
     case markup(StaticString)
     case endTag(StaticString)
     case partEnd
+    case keepFirstNewline
     case text(String)
     case attributeValue(String)
     case raw(String)
@@ -48,6 +51,7 @@ public struct HTMLWriter: ~Copyable, Sendable {
         openElements -= 1
         writeEndTag(name)
       case .partEnd: openParts.leave()
+      case .keepFirstNewline: keepFirstNewline()
       case .text(let value): text(value)
       case .attributeValue(let value): attributeValue(value)
       case .raw(let value): raw(value)
@@ -86,8 +90,24 @@ public struct HTMLWriter: ~Copyable, Sendable {
     stack.append(.partEnd)
   }
 
+  /// Called right after the start tag of an element whose first newline the parser drops, so a text that begins with
+  /// one keeps it (decision 12).
+  mutating func keepFirstNewline() {
+    guard !isDeferring else { return stack.append(.keepFirstNewline) }
+    newlineDroppedAt = bytes.count
+  }
+
+  /// The one the parser drops, before a text written where it drops one. The parser reads a carriage return as a newline.
+  private mutating func writeDroppedNewline(before value: String) {
+    guard newlineDroppedAt == bytes.count, let first = value.utf8.first,
+      first == UInt8(ascii: "\n") || first == UInt8(ascii: "\r")
+    else { return }
+    bytes.append(UInt8(ascii: "\n"))
+  }
+
   mutating func text(_ value: String) {
     guard !isDeferring else { return stack.append(.text(value)) }
+    writeDroppedNewline(before: value)
     for byte in value.utf8 {
       switch byte {
       case UInt8(ascii: "&"): bytes.append(contentsOf: "&amp;".utf8)
@@ -123,6 +143,7 @@ public struct HTMLWriter: ~Copyable, Sendable {
   /// the element or a noscript around it (29).
   mutating func raw(_ value: String) {
     guard !isDeferring else { return stack.append(.raw(value)) }
+    writeDroppedNewline(before: value)
     bytes.append(contentsOf: value.utf8)
   }
 }

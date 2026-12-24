@@ -26146,6 +26146,7 @@ public struct Pre: Flow, WalkedNode {
       writer.startTag("pre")
       renderAttributes(into: &writer)
       writer.markup(">")
+      writer.keepFirstNewline()
       for child in children {
         writer.child(child)
       }
@@ -35124,6 +35125,7 @@ public struct Textarea: Phrasing, WalkedNode {
       writer.startTag("textarea")
       renderAttributes(into: &writer)
       writer.markup(">")
+      writer.keepFirstNewline()
       writer.text(text)
       writer.endTag("textarea")
     }

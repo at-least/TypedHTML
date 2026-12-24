@@ -426,6 +426,10 @@ let handSkipped: [String: String] = [
 ]
 
 /// syntax.html's void elements: the index says only that their children are empty.
+/// parsing.html, "in body": the start tag after which "if the next token is a U+000A LINE FEED (LF) character token, then
+/// ignore that token" (decision 12); `listing`, the third, is obsolete and not emitted.
+let newlineDroppingElements: Set<String> = ["pre", "textarea"]
+
 let voidElements: Set<String> = [
   "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track",
   "wbr",
