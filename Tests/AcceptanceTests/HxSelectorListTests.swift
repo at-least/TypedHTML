@@ -186,7 +186,8 @@ func aCommaOfATriggersSourceAfterAKeywordIsRefused(
 /// htmx joins the pieces that begin with no word of its own by commas again.
 @Test(arguments: [
   "th,td", "form, .field", "[title='a,b']", "[title='a,this b']", "[title='a,inherit b']",
-  "[title='a,closest']", "[title='a,next-b']", "[title='a<b, body, c']", #"[title='a\00002cbody']"#,
+  "[title='a,closest']", "[title='a,next-b']", "[title='a,inherit,b']", "[title='a<b, body, c']",
+  #"[title='a\00002cbody']"#,
   #".a\,b"#, "a , b", #".a\,b , c"#, #".a\00002c  b"#,
 ])
 func aCommaOfATriggersSourceThatChangesNothingIsTaken(css: String) {

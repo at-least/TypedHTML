@@ -9,21 +9,31 @@ func markedForHtmx(_ selector: String) -> String {
   selector.utf8.contains(UInt8(ascii: ",")) ? "<\(selector)/>" : selector
 }
 
-/// Whether htmx takes `item`, a selector as it is written, for one item of its list: it splits at each comma that has as
-/// many "<" as "/>" before it, those in a string too.
+/// Whether htmx takes `item`, a selector as it is written, for one item of its list, and the next for another.
 func isOneItem(_ item: String, isLast: Bool) -> Bool {
+  let (pieces, isMarkOpen) = splitByHtmx(Array(item.unicodeScalars))
+  return pieces.count == 1 && (isLast || !isMarkOpen)
+}
+
+/// The places of the pieces that querySelectorAllExt splits `scalars` into: at each comma that has as many "<" as "/>"
+/// before it, those in a string too. `isMarkOpen`: at the end they are not as many, and what follows is of the last piece.
+private func splitByHtmx(
+  _ scalars: [Unicode.Scalar]
+) -> (pieces: [Range<Int>], isMarkOpen: Bool) {
+  var pieces: [Range<Int>] = []
+  var start = 0
   var marks = 0
-  var previous: UInt8 = 0
-  for byte in item.utf8 {
-    switch byte {
-    case UInt8(ascii: ",") where marks == 0: return false
-    case UInt8(ascii: "<"): marks += 1
-    case UInt8(ascii: ">") where previous == UInt8(ascii: "/"): marks -= 1
-    default: break
+  for index in scalars.indices {
+    if scalars[index] == "," && marks == 0 {
+      pieces.append(start..<index)
+      start = index + 1
+    } else if scalars[index] == "<" {
+      marks += 1
+    } else if scalars[index] == "/" && index + 1 < scalars.count && scalars[index + 1] == ">" {
+      marks -= 1
     }
-    previous = byte
   }
-  return isLast || marks == 0
+  return (pieces + [start..<scalars.count], marks != 0)
 }
 
 /// Where an `HxSelector` stands: in an attribute of its own, or in a trigger's `from:`.
@@ -32,27 +42,78 @@ enum HxSelectorPlace {
   case triggerSource
 }
 
-/// The words that htmx reads at a selector's start, each with the case that says it, if any, and with what a trigger's
-/// `from:` takes in its place. Not "body", which is the same element to it and to CSS.
-private let htmxKeywords: [(keyword: String, use: Wording?, inTriggerSource: Wording?)] = [
-  ("this", ".this", ": \(leaveFromOut)"), ("closest", ".closest", nil), ("find", ".find", nil),
-  ("next", ".next or .nextSibling", nil), ("nextElementSibling", ".nextSibling", nil),
-  ("previous", ".previous or .previousSibling", nil),
-  ("previousElementSibling", ".previousSibling", nil),
-  ("inherit", ".inherit, which stands only in include, indicator or disabledElt", nil),
-  ("document", nil, ": write from: .document"), ("window", nil, ": write from: .window"),
-  ("root", nil, nil), ("host", nil, nil), ("global", nil, nil),
+/// A word that htmx reads at a selector's start.
+private struct HtmxKeyword {
+  let word: String
+  /// The case that says it, if any.
+  let use: Wording?
+  /// What a trigger's `from:` takes in its place.
+  let inTriggerSource: Wording?
+  /// How htmx reads it in a piece after a comma too, where every other word is CSS to it.
+  let inPieces: [HtmxPieceForm]
+}
+
+private enum HtmxPieceForm {
+  /// The word is the whole piece.
+  case alone
+  /// The word, a space and a selector.
+  case beforeASelector
+}
+
+/// Not "body", which is the same element to it and to CSS.
+private let htmxKeywords = [
+  HtmxKeyword(word: "this", use: ".this", inTriggerSource: ": \(leaveFromOut)", inPieces: []),
+  HtmxKeyword(
+    word: "closest", use: ".closest", inTriggerSource: nil, inPieces: [.beforeASelector]),
+  HtmxKeyword(word: "find", use: ".find", inTriggerSource: nil, inPieces: [.beforeASelector]),
+  HtmxKeyword(
+    word: "next", use: ".next or .nextSibling", inTriggerSource: nil,
+    inPieces: [.alone, .beforeASelector]),
+  HtmxKeyword(
+    word: "nextElementSibling", use: ".nextSibling", inTriggerSource: nil, inPieces: [.alone]),
+  HtmxKeyword(
+    word: "previous", use: ".previous or .previousSibling", inTriggerSource: nil,
+    inPieces: [.alone, .beforeASelector]),
+  HtmxKeyword(
+    word: "previousElementSibling", use: ".previousSibling", inTriggerSource: nil,
+    inPieces: [.alone]),
+  // findAttributeTargets alone reads it, for the lists (`holdsInherit`).
+  HtmxKeyword(
+    word: "inherit", use: ".inherit, which stands only in include, indicator or disabledElt",
+    inTriggerSource: nil, inPieces: []),
+  HtmxKeyword(
+    word: "document", use: nil, inTriggerSource: ": write from: .document", inPieces: [.alone]),
+  HtmxKeyword(
+    word: "window", use: nil, inTriggerSource: ": write from: .window", inPieces: [.alone]),
+  HtmxKeyword(word: "root", use: nil, inTriggerSource: nil, inPieces: [.alone]),
+  HtmxKeyword(word: "host", use: nil, inTriggerSource: nil, inPieces: [.alone]),
+  // Read before a selector is split, so at its start alone.
+  HtmxKeyword(word: "global", use: nil, inTriggerSource: nil, inPieces: []),
 ]
+
+/// Whether htmx reads a piece after a comma as a word of its own and no CSS. "body" is one, as it may be a part of a
+/// string, which is no element.
+private func isOfHtmxsWords(_ piece: String) -> Bool {
+  piece.hasBytes(of: "body")
+    || htmxKeywords.contains { keyword in
+      keyword.inPieces.contains { form in
+        switch form {
+        case .alone: piece.hasBytes(of: keyword.word)
+        case .beforeASelector: piece.utf8.starts(with: (keyword.word + " ").utf8)
+        }
+      }
+    }
+}
 
 let leaveFromOut: Wording = "leave from: out, as a trigger listens on its own element"
 
 extension CSSSelector {
   /// What a refusal of `.css` says after the selector where it starts with a word of htmx's.
   func keywordRefusal(in place: HxSelectorPlace) -> Wording? {
-    guard let (keyword, use, inTriggerSource) = keyword(in: place) else { return nil }
-    let start: Wording = " starts with htmx's keyword \(code: keyword)"
-    if place == .triggerSource, let inTriggerSource { return "\(start)\(inTriggerSource)" }
-    if let use { return "\(start): use \(use)" }
+    guard let keyword = keyword(in: place) else { return nil }
+    let start: Wording = " starts with htmx's keyword \(code: keyword.word)"
+    if place == .triggerSource, let fix = keyword.inTriggerSource { return "\(start)\(fix)" }
+    if let use = keyword.use { return "\(start): use \(use)" }
     return
       "\(start), which no case of HxSelector says: leave it out, and name an element of the page"
   }
@@ -62,24 +123,22 @@ extension CSSSelector {
   func checkInSwap(_ subject: Wording, window: Wording? = nil, into found: inout Refusals) {
     check(into: &found)
     guard !holdsHtmxsMarks else { return }
-    if let (keyword, _, _) = keyword(in: .attribute) {
+    if let word = keyword(in: .attribute)?.word {
       let fix: Wording =
-        window.flatMap { keyword == "window" ? $0 : nil }
+        window.flatMap { word == "window" ? $0 : nil }
         ?? ", which is no CSS: give the CSS of the element itself, such as a class or \"main>form\""
       found.refuse(
-        subject, .escaped(value), " starts with htmx's keyword \(code: keyword)\(fix)")
+        subject, .escaped(value), " starts with htmx's keyword \(code: word)\(fix)")
     }
     if !isOneItem(markedForHtmx(value), isLast: true) {
       found.refuse(subject, .escaped(value), marksInAString)
     }
   }
 
-  private func keyword(
-    in place: HxSelectorPlace
-  ) -> (keyword: String, use: Wording?, inTriggerSource: Wording?)? {
+  private func keyword(in place: HxSelectorPlace) -> HtmxKeyword? {
     let read = place == .triggerSource ? htmxPieces[0].text : value
     guard let first = htmxWords(read).first else { return nil }
-    return htmxKeywords.first { first.hasBytes(of: $0.keyword) }
+    return htmxKeywords.first { first.hasBytes(of: $0.word) }
   }
 }
 
@@ -112,12 +171,7 @@ extension CSSSelector {
   var changesWhereHtmxSplitsIt: Bool {
     let pieces = htmxPieces
     return pieces.contains(where: \.isChanged)
-      || pieces.dropFirst().contains { piece in
-        htmxPieceWords.contains {
-          $0.utf8.last == UInt8(ascii: " ")
-            ? piece.text.utf8.starts(with: $0.utf8) : piece.text.hasBytes(of: $0)
-        }
-      }
+      || pieces.dropFirst().contains { isOfHtmxsWords($0.text) }
   }
 
   /// Unmarked. `isChanged`: htmx takes off what stands in one of CSS's strings, whitespace or marks at an end, or the
@@ -125,21 +179,7 @@ extension CSSSelector {
   var htmxPieces: [(text: String, isChanged: Bool)] {
     let scalars = Array(value.unicodeScalars)
     let isQuoted = quotedPlaces(scalars)
-    var pieces: [(text: String, isChanged: Bool)] = []
-    var start = 0
-    var marks = 0
-    for index in scalars.indices {
-      if scalars[index] == "," && marks == 0 {
-        pieces.append(piece(scalars, isQuoted, start..<index))
-        start = index + 1
-      } else if scalars[index] == "<" {
-        marks += 1
-      } else if scalars[index] == "/" && index + 1 < scalars.count && scalars[index + 1] == ">" {
-        marks -= 1
-      }
-    }
-    pieces.append(piece(scalars, isQuoted, start..<scalars.count))
-    return pieces
+    return splitByHtmx(scalars).pieces.map { piece(scalars, isQuoted, $0) }
   }
 }
 
@@ -183,10 +223,3 @@ private func quotedPlaces(_ scalars: [Unicode.Scalar]) -> [Bool] {
     return quote != nil
   }
 }
-
-/// What a piece after a comma is to htmx and to no CSS: one that begins with a keyword and its space, or is the word
-/// alone.
-private let htmxPieceWords = [
-  "closest ", "find ", "next ", "previous ", "next", "nextElementSibling", "previous",
-  "previousElementSibling", "inherit", "body", "document", "window", "root", "host",
-]
