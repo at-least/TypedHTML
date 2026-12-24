@@ -90,11 +90,14 @@ private let wordsBeforeABlock = blockKeywords.union(["in", "return", "default"])
 
 /// The name a type keyword declares, an extension's dotted one as its parts; `nil` where it declares none: a modifier
 /// (`class func`), a label (`class tones: [Class]`) or a variable (`{ actor in actor.films }`). A type's name is followed
-/// by its `{`, its `:` or its `where`, and is no word that may itself stand before one of these.
+/// by its `{`, its `:` or its `where`, and is no word that may itself stand before one of these. It may stand on a later
+/// line than its keyword, an actor's where `mayDeclareTheNextLinesName` has it so.
 func declaredNames(after keyword: Int, in tokens: [Token]) -> [String]? {
   var index = keyword + 1
   guard !isName(at: keyword, in: tokens), index < tokens.count, tokens[index].kind == .word,
-    let first = tokens[index].code, !wordsBeforeABlock.contains(first)
+    let first = tokens[index].code, !wordsBeforeABlock.contains(first),
+    tokens[keyword].code != "actor" || tokens[index].line == tokens[keyword].line
+      || mayDeclareTheNextLinesName(actor: keyword, in: tokens)
   else { return nil }
   var names = [first]
   while tokens[keyword].code == "extension", index + 2 < tokens.count,
@@ -106,6 +109,25 @@ func declaredNames(after keyword: Int, in tokens: [Token]) -> [String]? {
   }
   let next = afterAngles(from: index + 1, in: tokens)
   return next < tokens.count && ["{", ":", "where"].contains(tokens[next].code) ? names : nil
+}
+
+/// Whether the `actor` at `keyword`, the last word of its line, declares the type that the next line names. As Swift
+/// reads it, it does where a statement or a member begins, its attributes and modifiers before it, and is a variable's
+/// name within an expression, as in `let lead = actor`. After a `return` it does too: Swift refuses `return actor` with
+/// a name and a "{" or a ":" on the next line. Passed over, and read as a variable, is an actor so written right after a
+/// `case`'s or a `default`'s ":", which is not told here from the ":" of `on ? star : actor`.
+private func mayDeclareTheNextLinesName(actor keyword: Int, in tokens: [Token]) -> Bool {
+  // `"\(actor)"`: the next line follows the string.
+  if tokens[keyword].endsInterpolation { return false }
+  let start = Modifiers(before: keyword, in: tokens).start
+  guard start > 0 else { return true }
+  if let before = tokens[start - 1].code, ["{", "}", ";", "in", "return"].contains(before),
+    !isName(at: start - 1, in: tokens)
+  {
+    return true
+  }
+  return tokens[start].line > tokens[start - 1].line
+    && !continuesAStatement(at: start - 1, in: tokens)
 }
 
 private func readInit(

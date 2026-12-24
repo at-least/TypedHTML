@@ -273,6 +273,8 @@ func aCaseSpelledAsAModifierIsNone(source: String) {
 @Test(arguments: [
   "enum Role {\n  case director, actor\n  var title: String { var out = \"\"; out += name; return out }\n}",
   "let lead = actor\nlet counts = rows.map { row in var n = 0; n += row; return n }",
+  "let lead = actor\nrender {\n  var x = lead\n  x += 1\n}",
+  "let lead = \"\"\"\n  \\(actor)\n  \"\"\"\nrender {\n  var x = lead\n  x += name\n}",
 ])
 func aNameSpelledActorOpensNoType(source: String) {
   #expect(problems(source) == [])

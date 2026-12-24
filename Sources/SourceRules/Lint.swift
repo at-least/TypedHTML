@@ -332,14 +332,14 @@ func standardized(_ path: String) -> String {
   return joined.isEmpty ? "." : joined
 }
 
-/// The path that leads from the folder `base` to `folder`, both absolute.
+/// The path that leads from the folder `base` to `folder`, both absolute; "." where they are one.
 package func relativePath(of folder: String, from base: String) -> String {
   let (to, from) = (
     standardized(folder).split(separator: "/"), standardized(base).split(separator: "/")
   )
   let shared = zip(to, from).prefix { $0 == $1 }.count
-  return (Array(repeating: "..", count: from.count - shared) + to.dropFirst(shared))
-    .joined(separator: "/")
+  let steps = Array(repeating: "..", count: from.count - shared) + to.dropFirst(shared)
+  return steps.isEmpty ? "." : steps.joined(separator: "/")
 }
 
 package struct LintTarget: Sendable {

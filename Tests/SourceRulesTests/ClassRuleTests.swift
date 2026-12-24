@@ -100,6 +100,13 @@ private let mark =
   ),
   (
     [
+      LintTarget.Kit(
+        package: "cider-ui", folder: relativePath(of: "/work/site", from: "/work/site"))
+    ],
+    "for cider-ui, --stylesheet Site: ./<path in the kit>"
+  ),
+  (
+    [
       LintTarget.Kit(package: "cider-ui", folder: ".build/checkouts/cider-ui"),
       LintTarget.Kit(package: "charts", folder: "../Charts"),
     ],
@@ -120,6 +127,7 @@ func aTargetThatWritesClassesNamesWhatDefinesThem(kits: [LintTarget.Kit], lines:
   ("/work/site/.build/checkouts/cider-ui", ".build/checkouts/cider-ui"),
   ("/work/cider-ui", "../cider-ui"),
   ("/work/site-kit", "../site-kit"),
+  ("/work/site", "."),
   ("/work/tools/../cider-ui/", "../cider-ui"),
   ("/cache/checkouts/cider-ui", "../../cache/checkouts/cider-ui"),
 ])
@@ -552,6 +560,9 @@ func aPropertyThatIsNoStructsOwnValueIsNoArgumentOfAnInit(declaration: String) {
   "typealias Class = School.Class\nlet a = [TypedHTML.Class.init(\"c-1\")]\nlet b: TypedHTML.Class = \"c-2\"",
   "typealias Tone = Class\nlet a = Tone(\"c-1\")",
   "let tone: @Kit.Shown () -> Class = { \"c-1\" }",
+  "let tone: @Sendable() throws(MyError) -> Class = { \"c-1\" }",
+  "let tone: @Sendable(Int) throws(MyError) -> Class = { _ in \"c-1\" }",
+  "func f(tone: @escaping() throws(MyError) -> Class) {}\nfunc g() { f(tone: { \"c-1\" }) }",
   "struct `Default` { let tone: Class }\nlet a = Default(tone: \"c-1\")\nlet b = `Default`(tone: \"c-2\")",
   "typealias `Default` = Class\nlet a: `Default` = \"c-1\"\nlet b: Default = \"c-2\"",
   "enum Tone { case `default`(Class)\n static func `in`(_ a: Class) {} }\nlet a = Tone.default(\"c-1\")\nlet b = Tone.in(\"c-2\")",

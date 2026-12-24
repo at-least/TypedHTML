@@ -101,9 +101,44 @@ func aParametersAttributeIsNotItsLabel(wrapped: String, clamped: String) throws 
   "func f() {\n  let lead = actor\n  return { lead }\n}",
   "func f() {\n  let lead = actor\n  do { try g(lead) } catch {}\n}",
   "func f() {\n  switch n {\n  case 1: lead = actor\n  default: break\n  }\n}",
+  "let lead = actor\nrender { lead }",
+  "let again = actor\nouter: for x in xs { g(x) }",
+  "let lead =\n  actor\nrender { lead }",
+  "let lead = star ??\n  actor\nrender { lead }",
+  "let lead = on ? star : actor\nrender { lead }",
+  "let lead = on\n  ? star\n  : actor\nrender { lead }",
+  "let lead = try await actor\nrender { lead }",
+  "let lead = open\n  actor\nrender { lead }",
 ])
 func aVariableNamedActorDeclaresNoType(source: String) {
   #expect(swiftInits(in: source).typePaths == [])
+}
+
+/// Where a statement or a member begins, `actor` declares the type that the next line names, as Swift reads it.
+@Test(arguments: [
+  "actor\nBox {}",
+  "public\nactor\nBox: Sendable {}",
+  "@globalActor actor\nBox {}",
+  "let n = 1\nactor\nBox {}",
+  "let n = 1; actor\nBox {}",
+  "let n = m!\nactor\nBox {}",
+  "let all: Set<Int>\nactor\nBox {}",
+  "let name = \"n\"\nactor\nBox {}",
+  "func f() {}\nactor\nBox {}",
+  "func f() { actor\n Box {} }",
+  "let f = { (n: Int) in\n  actor\n  Box {}\n}",
+  "func f() {\n  return\n  actor\n  Box {}\n}",
+  "#if DEBUG\nactor\nBox {}\n#endif",
+])
+func anActorsNameMayStandOnTheLineBelow(source: String) {
+  #expect(swiftInits(in: source).typePaths == ["Box"])
+}
+
+/// The actor that is passed over: after a ":" the reader does not tell a `case`'s label from a condition's second value.
+@Test func anActorNamedOnTheLineBelowIsNotReadRightAfterALabel() {
+  let source = "switch n {\ndefault:\n  actor\n  Box {}\n}"
+  #expect(swiftInits(in: source).typePaths == [])
+  #expect(swiftInits(in: source.replacing("actor\n", with: "actor")).typePaths == ["Box"])
 }
 
 /// A nested type's init carries its path, an extension's name counts as its type's, and every declared type's path is
