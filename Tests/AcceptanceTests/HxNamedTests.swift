@@ -62,6 +62,26 @@ func aSwapByASelectorThatLosesTheKeptElementIsRefusedUnderTheNameOfTheHx(style: 
     "\(found)")
 }
 
+/// Decision 69: one by the element's own id is refused where the kit calls for it, under the name that the `Hx` has.
+@Test func aSwapThatLosesTheElementThatANamedHxKeepsIsRefusedAtTheCallUnderItsName() {
+  for swap in [HxSwapOOB.replace, .byID(.delete)] {
+    let page = Hx(preserve: true)
+    let hx = named(page).swappingOOB(swap, fileID: "Pages/Jobs.swift", line: 13)
+    let unnamed = page.swappingOOB(swap, fileID: "Pages/Jobs.swift", line: 13)
+    let found = refusals(body(hx, id: "rows"))
+    #expect(found.count == 1, "\(found)")
+    #expect(
+      found.first?.hasPrefix(
+        "Pages/Jobs.swift:13: tbody#rows: ConsoleTableBody hx: preserve: true in the Hx given ")
+        == true, "\(found)")
+    #expect(
+      found
+        == refusals(body(unnamed, id: "rows")).map {
+          $0.replacing("Hx swappingOOB: ", with: "ConsoleTableBody hx: ")
+        })
+  }
+}
+
 /// A kit adds a question and a swap to an `Hx` before it names it or after.
 @Test func theNameOfAnHxGoesAlongInWhicheverOrderAKitAddsToIt() {
   let hx = Hx(request: .get("/rows"))

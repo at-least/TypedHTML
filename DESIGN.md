@@ -1227,11 +1227,16 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     the spelling (45).
 
     `hx.swappingOOB(_: HxSwapOOB)` is the `Hx` with `hx-swap-oob` set and every other attribute kept, refused at the
-    line the part passes on for what `Hx(swapOOB:)` refuses (49) and on an `Hx` that already has a swap, which the new
-    one replaces. Its need: ciderui's `ConsoleTable` takes the page's `hx:` for its `<tbody>` (a poll, for one) and hands
-    that body out for a reply that swaps the rows. The browser's parser drops a bare `<tbody>` after another element in a
-    reply, and the update is lost with no word, so the part handed out is a `Table` around the same body, swapped by the
-    body's id: a copy that keeps what the page's `Hx` says, which the kit cannot read, and adds the swap.
+    line the part passes on for what `Hx(swapOOB:)` refuses (49), on an `Hx` that already has a swap, which the new
+    one replaces, and on one that keeps the page's element, which the swap would lose (69). Its need: ciderui's
+    `ConsoleTable` takes the page's `hx:` for its `<tbody>` (a poll, for one) and hands that body out for a reply that
+    swaps the rows. The browser's parser drops a bare `<tbody>` after another element in a reply, and the update is lost
+    with no word, so the part handed out is a `Table` around the same body, swapped by the body's id: a copy that keeps
+    what the page's `Hx` says, which the kit cannot read, and adds the swap.
+
+    Nor are these taken, as `hasConfirm` is not: a public question whether an `Hx` holds `preserve:`, and an `Hx` without
+    it. A kit asked for them to refuse such a swap itself, with a fix for who calls its part and not for who writes the
+    element. The call that adds the swap refuses it so, and a kit derives from an `Hx` and does not read it.
 
     No general copy with any parameter changed: each operation comes with its need and changes one attribute (38), and a
     copy that takes any would let a part replace what the page wrote (its request, its target) with no refusal.
@@ -1768,7 +1773,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     is kept by htmx's head-support extension where the value is `true`, with no id, and an SVG shape by htmx and its id.
     Its value, its id and a swap out of band beside it are not judged there. What follows is htmx 2.0.11's code,
     `handlePreservedElements` and `restorePreservedElements`, run in Chromium 156. The element's init refuses, as it
-    alone sees the id and the `Hx` whole (49), a swap that a kit's part added (51) with it:
+    alone sees the id and the `Hx` whole (49):
     - no `id:`, by which nothing is kept;
     - an id that `CSS.escape` would change (`isCSSIdentifier`). Where the browser has `moveBefore`, htmx puts the page's
       element aside, in one after the body, and finds the place for it by "#" and the id as it stands. For `2026` or `a.b`
@@ -1787,6 +1792,15 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
       element at another place, which hx-preserve.html describes; both are taken. A `.bySelector` of either style is
       refused where its selector is "#" and the element's id alone. `div#log`, `[id=log]` or a list that holds `#log`
       finds the same element and loses it, and passes: it is not read, as no selector's meaning is.
+
+    A swap that a kit's part adds (51) is refused by the call that adds it where that knows the loss without the id, of
+    `.replace` and `.byID(.delete)`: `hx.swappingOOB(_:)`, at the line that the part passes on and under the name of the
+    `Hx` (48). The page that called the part wrote no swap, so the fix is told in the part's terms: leave `preserve: true`
+    out of the `Hx` given for the reply, or leave the swapped part out of it. The `Hx` is then without `preserve:`, so the
+    element says nothing more of it (`swappingOutOfBandAnElementThatTheHxKeepsIsRefusedOnceAtTheCall`). By a selector the
+    swap hangs on the element's id, and the element refuses it whoever added it. `Hx(swapOOB:, preserve: true)`, which
+    one writer gives together, stays the element's too, and is not refused by the `Hx`'s init: the element needs the
+    rule for the selector all the same, the init would be a second place for it, and its fix is another than the call's.
 
     A refused one is not written (53): the element is then the reply's, as in any swap. An id that stands twice is
     refused by `check()` whatever its elements do (33). Not judged, as it hangs on what one reply or one page does not

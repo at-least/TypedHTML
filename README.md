@@ -136,7 +136,8 @@ It asks `label.isBlank` where its fix of a blank one is its own, another spellin
 `Input` is, and refuses what its own rules refuse with
 `KitRefusal("Tabs: two tabs link to /jobs: give each its own page", fileID: fileID, line: line)` in its part's content.
 A kit's part that holds a request's question adds it to the page's `Hx` with `hx.confirming(question)`, and one that
-hands out an element for a reply to swap out of band adds the swap with `hx.swappingOOB(.replace)`.
+hands out an element for a reply to swap out of band adds the swap with `hx.swappingOOB(.replace)`, which refuses an
+`Hx(preserve: true)` at the site's line, as htmx would lose the element that it keeps.
 
 A component is a part: a type conforming to `FlowPart` or `PhrasingPart` whose `content` is the list of nodes it
 writes, one element or siblings of different ones (a field's label, input and help line), each chosen at run time.

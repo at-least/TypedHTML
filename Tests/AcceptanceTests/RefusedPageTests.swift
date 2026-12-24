@@ -110,6 +110,12 @@ private func htmx(_ blank: Words, _ slug: String) -> [any Flow] {
     Aside(
       id: "log", hx: Hx(swapOOB: .byID(.delete), preserve: true), children: [], fileID: place,
       line: 99),
+    Aside(
+      id: "toast", hx: Hx(preserve: true).swappingOOB(.replace, fileID: place, line: 102),
+      children: [], fileID: place, line: 103),
+    Aside(
+      id: "news", hx: Hx(preserve: true).swappingOOB(.byID(.delete), fileID: place, line: 104),
+      children: [], fileID: place, line: 105),
   ]
 }
 
@@ -379,6 +385,8 @@ private let wanted = [
   ##"58 | body > aside#2026 | Aside's id "2026" stands beside hx: Hx(preserve: true), and CSS takes it for no name: htmx looks by "#" and the id as it is for the place of the element it keeps, finds none or another, and leaves the kept one after the page's body, where each later swap fails too: give an id of letters, digits, "-" and "_" that begins with a letter, as "player-1", the same in the page and in the reply"##,
   "59 | body > aside#feed | Aside's hx gives both preserve: true, by which htmx keeps the page's element of this id, and a swap out of band that puts this one in its place, and htmx then loses both: leave preserve: out to replace the page's; to keep the page's where it stands, leave this whole element out of the reply; only where it stands inside what the reply swaps in, leave out the swap alone, swapOOB: or the one that a kit's part adds",
   "99 | body > aside#log | Aside's hx gives both preserve: true, by which htmx keeps the page's element of this id, and a swap out of band that deletes it, and htmx deletes it: leave preserve: out to delete it, or leave this whole element out of the reply to keep it",
+  "102 | body > aside#toast | Hx swappingOOB: preserve: true in the Hx given has htmx keep the page's element, and the part that takes this Hx is swapped out of band into that element's place, by which htmx loses both: leave preserve: true out of the Hx given for the reply, and the part replaces the page's element, or leave the swapped part out of the reply, and the page's element stays",
+  "104 | body > aside#news | Hx swappingOOB: preserve: true in the Hx given has htmx keep the page's element, and the part that takes this Hx is swapped out of band to delete that element, which htmx does: leave preserve: true out of the Hx given for the reply, and the part deletes the page's element, or leave the swapped part out of the reply, and the page's element stays",
   "61 | body > p:nth-of-type(2) > a:nth-of-type(1) | <a href> with no accessible name | give it text, an Img of alt text, an SVG with an SVGTitle, or aria: ARIA(label: …)",
   "60 | body > p:nth-of-type(2) > a:nth-of-type(1) > a | <a> inside <a> | move the <a> out of the <a>",
   "60 | body > p:nth-of-type(2) > a:nth-of-type(1) > a | <a href> with no accessible name | give it text, an Img of alt text, an SVG with an SVGTitle, or aria: ARIA(label: …)",

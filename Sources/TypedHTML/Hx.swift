@@ -97,8 +97,9 @@ public struct Hx: Sendable {
   }
 
   /// Decision 51: this `Hx` swapped out of band by `swap`, for a kit's part handed out for a reply. Refuses at
-  /// `fileID` and `line` (the site's, which the part passes on) what the init refuses of a `swapOOB:`, and an `Hx`
-  /// that already has one, whose swap this one replaces (53).
+  /// `fileID` and `line` (the site's, which the part passes on) what the init refuses of a `swapOOB:`, an `Hx` that
+  /// already has one, whose swap this one replaces (53), and a swap by the element's own id that loses the element that
+  /// this `Hx` keeps, for which `preserve: true` is left out (69). The last is told under the name that `named` gave.
   public func swappingOOB(
     _ swap: HxSwapOOB, fileID: StaticString = #fileID, line: UInt = #line
   ) -> Hx {
@@ -108,7 +109,30 @@ public struct Hx: Sendable {
       storage.swapOOB == nil,
       "Hx swappingOOB: this Hx already gives a swap out of band: give the swap once, and leave swapOOB: out of the Hx"
     )
-    return Hx(storage: storage.swappingOOB(swap, refused: found.list))
+    let loss = lossOfKeptElement(by: swap)
+    if let loss {
+      found.refuse(
+        "\(unlessNamed("Hx swappingOOB: "))\(loss)",
+        at: CallSite(fileID: fileID, line: line, naming: storage.site?.naming))
+    }
+    return Hx(
+      storage: storage.swappingOOB(
+        swap, preserve: storage.preserve && loss == nil, refused: found.list))
+  }
+
+  /// Decision 69: how `swap`, which a part adds, loses the element that this `Hx` keeps, and the fix for who called the
+  /// part. Nil where it keeps none, or where the swap is by a selector: that hangs on the element's id (`checkPreserve`).
+  private func lossOfKeptElement(by swap: HxSwapOOB) -> Wording? {
+    guard storage.preserve else { return nil }
+    switch swap.styleByOwnID {
+    case .outerHTML:
+      return
+        "preserve: true in the Hx given has htmx keep the page's element, and the part that takes this Hx is swapped out of band into that element's place, by which htmx loses both: leave preserve: true out of the Hx given for the reply, and the part replaces the page's element, or leave the swapped part out of the reply, and the page's element stays"
+    case .delete:
+      return
+        "preserve: true in the Hx given has htmx keep the page's element, and the part that takes this Hx is swapped out of band to delete that element, which htmx does: leave preserve: true out of the Hx given for the reply, and the part deletes the page's element, or leave the swapped part out of the reply, and the page's element stays"
+    default: return nil
+    }
   }
 
   /// Decision 48: this `Hx`, refused under `name` (a kit's part and parameter, as "ConsoleTableBody hx") at `fileID` and
@@ -265,21 +289,23 @@ public struct Hx: Sendable {
     }
 
     func confirming(_ question: String, refused: [InitRefusal]) -> Storage {
-      copy(confirm: question, swapOOB: swapOOB, site: site, addingRefused: refused)
+      copy(
+        confirm: question, swapOOB: swapOOB, preserve: preserve, site: site, addingRefused: refused)
     }
 
-    func swappingOOB(_ swap: HxSwapOOB, refused: [InitRefusal]) -> Storage {
-      copy(confirm: confirm, swapOOB: swap, site: site, addingRefused: refused)
+    func swappingOOB(_ swap: HxSwapOOB, preserve: Bool, refused: [InitRefusal]) -> Storage {
+      copy(confirm: confirm, swapOOB: swap, preserve: preserve, site: site, addingRefused: refused)
     }
 
     func named(_ site: CallSite) -> Storage {
-      copy(confirm: confirm, swapOOB: swapOOB, site: site, addingRefused: [])
+      copy(confirm: confirm, swapOOB: swapOOB, preserve: preserve, site: site, addingRefused: [])
     }
 
     /// The parameters are the fields that decision 51's operations and `named` change, with no default: each gives its own
     /// new value, and the other fields as they stand.
     private func copy(
-      confirm: String?, swapOOB: HxSwapOOB?, site: CallSite?, addingRefused refused: [InitRefusal]
+      confirm: String?, swapOOB: HxSwapOOB?, preserve: Bool, site: CallSite?,
+      addingRefused refused: [InitRefusal]
     ) -> Storage {
       Storage(
         request: request,
@@ -1111,10 +1137,18 @@ public enum HxSwapOOB: Sendable {
   /// read (decision 69).
   func styleAtElement(of id: ID) -> HxSwapStyle? {
     switch self {
-    case .replace: .outerHTML
-    case .byID(let style): style
+    case .replace, .byID: styleByOwnID
     case .bySelector(let style, let selector):
       selector.value.hasBytes(of: "#" + id.value) ? style : nil
+    }
+  }
+
+  /// The style by which it swaps the page's element of this element's id, whatever that is; nil by a selector.
+  var styleByOwnID: HxSwapStyle? {
+    switch self {
+    case .replace: .outerHTML
+    case .byID(let style): style
+    case .bySelector: nil
     }
   }
 
