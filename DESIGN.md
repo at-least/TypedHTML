@@ -1128,7 +1128,13 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     the token that follows. Refused too is one htmx reads otherwise than it is written: a modifier after a bare `from:next`,
     `previous`, `closest` or `find`, which is that word's selector (`from:next once` waits for an element named "once"), and
     a selector that htmx ends inside parentheses of its own, at a ")" (`from:(tr:not(.a))`), or at a comma or a space where
-    it stands in none (`from:tr:not(.a, .b)`), one whose last ")" is missing among them (`from:(tr:not(.a)`). The first
+    it stands in none (`from:tr:not(.a, .b)`), one whose last ")" is missing among them (`from:(tr:not(.a)`); a
+    parenthesis after a "\" is a character of a name (`from:.a\(b`) and counts for none. A selector with a space
+    stands in parentheses (`from:closest (form .x)`), one with an escaped comma too (`from:(.a\,b)`), and one space before
+    it: where two stand there, htmx has read none. A value
+    is refused that htmx takes for another: none at all, a modifier's word (`delay:once`), and a time that is no number
+    whole and htmx's unit, as `parseFloat` drops what follows it (`every 1h` is 1 ms). `every` needs one above zero, or it is
+    an event's name to htmx and never fires. A time without a unit is ms, as htmx reads it. The first
     fault is the one told, before a string with no end further on. `AttributeRules`' `HtmxTrigger.swift` holds htmx's own reading,
     for the inits and the lint, and the refusal names what is misread, in the words of the typed trigger's where that
     refuses the same. So a page's data reaches a trigger only as a custom event's name or a selector, and one from which

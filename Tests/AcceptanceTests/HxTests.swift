@@ -865,7 +865,7 @@ private func rows(_ hx: Hx) -> Tbody {
       missingRefusal(
         div, line: line,
         ending:
-          "HxTrigger filter \(filter.description.debugDescription): htmx starts a string at a quote and at a \"/\", a division's too, and reads what follows as its text up to the next: close it, write a division as a multiplication (event.clientX*0.5>1) and a \"/\" inside a regular expression's brackets as \"\\/\" (/[\\/]/), or test the condition in a Script file"
+          "HxTrigger filter \(filter.description.debugDescription): htmx starts a string at a quote and at a \"/\", a division's too, and reads what follows as its text up to the next: close it, write a division as a multiplication (event.clientX*0.5>1) and a \"/\" inside a regular expression's brackets as \\/ (/[\\/]/), which a Swift literal writes \"\\\\/\" or #\"\\/\"#, or test the condition in a Script file"
       ) == nil)
     #expect(div.render().html == #"<div hx-trigger="keyup"></div>"#)
   }
@@ -880,7 +880,7 @@ private func rows(_ hx: Hx) -> Tbody {
       missingRefusal(
         div, line: line,
         ending:
-          "it holds a \"[\" or a \"]\" with no partner, and htmx reads a filter to the \"]\" that closes it: give each bracket its partner, write one that is text in quotes, such as key==='[', or a \"/\" inside a regular expression's brackets as \"\\/\", as in /[\\/]/"
+          "it holds a \"[\" or a \"]\" with no partner, and htmx reads a filter to the \"]\" that closes it: give each bracket its partner, write one that is text in quotes, such as key==='[', or a \"/\" inside a regular expression's brackets as \\/ (/[\\/]/), which a Swift literal writes \"\\\\/\" or #\"\\/\"#"
       ) == nil)
     #expect(div.render().html == "<div></div>")
   }
@@ -904,6 +904,11 @@ private func rows(_ hx: Hx) -> Tbody {
     "click from:tr:not(.a)", "click from:(tr a[title='('])",
     "click target:(a, b)", "click[ctrlKey]once", "click from:next (  )",
     "click from:tr:not(.a):not(.b) once", "click[/[^\\/]+/.test(x)]",
+    #"click[/[\/]/.test(x)]"#, #"click from:.a\(b"#, #"click from:closest .a\(b once"#,
+    #"click from:(.a\(b c) once"#, #"click from:closest (.a\,b)"#, #"click from:tr:not(.a\)b)"#,
+    "click from:([title='a b'])",
+    "click from:next  delay:1s", "every 1.5s", "every 2m[a]", "every 500", "click delay:.5s",
+    "click throttle:1e3ms delay:0s", "click queue:all, intersect threshold:0.5",
   ]
   for text in texts {
     let div = Div(hx: Hx(trigger: [.raw(text), HxTrigger(.keyup)]), children: [])
@@ -922,7 +927,14 @@ private func rows(_ hx: Hx) -> Tbody {
   let cut =
     "htmx reads a selector in parentheses, which one with a space or a comma needs, to its first \")\" or \"}\": give each selector an HxTrigger of its own, or name the elements by a class"
   let name = "an event name holds no whitespace, comma, \"[\", \"/\" or quote"
-  let brackets = "a \"/\" inside a regular expression's brackets as \"\\/\" (/[\\/]/)"
+  let brackets =
+    "a \"/\" inside a regular expression's brackets as \\/ (/[\\/]/), which a Swift literal writes \"\\\\/\" or #\"\\/\"#"
+  let interval =
+    "htmx reads an interval after every, a number above zero and ms, s or m, and none stands there: write one, such as every 2s"
+  let unit = "write the unit right after the number, such as every 2s"
+  let everys =
+    " as the interval of every, which takes a number above zero and ms, s or m: write one there, such as every 2s"
+  let whole = "write the whole selector in parentheses, such as from:(form .row)"
   let texts: [(StaticString, String)] = [
     ("click[event.clientX/2>1]", "write a division as a multiplication"),
     ("click from:a/b", selector), ("click target:'a", selector), ("click[a", filter),
@@ -957,6 +969,38 @@ private func rows(_ hx: Hx) -> Tbody {
     ("click[a] from:a/b", selector), ("click foo, input[a/2>1]", "htmx has no modifier foo"),
     (",click", event), ("[a]", event), ("click foo", "htmx has no modifier foo"),
     ("click delay", "write it as delay:…"),
+    (#"click from:(.a\)b)"#, cut), (#"click from:(tr:not(.a\()"#, cut),
+    ("click from:closest  form", "of from:closest after one space, and more than one stands there"),
+    ("click from:next  .row", "of from:next after one space, and more than one stands there"),
+    ("click from:find  (tr a)", "write one space, as in from:find form"),
+    ("click from:[title='a b']", "and has no modifier 'a b' after it: " + whole),
+    ("click from:closest form .x", "and has no modifier . after it: " + whole),
+    ("click target:form main", "in parentheses, such as target:(form .row), or after"),
+    ("intersect root:closest .list", "in parentheses, such as root:(form .row), or after"),
+    ("click from:form once main", "htmx has no modifier main, and drops"),
+    ("every", interval), ("every, click", interval), ("every [a]", interval),
+    ("every once", "htmx reads once" + everys), ("every 1h", "htmx reads 1h" + everys),
+    ("every 0s", "htmx reads 0s" + everys), ("every -1s", "htmx reads -1s" + everys),
+    ("every 2 s", unit), ("every 5 minutes, click", unit), ("every 500 once", unit),
+    ("click delay:2 s", "write the unit right after the number, such as delay:500ms"),
+    (#"click from:.a\,b"#, "an escaped one too: " + whole),
+    (#"click from:closest .a\,b once"#, "an escaped one too: " + whole),
+    (
+      #"click target:.a\ b"#,
+      "an escaped one too: write the whole selector in parentheses, such as target:(form .row)"
+    ),
+    (
+      "click delay:once",
+      "htmx reads once as the value of delay:, which takes a number, zero or more,"
+    ),
+    ("click throttle:2S", "htmx reads 2S as the value of throttle:, which takes a number"),
+    ("click delay: 500ms", "htmx reads a value right after delay:, and none stands there"),
+    ("click delay:-1s", "write one there, such as delay:500ms"),
+    ("click queue:once", "htmx reads once as the value of queue:, and no modifier"),
+    ("intersect threshold:once", "write one there, such as threshold:0.5"),
+    ("click from:once", "htmx reads once as the value of from:, and no modifier"),
+    ("click target: once", "htmx reads a value right after target:, and none stands there"),
+    ("intersect root:()", "write one there, such as root:.list"),
     ("every 1s once", "htmx reads every, its interval and a filter, and no modifier after them"),
   ]
   for (text, rule) in texts {
