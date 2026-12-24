@@ -1063,6 +1063,122 @@ private func rows(_ hx: Hx) -> Tbody {
       == nil)
 }
 
+@Test func anElementThatHtmxKeepsAcrossSwapsWritesPreserveLast() {
+  let player = Div(id: "player", hx: Hx(disinherit: .all, preserve: true), children: [])
+  #expect(
+    player.render().html
+      == #"<div id="player" hx-disinherit="*" hx-preserve="true"></div>"#)
+  #expect(player.check() == [])
+}
+
+/// htmx asks for the attribute alone, so `hx-preserve="false"` would keep the element too.
+@Test func anElementThatIsNotKeptWritesNoPreserve() {
+  #expect(
+    Div(id: "player", hx: Hx(preserve: false), children: []).render().html
+      == #"<div id="player"></div>"#)
+}
+
+@Test func preserveWithNoIDIsRefusedAndLeftOut() {
+  let line = #line + 1
+  let player = Video(hx: Hx(preserve: true), resource: .src("/a.mp4"))
+  #expect(
+    missingRefusal(
+      player, line: line,
+      ending:
+        ": Video's hx gives preserve: true with no id: htmx keeps the page's element of the id that the reply's has, and keeps nothing without one: give Video its id:, the same in the page and in the reply"
+    ) == nil)
+  #expect(!player.render().html.contains("hx-preserve"))
+}
+
+/// htmx 2.0.11's `restorePreservedElements` looks for "#" and the id, with no `CSS.escape`: in Chromium 156 it throws at
+/// `1a` and `a.b`, the kept element left after the page's body, and throws again at each later swap, and at `a,body` it
+/// takes out the page's body.
+@Test(arguments: ["1a", "-1", "-", "a.b", "a:b", "a,body", "a/b", "user[1]"])
+func preserveBesideAnIDThatIsNoNameInCSSIsRefusedAndLeftOut(id: String) {
+  let line = #line + 1
+  let player = Div(id: "\(id)", hx: Hx(preserve: true), children: [])
+  #expect(
+    missingRefusal(
+      player, line: line,
+      ending:
+        ##": Div's id "\##(id)" stands beside hx: Hx(preserve: true), and CSS takes it for no name: htmx looks by "#" and the id as it is for the place of the element it keeps, finds none or another, and leaves the kept one after the page's body, where each later swap fails too: give an id of letters, digits, "-" and "_" that begins with a letter, as "player-1", the same in the page and in the reply"##
+    ) == nil)
+  #expect(player.check().count == 1)
+  #expect(player.render().html == "<div id=\"\(id)\"></div>")
+}
+
+/// A name in CSS is no matter of ASCII, and U+00A0 is no whitespace there.
+@Test(arguments: ["a", "player-1", "_x", "--x", "-a", "播放器", "e\u{301}", "a\u{A0}b"])
+func preserveBesideAnIDThatIsANameInCSSIsWritten(id: String) {
+  let player = Div(id: "\(id)", hx: Hx(preserve: true), children: [])
+  #expect(player.check() == [])
+  #expect(player.render().html == "<div id=\"\(id)\" hx-preserve=\"true\"></div>")
+}
+
+/// The id's own refusal says it.
+@Test(arguments: ["", "a b"]) func preserveBesideARefusedIDIsLeftOutWithNoRefusalOfItsOwn(
+  id: String
+) {
+  let player = Div(id: "\(id)", hx: Hx(preserve: true), children: [])
+  #expect(player.check().count == 1)
+  #expect(player.render().html == "<div id=\"\(id)\"></div>")
+}
+
+/// htmx 2.0.11 puts the page's element in place of the reply's before it swaps the reply's in for the page's.
+@Test func preserveOfAnElementThatReplacesThePagesIsRefusedAndTheSwapWritten() {
+  let line = #line + 1
+  let both = Div(id: "log", hx: Hx(swapOOB: .replace, preserve: true), children: [])
+  let rule =
+    "Div's hx gives both preserve: true, by which htmx keeps the page's element of this id, and a swap out of band that puts this one in its place, and htmx then loses both: leave preserve: out to replace the element, or swapOOB: to keep it"
+  #expect(missingRefusal(both, line: line, ending: rule) == nil)
+  #expect(both.render().html == #"<div id="log" hx-swap-oob="true"></div>"#)
+  // A kit's part that adds the swap (51).
+  let added = Div(id: "log", hx: Hx(preserve: true).swappingOOB(.replace), children: [])
+  #expect(added.check().map(\.rule) == [rule])
+  // The spelling that is refused for `.replace`, and written.
+  let named = Div(
+    id: "log", hx: Hx(swapOOB: .bySelector(.outerHTML, "#log"), preserve: true), children: [])
+  #expect(named.check().map(\.rule).last == rule)
+  #expect(named.render().html == ##"<div id="log" hx-swap-oob="outerHTML:#log"></div>"##)
+}
+
+/// A swap of what the element holds keeps the element itself, and one by a selector puts the kept one there.
+@Test func preserveBesideAnotherSwapOutOfBandIsWritten() {
+  let line = Div(id: "log", hx: Hx(preserve: true).swappingOOB(.byID(.beforeend)), children: [])
+  #expect(line.check() == [])
+  #expect(line.render().html == #"<div id="log" hx-swap-oob="beforeend" hx-preserve="true"></div>"#)
+  let moved = Div(
+    id: "log", hx: Hx(swapOOB: .bySelector(.outerHTML, "main .slot"), preserve: true), children: [])
+  #expect(moved.check() == [])
+  #expect(
+    moved.render().html
+      == #"<div id="log" hx-swap-oob="outerHTML:main .slot" hx-preserve="true"></div>"#)
+}
+
+@Test func anHxConfirmingAQuestionKeepsPreserve() {
+  let form = Div(id: "f", hx: Hx(preserve: true).confirming("Sure?"), children: [])
+  #expect(form.render().html == #"<div id="f" hx-confirm="Sure?" hx-preserve="true"></div>"#)
+}
+
+@Test func preserveInAttributesOrADatasetNamesHx() {
+  let untyped = [Attribute(name: "hx-preserve", value: "true")]
+  let given = Div(id: "a", attributes: untyped, children: [], line: 1)
+  let data = Div(
+    id: "a", dataset: [DataAttribute(name: "hx-preserve", value: "true")], children: [], line: 2)
+  let col = Col(attributes: untyped, line: 3)
+  #expect(
+    missingRefusal(
+      given, line: 1, ending: ": Div's attributes give hx-preserve: pass it as hx: Hx(…)") == nil)
+  #expect(
+    missingRefusal(
+      data, line: 2,
+      ending: "data-hx-preserve, which htmx reads as hx-preserve: pass it as hx: Hx(…)") == nil)
+  #expect(
+    missingRefusal(
+      col, line: 3,
+      ending: ": Col's attributes give hx-preserve, but Col takes no htmx attributes") == nil)
+}
+
 @Test func confirmingAnHxThatAlreadyAsksIsRefused() {
   let line = #line + 1
   let button = Button(hx: Hx(confirm: "Sure?").confirming("Delete this job?"), children: ["Delete"])

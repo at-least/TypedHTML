@@ -366,7 +366,7 @@ public struct A: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "A", into: &found)
+    hx?.checkOwnID(id, element: "A", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -788,7 +788,7 @@ public struct ABlock: Flow, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "ABlock", into: &found)
+    hx?.checkOwnID(id, element: "ABlock", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -1164,7 +1164,7 @@ public struct Abbr: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Abbr", into: &found)
+    hx?.checkOwnID(id, element: "Abbr", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -1480,7 +1480,7 @@ public struct Address: Flow, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Address", into: &found)
+    hx?.checkOwnID(id, element: "Address", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -1769,7 +1769,7 @@ public struct Area: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Area", into: &found)
+    hx?.checkOwnID(id, element: "Area", into: &found)
     let levels = 1
     let refused = found.list
     storage = Storage(
@@ -2118,7 +2118,7 @@ public struct Article: Flow, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Article", into: &found)
+    hx?.checkOwnID(id, element: "Article", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -2401,7 +2401,7 @@ public struct Aside: Flow, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Aside", into: &found)
+    hx?.checkOwnID(id, element: "Aside", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -2693,7 +2693,7 @@ public struct Audio: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Audio", into: &found)
+    hx?.checkOwnID(id, element: "Audio", into: &found)
     resource.check("Audio", orLeaveOut: "the Audio", into: &found)
     checkWords(fallback, into: &found)
     let levels = max(resource.levels, nestedLevels(tracks), nestedLevels(fallback)) + 1
@@ -3220,7 +3220,7 @@ public struct B: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "B", into: &found)
+    hx?.checkOwnID(id, element: "B", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -3828,7 +3828,7 @@ public struct Blockquote: Flow, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Blockquote", into: &found)
+    hx?.checkOwnID(id, element: "Blockquote", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -4153,7 +4153,7 @@ public struct Body: Node, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Body", into: &found)
+    hx?.checkOwnID(id, element: "Body", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -4434,7 +4434,7 @@ public struct Br: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Br", into: &found)
+    hx?.checkOwnID(id, element: "Br", into: &found)
     let levels = 1
     let refused = found.list
     storage = Storage(
@@ -4711,7 +4711,7 @@ public struct Button: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Button", into: &found)
+    hx?.checkOwnID(id, element: "Button", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -5404,7 +5404,7 @@ public struct Canvas: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Canvas", into: &found)
+    hx?.checkOwnID(id, element: "Canvas", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -5739,7 +5739,7 @@ public struct Caption: Node, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Caption", into: &found)
+    hx?.checkOwnID(id, element: "Caption", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -6021,7 +6021,7 @@ public struct Cite: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Cite", into: &found)
+    hx?.checkOwnID(id, element: "Cite", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -6337,7 +6337,7 @@ public struct Code: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Code", into: &found)
+    hx?.checkOwnID(id, element: "Code", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -7190,7 +7190,7 @@ public struct DataElement: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "DataElement", into: &found)
+    hx?.checkOwnID(id, element: "DataElement", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -7807,7 +7807,7 @@ public struct Dd: Node, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Dd", into: &found)
+    hx?.checkOwnID(id, element: "Dd", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -8092,7 +8092,7 @@ public struct Del: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Del", into: &found)
+    hx?.checkOwnID(id, element: "Del", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -8466,7 +8466,7 @@ public struct DelBlock: Flow, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "DelBlock", into: &found)
+    hx?.checkOwnID(id, element: "DelBlock", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -8804,7 +8804,7 @@ public struct Details: Flow, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Details", into: &found)
+    hx?.checkOwnID(id, element: "Details", into: &found)
     checkWords(children, into: &found)
     let levels = max(summary.levels, nestedLevels(children)) + 1
     let isTooDeep = levels > nestingLimit
@@ -9170,7 +9170,7 @@ public struct Dfn: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Dfn", into: &found)
+    hx?.checkOwnID(id, element: "Dfn", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -9487,7 +9487,7 @@ public struct Dialog: Flow, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Dialog", into: &found)
+    hx?.checkOwnID(id, element: "Dialog", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -9779,7 +9779,7 @@ public struct Div: Flow, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Div", into: &found)
+    hx?.checkOwnID(id, element: "Div", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -10063,7 +10063,7 @@ public struct DlDiv: Node, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "DlDiv", into: &found)
+    hx?.checkOwnID(id, element: "DlDiv", into: &found)
     let levels = group.levels + 1
     let refused = found.list
     storage = Storage(
@@ -10376,7 +10376,7 @@ public struct Dl: Flow, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Dl", into: &found)
+    hx?.checkOwnID(id, element: "Dl", into: &found)
     let levels = groups.levels + 1
     let refused = found.list
     storage = Storage(
@@ -10686,7 +10686,7 @@ public struct Dt: Node, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Dt", into: &found)
+    hx?.checkOwnID(id, element: "Dt", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -10972,7 +10972,7 @@ public struct Em: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Em", into: &found)
+    hx?.checkOwnID(id, element: "Em", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -11292,7 +11292,7 @@ public struct Embed: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Embed", into: &found)
+    hx?.checkOwnID(id, element: "Embed", into: &found)
     let levels = 1
     let refused = found.list
     storage = Storage(
@@ -11627,7 +11627,7 @@ public struct Fieldset: Flow, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Fieldset", into: &found)
+    hx?.checkOwnID(id, element: "Fieldset", into: &found)
     checkWords(children, into: &found)
     let levels = max(legend?.levels ?? 0, nestedLevels(children)) + 1
     let isTooDeep = levels > nestingLimit
@@ -12048,7 +12048,7 @@ public struct Figcaption: Node, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Figcaption", into: &found)
+    hx?.checkOwnID(id, element: "Figcaption", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -12335,7 +12335,7 @@ public struct Figure: Flow, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Figure", into: &found)
+    hx?.checkOwnID(id, element: "Figure", into: &found)
     checkWords(children, into: &found)
     let levels = max(caption?.levels ?? 0, nestedLevels(children)) + 1
     let isTooDeep = levels > nestingLimit
@@ -12620,7 +12620,7 @@ public struct Footer: Flow, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Footer", into: &found)
+    hx?.checkOwnID(id, element: "Footer", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -12911,7 +12911,7 @@ public struct Form: Flow, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Form", into: &found)
+    hx?.checkOwnID(id, element: "Form", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -13297,7 +13297,7 @@ public struct H1: Flow, Heading, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "H1", into: &found)
+    hx?.checkOwnID(id, element: "H1", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -13613,7 +13613,7 @@ public struct H2: Flow, Heading, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "H2", into: &found)
+    hx?.checkOwnID(id, element: "H2", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -13929,7 +13929,7 @@ public struct H3: Flow, Heading, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "H3", into: &found)
+    hx?.checkOwnID(id, element: "H3", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -14245,7 +14245,7 @@ public struct H4: Flow, Heading, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "H4", into: &found)
+    hx?.checkOwnID(id, element: "H4", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -14561,7 +14561,7 @@ public struct H5: Flow, Heading, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "H5", into: &found)
+    hx?.checkOwnID(id, element: "H5", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -14877,7 +14877,7 @@ public struct H6: Flow, Heading, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "H6", into: &found)
+    hx?.checkOwnID(id, element: "H6", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -15491,7 +15491,7 @@ public struct Header: Flow, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Header", into: &found)
+    hx?.checkOwnID(id, element: "Header", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -15776,7 +15776,7 @@ public struct Hgroup: Flow, PhrasingOrHeading, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Hgroup", into: &found)
+    hx?.checkOwnID(id, element: "Hgroup", into: &found)
     let levels = max(nestedLevels(before), nestedLevels(of: heading), nestedLevels(after)) + 1
     let refused = found.list
     storage = Storage(
@@ -16206,7 +16206,7 @@ public struct Hr: Flow, SelectOption, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Hr", into: &found)
+    hx?.checkOwnID(id, element: "Hr", into: &found)
     let levels = 1
     let refused = found.list
     storage = Storage(
@@ -16839,7 +16839,7 @@ public struct I: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "I", into: &found)
+    hx?.checkOwnID(id, element: "I", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -17161,7 +17161,7 @@ public struct Iframe: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Iframe", into: &found)
+    hx?.checkOwnID(id, element: "Iframe", into: &found)
     let levels = 1
     let refused = found.list
     storage = Storage(
@@ -17522,7 +17522,7 @@ public struct Img: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Img", into: &found)
+    hx?.checkOwnID(id, element: "Img", into: &found)
     let levels = 1
     let refused = found.list
     storage = Storage(
@@ -17988,7 +17988,7 @@ public struct Input: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Input", into: &found)
+    hx?.checkOwnID(id, element: "Input", into: &found)
     let levels = 1
     let refused = found.list
     storage = Storage(
@@ -18952,7 +18952,7 @@ public struct Ins: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Ins", into: &found)
+    hx?.checkOwnID(id, element: "Ins", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -19326,7 +19326,7 @@ public struct InsBlock: Flow, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "InsBlock", into: &found)
+    hx?.checkOwnID(id, element: "InsBlock", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -19662,7 +19662,7 @@ public struct Kbd: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Kbd", into: &found)
+    hx?.checkOwnID(id, element: "Kbd", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -19980,7 +19980,7 @@ public struct Label: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Label", into: &found)
+    hx?.checkOwnID(id, element: "Label", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -20339,7 +20339,7 @@ public struct Legend: Node, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Legend", into: &found)
+    hx?.checkOwnID(id, element: "Legend", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -20654,7 +20654,7 @@ public struct Li: Node, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Li", into: &found)
+    hx?.checkOwnID(id, element: "Li", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -21315,7 +21315,7 @@ public struct Main: Flow, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Main", into: &found)
+    hx?.checkOwnID(id, element: "Main", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -21594,7 +21594,7 @@ public struct Mark: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Mark", into: &found)
+    hx?.checkOwnID(id, element: "Mark", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -21910,7 +21910,7 @@ public struct Menu: Flow, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Menu", into: &found)
+    hx?.checkOwnID(id, element: "Menu", into: &found)
     let levels = nestedLevels(items) + 1
     let refused = found.list
     storage = Storage(
@@ -22493,7 +22493,7 @@ public struct Meter: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Meter", into: &found)
+    hx?.checkOwnID(id, element: "Meter", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -22834,7 +22834,7 @@ public struct Nav: Flow, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Nav", into: &found)
+    hx?.checkOwnID(id, element: "Nav", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -23388,7 +23388,7 @@ public struct Object: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Object", into: &found)
+    hx?.checkOwnID(id, element: "Object", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -23793,7 +23793,7 @@ public struct Ol: Flow, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Ol", into: &found)
+    hx?.checkOwnID(id, element: "Ol", into: &found)
     let levels = nestedLevels(items) + 1
     let refused = found.list
     storage = Storage(
@@ -24118,7 +24118,7 @@ public struct Optgroup: SelectOption, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Optgroup", into: &found)
+    hx?.checkOwnID(id, element: "Optgroup", into: &found)
     let levels = nestedLevels(options) + 1
     let refused = found.list
     storage = Storage(
@@ -24518,7 +24518,7 @@ public struct Option: SelectOption, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Option", into: &found)
+    hx?.checkOwnID(id, element: "Option", into: &found)
     let levels = 1
     let refused = found.list
     storage = Storage(
@@ -24830,7 +24830,7 @@ public struct Output: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Output", into: &found)
+    hx?.checkOwnID(id, element: "Output", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -25284,7 +25284,7 @@ public struct P: Flow, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "P", into: &found)
+    hx?.checkOwnID(id, element: "P", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -25600,7 +25600,7 @@ public struct Picture: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Picture", into: &found)
+    hx?.checkOwnID(id, element: "Picture", into: &found)
     let levels = max(nestedLevels(sources), img.levels) + 1
     let refused = found.list
     storage = Storage(
@@ -25974,7 +25974,7 @@ public struct Pre: Flow, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Pre", into: &found)
+    hx?.checkOwnID(id, element: "Pre", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -26292,7 +26292,7 @@ public struct ProgressElement: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "ProgressElement", into: &found)
+    hx?.checkOwnID(id, element: "ProgressElement", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -26625,7 +26625,7 @@ public struct Q: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Q", into: &found)
+    hx?.checkOwnID(id, element: "Q", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -26985,7 +26985,7 @@ public struct Rp: Node, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Rp", into: &found)
+    hx?.checkOwnID(id, element: "Rp", into: &found)
     let levels = 1
     let refused = found.list
     storage = Storage(
@@ -27266,7 +27266,7 @@ public struct Rt: Node, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Rt", into: &found)
+    hx?.checkOwnID(id, element: "Rt", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -27587,7 +27587,7 @@ public struct Ruby: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Ruby", into: &found)
+    hx?.checkOwnID(id, element: "Ruby", into: &found)
     checkWords(base, into: &found)
     let levels = max(nestedLevels(base), parentheses?.levels ?? 0, annotation.levels) + 1
     let isTooDeep = levels > nestingLimit
@@ -27951,7 +27951,7 @@ public struct S: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "S", into: &found)
+    hx?.checkOwnID(id, element: "S", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -28267,7 +28267,7 @@ public struct Samp: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Samp", into: &found)
+    hx?.checkOwnID(id, element: "Samp", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -29295,7 +29295,7 @@ public struct Search: Flow, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Search", into: &found)
+    hx?.checkOwnID(id, element: "Search", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -29578,7 +29578,7 @@ public struct Section: Flow, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Section", into: &found)
+    hx?.checkOwnID(id, element: "Section", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -29869,7 +29869,7 @@ public struct Select: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Select", into: &found)
+    hx?.checkOwnID(id, element: "Select", into: &found)
     let levels = nestedLevels(options) + 1
     let refused = found.list
     storage = Storage(
@@ -30626,7 +30626,7 @@ public struct Small: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Small", into: &found)
+    hx?.checkOwnID(id, element: "Small", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -31558,7 +31558,7 @@ public struct Span: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Span", into: &found)
+    hx?.checkOwnID(id, element: "Span", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -31874,7 +31874,7 @@ public struct Strong: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Strong", into: &found)
+    hx?.checkOwnID(id, element: "Strong", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -32450,7 +32450,7 @@ public struct Sub: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Sub", into: &found)
+    hx?.checkOwnID(id, element: "Sub", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -32766,7 +32766,7 @@ public struct Summary: Node, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Summary", into: &found)
+    hx?.checkOwnID(id, element: "Summary", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -33085,7 +33085,7 @@ public struct Sup: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Sup", into: &found)
+    hx?.checkOwnID(id, element: "Sup", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -33405,7 +33405,7 @@ public struct Table: Flow, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Table", into: &found)
+    hx?.checkOwnID(id, element: "Table", into: &found)
     let levels = max(caption?.levels ?? 0, nestedLevels(colgroups), head?.levels ?? 0, rows.levels, foot?.levels ?? 0) + 1
     let refused = found.list
     storage = Storage(
@@ -33899,7 +33899,7 @@ public struct Tbody: Node, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Tbody", into: &found)
+    hx?.checkOwnID(id, element: "Tbody", into: &found)
     let levels = nestedLevels(rows) + 1
     let refused = found.list
     storage = Storage(
@@ -34217,7 +34217,7 @@ public struct Td: TableCell, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Td", into: &found)
+    hx?.checkOwnID(id, element: "Td", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -34808,7 +34808,7 @@ public struct Textarea: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Textarea", into: &found)
+    hx?.checkOwnID(id, element: "Textarea", into: &found)
     let levels = 1
     let refused = found.list
     storage = Storage(
@@ -35268,7 +35268,7 @@ public struct Tfoot: Node, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Tfoot", into: &found)
+    hx?.checkOwnID(id, element: "Tfoot", into: &found)
     let levels = nestedLevels(rows) + 1
     let refused = found.list
     storage = Storage(
@@ -35587,7 +35587,7 @@ public struct Th: TableCell, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Th", into: &found)
+    hx?.checkOwnID(id, element: "Th", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -35900,7 +35900,7 @@ public struct Thead: Node, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Thead", into: &found)
+    hx?.checkOwnID(id, element: "Thead", into: &found)
     let levels = nestedLevels(rows) + 1
     let refused = found.list
     storage = Storage(
@@ -36217,7 +36217,7 @@ public struct Time: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Time", into: &found)
+    hx?.checkOwnID(id, element: "Time", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -36543,7 +36543,7 @@ public struct Tr: Node, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Tr", into: &found)
+    hx?.checkOwnID(id, element: "Tr", into: &found)
     let levels = nestedLevels(cells) + 1
     let refused = found.list
     storage = Storage(
@@ -37214,7 +37214,7 @@ public struct U: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "U", into: &found)
+    hx?.checkOwnID(id, element: "U", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -37530,7 +37530,7 @@ public struct Ul: Flow, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Ul", into: &found)
+    hx?.checkOwnID(id, element: "Ul", into: &found)
     let levels = nestedLevels(items) + 1
     let refused = found.list
     storage = Storage(
@@ -37843,7 +37843,7 @@ public struct Var: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Var", into: &found)
+    hx?.checkOwnID(id, element: "Var", into: &found)
     checkWords(children, into: &found)
     let levels = nestedLevels(children) + 1
     let isTooDeep = levels > nestingLimit
@@ -38173,7 +38173,7 @@ public struct Video: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Video", into: &found)
+    hx?.checkOwnID(id, element: "Video", into: &found)
     resource.check("Video", orLeaveOut: "the Video", into: &found)
     checkWords(fallback, into: &found)
     let levels = max(resource.levels, nestedLevels(tracks), nestedLevels(fallback)) + 1
@@ -38797,7 +38797,7 @@ public struct Wbr: Phrasing, WalkedNode {
     title?.check(into: &found)
     aria?.check(into: &found)
     hx?.check(into: &found)
-    hx?.checkSwapOOB(id: id, element: "Wbr", into: &found)
+    hx?.checkOwnID(id, element: "Wbr", into: &found)
     let levels = 1
     let refused = found.list
     storage = Storage(

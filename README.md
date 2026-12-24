@@ -78,7 +78,10 @@ htmx's attributes are typed too (`hx: Hx(request: .post("/subscribe"), target: .
 (`aria: ARIA(label: "Close")`, only where ARIA in HTML allows them) and the SVG icon sets draw. An htmx trigger's
 `filter:` and `HxTrigger.raw`, which htmx may run as script, take a literal alone, never a page's data. A selector is
 given as CSS alone (`.closest("form,fieldset")`, the nearest of either), and is written so that htmx splits it at no
-comma of its own. What htmx would still take for other values than were given is refused with its fix: a `:` in the
+comma of its own. An element that is to outlive a swap around it, a message or a map that a script drew, is given in the
+page and in each reply under one id, in the reply with `hx: Hx(preserve: true)`, by which htmx keeps the page's own; it
+is refused with no id, and with an id that is no name in CSS (`2026`, `a.b`), by which htmx loses its place and fails at
+each later swap. What htmx would still take for other values than were given is refused with its fix: a `:` in the
 selector of an `HxSync`, a comma in a name of `params:`. What TypedHTML does not type is written through `attributes:`,
 which refuses what it does type and a name whose value runs as script or is a document (`onclick`, `hx-on:click`,
 `hx-vars`, `srcdoc`), and a `javascript:` address under the name of a URL (`data`, `ping`, `xlink:href`), or through

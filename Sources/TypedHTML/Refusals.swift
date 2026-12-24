@@ -386,6 +386,7 @@ extension Hx {
     sync: HxSync? = nil,
     swapOOB: HxSwapOOB? = nil,
     disinherit: HxDisinherit? = nil,
+    preserve: Bool = false,
     fileID: StaticString = #fileID,
     line: UInt = #line
   ) {

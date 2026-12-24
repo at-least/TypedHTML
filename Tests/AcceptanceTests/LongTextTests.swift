@@ -29,6 +29,10 @@ private let places: [Place] = [
     Object(attributes: [Attribute(name: "data", value: $0)], children: [])
   },
   Place("an ID") { Div(id: "\($0)", children: []) },
+  Place("an ID beside preserve:") { Div(id: "\($0)", hx: Hx(preserve: true), children: []) },
+  Place("an ID beside preserve: that is no name in CSS") {
+    Div(id: "1\($0)", hx: Hx(preserve: true), children: [])
+  },
   Place("two IDs and a reference") {
     Div(aria: ARIA(controls: ["\($0)a", "\($0)b"]), children: [Label(for: "\($0)a", children: [])])
   },

@@ -24,6 +24,7 @@ public struct Hx: Sendable {
     sync: HxSync? = nil,
     swapOOB: HxSwapOOB? = nil,
     disinherit: HxDisinherit? = nil,
+    preserve: Bool = false,
     fileID: StaticString = #fileID,
     line: UInt = #line
   ) {
@@ -73,6 +74,7 @@ public struct Hx: Sendable {
       sync: sync,
       swapOOB: swapOOB,
       disinherit: disinherit,
+      preserve: preserve,
       refused: found.list)
   }
 
@@ -117,8 +119,36 @@ public struct Hx: Sendable {
     found.add(storage.refused)
   }
 
-  /// Decision 49: an element swapped out of band by its own id has one. `element` is the type's name.
-  func checkSwapOOB(id: ID?, element: StaticString, into found: inout InitRefusals) {
+  /// What this `Hx` asks of the id of the element that takes it. `element` is the type's name.
+  func checkOwnID(_ id: ID?, element: StaticString, into found: inout InitRefusals) {
+    checkSwapOOB(id: id, element: element, into: &found)
+    checkPreserve(id: id, element: element, into: &found)
+  }
+
+  /// Decision 69: htmx keeps the page's element of the id that the reply's has, and finds its place again by "#" and that
+  /// id, unescaped.
+  private func checkPreserve(id: ID?, element: StaticString, into found: inout InitRefusals) {
+    guard storage.preserve else { return }
+    guard let id else {
+      return found.refuse(
+        "\(element)'s hx gives preserve: true with no id: htmx keeps the page's element of the id that the reply's has, and keeps nothing without one: give \(element) its id:, the same in the page and in the reply"
+      )
+    }
+    // An id that holds a space, or is empty, has its own refusal.
+    if idRefusal(id.value) == nil, !isCSSIdentifier(id.value) {
+      found.refuse(
+        "\(element)'s id", .quoted(id.value),
+        " stands beside hx: Hx(preserve: true), and CSS takes it for no name: htmx looks by \"#\" and the id as it is for the place of the element it keeps, finds none or another, and leaves the kept one after the page's body, where each later swap fails too: give an id of letters, digits, \"-\" and \"_\" that begins with a letter, as \"player-1\", the same in the page and in the reply"
+      )
+    }
+    found.require(
+      storage.swapOOB?.replacesElement(of: id) != true,
+      "\(element)'s hx gives both preserve: true, by which htmx keeps the page's element of this id, and a swap out of band that puts this one in its place, and htmx then loses both: leave preserve: out to replace the element, or swapOOB: to keep it"
+    )
+  }
+
+  /// Decision 49: an element swapped out of band by its own id has one.
+  private func checkSwapOOB(id: ID?, element: StaticString, into found: inout InitRefusals) {
     guard id == nil, let swapOOB = storage.swapOOB, let spelling = swapOOB.spellingByOwnID else {
       return
     }
@@ -151,6 +181,7 @@ public struct Hx: Sendable {
     let sync: HxSync?
     let swapOOB: HxSwapOOB?
     let disinherit: HxDisinherit?
+    let preserve: Bool
     /// Decision 53.
     let refused: [InitRefusal]
 
@@ -172,6 +203,7 @@ public struct Hx: Sendable {
       sync: HxSync?,
       swapOOB: HxSwapOOB?,
       disinherit: HxDisinherit?,
+      preserve: Bool,
       refused: [InitRefusal]
     ) {
       self.request = request
@@ -191,6 +223,7 @@ public struct Hx: Sendable {
       self.sync = sync
       self.swapOOB = swapOOB
       self.disinherit = disinherit
+      self.preserve = preserve
       self.refused = refused
     }
 
@@ -225,6 +258,7 @@ public struct Hx: Sendable {
         sync: sync,
         swapOOB: swapOOB,
         disinherit: disinherit,
+        preserve: preserve,
         refused: self.refused + refused)
     }
 
@@ -255,6 +289,13 @@ public struct Hx: Sendable {
       writer.namedIDs(HxAttribute.sync.name, sync.map { $0.element.ids } ?? [])
       writer.attribute(HxAttribute.swapOOB.name, swapOOB?.text(ownID: ownID))
       writer.attribute(HxAttribute.disinherit.name, disinherit?.text)
+      writer.attribute(HxAttribute.preserve.name, isPreserved(ownID: ownID) ? "true" : nil)
+    }
+
+    /// Decision 69. Whether `hx-preserve` is written: one that `checkOwnID` refuses is not (53).
+    private func isPreserved(ownID: ID?) -> Bool {
+      guard preserve, let ownID, isCSSIdentifier(ownID.value) else { return false }
+      return swapOOB?.replacesElement(of: ownID) != true
     }
 
     private func commaSeparated(_ selectors: [HxSelector]) -> String? {
@@ -1021,6 +1062,16 @@ public enum HxSwapOOB: Sendable {
     return htmxSplits(ownID: id) ? "\(style.rawValue):#\(cssIdentifier(id.value))" : nil
   }
 
+  /// Whether it puts the element that has it in the place of the page's of the same id, `id`: `true`, or one of the
+  /// other spellings of it, which are refused and written.
+  func replacesElement(of id: ID) -> Bool {
+    switch self {
+    case .replace, .byID(.outerHTML): true
+    case .bySelector(.outerHTML, let selector): selector.value.hasBytes(of: "#" + id.value)
+    case .byID, .bySelector: false
+    }
+  }
+
   /// As the site wrote it, when it names the element by this element's id.
   var spellingByOwnID: String? {
     switch self {
@@ -1220,20 +1271,36 @@ private func jsonString(_ text: String) -> String {
 /// `id` as a CSS identifier that holds nothing htmx reads (decision 27): what CSSOM's `CSS.escape` escapes, and whitespace
 /// past ASCII, which htmx trims, each written as a "\" and six hexadecimal digits, after which CSS needs no space.
 func cssIdentifier(_ id: String) -> String {
-  if id.hasBytes(of: "-") { return cssEscape("-") }
   var out = ""
-  // Where a digit would not begin or go on an identifier.
-  let firstPlaces = id.unicodeScalars.first == "-" ? 0...1 : 0...0
-  for (index, scalar) in id.unicodeScalars.enumerated() {
-    let isDigit = scalar >= "0" && scalar <= "9"
-    let isName = scalar.value >= 0x80 || isCSSNameByte(UInt8(scalar.value))
-    if !isName || isHtmxSpace(scalar) || isDigit && firstPlaces.contains(index) {
+  forEachScalar(of: id) { scalar, isEscaped in
+    if isEscaped || isHtmxSpace(scalar) {
       out += cssEscape(scalar)
     } else {
       out.unicodeScalars.append(scalar)
     }
   }
   return out
+}
+
+/// Whether `CSS.escape` leaves `id` as it is, so that "#" and the id is the selector of its element.
+func isCSSIdentifier(_ id: String) -> Bool {
+  var isIdentifier = !id.isEmpty
+  forEachScalar(of: id) { _, isEscaped in
+    if isEscaped { isIdentifier = false }
+  }
+  return isIdentifier
+}
+
+/// Each scalar of `id` with whether `CSS.escape` escapes it.
+private func forEachScalar(of id: String, _ body: (Unicode.Scalar, _ isEscaped: Bool) -> Void) {
+  if id.hasBytes(of: "-") { return body("-", true) }
+  // Where a digit would not begin or go on an identifier.
+  let firstPlaces = id.unicodeScalars.first == "-" ? 0...1 : 0...0
+  for (index, scalar) in id.unicodeScalars.enumerated() {
+    let isDigit = scalar >= "0" && scalar <= "9"
+    let isName = scalar.value >= 0x80 || isCSSNameByte(UInt8(scalar.value))
+    body(scalar, !isName || isDigit && firstPlaces.contains(index))
+  }
 }
 
 private func cssEscape(_ scalar: Unicode.Scalar) -> String {

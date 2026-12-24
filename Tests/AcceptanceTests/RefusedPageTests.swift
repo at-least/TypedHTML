@@ -103,6 +103,10 @@ private func htmx(_ blank: Words, _ slug: String) -> [any Flow] {
       id: "jobs",
       hx: second.confirming("Delete?", fileID: place, line: 54)
         .swappingOOB(.replace, fileID: place, line: 55), children: [], fileID: place, line: 56),
+    Aside(hx: Hx(preserve: true), children: [], fileID: place, line: 57),
+    Aside(id: "2026", hx: Hx(preserve: true), children: [], fileID: place, line: 58),
+    Aside(
+      id: "feed", hx: Hx(swapOOB: .replace, preserve: true), children: [], fileID: place, line: 59),
   ]
 }
 
@@ -350,6 +354,9 @@ private let wanted = [
   ##"52 | body > section#jobs | Hx swapOOB: .bySelector(.beforeend, _:)'s selector "#log" names one id: give this element that id as its id:, the ID that element's id takes, and write .byID(.beforeend)"##,
   #"54 | body > section#jobs | Hx confirming("Delete?"): this Hx already asks a question: give the question once, and leave confirm: out of the Hx"#,
   "55 | body > section#jobs | Hx swappingOOB: this Hx already gives a swap out of band: give the swap once, and leave swapOOB: out of the Hx",
+  "57 | body > aside:nth-of-type(1) | Aside's hx gives preserve: true with no id: htmx keeps the page's element of the id that the reply's has, and keeps nothing without one: give Aside its id:, the same in the page and in the reply",
+  ##"58 | body > aside#2026 | Aside's id "2026" stands beside hx: Hx(preserve: true), and CSS takes it for no name: htmx looks by "#" and the id as it is for the place of the element it keeps, finds none or another, and leaves the kept one after the page's body, where each later swap fails too: give an id of letters, digits, "-" and "_" that begins with a letter, as "player-1", the same in the page and in the reply"##,
+  "59 | body > aside#feed | Aside's hx gives both preserve: true, by which htmx keeps the page's element of this id, and a swap out of band that puts this one in its place, and htmx then loses both: leave preserve: out to replace the element, or swapOOB: to keep it",
   "61 | body > p:nth-of-type(2) > a:nth-of-type(1) | <a href> with no accessible name | give it text, an Img of alt text, an SVG with an SVGTitle, or aria: ARIA(label: …)",
   "60 | body > p:nth-of-type(2) > a:nth-of-type(1) > a | <a> inside <a> | move the <a> out of the <a>",
   "60 | body > p:nth-of-type(2) > a:nth-of-type(1) > a | <a href> with no accessible name | give it text, an Img of alt text, an SVG with an SVGTitle, or aria: ARIA(label: …)",

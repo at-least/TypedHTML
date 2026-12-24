@@ -1686,3 +1686,30 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     Outside the rule: a text the library or the site's source writes (an element's or a type's name), which is short;
     and the key of `vals:` and `headers:`, which the site's own `Dictionary` hashes before the library is given it, so a
     page makes no key of a text from its data.
+69. **An element that htmx keeps across a swap is `Hx(preserve: true)`, refused where htmx would lose it.** Where a reply
+    holds an element with `hx-preserve`, htmx leaves the page's element of that id where it is to stand, and the reply's
+    goes. A kit's part wrote the attribute through `attributes:`, where nothing said that with no id it does nothing.
+    It is a `Bool`, `false` writing nothing: htmx asks for the attribute alone, so `hx-preserve="false"` keeps the
+    element too. It is not inherited (hx-preserve.html), so `HxInherited` has no case of it. `attributes:` and `dataset:`
+    refuse the name by the table of the names `Hx` writes (28), and an element with no `hx:` has no way to write it: the
+    element around it is kept in its place. What follows is htmx 2.0.11's code, `handlePreservedElements` and
+    `restorePreservedElements`, run in Chromium 156. The element's init refuses, as it alone sees the id and the `Hx`
+    whole (49), a swap that a kit's part added (51) with it:
+    - no `id:`, by which nothing is kept;
+    - an id that `CSS.escape` would change (`isCSSIdentifier`). Where the browser has `moveBefore`, htmx puts the page's
+      element aside, in one after the body, and finds the place for it by "#" and the id as it stands. For `2026` or `a.b`
+      that throws after the reply is in: the element is left where it was put aside, what came in is not made ready, and
+      each later swap of the page throws at the same element, until the page is loaded again; for `a,body` it takes out
+      the page's body. A browser without `moveBefore` keeps the element under any id, so some browsers alone show it;
+    - a swap out of band that replaces the element of the same id, `.replace`: the page's element is put in place of the
+      reply's and then swapped for itself, and none is left. A swap of what the element holds, as `.byID(.beforeend)`,
+      reads no `hx-preserve` of the element's own, and one by a selector puts the page's element at another place, which
+      hx-preserve.html describes; both are taken, but for `.bySelector` of the element's own id.
+
+    A refused one is not written (53): the element is then the reply's, as in any swap. An id that stands twice is
+    refused by `check()` whatever its elements do (33). Not judged, as it hangs on what one reply or one page does not
+    show: a page without the element, where the reply's own is put in, as at the first load; a reply without it, or with
+    it but not marked, by which the page's goes; a swap of the style `none`, or as text, which loses it; a swap that
+    replaces the kept element itself (`outerHTML` at its id), or something inside it, which loses both as `.replace`
+    does; and one marked element in another, where the inner goes once the page holds both, as the outer keeps all that
+    it holds, but is kept while the page has no outer yet.

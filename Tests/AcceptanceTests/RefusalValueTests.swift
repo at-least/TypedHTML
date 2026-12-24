@@ -31,6 +31,7 @@ private func plantedRefusals(_ secret: String) -> [(node: any Node, value: Strin
       "\(Duration.milliseconds(-12_345))"
     ),
     (Div(id: "log", hx: Hx(swapOOB: .bySelector(.beforeend, "\(loneID)")), children: []), loneID),
+    (Div(id: "\(secret)", hx: Hx(preserve: true), children: []), secret),
     (Input(name: "\(secret.filter(\.isWhitespace))", id: "name"), ""),
     (Div(title: "\(blank) \(Words(secret) ?? "x")", children: []), " " + secret),
     (Div(id: ID("log").extended(by: " \(secret)"), children: []), " " + secret),

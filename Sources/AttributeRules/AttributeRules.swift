@@ -540,7 +540,7 @@ private let typedByEveryElement: [String: String] = {
 /// `hx-swap-oob` on an element with no `hx:` (decision 49).
 package enum HxAttribute: CaseIterable, Sendable {
   case get, post, put, patch, delete, target, swap, trigger, select, vals, confirm, indicator
-  case pushURL, boost, disabledElt, include, params, headers, sync, swapOOB, disinherit
+  case pushURL, boost, disabledElt, include, params, headers, sync, swapOOB, disinherit, preserve
 
   package var name: StaticString {
     switch self {
@@ -565,6 +565,7 @@ package enum HxAttribute: CaseIterable, Sendable {
     case .sync: "hx-sync"
     case .swapOOB: "hx-swap-oob"
     case .disinherit: "hx-disinherit"
+    case .preserve: "hx-preserve"
     }
   }
 }

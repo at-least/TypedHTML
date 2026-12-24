@@ -802,13 +802,14 @@ func aLiteralTheRenderTakesOrTheRuleCannotReadPasses(expression: String) throws 
 /// The htmx names the library and the lint refuse are the ones `Hx` writes, every field and verb set.
 @Test func theRefusedHtmxNamesAreTheOnesHxWrites() {
   let full = Div(
+    id: "jobs",
     hx: Hx(
       request: .post("/save"), target: .closest("tr"), swap: HxSwap(.outerHTML),
       trigger: [HxTrigger(.submit)], select: "main", vals: ["a": "1"], confirm: "Sure?",
       indicator: [.find(".spinner")], pushURL: .false, boost: false, disabledElt: [.this],
       include: [.closest("form")], params: .noParams, headers: ["X": "y"],
       sync: HxSync(.closest("form"), strategy: .abort), swapOOB: .bySelector(.beforeend, "ul"),
-      disinherit: .all),
+      disinherit: .all, preserve: true),
     children: []
   ).render().html
   let verbs = [HxRequest.get("/a"), .put("/a"), .patch("/a"), .delete("/a")].map {

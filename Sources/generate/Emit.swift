@@ -288,7 +288,7 @@ struct Emitter {
     if element.allowance.allowsARIA {
       out += "    aria?.check(into: &found)\n"
       out += "    hx?.check(into: &found)\n"
-      out += "    hx?.checkSwapOOB(id: id, element: \"\(typeName)\", into: &found)\n"
+      out += "    hx?.checkOwnID(id, element: \"\(typeName)\", into: &found)\n"
     }
     switch content {
     case .children(.flow), .children(.phrasing), .children(.transparent):
