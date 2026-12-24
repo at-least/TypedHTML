@@ -114,7 +114,6 @@ private let table: [(first: HxSwapStyle, seconds: String)] = [
   #expect(added.check() == [])
 }
 
-/// A third swap names the first of those it follows.
 /// A swap that clears a slot loses nothing where the next fills it, and one swap does the work of the two: what is said
 /// of the first is true of it too.
 @Test func aSwapThatClearsBeforeOneThatFillsIsRefused() {
@@ -127,6 +126,7 @@ private let table: [(first: HxSwapStyle, seconds: String)] = [
   #expect(reply.check().map(\.withValue) == refusal(line: 2, of: .losesTheFirst, first: 1))
 }
 
+/// A third swap names the first of those it follows.
 @Test func aThirdSwapNamesTheFirst() {
   let reply = [
     template(swapped(.replace, line: 1)), template(swapped(.replace, line: 2)),

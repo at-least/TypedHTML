@@ -222,48 +222,49 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     modifier, a filter or a trigger of its own; refused are one that needs the parentheses and holds a `)` or a `}`, at
     which they end, one with a `/` outside quotes or a quote with no partner, and one that begins with `(`, `{` or a
     quote.
-    What else htmx splits, as its code has it (`dist/htmx.js`), is written so that it reads what was given, or refused
-    with its fix (`Sources/TypedHTML/HxSelectorText.swift`, `Sources/AttributeRules/HtmxLists.swift`). A selector:
-    `querySelectorAllExt` splits the value at each comma, one in CSS's brackets or strings too, before it looks for a
-    keyword in each piece, so `closest :is(form,fieldset)` is `closest :is(form`, which throws, and `fieldset)`, and
-    `[title="a,body,b"]` is the whole page too. It splits at none between a `<` and a `/>`, which it takes off, so a
-    selector that holds a comma is written between them, after a keyword too, wherever htmx splits one: `target:`,
-    `include:`, `indicator:`, `disabledElt:`, `sync:`, a swap's `scroll:` and `show:`, and `.bySelector`. The page gives
-    the CSS alone, and one given with the marks is refused, so a selector has one spelling. Refused is what the marks do
-    not cover: a `<` or a `/>` in a string, which htmx counts too, where it then splits the item or takes the next one
-    into it (after the last of a list none is lost, and it passes); and in `include:`, `indicator:` and `disabledElt:`
-    the word `inherit` between two commas, which htmx looks for in the whole attribute, beside an `.inherit` too, where
-    it does no harm but no page needs it. In a trigger's `from:`, whose parser starts a string at the `/`, no mark can
-    stand, so the pieces are judged: after a keyword there is one alone; in a `.css`, whose pieces htmx joins with
-    commas again, none after the first is a word of htmx's (`htmxPieceWords`), in `form, body` neither, where it is the
-    same element, as one rule holds for all, and none loses whitespace or marks that stand in a string. A fix that is
-    CSS's escape is given as the Swift literal that holds it, and `EscapeFixTests` reads it out of each message. In a
-    list `.this` is refused, a word only as the whole value, and in `from:`, where it is none: a trigger listens on its
-    own element with no `from:`. A `.css` that starts with a word of htmx's (`htmxKeywords`) is refused with the case
-    that says it, or told to leave the word out, and so is a selector of `scroll:`, `show:` or `.bySelector`, where htmx
-    looks for its words too. `body` is taken: it is the same element to htmx and to CSS. An out-of-band swap by the
-    element's own id (49) is found by `#` and the `CSS.escape` of that id, a selector as any other: `true` for the id
-    `a,body` replaced the page's body. So beside an id that holds a comma, or whitespace past ASCII, which htmx trims,
-    the swap names the element as `.id` does, `outerHTML:#a\00002cbody` for `true`, which does the same to that element
-    alone, and `ReplySwaps` reads it as the swap by id that it is. Where the attribute is the page's own text, in the
-    `attributes:` of an element with no `hx:`, the init refuses it beside such an id with the value to write. `sync:`:
-    `hx-sync` is split at each `:` and its first two pieces are the selector and the strategy, so its selector holds
-    none, but an id's, written as an escape. `params:`: `hx-params` is split at each comma and each piece trimmed, so a
-    name holds no comma and no whitespace at its ends and is not blank; and the whole value is first compared with `*`,
-    `none`, `unset` and a beginning `not `, so `.only` is not one of the first three alone and does not begin with the
-    fourth. In `.not`, and beside another name in `.only`, htmx reads those as names, and they are taken. Each list that
-    is refused is written as `none` (53): `not a,b` sends the parameter `a,b`, `x,password` the second too, and an empty
-    `hx-params` every one.
-    `unset` is what `getClosestAttributeValue` reads as no attribute, for each that is inherited. From a page's data it
-    comes in `params:`, in `confirm:`, whose request would be sent unasked, and in `pushURL:`, as an address relative to
-    the page's, refused with `true` and `false`, htmx's other two words there. To ask nothing under an ancestor that
-    asks takes an element between the two whose `Hx` has `disinherit:`: the ancestor's own would take the question from
-    every other element under it. An empty `hx-confirm` asks nothing either, and an empty `hx-push-url` is none, and
-    pushes an ancestor's or the request's address. A refused question is written with a space after it, which is asked,
-    and a refused address as `false` (53). `hxQuestionRefusal` and `hxPushURLRefusal` judge both for the library and the
-    lint. It is taken in a `CSSSelector`, whose text is the site's, and which can mean nothing else by it:
-    hx-select.html gives it to drop an ancestor's; an id begins with `#`. What the others write is an enum's case, or
-    JSON, which begins with `{`.
+    What else htmx splits, as its code has it (`dist/htmx.js`), is written so that it reads what was given, or is
+    refused with its fix, and then written as 53 says.
+
+    **A selector** (`Sources/TypedHTML/HxSelectorText.swift`) is split by `querySelectorAllExt` at each comma, one in
+    CSS's brackets or strings too, before it looks for a keyword in each piece: `closest :is(form,fieldset)` is `closest
+    :is(form`, which throws, and `fieldset)`. It is split at none between a `<` and a `/>`, which htmx takes off. So the
+    page gives the CSS alone, and one that holds a comma is written between the two marks wherever htmx splits it, but
+    in `hx-trigger`; one given with them is refused, so that a selector has one spelling. Refused is what the marks do
+    not cover: a `<` or a `/>` in a string, which htmx counts too, where an item is then split or lost, as the last of a
+    list is not; and in `include:`, `indicator:` and `disabledElt:` the word `inherit` between two commas, which htmx
+    looks for in the whole attribute (beside an `.inherit` too, where it does no harm, as no page needs both). In a
+    trigger's `from:`, whose parser starts a string at the `/`, no mark can stand, and refused is what htmx reads
+    otherwise in pieces: a comma after a keyword, and in a `.css` a later piece that is a word of its own
+    (`htmxPieceWords`) or loses what stands in a string. `form, body` is refused there too, where the word is the same
+    element, as one rule holds for all.
+
+    A `.css` that starts with a word of htmx's (`htmxKeywords`) is refused with the case that says it, and so is a
+    selector of a swap's `scroll:` and `show:` and of `.bySelector`, where htmx looks for its words too. Taken are
+    `body`, the same element to htmx and to CSS, and `unset`, by which a page drops an ancestor's (hx-select.html).
+    `.this` is a word only as the whole value, so it is refused in a list, and in `from:`, as a trigger listens on its
+    own element without. An escape that a fix gives is Swift source, which `EscapeFixTests` reads out of the message.
+
+    **An out-of-band swap by the element's own id** (49) finds it by `#` and the `CSS.escape` of that id, a selector as
+    any other: `true` for the id `a,body` replaced the page's body. So beside an id that holds a comma, or whitespace
+    past ASCII, which htmx trims, the swap names the element as `.id` does, `outerHTML:#a\00002cbody` for `true`, which
+    does the same to that element alone. In the `attributes:` of an element with no `hx:` the value is the page's own
+    text, and is refused beside such an id with the value to write.
+
+    **`sync:` and `params:`** (`Sources/AttributeRules/HtmxLists.swift`). `hx-sync` is split at each `:` and its first
+    two pieces are the selector and the strategy, so its selector holds none, but an id's, written as an escape.
+    `hx-params` is split at each comma and each piece trimmed, so a name holds no comma and no whitespace at its ends
+    and is not blank; and the whole value is first compared with htmx's own words (`HxParamsWord`), so `.only` is none
+    of them alone and does not begin with `not `. In `.not`, and beside another name in `.only`, htmx reads those as
+    names, and they are taken. A list that is refused would send what it leaves out: `not a,b` sends the parameter
+    `a,b`, and an empty `hx-params` every one.
+
+    **`unset`** is what `getClosestAttributeValue` reads as no attribute, for each that is inherited. A page's data
+    brings it in `params:`, in `confirm:`, whose request would be sent unasked, and in `pushURL:`, as an address
+    relative to the page's, beside htmx's other two words there, `true` and `false`. An empty `hx-confirm` asks nothing
+    either, and an empty `hx-push-url` pushes an ancestor's or the request's address. To ask nothing under an ancestor
+    that asks takes an element between the two whose `Hx` has `disinherit:`: the ancestor's own would take the question
+    from every other element under it.
+
     `hx-on*` is not taken (inline script): `attributes:` refuses it, and `dataset:` `data-hx-on*`, as an event
     handler, its fix a Script file, which `hx:` is not, and the listener the file adds, the attribute's event read
     as hx-on.html writes it (`hx-on::after-request` names `addEventListener("htmx:after-request", …)`). The htmx
@@ -701,23 +702,28 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     a generic parameter's constraint (`List<Item: Flow>: FlowPart`) and a `where` clause are not the type's
     conformance.
 
-    **A literal `check()` would refuse is refused** at its line with the library's text: an argument of
-    a library init whose label takes `Words` (55), `ID`, `LanguageTag`, `FormName` or `URLValue` (67), or an item of a label's `[ID]` or
-    `[Class]` list, read by the generator from each type's inits (`literalParameters`, leaving out a label another init
-    of the type takes as another type, a `String` among them), so `Label(for:)`, `Button(commandfor:)` and
-    `ARIA(labelledby: [`'s items are judged as `id:` is; a blank literal in `Alt.text("…")`; a script's URL in `URLValue("…")`, in a case that takes one (`MediaResource.src`, `HxRequest`'s, `HxPushURL.url`) and as the `value:` of an `Attribute` or a `DataAttribute` that names a URL (67), judged with the name, so refused once; an `HxTrigger(_:filter:)` filter and an `HxTrigger.raw("…")` text htmx would not read to its end (58); a comma in an `HxSelector`'s `.closest`, `.find`, `.next` or `.previous`, a `:` in an `HxSync`'s selector and a name of an `HxParams`' list that htmx would read otherwise (27), each where its type is written or `Hx`'s label says it; an `Attribute(name:` the init
-    refuses (`attributeNameRefusal`), and one the element's `attributes:` refuses where the call is
-    an item of an element's `attributes: [` (the names it types,
+    **A literal `check()` would refuse is refused** at its line with the library's text: an argument of a library init
+    whose label takes `Words` (55), `ID`, `LanguageTag`, `FormName` or `URLValue` (67), or an item of a label's `[ID]`
+    or `[Class]` list, read by the generator from each type's inits (`literalParameters`, leaving out a label another
+    init of the type takes as another type, a `String` among them), so `Label(for:)`, `Button(commandfor:)` and
+    `ARIA(labelledby: [`'s items are judged as `id:` is; a blank literal in `Alt.text("…")`; a script's URL in
+    `URLValue("…")`, in a case that takes one (`MediaResource.src`, `HxRequest`'s, `HxPushURL.url`) and as the `value:`
+    of an `Attribute` or a `DataAttribute` that names a URL (67), judged with the name, so refused once; an
+    `HxTrigger(_:filter:)` filter and an `HxTrigger.raw("…")` text htmx would not read to its end (58); a `:` in an
+    `HxSync`'s selector, and a name of an `HxParams`' list, an address of `HxPushURL.url` and a question of `Hx`'s
+    `confirm:` that htmx would read otherwise (27), each where its type is written or `Hx`'s label says it; an
+    `Attribute(name:` the init refuses (`attributeNameRefusal`), and one the element's `attributes:` refuses where the
+    call is an item of an element's `attributes: [` (the names it types,
     `Sources/AttributeRules/AttributeNames.generated.swift`, from the generator's tables, and `HxAttribute`'s, with
     whether the element takes `aria:` and `hx:` and the words its refusal says when not; `aria-*` and `role`; htmx's
-    typed names and those it evaluates; `data-*`; an event handler; `srcdoc`); out of an element's list, only what every element refuses (so not
-    `hx-swap-oob`, 49), in
-    the library's words with `an element's attributes` for the element's and `id` or `class` decided `for every element`; a
-    `DataAttribute(name:` its init refuses (`data-` written for it) and one an element's `dataset: [` refuses (`Hx`'s names,
-    `hx-on*`, `hx-vars`, `hx-request`). Only a literal of one line with no interpolation, its escapes decoded as Swift does (raw strings by
-    their `#` count: `Token.literalSegments`, which a kit's lint reads too), followed by the argument's `,` or `)` (`]` for a list item) is read; anything else passes,
-    as the check lets pass what it cannot read (36). The check's refusal is at a line in a test run; the build's is the
-    same line before any run.
+    typed names and those it evaluates; `data-*`; an event handler; `srcdoc`); out of an element's list, only what every
+    element refuses (so not `hx-swap-oob`, 49), in the library's words with `an element's attributes` for the element's
+    and `id` or `class` decided `for every element`; a `DataAttribute(name:` its init refuses (`data-` written for it)
+    and one an element's `dataset: [` refuses (`Hx`'s names, `hx-on*`, `hx-vars`, `hx-request`). Only a literal of one
+    line with no interpolation, its escapes decoded as Swift does (raw strings by their `#` count:
+    `Token.literalSegments`, which a kit's lint reads too), followed by the argument's `,` or `)` (`]` for a list item)
+    is read; anything else passes, as the check lets pass what it cannot read (36). The check's refusal is at a line in
+    a test run; the build's is the same line before any run.
 
     A name the run's files or those of `--parts-from` declare as a type or protocol (a site's own `Node`, its own
     `Attribute`) is the site's when written bare, so neither rule reads it as TypedHTML's; written
@@ -729,7 +735,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     the tests import TypedHTML as a consumer does. The literal rule and the library's refusals call one set of functions
     with their texts, the `AttributeRules` target below both (`idRefusal`, `classRefusal`, `languageTagRefusal`,
     `formNameRefusal`, `wordsRefusal`, `urlRefusal`, `hxTriggerFilterRefusal`, `hxTriggerRawRefusal`,
-    `hxKeywordSelectorRefusal`, `hxSyncSelectorRefusal`, `hxParamRefusal`, `attributeNameRefusal`,
+    `hxQuestionRefusal`, `hxPushURLRefusal`, `hxSyncSelectorRefusal`, `hxParamRefusal`, `attributeNameRefusal`,
     `dataAttributeNameRefusal`, `attributeRefusal`, with the element's row of the generated table, and the element's
     `datasetRefusal`), so the build's refusal is the check's (a test runs both on one literal), and the
     plugin builds that target without TypedHTML (a clean build of the tool takes about 5 s; `scripts/plugin.sh`
