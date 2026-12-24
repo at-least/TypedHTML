@@ -1040,8 +1040,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     Only one run judges the others: the plugin runs once a target, and the same refusal printed by each run would be
     read as several. It is the run of the first target in manifest order that applies the plugin and is no
     `.testTarget`, as a plain `swift build` builds no test target; of the first test target applying it when no other
-    does; and of one that SwiftPM names as reaching TypedHTML before one it does not, as a manifest may declare a target
-    for some builds alone. Another run says nothing of this rule, nor does a run by hand on another target. The rule holds
+    does; and of one that SwiftPM names as reaching TypedHTML, a test target too, before any it does not, as a manifest
+    may declare a target for some builds alone. Another run says nothing of this rule, nor does a run by hand on another target. The rule holds
     once one target is read as applying the plugin: with none, no run refuses another target, for a kit's plugin (60)
     either, and each run's passing summary names every target as not judged, one that lacks the plugin too.
 

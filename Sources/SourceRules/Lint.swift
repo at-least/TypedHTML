@@ -457,11 +457,13 @@ package func lint<Failure: Error>(
     // Decision 47: one target judges the others, so a build says each refusal once; not a test target when another
     // applies the plugin, as a plain `swift build` builds no test target.
     let targets = manifestTargets(manifest.text)
-    // One that SwiftPM names is preferred, as the manifest may declare another for some builds alone, whose run is none.
+    // One that SwiftPM names, a test target too, comes before one it does not, which the manifest may declare for some
+    // builds alone: in the others its run is none.
     let applying = targets.filter(\.lint.isApplied)
     let built = applying.filter { $0.name.map { target.usingTypedHTML.contains($0) } ?? false }
     let judging =
-      (built + applying).first(where: { $0.kind != .test }) ?? (built + applying).first
+      built.first { $0.kind != .test } ?? built.first ?? applying.first { $0.kind != .test }
+      ?? applying.first
     // With none read as applying the plugin no run is the one that judges: each says so of itself.
     if judging == nil || judging?.name == target.name {
       // Decision 59: a target whose dependencies do not reach TypedHTML builds no page, and is not judged.

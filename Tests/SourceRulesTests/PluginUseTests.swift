@@ -796,9 +796,15 @@ func theSummaryNamesEachTargetReachingTypedHTMLThatTheReaderDoesNotFollow(
     ])
 }
 
-/// The run that judges is one that SwiftPM has: a target declared for some builds alone has none in the others, which
-/// would then judge nothing.
+/// The run that judges is one that SwiftPM has, a test target's too: a target declared for some builds alone has none in
+/// the others, which would then judge nothing.
 @Test func aTargetThatThisBuildIsWithoutJudgesNone() throws {
+  let text =
+    "let package = Package(name: \"site\", targets: [.testTarget(name: \"SiteTests\", swiftSettings: [.treatAllWarnings(as: .error)], plugins: [\(lintPlugin)]), .target(name: \"Page\")] + (ci ? [.target(name: \"Extra\", plugins: [\(lintPlugin)])] : []) + [])"
+  #expect(
+    try run("SiteTests", manifest: text, using: ["SiteTests", "Page"]).findings == [
+      refusal("Page", line: 1)
+    ])
   #expect(
     try notJudged(
       "ci ? [.target(name: \"Extra\", plugins: PLUGINS)] : [SITE, .target(name: \"Page\", dependencies: [])]",
