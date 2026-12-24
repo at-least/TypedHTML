@@ -452,8 +452,8 @@ package struct ClassReader {
       case .none, .tuple: return
       case .uniform:
         // Set(…), Array(repeating:count:), list.append(contentsOf:), and Dictionary(uniqueKeysWithValues:), whose
-        // pairs hold keys too.
-        let isItem = literalLabels.contains(label) || ["repeating", "contentsOf"].contains(label)
+        // pairs hold keys too. The text under a literal's label is that of the class found above, and none of its own.
+        let isItem = ["repeating", "contentsOf"].contains(label)
         frame.place = Place(shape: isItem ? frame.whole.shape : .other, origin: frame.place.origin)
       case .implicitInit:
         let shape: ClassShape =

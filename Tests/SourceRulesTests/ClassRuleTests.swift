@@ -591,6 +591,21 @@ func aClassMadeOfATextNoReaderSeesIsRefused(source: String, refusal: String) thr
   #expect(classes(in: forms[2]) == ["card", "wide"])
 }
 
+/// One call is one class and one refusal, its label's: the name it is given is not held to the stylesheet beside it.
+@Test(arguments: [
+  #"let name = Class(stringLiteral: "crad")"#, #"let name = Class.init(stringLiteral: "crad")"#,
+  #"let name: Class = .init(stringLiteral: "crad")"#,
+  "let name = Class(stringLiteral: \"\"\"\n  crad\n  \"\"\")",
+  #"let name = Class(stringLiteral: on ? "crad" : "two words")"#,
+])
+func aClassMadeUnderALiteralsLabelIsRefusedOnceAndCountedOnce(source: String) throws {
+  let findings = try run(source + "\n", config: built).findings
+  #expect(findings.count == 1)
+  #expect(findings.first?.contains("Class(stringLiteral:) takes any text") == true)
+  let unnamed = try run(source + "\n", config: "").findings
+  #expect(unnamed.first?.contains("target Site writes classes (1) and no line") == true)
+}
+
 /// README.md's lines for the config are read as it says, and its refusal is the tool's.
 @Test func readmesClassLinesAreWhatTheToolReadsAndWrites() throws {
   let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
