@@ -1459,6 +1459,17 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     and a Mac of one's own all of macOS's. Of the pushes that wait, only the newest is run: `one-gate passed`, which
     asks for both systems' passes, refuses a commit passed over. The steps run one after another.
 
+    **The oldest Swift**, the first line of `Package.swift`, is held outside the gate, whose Swift is a later one: a
+    walled round of it starts no container, and the machines have one Swift each. Without it the package went out with
+    three places that Swift 6.2 does not compile, met by a site. At a push to main GitHub's machine runs
+    `scripts/oldest-swift.sh` in that Swift's container (`.github/workflows/oldest-swift.yml`), and by hand it runs in the
+    same one: a small site (`Tests/OldestSwift`) that takes the commit by the checkout's address, as a site takes a
+    release, with the plugin and warnings as errors, is built and its page compared. The repository does not build there
+    as the root package: its settings name the warning group `ExplicitSendable`, which 6.2 lacks, and SwiftPM leaves a
+    dependency's warning settings out, so no site meets that. With another Swift the script stops, as it would say nothing
+    of the oldest; `--any-swift` builds with it all the same, to try the script. `one-gate passed` knows nothing of this
+    run, so before a tag it is looked at by itself.
+
 66. **Every class a target writes is named by a selector of a stylesheet the target names.** A class is the one value of
     a page that nothing judged: `P(class: ["text-secondry"])` compiled, rendered and passed `check()`, and drew the
     element wrong. A server that uses TypedHTML (24) held its classes by tests that render fixtures, which see a class

@@ -9,7 +9,8 @@ private let refusedArguments = [
   "frame-sizes.sh": [
     ["--chek"], ["--check"], ["--check", "largePart"],
     ["--check", "largePart=4200", "totalsTable="],
-  ]
+  ],
+  "oldest-swift.sh": [["--unknown"], ["--any-swift", "--unknown"]],
 ]
 
 private func scriptNames() throws -> [String] {
@@ -17,18 +18,25 @@ private func scriptNames() throws -> [String] {
     .filter { $0.hasSuffix(".sh") }.sorted()
 }
 
-/// A folder of the test's own with a copy of the scripts, as some delete what they built before.
+/// A folder of the test's own with a copy of the scripts, as some delete what they built before, and of what they read
+/// before a build.
 private struct Scripts: ~Copyable {
   let root = FileManager.default.temporaryDirectory.resolvingSymlinksInPath()
     .appending(path: "script-tests-\(UUID())")
 
-  /// `stub` is the lines of sh that `swift`, `swiftc` and `xcrun` run.
+  /// `stub` is the lines of sh that `swift`, `swiftc`, `xcrun` and `git` run.
   init(stub: String) throws {
     let files = FileManager.default
     try files.createDirectory(at: root, withIntermediateDirectories: false)
     try files.copyItem(
       at: packageRoot.appending(path: "scripts"), to: root.appending(path: "scripts"))
-    for tool in ["swift", "swiftc", "xcrun"] {
+    for path in ["Package.swift", "Tests/OldestSwift"] {
+      let copy = root.appending(path: path)
+      try files.createDirectory(
+        at: copy.deletingLastPathComponent(), withIntermediateDirectories: true)
+      try files.copyItem(at: packageRoot.appending(path: path), to: copy)
+    }
+    for tool in ["swift", "swiftc", "xcrun", "git"] {
       try files.createSymbolicLink(
         at: root.appending(path: tool),
         withDestinationURL: packageRoot.appending(path: "Tests/testdata/stub/run"))
@@ -85,7 +93,9 @@ private struct Scripts: ~Copyable {
 private let compilersWords = "/src/Page.swift:3:7: error: cannot find 'gone' in scope"
 
 /// What a script runs with when its build is to fail: the arguments, where it takes any.
-private let argumentsOfARun = ["frame-sizes.sh": ["--check", "largePart=4200"]]
+private let argumentsOfARun = [
+  "frame-sizes.sh": ["--check", "largePart=4200"], "oldest-swift.sh": ["--any-swift"],
+]
 
 /// SwiftPM writes what the compiler refused on standard error with one of its build systems and on standard output with
 /// another, so a script that drops either may end with no word of why. Each script is run with a `swift` whose every
@@ -95,7 +105,9 @@ func eachScriptSaysWhatTheCompilerRefusedOnEitherStream(stream: String) throws {
   let scripts = try Scripts(
     stub: """
       case "$1" in
-      --version) echo "swift-6.4.3-RELEASE" ;;
+      --version) echo "Swift version 6.4.3 (swift-6.4.3-RELEASE)" ;;
+      rev-parse) echo 0123456789abcdef0123456789abcdef01234567 ;;
+      status) ;;
       sdk) echo "swift-6.4.3-RELEASE_static-linux-0.1.0" ;;
       *) echo "\(compilersWords)" >&\(stream); exit 1 ;;
       esac
@@ -108,6 +120,30 @@ func eachScriptSaysWhatTheCompilerRefusedOnEitherStream(stream: String) throws {
       "scripts/\(name) drops what swift build says on stream \(stream) and ends saying \"\(said)\": keep both streams of a build, and print them where it fails, as scripts/link.sh does"
     )
   }
+}
+
+/// Decision 65: with a later Swift the site builds and proves nothing of the oldest, so only `--any-swift` builds with one.
+@Test func oldestSwiftBuildsWithTheSwiftThatPackageSwiftTakesFirstAlone() throws {
+  let manifest = try String(
+    contentsOf: packageRoot.appending(path: "Package.swift"), encoding: .utf8)
+  let oldest = try #require(manifest.firstMatch(of: /swift-tools-version: ([0-9]+\.[0-9]+)\n/))
+    .output.1
+  let ended = { (version: String) in
+    try Scripts(
+      stub: """
+        case "$1" in
+        --version) echo "Swift version \(version)" ;;
+        build) echo "\(compilersWords)"; exit 1 ;;
+        esac
+        """
+    ).run("oldest-swift.sh", [])
+  }
+  let another = try ended("\(oldest)0.1 (swift-\(oldest)0.1-RELEASE)")
+  #expect(another.code == 1, "\(another.said)")
+  #expect(another.said.contains("the oldest that Package.swift takes is \(oldest): run this in"))
+  #expect(!another.said.contains(compilersWords), "it built with another: \(another.said)")
+  let same = try ended("\(oldest).4 (swift-\(oldest).4-RELEASE)")
+  #expect(same.said.contains(compilersWords), "it did not build: \(same.said)")
 }
 
 /// What plugin.sh ends with and says, where the build of a package whose path holds a key of `builds` runs that shell line.

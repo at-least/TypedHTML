@@ -35,6 +35,10 @@ written for agents.
   (decision 13).
 - `scripts/static-linux.sh` — on Linux, the library built with the Static Linux SDK for both processors (decision 34); it
   installs the SDK of the `swift` on PATH for the user where that is missing.
+- `scripts/oldest-swift.sh` — on Linux, a small site that depends on this checkout's last commit, built and run with the
+  oldest Swift that `Package.swift` takes, in that Swift's container, by the command its first lines give (decision 65).
+  No step of the gate: GitHub's machine runs it at a push to main. Before a tag, `gh run list --workflow
+  oldest-swift.yml` says whether that commit passed.
 - `swift test --filter AcceptanceTests` — the acceptance tests alone: in through what a site calls (an init, `render()`,
   `check()`), the result read back the same way; `SourceRulesTests` holds their imports to a site's. A test
   that needs an internal is a unit test, in another target. The lint's acceptance test is `scripts/plugin.sh`;

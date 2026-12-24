@@ -1,0 +1,17 @@
+# A site that depends on the package, built and run with the oldest Swift that Package.swift takes. The gate runs no
+# step in that container, and gate.yml's Swift is a later one (DESIGN.md decision 65). The version here is the one of
+# Package.swift's first line: scripts/oldest-swift.sh, which does the work and is run by hand too, stops on another.
+name: oldest-swift
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  oldest-swift:
+    runs-on: ubuntu-24.04
+    container: swift:6.2-noble
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: scripts/oldest-swift.sh
