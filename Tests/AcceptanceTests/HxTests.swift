@@ -55,7 +55,19 @@ import TypedHTML
   )
 }
 
-@Test func valsAndHeadersAreJSONInKeyOrder() {
+/// Ten keys: the two or three of a dictionary written in no order often stand in key order by chance.
+@Test func valsAndHeadersAreInKeyOrder() {
+  let keys = (0..<10).map { "k\($0)" }
+  let fields = Dictionary(uniqueKeysWithValues: keys.map { ($0, "x") })
+  let json = "{" + keys.map { "&quot;\($0)&quot;:&quot;x&quot;" }.joined(separator: ",") + "}"
+  #expect(
+    Div(hx: Hx(vals: fields), children: []).render().html == "<div hx-vals=\"\(json)\"></div>")
+  #expect(
+    Div(hx: Hx(headers: fields), children: []).render().html
+      == "<div hx-headers=\"\(json)\"></div>")
+}
+
+@Test func valsAndHeadersAreJSON() {
   #expect(
     Button(
       hx: Hx(
