@@ -286,16 +286,15 @@ func aLinkIntoAFolderThatCannotBeEnteredIsNotTakenForAMissingFile(path: String) 
   )
   try FileManager.default.removeItem(at: folder.url.appending(path: "closed"))
   let missing = try folder.lint(ofTarget)
-  #expect(missing.said.contains("no file is"), "\(missing.said)")
+  let absent = path == "site.css" ? "no file is at site.css" : "where nothing is"
+  #expect(missing.said.contains(absent), "\(missing.said)")
 }
 
 /// The run would pass without the files that a link led to. Its name tells nothing of what that was: a folder's has no
-/// ".swift". A name that begins with "." is passed over as any such is, as an editor's lock on a file is a link to none.
-@Test(arguments: [
-  ("Sources/Shared", "nothing is: put back what it led to, or delete the link"),
-  ("Sources/Page.swift", "no file is: write that file, or delete the link"),
-])
-func aLinkThatLeadsNowhereIsRefusedInAFolderThatIsRead(path: String, end: String) throws {
+/// ".swift", and may have another ending. A name that begins with "." is passed over as any such is, as an editor's lock
+/// on a file is a link to none.
+@Test(arguments: ["Sources/Shared", "Sources/App.docc"])
+func aLinkThatLeadsNowhereIsRefusedInAFolderThatIsRead(path: String) throws {
   let folder = try Folder()
   try folder.write("Sources/Home.swift", "let a = 1\n".utf8)
   let link = { (path: String, target: String) in
@@ -307,7 +306,10 @@ func aLinkThatLeadsNowhereIsRefusedInAFolderThatIsRead(path: String, end: String
   try link(path, "../gone")
   let run = try folder.lint(["Sources"])
   #expect(run.code == 2)
-  #expect(run.said == "typedhtml-lint: \(path): a link to ../gone, where \(end)\n")
+  #expect(
+    run.said
+      == "typedhtml-lint: \(path): a link to ../gone, where nothing is: put back what it led to, or delete the link\n"
+  )
 }
 
 /// Links that lead round in a circle lead to no file.
@@ -319,7 +321,7 @@ func aLinkThatLeadsNowhereIsRefusedInAFolderThatIsRead(path: String, end: String
   #expect(run.code == 2)
   #expect(
     run.said
-      == "typedhtml-lint: Page.swift: a link to Page.swift, where no file is: write that file, or delete the link\n"
+      == "typedhtml-lint: Page.swift: a link to Page.swift, where nothing is: put back what it led to, or delete the link\n"
   )
 }
 

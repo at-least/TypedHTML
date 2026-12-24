@@ -80,7 +80,7 @@ refuse 1 "$odd/site/typedhtml-lint.txt:1: error: --stylesheet Site: no file is a
 # A config that is a link leading nowhere is not one that is not there: its lines would be left out with nothing said.
 rm "$odd/site/typedhtml-lint.txt"
 ln -s kept.txt "$odd/site/typedhtml-lint.txt"
-refuse 2 "typedhtml-lint: $odd/site/typedhtml-lint.txt: a link to kept.txt, where no file is: write that file, or delete the link" \
+refuse 2 "typedhtml-lint: $odd/site/typedhtml-lint.txt: a link to kept.txt, where nothing is: put back what it led to, or delete the link" \
   "$odd/Package.swift" --manifest "$odd/site/Package.swift" --target Site
 # build <a package> <its scratch folder> <the target>: leaves in said all that the build printed, and in code how it ended.
 # Both streams, as SwiftPM writes what a build refuses on one or the other by its build system; each in a file of its

@@ -136,13 +136,11 @@ func folder(of path: String) -> String {
 
 func missing(_ path: String) -> LintUsageError {
   let link = asLink(path)
-  if link.isEmpty { return .commandLine("\(path): no such file or directory") }
-  // What a link led to is told by its name alone, and one of a folder has no extension.
+  // What a link led to, a file or a folder, its name does not tell: `App.docc` is a folder's.
   return .commandLine(
-    "\(path): \(link)"
-      + (URL(fileURLWithPath: path).pathExtension.isEmpty
-        ? "where nothing is: put back what it led to, or delete the link"
-        : "where no file is: write that file, or delete the link"))
+    link.isEmpty
+      ? "\(path): no such file or directory"
+      : "\(path): \(link)where nothing is: put back what it led to, or delete the link")
 }
 
 /// What a file is to the run, which tells what the reader of a refusal can do with one that is too large.
@@ -217,7 +215,7 @@ func run(_ arguments: [String]) throws -> Int32 {
   let arguments = try LintArguments(arguments)
   let files = try arguments.paths.flatMap(sources)
   // At "\n" alone, which the plugin writes after each path: whatever else ends a line somewhere may stand in one. A "\n"
-  // may too, and such a path is read as two, neither a file's, so that the run is refused at the first.
+  // may too, and such a path is read as two, as a rule neither a file's, so that the run is refused at the first.
   let listed = try arguments.partsFromLists.flatMap {
     try read($0, as: .list).text.utf8.split(separator: UInt8(ascii: "\n")).map {
       String(Substring($0))
