@@ -843,3 +843,69 @@ func ariaInHTMLGivesEachElementItsAllowance(element: String, want: ARIAAllowance
   let spec = try Spec(Inputs(root: packageRoot))
   #expect(try ariaAllowance(for: element, rows: spec.htmlARIARows) == want)
 }
+
+/// A copy of what the generator reads and writes, in a folder of the test's own; the caller deletes it.
+private func copyOfThePackage() throws -> String {
+  let root = FileManager.default.temporaryDirectory.path + "/generate-\(UUID())"
+  for folder in ["spec", "Sources/TypedHTML", "Sources/SourceRules", "Sources/AttributeRules"] {
+    try FileManager.default.createDirectory(
+      atPath: URL(fileURLWithPath: root + "/" + folder).deletingLastPathComponent().path,
+      withIntermediateDirectories: true)
+    try FileManager.default.copyItem(
+      atPath: packageRoot + "/" + folder, toPath: root + "/" + folder)
+  }
+  return root
+}
+
+private func run(root: String) -> (code: Int32, said: [String], complained: [String]) {
+  var said: [String] = []
+  var complained: [String] = []
+  let code = runGenerator(
+    root: root, say: { said.append($0) }, complain: { complained.append($0) })
+  return (code, said, complained)
+}
+
+/// A refusal is said as it is written, with its fix, and the run fails: an error that nothing catches ends the process
+/// by a trap, with a backtrace on Linux.
+@Test func aRefusalOfTheGeneratorIsSaidInItsWords() throws {
+  let root = try copyOfThePackage()
+  defer { try? FileManager.default.removeItem(atPath: root) }
+  let page = root + "/spec/indices.html"
+  let whole = try String(contentsOfFile: page, encoding: .utf8)
+  try whole.replacingOccurrences(of: "<caption>", with: "<p>")
+    .write(toFile: page, atomically: true, encoding: .utf8)
+  let refusal = #expect(throws: SpecError.self) { try generate(Inputs(root: root)) }
+  let refused = run(root: root)
+  #expect(refused.code == 1)
+  #expect(refused.said == [])
+  #expect(refused.complained == ["generate: \(try #require(refusal).description)"])
+  try FileManager.default.removeItem(atPath: page)
+  let missing = run(root: root)
+  #expect(missing.code == 1)
+  #expect(missing.said == [])
+  #expect(
+    missing.complained.first?.hasPrefix("generate: spec/indices.html: cannot be read (") == true)
+}
+
+/// Each file is told as it is written, so a run that cannot write the third says which two have changed.
+@Test func eachFileIsToldAsItIsWritten() throws {
+  let root = try copyOfThePackage()
+  defer { try? FileManager.default.removeItem(atPath: root) }
+  let whole = run(root: root)
+  let reports = try generate(Inputs(root: root)).files.map(\.report)
+  #expect(whole.code == 0)
+  #expect(whole.complained == [])
+  #expect(whole.said.starts(with: reports))
+  #expect(whole.said.count > reports.count)
+  // A folder at its path, which no file is written over.
+  try FileManager.default.removeItem(atPath: root + "/" + checkGeneratedPath)
+  try FileManager.default.createDirectory(
+    atPath: root + "/" + checkGeneratedPath + "/kept", withIntermediateDirectories: true)
+  let stopped = run(root: root)
+  #expect(stopped.code == 1)
+  #expect(stopped.said == Array(reports.prefix(2)))
+  #expect(stopped.complained.count == 1)
+  #expect(
+    stopped.complained.first?.hasPrefix("generate: \(checkGeneratedPath): cannot be written (")
+      == true)
+}

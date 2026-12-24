@@ -3,15 +3,36 @@ internal import SourceRules
 
 @main
 enum Generate {
-  static func main() throws {
-    let generation = try generate(Inputs(root: packageRoot))
+  static func main() {
+    exit(
+      runGenerator(
+        root: packageRoot, say: { print($0) },
+        complain: { FileHandle.standardError.write(Data(($0 + "\n").utf8)) }))
+  }
+}
+
+/// Writes each generated file below `root` and says so right after its write, so a run that fails at one has named
+/// those it changed. An error is said in its own words, and gives the exit status 1.
+func runGenerator(root: String, say: (String) -> Void, complain: (String) -> Void) -> Int32 {
+  do {
+    let generation = try generate(Inputs(root: root))
     for file in generation.files {
-      try file.source.write(
-        toFile: packageRoot + "/" + file.path, atomically: true, encoding: .utf8)
+      do {
+        try file.source.write(
+          toFile: root + "/" + file.path, atomically: true, encoding: .utf8)
+      } catch {
+        throw SpecError(
+          description:
+            "\(file.path): cannot be written (\(error.localizedDescription)): see that a file can stand there, then run this again; a file not said above to be written is as it was"
+        )
+      }
+      say(file.report)
     }
-    for line in generation.files.map(\.report) + generation.notes {
-      print(line)
-    }
+    generation.notes.forEach(say)
+    return 0
+  } catch {
+    complain("generate: \(error)")
+    return 1
   }
 }
 
@@ -29,7 +50,14 @@ struct Inputs {
 
   init(root: String) throws {
     func page(_ path: String) throws -> String {
-      try String(contentsOfFile: root + "/spec/" + path, encoding: .utf8)
+      do {
+        return try String(contentsOfFile: root + "/spec/" + path, encoding: .utf8)
+      } catch {
+        throw SpecError(
+          description:
+            "spec/\(path): cannot be read (\(error.localizedDescription)): git checkout -- spec/\(path) gives it back"
+        )
+      }
     }
     indices = try page("indices.html")
     input = try page("input.html")
