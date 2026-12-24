@@ -63,6 +63,7 @@ private func elementsTableCell(_ element: String, column: Int) throws -> String 
 /// An open keyword list is a row of quoted keywords typed String, never a text row of another value.
 @Test func anOpenKeywordListIsARowOfQuotedKeywordsTypedString() throws {
   let spec = try Spec(Inputs(root: packageRoot))
+  #expect(spec.openKeywordLists == ["type (script)"])
   for list in spec.openKeywordLists {
     let name = String(list.prefix { $0 != " " })
     #expect(

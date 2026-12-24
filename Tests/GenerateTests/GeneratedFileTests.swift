@@ -596,42 +596,51 @@ func aMissingARIAInHTMLRowStopsTheGenerator(id: String, want: String) throws {
   #expect(error?.description == want)
 }
 
-/// What `generate` prints after the files: each attribute recorded once, where several types of one element read
-/// the same row.
-@Test func theNotesNameEachAttributeNotEmittedOnce() throws {
-  let notes = try generate(Inputs(root: packageRoot)).notes
-  let prefix = "not emitted, attributes: "
-  let line = try #require(notes.first { $0.hasPrefix(prefix) })
-  let names = line.dropFirst(prefix.count).components(separatedBy: ", ")
-  #expect(names.contains("input's size"))
-  #expect(names.count == Set(names).count, "a name twice in \(names)")
-}
-
-/// What `generate` prints after the files: each element and attribute it leaves out, with the reason. The left-out
-/// names and the reasons the pinned pages set are read from `Spec`, the rest from the hand-written tables.
+/// What `generate` prints after the files. The elements, attributes and handlers left out are read here from the page's
+/// rows, less what was built, and not from the lists of `Spec` that the notes are made of, which may lose a name.
 @Test func theNotesNameWhatIsLeftOutAndWhy() throws {
   let inputs = try Inputs(root: packageRoot)
-  let notes = try generate(inputs).notes
   let spec = try Spec(inputs)
-  var want = spec.unmapped.map { "not mapped: \($0.name): \($0.reason)" }
-  want += spec.rowless.map { "no attributes-table row, typed String: \($0)" }
-  want += spec.openKeywordLists.map { "open keyword list, typed String: \($0)" }
-  for (name, reason) in handSkipped where spec.indexElements.contains(name) {
-    want.append("not mapped: \(name): \(reason)")
+  let built = Dictionary(grouping: spec.elements, by: \.name).mapValues {
+    Set($0.flatMap(\.attributes).map(\.name))
   }
-  for (name, reason) in omittedGlobalAttributes {
-    want.append("not taken: global \(name): \(reason)")
+  var want = [
+    "not mapped: autonomous custom elements: the row names no element",
+    "no attributes-table row, typed String: form's rel",
+    "open keyword list, typed String: type (script)",
+  ]
+  want += handSkipped.map { "not mapped: \($0.key): \($0.value)" }
+  want += omittedGlobalAttributes.map { "not taken: global \($0.key): \($0.value)" }
+  want += omittedAttributes.map { "not taken: \($0.element)'s \($0.attribute): \($0.reason)" }
+  var elements: [String] = []
+  var attributes: [String] = []
+  var handlers: [String] = []
+  for row in try elementTableRows(in: inputs.indices) {
+    for name in row[0].codes where handSkipped[name] == nil {
+      guard let typed = built[name] else {
+        elements.append(name)
+        continue
+      }
+      for attribute in row[5].codes where !typed.contains(attribute) {
+        if attribute.hasPrefix("on") {
+          handlers.append("\(name)'s \(attribute)")
+        } else if !omittedAttributes.contains(where: {
+          $0.element == name && $0.attribute == attribute
+        }) {
+          attributes.append("\(name)'s \(attribute)")
+        }
+      }
+    }
   }
-  for omitted in omittedAttributes {
-    want.append("not taken: \(omitted.element)'s \(omitted.attribute): \(omitted.reason)")
-  }
-  want.append("event handlers, not typed: \(spec.eventHandlers.joined(separator: ", "))")
-  want.append(
-    "not emitted (neither gomponents' nor an addition, decision 38), elements: \(spec.notEmittedElements.joined(separator: ", "))"
-  )
-  for note in want {
-    #expect(notes.contains(note), "no note \(note) in \(notes)")
-  }
+  want += [
+    "event handlers, not typed: \(handlers.joined(separator: ", "))",
+    "not emitted (neither gomponents' nor an addition, decision 38), elements: \(elements.joined(separator: ", "))",
+    "not emitted, attributes: \(attributes.joined(separator: ", "))",
+  ]
+  let notes = try generate(inputs).notes
+  #expect(notes.filter { !want.contains($0) } == [], "no such thing is left out, or not for that")
+  #expect(want.filter { !notes.contains($0) } == [], "left out, and no note says so")
+  #expect(notes.count == want.count, "a note is given twice")
 }
 
 @Test func olTypeKeywordsAreNamedForTheirStates() throws {
