@@ -230,13 +230,17 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     :is(form`, which throws, and `fieldset)`. It is split at none between a `<` and a `/>`, which htmx takes off. So the
     page gives the CSS alone, and one that holds a comma is written between the two marks wherever htmx splits it, but
     in `hx-trigger`; one given with them is refused, so that a selector has one spelling. Refused is what the marks do
-    not cover: a `<` or a `/>` in a string, which htmx counts too, where an item is then split or lost, as the last of a
-    list is not; and in `include:`, `indicator:` and `disabledElt:` the word `inherit` between two commas, which htmx
-    looks for in the whole attribute (beside an `.inherit` too, where it does no harm, as no page needs both). In a
-    trigger's `from:`, whose parser starts a string at the `/`, no mark can stand, and refused is what htmx reads
-    otherwise in pieces: a comma after a keyword, and in a `.css` a later piece that is a word of its own
-    (`isOfHtmxsWords`) or loses what stands in a string, or the space after a comma of a name (`.a\, b`). `form, body`
-    is refused there too, where the word is the same element, as one rule holds for all.
+    not cover: a `<` or a `/>` in a string, which htmx counts too, where the item is then split, or where it leaves a
+    mark open and another item follows. htmx takes the two for one piece then, and loses the second where that begins
+    with a keyword, or throws where that has marks of its own; else both are found, as by a list of CSS's own. The
+    second is not looked at: the rule is simpler for it, the escape is right in every list, and a list that passes does
+    not come to be refused when the item after is changed. The last item of a list is taken. Refused too is, in
+    `include:`, `indicator:` and `disabledElt:`, the word `inherit` between two commas, which htmx looks for in the
+    whole attribute (beside an `.inherit` too, where it does no harm, as no page needs both). In a trigger's `from:`,
+    whose parser starts a string at the `/`, no mark can stand, and refused is what htmx reads otherwise in pieces: a
+    comma after a keyword, and in a `.css` a later piece that is a word of its own (`isOfHtmxsWords`) or loses what
+    stands in a string, or the space after a comma of a name (`.a\, b`). `form, body` is refused there too, where the
+    word is the same element, as one rule holds for all.
 
     A `.css` that starts with a word of htmx's (`htmxKeywords`) is refused with the case that says it, and so is a
     selector of a swap's `scroll:` and `show:` and of `.bySelector`, where htmx looks for its words too. Taken are

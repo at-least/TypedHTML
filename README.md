@@ -129,11 +129,14 @@ form, and a listing its first blank line.
 
 A mistake never stops the server: `render()` writes the page as well as it can, each value as it was given and escaped,
 leaving out only what could break the markup or run what was refused (an attribute `attributes:` refuses, a
-`javascript:` URL, a script's or a style's source that would end its element or a `noscript` around it, an htmx trigger,
-timing or selector that is refused, the children of an element nested past 128 levels). It returns with the HTML what
-the inits refused, each at its line, for the server to log; a refusal's description (`"\(refusal)"`) names no value it
-refused (an empty name, an id holding a space), which a page's data may have given: `refusal.value` holds it, and
-`refusal.withValue` and `refusal.path` (which names an element by its id) are for a test, not a log:
+`javascript:` URL, a script's or a style's source that would end its element or a `noscript` around it, an htmx trigger
+or timing that is refused, the children of an element nested past 128 levels). A selector that htmx would read otherwise
+than it is given is left out of its list, or one that finds nothing stands in its place, so no other element is taken
+for the one that was meant; one refused for its spelling alone, as `.css("#list")` or an id with a space, is written. It
+returns with the HTML what the inits refused, each at its line, for the server to log; a refusal's description
+(`"\(refusal)"`) names no value it refused (an empty name, an id holding a space), which a page's data may have given:
+`refusal.value` holds it, and `refusal.withValue` and `refusal.path` (which names an element by its id) are for a test,
+not a log:
 
 ```swift
 let page = signup.render()
