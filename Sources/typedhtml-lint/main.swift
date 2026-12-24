@@ -1,21 +1,38 @@
 import Foundation
 import SourceRules
 
-/// The Swift files under a path; a folder's in the order of their names, a link read as what it leads to. `around` is
-/// the folders being read, where a link back to one of them would never end.
-func swiftFiles(under path: String, around: [String] = []) throws -> [String] {
-  switch pathKind(path) {
+/// The Swift files a path given to the run holds. One that holds none is refused: a gate's step reads the exit status
+/// alone, so a folder whose files moved away would pass from then on.
+func sources(under path: String) throws(LintUsageError) -> [String] {
+  let files = try swiftFiles(under: path)
+  guard !files.isEmpty else {
+    throw .commandLine(
+      "\(path): no Swift file is under it: give the folder that holds the files now, or take the path out of the command"
+    )
+  }
+  return files
+}
+
+/// A folder's in the order of their names, a link read as what it leads to. `around` is the folders being read, where a
+/// link back to one of them would never end.
+func swiftFiles(under path: String, around: [String] = []) throws(LintUsageError) -> [String] {
+  switch try pathKind(path) {
   case .missing: throw missing(path)
   case .file: return [path]
   case .folder: break
   }
   let folder = followed(path)
   if around.contains(folder) { return [] }
+  let entries: [String]
+  do {
+    entries = try FileManager.default.contentsOfDirectory(atPath: path)
+  } catch {
+    throw unreadable(path, error)
+  }
   var files: [String] = []
-  for entry in try FileManager.default.contentsOfDirectory(atPath: path).sorted()
-  where !entry.hasPrefix(".") {
+  for entry in entries.sorted() where !entry.hasPrefix(".") {
     let child = path.hasSuffix("/") ? path + entry : path + "/" + entry
-    if pathKind(child) == .folder {
+    if try pathKind(child) == .folder {
       files += try swiftFiles(under: child, around: around + [folder])
     } else if entry.hasSuffix(".swift") {
       files.append(child)
@@ -29,15 +46,48 @@ func followed(_ path: String) -> String {
   URL(fileURLWithPath: path).resolvingSymlinksInPath().path
 }
 
-func pathKind(_ path: String) -> LintConfig.PathKind {
+/// Missing is what the system says is not there. What it does not tell, as of a file in a folder that cannot be entered,
+/// is an error of its own: to say that such a file is missing would send its reader to build it.
+func pathKind(_ path: String) throws(LintUsageError) -> LintConfig.PathKind {
   // fileExists(atPath:isDirectory:) takes a pointer, which strict memory safety refuses unmarked (decision 54), and
   // attributesOfItem says of a link that it is one, not what it leads to.
-  let attributes = try? FileManager.default.attributesOfItem(atPath: followed(path))
-  switch attributes?[.type] as? FileAttributeType {
-  case nil, .typeSymbolicLink?: return .missing
-  case .typeDirectory?: return .folder
-  default: return .file
+  let type: FileAttributeType?
+  do {
+    type =
+      try FileManager.default.attributesOfItem(atPath: followed(path))[.type]
+      as? FileAttributeType
+  } catch {
+    // ENOTDIR: a path that goes on below a file.
+    if [ENOENT, ENOTDIR].contains(systemError(error)?.code) { return .missing }
+    throw unreadable(path, error)
   }
+  return switch type {
+  case .typeSymbolicLink?: .missing
+  case .typeDirectory?: .folder
+  default: .file
+  }
+}
+
+/// The system's error under one of Foundation's, by its number; `nil` where there is none.
+func systemError(_ error: any Error) -> (code: Int32, words: String)? {
+  // Not `as? NSError`, which on Linux gives nil for the error that stands there.
+  guard let under = (error as NSError).userInfo[NSUnderlyingErrorKey] as? any Error,
+    (under as NSError).domain == NSPOSIXErrorDomain
+  else { return nil }
+  return (Int32((under as NSError).code), under.localizedDescription)
+}
+
+/// What kept a file or a folder from being read. Foundation's own words may not name it.
+func unreadable(_ path: String, _ error: any Error) -> LintUsageError {
+  let system = systemError(error)
+  if system?.code == EACCES {
+    return .commandLine(
+      "\(path): cannot be read: permission denied: give the user that runs this the right to read it and to enter each folder above it"
+    )
+  }
+  return .commandLine(
+    "\(path): cannot be read (\(system?.words ?? error.localizedDescription)): what mends that is not known here: look at it, at each folder above it and at the disk they are on"
+  )
 }
 
 /// What a link says it leads to, whether or not anything is there; `nil` for what is no link.
@@ -58,28 +108,39 @@ func missing(_ path: String) -> LintUsageError {
     "\(path): a link to \(target), where no file is: write that file, or delete the link")
 }
 
-func read(_ path: String) throws -> (path: String, text: String) {
-  switch pathKind(path) {
+func read(_ path: String) throws(LintUsageError) -> (path: String, text: String) {
+  guard let text = String(validating: try bytes(of: path), as: UTF8.self) else {
+    throw .commandLine("\(path): is not UTF-8 text: save it as UTF-8")
+  }
+  return (path, text)
+}
+
+func bytes(of path: String) throws(LintUsageError) -> Data {
+  switch try pathKind(path) {
   case .missing: throw missing(path)
-  case .folder: throw LintUsageError.commandLine("\(path): a folder, where a file is read")
-  case .file: return (path, try String(contentsOfFile: path, encoding: .utf8))
+  case .folder: throw .commandLine("\(path): a folder, where a file is read")
+  case .file: break
+  }
+  do {
+    return try Data(contentsOf: URL(fileURLWithPath: path))
+  } catch {
+    throw unreadable(path, error)
   }
 }
 
 func run(_ arguments: [String]) throws -> Int32 {
   let arguments = try LintArguments(arguments)
-  let files = try arguments.paths.flatMap { try swiftFiles(under: $0) }.map(read)
+  let files = try arguments.paths.flatMap(sources).map(read)
   let listed = try arguments.partsFromLists.flatMap {
     try read($0).text.split(whereSeparator: \.isNewline).map(String.init)
   }
-  let partSources = try (arguments.partsFrom + listed).flatMap { try swiftFiles(under: $0) }.map(
-    read)
+  let partSources = try (arguments.partsFrom + listed).flatMap(sources).map(read)
   let target = try arguments.target.map { target in
     let manifest = try read(target.manifestPath)
     var config = LintConfig.empty
     let written = configPath(manifest: target.manifestPath)
     // A link that leads nowhere is read, and so refused: the lines it was to give are not left out unsaid.
-    if pathKind(written) != .missing || linkTarget(written) != nil {
+    if try pathKind(written) != .missing || linkTarget(written) != nil {
       let file = try read(written)
       config = try LintConfig(
         file.text, file: file.path, pathKind: pathKind, targets: manifestTargets(manifest.text))
@@ -103,10 +164,10 @@ func run(_ arguments: [String]) throws -> Int32 {
     }
     var stylesheets: [String: String] = [:]
     if case .stylesheets(let named)? = config.classes[target.name] {
-      for sheet in named where pathKind(sheet.path) == .file {
+      for sheet in named where try pathKind(sheet.path) == .file {
         // A byte that is no UTF-8 is in no class name a page writes, so it does not stop the run.
         stylesheets[sheet.path] = String(
-          decoding: try Data(contentsOf: URL(fileURLWithPath: sheet.path)), as: UTF8.self)
+          decoding: try bytes(of: sheet.path), as: UTF8.self)
       }
     }
     return LintTarget(

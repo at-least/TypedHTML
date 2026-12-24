@@ -708,7 +708,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     and not a command-line option too, so a file left out is said in one place. The plugin declares it an input when it
     is there (an input that is not fails the build), so an edit runs the command again. A line naming no file or a
     folder is refused at that line, as written; an excluded file the run does not scan is left to the run that does, as
-    the plugin runs once a target. On a failure SwiftPM also prints the command line it ran, the sandbox profile
+    the plugin runs once a target. What the run cannot read is refused by its path, and never taken for what is not
+    there: a file or a folder the system keeps from it, a source or a manifest that is not UTF-8, and a path under which
+    no Swift file is, whose run would pass with nothing judged. On a failure SwiftPM also prints the command line it ran, the sandbox profile
     included, below the refusals. `scripts/plugin.sh` builds `Tests/testdata/PluginFixture`, a package depending on this
     one by path, and expects each refusal and each pass its files plant, on macOS and on Linux. The executable stays,
     for the gates that run it on paths (this package's own, as its library target holds no plugin: a consumer building

@@ -40,9 +40,10 @@ let package = Package(
     .testTarget(name: "AcceptanceTests", dependencies: ["TypedHTML"], swiftSettings: gated),
     .testTarget(name: "GenerateTests", dependencies: ["generate"], swiftSettings: gated),
     // TypedHTML: a name the lint refuses in a literal is refused by check() with the same text; AttributeRules:
-    // the htmx names it refuses are those Hx writes.
+    // the htmx names it refuses are those Hx writes; typedhtml-lint: ToolTests run it, as it is built.
     .testTarget(
-      name: "SourceRulesTests", dependencies: ["SourceRules", "TypedHTML", "AttributeRules"],
+      name: "SourceRulesTests",
+      dependencies: ["SourceRules", "TypedHTML", "AttributeRules", "typedhtml-lint"],
       swiftSettings: gated),
   ]
 )

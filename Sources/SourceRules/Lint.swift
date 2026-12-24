@@ -175,7 +175,8 @@ package struct LintConfig: Equatable, Sendable {
   }
 
   package init(
-    _ text: String, file: String, pathKind: (String) -> PathKind, targets: [ManifestTarget]
+    _ text: String, file: String, pathKind: (String) throws(LintUsageError) -> PathKind,
+    targets: [ManifestTarget]
   ) throws(LintUsageError) {
     let folder = file.lastIndex(of: "/").map { String(file[...$0]) } ?? ""
     var excluded: [String: String] = [:]
@@ -221,7 +222,7 @@ package struct LintConfig: Equatable, Sendable {
       }
       let written = trimmed(value[..<equals])
       let path = folder + written
-      switch pathKind(path) {
+      switch try pathKind(path) {
       case .file:
         excluded[standardized(path)] = String(value[value.index(after: equals)...])
       case .folder:
