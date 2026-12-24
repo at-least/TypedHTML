@@ -60,6 +60,13 @@ private let heldElsewhere: [String: (file: String, test: String)] = [
   "a page nests tens of elements: build the deep levels as a list of siblings": (
     page, "aPartBelowAsManyElementsAsThePageTakesIsRefusedWithAListAsTheFix"
   ),
+  // The page's question is blank, and it pushes no address.
+  " ask nothing, as htmx reads them as no question and sends the request: ask in other words, or, to ask nothing under an ancestor that asks, leave the question out and give the ancestor's Hx disinherit: .only([.confirm])":
+    ("Tests/AcceptanceTests/HxWordTests.swift", "aQuestionOfUnsetIsRefusedAndAsked"),
+  ": htmx reads it as a word of its own, not as an address: write it after \"./\"": (
+    "Tests/AcceptanceTests/HxWordTests.swift",
+    "anAddressToPushThatIsAWordOfHtmxsIsRefusedAndNotPushed"
+  ),
   // Two swaps of one id in a reply: the page is a document, in which no swap is read.
   " is swapped again in one reply, and what the swap at … put in the element is lost": (
     "Tests/AcceptanceTests/ReplySwapTests.swift", "eachPairOfSwapsOfOneIDIsJudgedAsHtmxRunsIt"

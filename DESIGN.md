@@ -231,12 +231,18 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     with a keyword. Not refused, as each is the trimmed or the bare piece alone: whitespace beside a comma in a string
     (`[title="a, b"]`, which is then `"a,b"`), and a piece that is wholly htmx's `body`, `document`, `window`, `root` or
     `host` (`:is(header, body, main)`). `sync:`: `hx-sync` is split at each `:` and its first two pieces
-    are the selector and the strategy, so its selector holds none, but an id's, written as an escape. `params:`: `hx-params` is
-    split at each comma and each piece trimmed, so a name holds no comma and no whitespace at its ends and is not blank;
-    and the whole value is first compared with `*`, `none` and a beginning `not `, so `.only` is not one of the first two
-    alone and does not begin with the third. In `.not`, and after another name in `.only`, htmx reads those three as
-    names, and they are taken. An `.only` that htmx would read as every parameter or as those to leave out is
-    written as `none` (53): an empty `hx-params` too is every parameter to it.
+    are the selector and the strategy, so its selector holds none, but an id's, written as an escape. `params:`:
+    `hx-params` is split at each comma and each piece trimmed, so a name holds no comma and no whitespace at its ends
+    and is not blank; and the whole value is first compared with `*`, `none`, `unset` and a beginning `not `, so `.only`
+    is not one of the first three alone and does not begin with the fourth. In `.not`, and beside another name in
+    `.only`, htmx reads those as names, and they are taken. An `.only` that htmx would read as every parameter or as
+    those to leave out is written as `none` (53): an empty `hx-params` too is every parameter to it.
+    `unset` is what `getClosestAttributeValue` reads as no attribute, for each that is inherited. From a page's data it
+    comes in `params:`, in `confirm:`, whose request would be sent unasked (refused, and written with a space after it,
+    which is asked, 53), and in `pushURL:`, as an address relative to the page's (refused with `true` and `false`,
+    htmx's other two words there). It is taken in a `CSSSelector`, whose text is the site's, and which can mean nothing
+    else by it: hx-select.html gives it to drop an ancestor's; an id begins with `#`. What the others write is an enum's
+    case, or JSON, which begins with `{`.
     `hx-on*` is not taken (inline script): `attributes:` refuses it, and `dataset:` `data-hx-on*`, as an event
     handler, its fix a Script file, which `hx:` is not, and the listener the file adds, the attribute's event read
     as hx-on.html writes it (`hx-on::after-request` names `addEventListener("htmx:after-request", …)`). The htmx

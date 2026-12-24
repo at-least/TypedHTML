@@ -48,7 +48,7 @@ public struct Hx: Sendable {
     swapOOB?.check(into: &found)
     if let confirm {
       var asked = Refusals(CallSite(fileID: fileID, line: line, naming: "Hx confirm"))
-      confirm.check(into: &asked)
+      confirm.checkQuestion(into: &asked)
       found.add(asked.list)
     }
     found.add((swap.map { [$0] } ?? []).flatMap(\.refused) + trigger.flatMap(\.refused))
@@ -60,7 +60,7 @@ public struct Hx: Sendable {
       trigger: trigger,
       select: select,
       vals: vals,
-      confirm: confirm?.text,
+      confirm: confirm?.questionText,
       indicator: indicator,
       pushURL: pushURL,
       boost: boost,
@@ -81,14 +81,14 @@ public struct Hx: Sendable {
     _ question: Words, fileID: StaticString = #fileID, line: UInt = #line
   ) -> Hx {
     var found = Refusals(CallSite(fileID: fileID, line: line))
-    question.check(into: &found)
+    question.checkQuestion(into: &found)
     if storage.confirm != nil {
       found.refuse(
         "Hx confirming", .argument(question.text),
         ": this Hx already asks a question: give the question once, and leave confirm: out of the Hx"
       )
     }
-    return Hx(storage: storage.confirming(question.text, refused: found.list))
+    return Hx(storage: storage.confirming(question.questionText, refused: found.list))
   }
 
   /// Decision 51: this `Hx` swapped out of band by `swap`, for a kit's part handed out for a reply. Refuses at
@@ -258,6 +258,24 @@ public struct Hx: Sendable {
       selectors.isEmpty ? nil : selectors.map(\.text).joined(separator: ", ")
     }
   }
+}
+
+/// What getClosestAttributeValue of htmx 2.0.11 reads as an attribute that is not there.
+let unsetWord = "unset"
+
+extension Words {
+  fileprivate func checkQuestion(into found: inout Refusals) {
+    check(into: &found)
+    if text.hasBytes(of: unsetWord) {
+      found.refuse(
+        "Words", .quoted(text),
+        " ask nothing, as htmx reads them as no question and sends the request: ask in other words, or, to ask nothing under an ancestor that asks, leave the question out and give the ancestor's Hx disinherit: .only([.confirm])",
+        at: origin?.site)
+    }
+  }
+
+  /// Decision 53: a refused question is asked, by a space after it that a dialog does not show.
+  fileprivate var questionText: String { text.hasBytes(of: unsetWord) ? text + " " : text }
 }
 
 public enum HxRequest: Sendable {
@@ -793,7 +811,7 @@ public enum HxQueue: String, Sendable {
   case noQueue = "none"
 }
 
-/// A refused URL is written as `false`: htmx would hand `about:invalid` to `history.pushState`, which throws for a URL of
+/// A refused URL is written as `false`, no push: htmx would hand `about:invalid` to `history.pushState`, which throws for a URL of
 /// another origin, before it swaps the response in (decision 67).
 public enum HxPushURL: Sendable {
   case `true`
@@ -801,14 +819,14 @@ public enum HxPushURL: Sendable {
   case url(URLValue)
 
   func check(into found: inout Refusals) {
-    if case .url(let url) = self { url.check(into: &found) }
+    if case .url(let url) = self { url.checkPushed(into: &found) }
   }
 
   var text: String {
     switch self {
     case .true: "true"
     case .false: "false"
-    case .url(let url): url.isRefused ? "false" : url.value
+    case .url(let url): url.isRefused || url.isPushWord ? "false" : url.value
     }
   }
 }

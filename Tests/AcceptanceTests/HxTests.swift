@@ -503,7 +503,8 @@ func aTriggerFromASiblingKeepsWhatFollowsIt(sibling: HxSelector, written: String
 @Test func anIDStartingWithADashAndADigitIsEscaped() {
   #expect(
     Div(hx: Hx(target: .id("-1x")), children: []).render().html
-      == ##"<div hx-target="#-\000031x"></div>"##, "CSS.escape escapes a digit after a leading dash")
+      == ##"<div hx-target="#-\000031x"></div>"##, "CSS.escape escapes a digit after a leading dash"
+  )
 }
 
 @Test func aNegativeTimingIsRefused() {
