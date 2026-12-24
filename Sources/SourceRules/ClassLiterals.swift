@@ -473,7 +473,8 @@ package struct ClassReader {
     }
 
     /// Where the type's name before the `.init` at `index` stands: `Badge.init`, `Row<Int>.init`, on the line above it too.
-    /// `nil` where none is written, as after `return`, or in `a > .init(…)`, whose ">" touches no type.
+    /// `nil` where none is written, as after `return`, below the condition of an `#if`, or in `a > .init(…)`, whose ">"
+    /// touches no type.
     private func typeBeforeInit(at index: Int) -> Int? {
       let dot = index - 1
       // The lexer reads the end of a generic name and its dot as one mark.
@@ -484,9 +485,21 @@ package struct ClassReader {
         return nil
       }
       if tokens[dot - 1].kind == .word {
-        return touches(dot - 1) || owner.first?.isUppercase == true ? dot - 1 : nil
+        return touches(dot - 1) || owner.first?.isUppercase == true && !endsACondition(dot - 1)
+          ? dot - 1 : nil
       }
       return owner.hasPrefix(">") && touches(dot - 2) ? calleeIndex(before: dot, in: tokens) : nil
+    }
+
+    /// Whether the token at `index` stands in the condition of an `#if` or an `#elseif`, which Swift takes on one line but
+    /// for what stands in parentheses.
+    private func endsACondition(_ index: Int) -> Bool {
+      var first = index
+      while first > 0, tokens[first - 1].line == tokens[first].line {
+        first -= 1
+        if code(first) == ")" { first = matchingOpen(before: first, in: tokens) ?? first }
+      }
+      return ["#if", "#elseif"].contains(code(first))
     }
 
     /// Whether the word at `index` is a `self` of the innermost of the types around it: one alone, or one after that

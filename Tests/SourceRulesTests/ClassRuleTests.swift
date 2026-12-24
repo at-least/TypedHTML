@@ -686,6 +686,18 @@ func aStatementEndsWhereSwiftBeginsANewOne(source: String, want: [String]) {
     classes(in: "func f(_ tone: inout Class, _ tones: inout [Class]) {\n\(source)\n}") == want)
 }
 
+/// The word that ends an `#if`'s or an `#elseif`'s condition is no type of the `.init` on the line below it.
+@Test(arguments: [
+  "DEBUG", "!DEBUG", "DEBUG && STAGING", "os(Linux) || DEBUG", "os(\n  Linux) || DEBUG",
+])
+func anInitBelowAConditionIsOfTheTypeOfItsPlace(condition: String) {
+  let branches = "#if \(condition)\n@\n#elseif \(condition)\n@\n#else\n@\n#endif"
+  let bodies = branches.replacing("@\n", with: ".init(class: [\"crad\"], children: [])\n")
+  #expect(classes(in: "var body: Div {\n\(bodies)\n}") == ["crad", "crad", "crad"])
+  let tones = branches.replacing("@\n", with: ".init(stringLiteral: raw)\n")
+  #expect(classes(in: "func tone() -> Class {\n\(tones)\n}").count == 3)
+}
+
 private let initsOfSelf: [(source: String, want: [String])] = [
   (#"extension Class { static let id = ID.self.init(stringLiteral: "\(x)") }"#, []),
   ("extension Class { static let id = Site.ID<Int>.self.init(stringLiteral: x) }", []),

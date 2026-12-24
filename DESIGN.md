@@ -1279,7 +1279,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     An `.init` with no type before it is of the type of its place, so one that a condition compares, that is a
     dictionary's key or that stands in a searched list (`[…].contains(state)`) is taken back, as a plain literal there
     is, by what stands in the same statement alone: a line that begins with a prefix operator, a "(" or a "[" begins
-    another, as Swift has it. Whatever else is called on a list or a closure
+    another, as Swift has it. The type before an `.init` may end the line above it, but the word that ends the condition
+    of an `#if` or an `#elseif` there is none. Whatever else is called on a list or a closure
     (`words.map { .init(stringLiteral: $0) }.uniqued()`), the class
     in it stays refused, and so does an `.init` of a site's own literal type there, a false refusal left (36), which its
     name written, `Status.init(stringLiteral: $0)`, ends, as the refusal says: it quotes the `.init(stringLiteral:)`
@@ -1304,7 +1305,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
       declared so too. So does a class by another module's name (`Kit.Class(stringLiteral:)`).
     - `Class.self.init(stringLiteral:)` outside an extension of `Class`, and an init of a metatype held in a variable
       (`let make = Class.self`, then `make.init(stringLiteral:)`). One of a metatype that `type(of:)` gives or that
-      stands in parentheses (`(Class).init`) is read as an `.init` with no type before it, and passes where the declarations leave the type of its place open.
+      stands in parentheses (`(Class).init`) is read as an `.init` with no type before it, and passes where the
+      declarations leave the type of its place open.
     - A generic `T(stringLiteral:)`, whose `T` a caller gives as `Class`, and `Element(stringLiteral:)` or
       `Self(stringLiteral:)` where a `where` clause says that it is `Class`.
     - `.init(stringLiteral:)` where the declarations leave the type of its place open, for example given to a function
@@ -1312,6 +1314,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
       property (`page.tone = .init(…)`) or to `self` in an init of `Class`, or by a closure to a call other than `map`,
       `flatMap` and `compactMap`; one followed by `as Class`; and one in a condition, a key or a searched list, where it
       is taken back though the type there be `Class`.
+    - An `.init` below a condition that has a line break between `os` and its parenthesis and ends in an uppercase word,
+      as `(Linux) || DEBUG` on a line of its own.
 
     **The stylesheet is an input of the plugin's command**, so one built anew, or one that lost a rule, runs the lint
     again with no source changed (`scripts/plugin.sh`). The plugin does not build it: what does is the project's own (npm,
