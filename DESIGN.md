@@ -954,7 +954,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     one, is not followed, and a constant's value is read to the end of its statement. A passing
     run's summary line says which it was (`target <T> builds with warnings as errors`, or `target <T>'s settings not
     read`), so a pass is told from a skip without a rerun. A setting under a condition (`.when(configuration: .debug)`,
-    `.when(platforms:)`) is refused, as the other builds would only warn, and so is any `as: .warning` for every warning
+    `.when(platforms:)`), or given in one branch of a `?:`, by one of a constant's values or in what a call is given (47
+    reads its list so too), is refused, as the other builds would only warn, and so is any `as: .warning` for every warning
     or the deprecation's, wherever it stands, as the reader does not judge which of two settings the compiler takes last
     (each constant's value is read where the constant stands, but settings joined by a loop or a function are not
     ordered). Not read: a `Package@swift-<version>.swift` SwiftPM would choose over `Package.swift`. The manifest is an

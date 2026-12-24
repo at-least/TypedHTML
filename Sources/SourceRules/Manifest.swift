@@ -12,7 +12,8 @@ package func warningsAsErrors(manifest: String, target: String) -> WarningsAsErr
   if call?.underIf == true { return .unread("it is declared under #if") }
   let own = call?.arguments["swiftSettings"].map { resolved($0, in: tokens).text } ?? ""
   // A loop's `<t>.swiftSettings =` replaces what the target gave, or adds to it where it names `<t>.swiftSettings`.
-  var settings = own
+  let reader = settingsReader(tokens)
+  var holds = call?.arguments["swiftSettings"].map { reader.holds($0) } ?? .never
   var written = [own]
   // A loop that may reach the target and changes swiftSettings in a way the reader does not follow (a forEach, a
   // condition in its body) may undo what the target sets.
@@ -28,11 +29,12 @@ package func warningsAsErrors(manifest: String, target: String) -> WarningsAsErr
       continue
     }
     let text = resolved(assigned, in: tokens).text
-    settings = text.contains("\(loop.variable).swiftSettings") ? settings + "," + text : text
+    let given = reader.holds(assigned, own: [loop.variable, ".", "swiftSettings"])
+    holds = text.contains("\(loop.variable).swiftSettings") ? .any([holds, given]) : given
     written.append(text)
   }
   // Decision 46: a `.warning` setting anywhere refuses.
-  if setsWarningsAsErrors(settings) && !written.contains(where: downgradesWarnings) {
+  if holds == .always && !written.contains(where: downgradesWarnings) {
     return unfollowed
       ? .unread(
         "a loop over package.targets changes its swiftSettings in a way the reader does not follow")
@@ -45,7 +47,21 @@ package func warningsAsErrors(manifest: String, target: String) -> WarningsAsErr
     line: call.line,
     text:
       "target \(target) must build with warnings as errors (swiftSettings: [.treatAllWarnings(as: .error)]): some of TypedHTML's refusals (a Words in a String interpolation) are only warnings"
+      + (holds == .perhaps
+        ? "; its swiftSettings: hold that setting in one branch of a choice alone, or in what a call or a closure is given: write it where every build has it"
+        : "")
   )
+}
+
+private func settingsReader(_ tokens: [Token]) -> ListReader {
+  ListReader(
+    tokens: tokens, named: setsWarningsAsErrors,
+    item: { call, open in
+      guard open > call.startIndex + 1, tokens[open - 2].code == ".",
+        ["treatAllWarnings", "treatWarning", "unsafeFlags"].contains(tokens[open - 1].code)
+      else { return nil }
+      return setsWarningsAsErrors(resolved(call, in: tokens).text) ? .always : .never
+    })
 }
 
 /// Any `.swiftSettings` but the `swiftSettings:` label: a change through the loop's variable or another way.

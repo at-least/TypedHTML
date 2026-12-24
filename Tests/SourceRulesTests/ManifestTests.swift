@@ -58,6 +58,33 @@ func aTargetBuildingWithoutWarningsAsErrorsIsRefusedAtItsName(settings: String) 
       == .refused(line: 9, text: refusal))
 }
 
+/// A setting that some builds are without is refused as one under `.when` is, and one that each branch gives passes.
+@Test(arguments: [
+  ("ci ? [ERROR] : []", false),
+  ("[.define(\"A\")] + (ci ? [] : [ERROR])", false),
+  ("chosen", false),
+  ("added", false),
+  ("[ERROR].filter { _ in ci }", false),
+  ("ci ? [ERROR] : [.define(\"A\"), ERROR]", true),
+  ("[ERROR] + (ci ? [.define(\"A\")] : [])", true),
+  ("[ERROR] + more()", true),
+])
+func aSettingInOneBranchOfAChoiceIsRefused(settings: String, passes: Bool) {
+  let text = manifest(
+    ", swiftSettings: \(settings)",
+    before: """
+      let chosen: [SwiftSetting] = ci ? [ERROR] : []
+      var added: [SwiftSetting] = []; if ci { added += [ERROR] }
+      """
+  ).replacingOccurrences(of: "ERROR", with: ".treatAllWarnings(as: .error)")
+  let said =
+    refusal
+    + "; its swiftSettings: hold that setting in one branch of a choice alone, or in what a call or a closure is given: write it where every build has it"
+  #expect(
+    warningsAsErrors(manifest: text, target: "Site")
+      == (passes ? .set : .refused(line: 10, text: said)))
+}
+
 /// Another target's settings, declared before the target or after it, are not the target's.
 @Test(arguments: [
   ("", ".target(name: \"Kit\", swiftSettings: [.treatAllWarnings(as: .error)])"),
