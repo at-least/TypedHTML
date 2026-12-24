@@ -1762,8 +1762,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     (`whatARefusedFieldIsToldToWritePasses`): the types, with `.hidden` last and as what it is, as nobody can type
     there; for a `.number` or a `.tel` a `.text` with the `inputmode:` of the same keypad, as the page's own example of
     `cc-number` has it; for a type that no field has, to leave `autocomplete:` out; and for `.streetAddress`, of more
-    than one line, a `Textarea` or `.addressLine1`. A `Bool`, as `Form` takes, is refused by the compiler with `.off`
-    and `.on`.
+    than one line, a `Textarea` or `.addressLine1`. A `Select` is not named beside `webauthn:`, which it refuses. A
+    `Bool`, as `Form` takes, is refused by the compiler with `.off` and `.on`.
 
     Not judged: `.on` and `.off` on a type that the attribute does not apply to (input.html), such as a checkbox. A field
     is refused there, as no control group has the type.

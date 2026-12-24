@@ -52,12 +52,12 @@ public enum Autocomplete: Sendable {
       found.refuse(
         "Select's autocomplete: webauthn: true: a passkey is offered at an Input or a Textarea alone: leave webauthn: out"
       )
-    case (.field(let field, _, _, _, _), .input(let type))
+    case (.field(let field, _, _, _, let isWebauthn), .input(let type))
     where !field.inputTypes.contains(type ?? .text):
       let given: Wording =
         type.map { "on type: .\(code: "\($0)")" } ?? "with no type:, which is .text"
       found.refuse(
-        "Input's autocomplete: .field(.\(code: "\(field)")) \(given): \(whatTakes(field, insteadOf: type ?? .text))"
+        "Input's autocomplete: .field(.\(code: "\(field)")) \(given): \(whatTakes(field, isWebauthn: isWebauthn, insteadOf: type ?? .text))"
       )
     default: break
     }
@@ -65,8 +65,10 @@ public enum Autocomplete: Sendable {
 }
 
 /// Where HTML has `field`, for an `Input` of a type that it is inappropriate for. `.hidden` is each field's, and comes last,
-/// as what it is: the user can type nothing there.
-private func whatTakes(_ field: AutofillField, insteadOf type: InputType) -> Wording {
+/// as what it is: the user can type nothing there. A `Select` is left out beside `webauthn:`, which it refuses.
+private func whatTakes(
+  _ field: AutofillField, isWebauthn: Bool, insteadOf type: InputType
+) -> Wording {
   guard type.takesAnAutofillField else {
     return "HTML has no field for an Input of that type: leave autocomplete: out"
   }
@@ -77,8 +79,9 @@ private func whatTakes(_ field: AutofillField, insteadOf type: InputType) -> Wor
     let line: Wording =
       field == .streetAddress
       ? ", or give .field(.addressLine1) in an Input of type .text, for the first line alone" : ""
+    let orSelect: Wording = isWebauthn ? "" : " or a Select"
     return
-      "HTML has that field, of more than one line, in a Textarea or a Select: write a Textarea\(line); \(hidden)"
+      "HTML has that field, of more than one line, in a Textarea\(orSelect): write a Textarea\(line); \(hidden)"
   }
   let types = names.count == 1 ? last : names.dropLast().joined(separator: ", ") + " or " + last
   let keypad: Wording =
@@ -87,8 +90,9 @@ private func whatTakes(_ field: AutofillField, insteadOf type: InputType) -> Wor
     case .tel: " (type: .text with inputmode: .tel keeps the keypad)"
     default: ""
     }
+  let others: Wording = isWebauthn ? ", or a Textarea" : ", a Textarea or a Select"
   return
-    "HTML has that field in an Input of type \(code: types), a Textarea or a Select: write it in one of those\(keypad), or give the field that this control asks for; \(hidden)"
+    "HTML has that field in an Input of type \(code: types)\(others): write it in one of those\(keypad), or give the field that this control asks for; \(hidden)"
 }
 
 /// The control that takes an `Autocomplete`; an `Input`'s type is nil where the page gives none, and is then `.text`.

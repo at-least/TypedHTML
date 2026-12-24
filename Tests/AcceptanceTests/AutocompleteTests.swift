@@ -129,52 +129,67 @@ func aTypeOfNoControlGroupTakesOnAndOffAndNoField(type: InputType) {
     ])
 }
 
+/// Decision 70: a `Select` refuses `webauthn:`, so it is not named beside it.
+@Test func aRefusedFieldWithWebauthnIsNotSentToASelect() {
+  #expect(
+    refusals(input(.field(.username, webauthn: true), type: .tel)) == [
+      "Input's autocomplete: .field(.username) on type: .tel: HTML has that field in an Input of type .text, .search or .email, or a Textarea: write it in one of those (type: .text with inputmode: .tel keeps the keypad), or give the field that this control asks for; type: .hidden takes it too, for a value that the page gives and nobody types"
+    ])
+  #expect(
+    refusals(input(.field(.streetAddress, webauthn: true))) == [
+      "Input's autocomplete: .field(.streetAddress) with no type:, which is .text: HTML has that field, of more than one line, in a Textarea: write a Textarea, or give .field(.addressLine1) in an Input of type .text, for the first line alone; type: .hidden takes it too, for a value that the page gives and nobody types"
+    ])
+}
+
 /// Each field on each type that it is refused on, with every control that the refusal says to write in its place.
-@Test func whatARefusedFieldIsToldToWritePasses() throws {
+@Test(arguments: [false, true]) func whatARefusedFieldIsToldToWritePasses(webauthn: Bool) throws {
   var followed = 0
   for field in fields.flatMap(\.fields) {
+    let given = Autocomplete.field(field, webauthn: webauthn)
     for type in types {
-      let refused = refusals(input(.field(field), type: type)).filter { $0.contains(".field(") }
+      let refused = refusals(input(given, type: type)).filter { $0.contains(".field(") }
       guard let text = refused.first else { continue }
       #expect(refused.count == 1)
       followed += 1
-      let fix = text.split(separator: ": HTML has ", maxSplits: 1)[1]
-      var written: [any Flow] = []
+      let fix = String(text.split(separator: ": HTML has ", maxSplits: 1)[1])
+      var written: [any Flow]
       if fix.hasSuffix(": leave autocomplete: out") {
         #expect(!fix.contains("."), "names another control: \(text)")
-        // An image button needs more than a name, whatever fills it in.
-        if type != .image { written.append(Input(type: type, aria: ARIA(label: "Value"))) }
+        // An image button needs its address too.
+        let address: URLValue? = type == .image ? "/go.png" : nil
+        written = [Input(src: address, type: type, aria: ARIA(label: "Value"))]
       } else {
         #expect(fix.hasSuffix("; \(hiddenLast)"), "\(text)")
-        written += [input(.field(field), type: .hidden), textarea(.field(field))]
-        if fix.contains("a Select") { written.append(select(.field(field))) }
-        if fix.contains(".field(.addressLine1) in an Input of type .text") {
-          written.append(input(.field(.addressLine1), type: .text))
-        } else {
-          let named = try #require(
-            fix.firstMatch(of: /an Input of type (.+), a Textarea/)?.output.1)
-          let taking = types.filter { type in
-            named.replacing(" or ", with: ", ").split(separator: ", ").contains(".\(type)")
-          }
-          #expect(taking.contains(.text), "\(text)")
-          #expect(!taking.contains(.hidden), "\(text)")
-          written += taking.map { input(.field(field), type: $0) }
-          let keypad: Inputmode? = type == .number ? .numeric : type == .tel ? .tel : nil
-          if let keypad {
-            #expect(fix.contains("(type: .text with inputmode: .\(keypad) keeps the keypad)"))
-            written.append(
-              Input(
-                autocomplete: .field(field), type: .text, inputmode: keypad,
-                aria: ARIA(label: "Value")))
-          } else {
-            #expect(!fix.contains("inputmode"))
-          }
-        }
+        #expect(fix.contains("a Select") != webauthn, "\(text)")
+        written = [input(given, type: .hidden), textarea(given)]
+        if !webauthn { written.append(select(given)) }
+        let taking = inputTypes(namedBy: fix)
+        #expect(taking.contains(.text), "\(text)")
+        #expect(!taking.contains(.hidden), "\(text)")
+        let isAddress = field == .streetAddress
+        #expect(fix.contains(".field(.addressLine1) in an Input") == isAddress, "\(text)")
+        let named = isAddress ? .field(.addressLine1, webauthn: webauthn) : given
+        written += taking.map { input(named, type: $0) }
+        let keypad: Inputmode? = type == .number ? .numeric : type == .tel ? .tel : nil
+        let kept =
+          isAddress ? nil : keypad.map { "(type: .text with inputmode: .\($0) keeps the keypad)" }
+        #expect(fix.contains("inputmode") == (kept != nil), "\(text)")
+        #expect(fix.contains(kept ?? ""), "\(text)")
+        written.append(
+          Input(autocomplete: named, type: .text, inputmode: keypad, aria: ARIA(label: "Value")))
       }
       #expect(Div(children: written).check().map(\.withValue) == [], "\(text)")
     }
   }
   #expect(followed > 900, "the refusals are not read")
+}
+
+/// The types of the Input that a refusal says to write.
+private func inputTypes(namedBy fix: String) -> [InputType] {
+  let named = fix.firstMatch(of: /an Input of type (\.[a-zA-Z]+(?:(?:, | or )\.[a-zA-Z]+)*)/)?
+    .output.1
+  let names = named?.replacing(" or ", with: ", ").split(separator: ", ") ?? []
+  return types.filter { names.contains(".\($0)") }
 }
 
 private let hiddenLast =

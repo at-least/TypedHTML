@@ -148,6 +148,17 @@ private let heldElsewhere: [String: (file: String, test: String)] = [
     "Tests/AcceptanceTests/AutocompleteTests.swift",
     "aFieldInappropriateForAnInputsTypeIsRefusedNamingTheTypesThatTakeIt"
   ),
+  ", a Textarea or a Select": (
+    "Tests/AcceptanceTests/AutocompleteTests.swift",
+    "aFieldInappropriateForAnInputsTypeIsRefusedNamingTheTypesThatTakeIt"
+  ),
+  " or a Select": (
+    "Tests/AcceptanceTests/AutocompleteTests.swift",
+    "aFieldInappropriateForAnInputsTypeIsRefusedNamingTheTypesThatTakeIt"
+  ),
+  ", or a Textarea": (
+    "Tests/AcceptanceTests/AutocompleteTests.swift", "aRefusedFieldWithWebauthnIsNotSentToASelect"
+  ),
   // htmx's words, of no refusal.
   "queue first": (
     "Tests/SourceRulesTests/CaseWordsTests.swift", "theWordsOfHxSyncStrategyAreHtmxs"
