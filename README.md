@@ -204,7 +204,8 @@ these rules by leaving it out; such a target that builds no page (a generator, a
 `typedhtml-kit.txt` at its package root (`--plugin <name>`), and a target whose dependencies reach the kit is refused
 until it applies that plugin too, an `--unlinted` one as well. That check is made by
 the build of the first target applying the plugin (a test target only when no other does), so it holds once one target
-does.
+does. A target whose `name:` or `plugins:` the check cannot read for certain (a name put together, a plugin given in one
+branch of a `?:`) is not refused: the last line of that build's lint names it under `targets not judged`, with the reason.
 
 A target that writes a class names the stylesheet that defines it, in `typedhtml-lint.txt`, with the path from that
 file's folder and the command that builds it:

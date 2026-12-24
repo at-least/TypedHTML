@@ -15,9 +15,10 @@ struct TypedHTMLLint: BuildToolPlugin {
     }
     let manifest = context.package.directoryURL.appending(path: "Package.swift")
     let config = context.package.directoryURL.appending(path: "typedhtml-lint.txt")
-    // Decision 59: the targets whose dependencies reach TypedHTML, through a kit's product too, are the ones judged.
+    // Decision 59: the targets whose dependencies reach TypedHTML, through a kit's product too, are the ones judged. A
+    // macro builds no page, and the tool, which reads none in the manifest, would take its name for one it missed.
     let using = context.package.targets.compactMap(\.sourceModule).filter {
-      $0.recursiveTargetDependencies.contains { $0.name == "TypedHTML" }
+      $0.kind != .macro && $0.recursiveTargetDependencies.contains { $0.name == "TypedHTML" }
     }
     // Decision 60: a package depended on that holds typedhtml-kit.txt is a kit with its own lint plugin.
     let kits = context.package.dependencies.map(\.package).compactMap { kit in

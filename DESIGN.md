@@ -977,8 +977,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     function's result, a sum), where two calls give two words (a `?:`), and where the constant that is the `package:`, or
     one it is read through, is given a value at more than one place (each branch of an `#if`, a `var` assigned again).
     Only that constant is judged so, as another of the list or the loop may have several values beside one `package:`; so
-    a whole list of plugins declared in each branch of an `#if`, or assigned again, is read as its first value, with a
-    word the other may not have. A target that builds no page (a generator, the lint's
+    the word of a whole list of plugins declared in each branch of an `#if`, or assigned again, is its first value's,
+    which the other may not have. A target that builds no page (a generator, the lint's
     own tests) is a line of `typedhtml-lint.txt`, `--unlinted <target>: <reason>`, refused at its line without a reason, naming no `.target`, `.executableTarget` or
     `.testTarget` of the manifest (a target removed, or a `.binaryTarget`, which is not checked; taken when a target's
     name is not read, as it may be that one), or naming one that applies the plugin (a line no longer true); a passing
@@ -988,19 +988,33 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     read as several. It is the run of the first target in manifest order that applies the plugin and is no
     `.testTarget`, as a plain `swift build` builds no test target; of the first test target applying it when no other
     does. Another run says nothing of this rule, nor does a run by hand on another target. The rule holds once one
-    target is read as applying the plugin: with none, no run judges, and a manifest that applies it to no target is not
-    checked at all. A target applying another plugin does not apply this one, and an argument label or an implicit
+    target is read as applying the plugin: with none, no run refuses another target, and each run's passing summary
+    names every target as not judged, one that the reader finds no plugin on too. A target applying another plugin does not apply this one, and an argument label or an implicit
     member (`package:` in `.plugin(name:package:)`, beside the manifest's `let package`) is no constant's name. A loop's
     `where` is read when it compares `<t>.type` (`.regular`, `.executable`, `.test`) or `<t>.name` with `==` or `!=`,
     joined by `&&`, and its body is read when it assigns `<t>.plugins =` under no `if`, `#if`, `guard`, `switch`, `?:` or
-    early exit; a loop itself under `#if` is not read. What the reader cannot follow it lets pass (36) as unread, neither refused nor taken as the one judging:
-    `plugins:` naming a word no `let` or `var` declares (a function's result), a plugin's `name:` so given, a target
-    whose `name:` is neither a literal nor a constant holding one, a target declared between `#if` and `#endif`, which a
-    build may leave out, and each target a loop over `package.targets` giving the plugin may reach when its `where` or
+    early exit; a loop itself under `#if` is not read. A loop's assignment is what the target has: one that names no
+    `<t>.plugins` takes away the plugin the target gave itself. A target applies the plugin only where every way its
+    list can fall gives it: each branch of a `?:`, one term of a sum, each value a constant is given. A `.target(` that
+    is a dependency (in what a `dependencies` is given, or a constant or function whose type names `Dependency` holds)
+    is no target.
+
+    What the reader cannot follow it lets pass (36) as unread, neither refused nor taken as the one judging:
+    `plugins:` naming a word no `let` or `var` declares (a function's result), or naming the plugin where some way leaves
+    the target without it (one branch of a `?:`, one of a constant's values) or in what a call or a closure is given; a
+    plugin's `name:` that is not read; a target whose `name:` is neither a literal nor a constant holding one and no other
+    (a sum, a function's parameter), though the plugin is on it, as neither decision 59's names nor a line of
+    `typedhtml-lint.txt` finds it; a target declared between `#if` and `#endif`, which a build may leave out; and each
+    target that a loop over `package.targets` giving the plugin, or perhaps taking it away, may reach when its `where` or
     body is not read (a closure choosing the targets, `package.targets[i].plugins`, `forEach`). The judging run's
-    passing summary names each, `; <n> targets not judged (<T>: <reason>; …)`, so a pass is told from a skip; one named
-    `--unlinted` is listed as unlinted instead. `.plugin(`, `.macro(`, `.binaryTarget(` and `.systemLibrary(` targets
-    build no page and are not read.
+    passing summary names each, `; <n> targets not judged (<T>: <reason>; …)`, one without a name by its line in the
+    manifest, so a pass is told from a skip; one named `--unlinted` is listed as unlinted instead. The targets that reach
+    TypedHTML (59) are SwiftPM's, so one of them that no call read has the name of is told too: as declared other than as
+    `.target(name:)`, or, where a target's name is not read, after them, `; under a name: that is not read the manifest
+    declares <T>, …`. A run given no `--uses-typedhtml`, as one by hand may be, passes over each target it has the name
+    of, and says `; no other target judged for the plugin: no --uses-typedhtml`. What a target depends on is never read
+    from the manifest, so a `dependencies:` of any shape is judged. `.plugin(`, `.macro(`, `.binaryTarget(` and
+    `.systemLibrary(` targets build no page and are not read, and the plugin names no macro as reaching TypedHTML.
 
 48. **A kit checks a value it was given under its own parameter's name.** A value made from a literal is checked where an
     element takes it (32), at the line a part passes on: the site's call of the part. A part taking several values of

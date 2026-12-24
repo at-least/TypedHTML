@@ -117,7 +117,7 @@ func aConfigLineIsRefusedAtItsPlace(text: String, refusal: String) {
 
 private func site(config: LintConfig = .empty, stylesheets: [String: String] = [:]) -> LintTarget {
   let manifest =
-    "let package = Package(name: \"site\", targets: [.target(name: \"Site\", swiftSettings: [.treatAllWarnings(as: .error)])])\n"
+    "let package = Package(name: \"site\", targets: [.target(name: \"Site\", swiftSettings: [.treatAllWarnings(as: .error)], plugins: [.plugin(name: \"TypedHTMLLint\", package: \"typed-html\")])])\n"
   return LintTarget(
     name: "Site", manifest: (path: "/p/Package.swift", text: manifest), config: config,
     usingTypedHTML: ["Site"], stylesheets: stylesheets.mapValues(stylesheetClasses))
