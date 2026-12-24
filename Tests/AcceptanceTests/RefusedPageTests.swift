@@ -75,6 +75,8 @@ private func triggers(_ slug: String) -> [HxTrigger] {
     HxTrigger(
       .click, delay: .microseconds(1500), throttle: .seconds(2_147_484), fileID: place, line: 39),
     .every(.zero, fileID: place, line: 40), .raw("click from:next", fileID: place, line: 41),
+    HxTrigger(.click, from: .element(.css("\(slug),body")), fileID: place, line: 42),
+    HxTrigger(.click, from: .element(.closest("form,\(slug)")), fileID: place, line: 43),
   ]
 }
 
@@ -88,7 +90,7 @@ private func htmx(_ blank: Words, _ slug: String) -> [any Flow] {
     trigger: triggers(slug), confirm: blank, disabledElt: [.this, .find("a")],
     include: [
       .css("closest tr"), .css("next"), .css("previous"), .css("inherit"), .css("#list"),
-      .css("form, closest \(slug)"), .closest("form,\(slug)"),
+      .css("[title='\(slug),inherit,<']"), .closest("<\(slug)/>"),
     ],
     params: .only([]), swapOOB: .byID(.outerHTML),
     disinherit: .only([]), fileID: place, line: 51)
@@ -311,13 +313,14 @@ private let wanted = [
   "19 | body > svg > rect | Rect width nan: give a finite number",
   "51 | body > div:nth-of-type(2) | Hx: .inherit names what an ancestor's list names, so it stands only in include, indicator or disabledElt",
   "51 | body > div:nth-of-type(2) | Hx disabledElt: htmx takes .this alone, not in a list: give it alone or name the element",
+  ##"51 | body > div:nth-of-type(2) | HxSelector.css("[title=\'a b,inherit,<\']"): htmx counts each "<" and each "/>" in its strings among the marks that it puts around a selector, and splits it, or the list that it stands in, at another comma: write them as CSS's escapes, as in .css(#"[title='a \00003c\000020b']"#) for the title "a < b" and .css(#"[title='a\00002f>b']"#) for the title "a/>b""##,
+  ##"51 | body > div:nth-of-type(2) | HxSelector.css("[title=\'a b,inherit,<\']") holds the word inherit between two commas, for which htmx adds what an ancestor's include names: give .inherit as an item of the list where that is meant, or, in a string, write a comma beside the word as CSS's escape, as in .css(#"[title='a\00002cinherit,b']"#) for the title "a,inherit,b""##,
   #"51 | body > div:nth-of-type(2) | HxSelector.css("closest tr") starts with htmx's keyword closest: use .closest"#,
   #"51 | body > div:nth-of-type(2) | HxSelector.css("next") starts with htmx's keyword next: use .next or .nextSibling"#,
   #"51 | body > div:nth-of-type(2) | HxSelector.css("previous") starts with htmx's keyword previous: use .previous or .previousSibling"#,
   #"51 | body > div:nth-of-type(2) | HxSelector.css("inherit") starts with htmx's keyword inherit: use .inherit, which stands only in include, indicator or disabledElt"#,
   ##"51 | body > div:nth-of-type(2) | HxSelector.css("#list") names one id: use .id with that id, the ID the element's id takes"##,
-  #"51 | body > div:nth-of-type(2) | HxSelector.css("form, closest a b") holds htmx's keyword closest after a comma, at which htmx splits it: give what follows the comma an item of its own, by .closest, or, where the comma stands in a string, write it as \00002c and a space after it as \000020"#,
-  #"51 | body > div:nth-of-type(2) | HxSelector.closest("form,a b"): htmx splits it at each comma that stands between no "<" and "/>", one in brackets or quotes too, and reads what follows as a selector of its own, without closest: write the whole between them, as .closest("<form,fieldset/>"), or, in a trigger's from:, which takes no "/", name the elements by a class"#,
+  #"51 | body > div:nth-of-type(2) | CSSSelector "<a b/>": give the CSS alone, as in "form,fieldset": the "<" before a selector and the "/>" after it are htmx's marks, which are written for you where the selector needs them"#,
   #"51 | body > div:nth-of-type(2) | URLValue "javascript:x": a browser runs a javascript: address as script in the page: judge an address from data before making it a URLValue, letting pass the schemes the page means (https:, http:, mailto:), and write its text without a link otherwise; what a click runs goes in a Script file"#,
   "51 | body > div:nth-of-type(2) | Hx params: .only([]) includes no parameter: use .noParams",
   "51 | body > div:nth-of-type(2) | Hx swapOOB: .byID(.outerHTML) is htmx's true: write .replace",
@@ -338,6 +341,8 @@ private let wanted = [
   "39 | body > div:nth-of-type(2) | htmx timing 2147484.0 seconds: a browser's timer waits at most 2147483647 ms (about 24.8 days); give a shorter duration",
   "40 | body > div:nth-of-type(2) | HxTrigger.every(0.0 seconds) never fires, as htmx polls at an interval above zero alone: give it one of 1 ms or more",
   #"41 | body > div:nth-of-type(2) | HxTrigger.raw "click from:next": htmx reads a selector after from:next, the next trigger's text where none is written: write one after it, or the sibling as from:nextElementSibling"#,
+  ##"42 | body > div:nth-of-type(2) | HxSelector.css("a b,body") in from: is split by htmx at its commas, one in brackets or in a string too, and a piece of it is then read as another: give each selector an HxTrigger of its own, or, where the comma stands in a string, write it as CSS's escape, as in .css(#"[title='a\00002c\000020b']"#) for the title "a, b""##,
+  ##"43 | body > div:nth-of-type(2) | HxSelector.closest("form,a b") in from: is split by htmx at its commas, one in brackets or in a string too, and what follows one is read without closest: name the elements by a class, or, where the comma stands in a string, write it as CSS's escape, as in .css(#"[title='a\00002c\000020b']"#) for the title "a, b""##,
   "51 | body > div:nth-of-type(2) | Hx disinherit: .only([]) disinherits nothing: leave disinherit out",
   "53 | body > div:nth-of-type(2) | Div's hx gives swapOOB: .byID(.outerHTML) with no id: htmx swaps it for the element of the same id, and swaps nothing without one: give Div its id:, or name the element to swap with .bySelector",
   "52 | body > section#jobs | Hx params: .not([]) excludes no parameter: use .all",

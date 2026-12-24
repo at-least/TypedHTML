@@ -67,13 +67,11 @@ private let heldElsewhere: [String: (file: String, test: String)] = [
     "Tests/AcceptanceTests/HxWordTests.swift",
     "anAddressToPushThatIsAWordOfHtmxsIsRefusedAndNotPushed"
   ),
-  // The page's selectors have no string and no "<".
-  ": htmx splits it at the comma in its string and takes off the whitespace beside it: write that comma as \\00002c, and a space beside it as \\000020":
-    (
-      "Tests/AcceptanceTests/HxSelectorListTests.swift", "whitespaceBesideACommaOfAStringIsRefused"
-    ),
-  " stands in a list and holds a \"<\" with no \"/>\" after it, or a \"/>\" with no \"<\" before it, and htmx then splits the list at no comma after it: write the \"<\" as \\00003c and a space after it as \\000020, or the \"/\" as \\00002f":
-    ("Tests/AcceptanceTests/HxSelectorListTests.swift", "aMarkWithNoPartnerInAListIsRefused"),
+  // The page's swap by a selector names one id.
+  "Hx swapOOB: .bySelector's selector": (
+    "Tests/AcceptanceTests/HxSelectorListTests.swift",
+    "aMarkInAStringThatEndsHtmxsBeforeACommaIsRefusedWhereverItStands"
+  ),
   // Two swaps of one id in a reply: the page is a document, in which no swap is read.
   " is swapped again in one reply, and this swap takes out all that the swap at … left in the element":
     (

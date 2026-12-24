@@ -144,10 +144,6 @@ private struct CaseCall {
     CaseCall(type: "HxPushURL", cases: ["url"], labels: ["pushURL"], callees: ["Hx"]) { text, _ in
       urlRefusal(text)
     },
-    CaseCall(
-      type: "HxSelector", cases: ["closest", "find", "next", "previous"],
-      labels: ["target", "indicator", "disabledElt", "include"], callees: ["Hx"]
-    ) { text, name in hxKeywordSelectorRefusal(text, after: name) },
   ]
 
   /// Whose names are items of a list, which `paramRefusal` judges by their places in it.
@@ -239,9 +235,7 @@ private func literalRefusal(
       return refusal
     }
     if isSyncSelector(at: top.index, in: tokens, open: open) {
-      let keyword = tokens[top.index - 1].code.flatMap { $0 == "css" ? nil : $0 }
-      return keyword.flatMap { hxKeywordSelectorRefusal(text, after: $0) }
-        ?? hxSyncSelectorRefusal(text)
+      return hxSyncSelectorRefusal(text)
     }
   }
   if let refusal = paramRefusal(text, at: index, in: tokens, open: open, declared: declared) {

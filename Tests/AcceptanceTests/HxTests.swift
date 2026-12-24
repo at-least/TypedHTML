@@ -1135,64 +1135,6 @@ private func rows(_ hx: Hx) -> Tbody {
   }
 }
 
-private let splitAtACommaAfter =
-  ": htmx splits it at each comma that stands between no \"<\" and \"/>\", one in brackets or quotes too, and reads what follows as a selector of its own, without "
-
-private let writtenWhole =
-  ": write the whole between them, as .closest(\"<form,fieldset/>\"), or, in a trigger's from:, which takes no \"/\", name the elements by a class"
-
-/// htmx 2.0.11's querySelectorAllExt splits a value at each comma first and looks for its keyword in each piece, so
-/// "closest :is(form,fieldset)" is "closest :is(form", which throws, and "fieldset)".
-@Test(arguments: [
-  (HxSelector.closest(":is(form,fieldset)"), ".closest"), (.find("a, b"), ".find"),
-  (.next("[title='a,b']"), ".next"), (.previous("a,\u{FF9E}b"), ".previous"),
-])
-func aCommaAfterAKeywordOfHtmxsIsRefused(selector: HxSelector, name: String) throws {
-  let written = try #require("\(selector)".split(separator: "\"").dropFirst().first)
-  let want =
-    "HxSelector\(name)(\"\(written)\")\(splitAtACommaAfter)\(name.dropFirst())\(writtenWhole)"
-  let place: StaticString = "Pages/Jobs.swift"
-  let taken = [
-    Hx(target: selector, fileID: place, line: 42),
-    Hx(indicator: [.css("a"), selector], fileID: place, line: 42),
-    Hx(disabledElt: [selector], fileID: place, line: 42),
-    Hx(include: [selector], fileID: place, line: 42),
-    Hx(sync: HxSync(selector), fileID: place, line: 42),
-    Hx(trigger: [HxTrigger(.click, from: .element(selector), fileID: place, line: 42)]),
-  ]
-  // The first alone: ":is(form,fieldset)" is refused in sync: for its ":" too, and in from: for its ")".
-  for hx in taken {
-    #expect(
-      Div(hx: hx, children: []).check().first?.withValue == "Pages/Jobs.swift:42: div: " + want)
-  }
-}
-
-/// The pieces with no keyword htmx joins with a comma again, so CSS's own lists are whole.
-@Test func aCommaInCSSOrAnIDIsWritten() {
-  let div = Div(
-    hx: Hx(target: .css(":is(form,fieldset)"), include: [.css("form, .field"), .id("a,b")]),
-    children: [])
-  #expect(div.check() == [])
-  #expect(
-    div.render().html
-      == ##"<div hx-target=":is(form,fieldset)" hx-include="form, .field, #a\00002cb"></div>"##)
-}
-
-/// A piece that begins with a keyword is htmx's, whatever stands before its comma.
-@Test(arguments: [
-  ("form, closest fieldset", "closest", ".closest"), (",find a", "find", ".find"),
-])
-func aKeywordOfHtmxsAfterACommaInCSSIsRefused(selector: String, keyword: String, fix: String) {
-  let line = #line + 1
-  let div = Div(hx: Hx(include: [.css("\(selector)")]), children: [])
-  #expect(
-    missingRefusal(
-      div, line: line,
-      ending:
-        ") holds htmx's keyword \(keyword) after a comma, at which htmx splits it: give what follows the comma an item of its own, by \(fix), or, where the comma stands in a string, write it as \\00002c and a space after it as \\000020"
-    ) == nil)
-}
-
 /// htmx splits hx-sync at each ":" and takes the first two pieces: here the selector "closest form" and the strategy
 /// "not(.busy)", which is none.
 @Test(arguments: [

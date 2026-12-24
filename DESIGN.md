@@ -222,24 +222,23 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     modifier, a filter or a trigger of its own; refused are one that needs the parentheses and holds a `)` or a `}`, at
     which they end, one with a `/` outside quotes or a quote with no partner, and one that begins with `(`, `{` or a
     quote.
-    What else htmx splits, as its code has it (`dist/htmx.js`), is refused where a piece would be read as another value
-    than the one given (`Sources/AttributeRules/HtmxLists.swift`). A selector: `querySelectorAllExt` splits the value at
-    each comma, one in CSS's brackets or strings too, but none between a `<` and a `/>`, before it looks for a keyword
-    in each piece, so `closest :is(form,fieldset)` is `closest :is(form`, which throws, and `fieldset)`. So `.closest`,
-    `.find`, `.next` and `.previous` hold a comma only between those marks, as `.closest("<form,fieldset/>")`, which
-    htmx takes off: the one way to name the nearest of several, which `target:` and `sync:` take as a list does. In a
-    trigger's `from:`, whose parser starts a string at the `/`, there is none but a class. The pieces with no keyword it
-    joins with commas again, so a comma stands in a `.css`, but for three things. A later piece that begins with
-    `closest`, `find`, `next` or `previous` and a space, or is wholly one of those last two, `nextElementSibling`,
-    `previousElementSibling`, `inherit`, `body`, `document`, `window`, `root` or `host`, is htmx's wherever its commas
-    stand: `[title="a,body,b"]` swapped the whole page. So is it in `:is(header, body, main)`, and in `form, body`,
-    where it is the same element, but one rule holds for all. `this` is no word there. Whitespace beside a comma in a
-    CSS string is taken off, and `[title="a, b"]` finds the title `a,b`. The fix of both is an item of its own, or
-    `\00002c`, CSS's escape, for the comma, and `\000020` for a space after it, which CSS would take for the escape's
-    end. In a list, an item with a `<` or a `/>` that has no partner, in a string as `[data-n="a<b"]`, makes one
-    selector of itself and the items after it, and is refused there, where `.this` is too, a word only as the whole
-    value. Not refused, as no text of a page is known to hold it: a piece of a string that stands between a `<` and a
-    `/>` of its own, which htmx takes off. `sync:`: `hx-sync` is split at each `:` and its first two pieces are the
+    What else htmx splits, as its code has it (`dist/htmx.js`), is written so that it reads what was given, or refused
+    with its fix (`Sources/TypedHTML/HxSelectorText.swift`, `Sources/AttributeRules/HtmxLists.swift`). A selector:
+    `querySelectorAllExt` splits the value at each comma, one in CSS's brackets or strings too, before it looks for a
+    keyword in each piece, so `closest :is(form,fieldset)` is `closest :is(form`, which throws, and `fieldset)`, and
+    `[title="a,body,b"]` is the whole page too. It splits at none between a `<` and a `/>`, which it takes off, so a
+    selector that holds a comma is written between them, after a keyword too, wherever htmx splits one: `target:`,
+    `include:`, `indicator:`, `disabledElt:`, `sync:`, a swap's `scroll:` and `show:`, and `.bySelector`. The page gives
+    the CSS alone, and one given with the marks is refused, so a selector has one spelling. Refused is what the marks do
+    not cover: a `<` or a `/>` in a string, which htmx counts too, where it then splits the item or takes the next one
+    into it (after the last of a list none is lost, and it passes); and in `include:`, `indicator:` and `disabledElt:`
+    the word `inherit` between two commas, which htmx looks for in the whole attribute, beside an `.inherit` too, where
+    it does no harm but no page needs it. In a trigger's `from:`, whose parser starts a string at the `/`, no mark can
+    stand, so the pieces are judged: after a keyword there is one alone; in a `.css`, whose pieces htmx joins with
+    commas again, none after the first is a word of htmx's (`htmxPieceWords`), in `form, body` neither, where it is the
+    same element, as one rule holds for all, and none loses whitespace or marks that stand in a string. A fix that is
+    CSS's escape is given as the Swift literal that holds it, and `EscapeFixTests` reads it out of each message. In a
+    list `.this` is refused, a word only as the whole value. `sync:`: `hx-sync` is split at each `:` and its first two pieces are the
     selector and the strategy, so its selector holds none, but an id's, written as an escape. `params:`: `hx-params` is
     split at each comma and each piece trimmed, so a name holds no comma and no whitespace at its ends and is not blank;
     and the whole value is first compared with `*`, `none`, `unset` and a beginning `not `, so `.only` is not one of the

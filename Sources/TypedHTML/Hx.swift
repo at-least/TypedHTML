@@ -32,6 +32,8 @@ public struct Hx: Sendable {
       target != .inherit && sync?.element != .inherit,
       "Hx: .inherit names what an ancestor's list names, so it stands only in include, indicator or disabledElt"
     )
+    checkItems(target.map { [$0] } ?? [], into: &found)
+    checkItems(sync.map { [$0.element] } ?? [], into: &found)
     checkList("indicator", indicator, into: &found)
     checkList("disabledElt", disabledElt, into: &found)
     checkList("include", include, into: &found)
@@ -345,6 +347,10 @@ public struct CSSSelector: Hashable, Sendable, ExpressibleByStringInterpolation 
       namesElements, "CSSSelector",
       .quoted(value),
       ": give the selector, as in \"tr\"")
+    found.require(
+      !holdsHtmxsMarks, "CSSSelector", .quoted(value),
+      ": give the CSS alone, as in \"form,fieldset\": the \"<\" before a selector and the \"/>\" after it are htmx's marks, which are written for you where the selector needs them"
+    )
   }
 
   public init(stringInterpolation: DefaultStringInterpolation) {
@@ -367,7 +373,7 @@ public struct CSSSelector: Hashable, Sendable, ExpressibleByStringInterpolation 
 
 /// A selector as a trigger modifier's value, parenthesized where it holds whitespace (hx-trigger.html: "from:(form
 /// input) or from:closest (form input)") or a comma, which separates triggers.
-private func modifierText(_ selector: String) -> String {
+func modifierText(_ selector: String) -> String {
   needsParentheses(selector) ? "(\(selector))" : selector
 }
 
@@ -420,23 +426,33 @@ private func endsItsStrings(_ selector: String) -> Bool {
   return quote == nil
 }
 
-/// What an item is refused for beside others: findAttributeTargets of htmx 2.0.11 compares the whole value with "this",
-/// and a comma after an item with a "<" or a "/>" of no partner splits nothing.
+/// What the items of one attribute are refused for together: findAttributeTargets of htmx 2.0.11 compares the whole value
+/// with "this", and looks for "inherit" in the whole of it.
 private func checkList(
   _ label: StaticString, _ list: [HxSelector], into found: inout Refusals
 ) {
-  guard list.count > 1 else { return }
   found.require(
-    !list.contains(.this),
+    list.count < 2 || !list.contains(.this),
     "Hx \(label): htmx takes .this alone, not in a list: give it alone or name the element")
+  checkItems(list, into: &found)
   for item in list {
-    let (keyword, selector) = item.parts
-    guard let selector, !HxSelectorPieces(selector).endsAtAComma else { continue }
+    guard let selector = item.css, holdsInherit(selector.value), !selector.holdsHtmxsMarks else {
+      continue
+    }
     found.refuse(
-      "HxSelector.\(code: keyword.isEmpty ? "css" : String(keyword.dropLast()))",
-      .argument(selector),
-      " stands in a list and holds a \"<\" with no \"/>\" after it, or a \"/>\" with no \"<\" before it, and htmx then splits the list at no comma after it: write the \"<\" as \\00003c and a space after it as \\000020, or the \"/\" as \\00002f"
+      item.subject, .argument(selector.value),
+      ##" holds the word inherit between two commas, for which htmx adds what an ancestor's \##(label) names: give .inherit as an item of the list where that is meant, or, in a string, write a comma beside the word as CSS's escape, as in .css(#"[title='a\00002cinherit,b']"#) for the title "a,inherit,b""##
     )
+  }
+}
+
+/// Refuses an item that htmx splits, or takes together with the one after it.
+private func checkItems(_ list: [HxSelector], into found: inout Refusals) {
+  for (index, item) in list.enumerated() {
+    guard let selector = item.css, !selector.holdsHtmxsMarks,
+      !isOneItem(item.text, isLast: index == list.count - 1)
+    else { continue }
+    found.refuse(item.subject, .argument(selector.value), marksInAString)
   }
 }
 
@@ -455,7 +471,17 @@ public enum HxSelector: Hashable, Sendable {
   /// Merged with the list it stands in.
   case inherit
 
-  var text: String { text(parenthesized: false) }
+  /// As every attribute but hx-trigger writes it.
+  var text: String {
+    let (keyword, selector) = parts
+    return keyword + (selector.map(markedForHtmx) ?? "")
+  }
+
+  /// In a trigger's `from:`.
+  var triggerText: String {
+    let (keyword, selector) = parts
+    return keyword + (selector.map(modifierText) ?? "")
+  }
 
   var ids: [ID] {
     if case .id(let id) = self { [id] } else { [] }
@@ -477,62 +503,60 @@ public enum HxSelector: Hashable, Sendable {
     }
   }
 
-  /// `parenthesized`: as a trigger modifier's value, the selector its `modifierText`.
-  func text(parenthesized: Bool) -> String {
-    let (keyword, selector) = parts
-    return keyword + (selector.map { parenthesized ? modifierText($0) : $0 } ?? "")
+  /// The site's own text, which is no id's.
+  var css: CSSSelector? {
+    switch self {
+    case .css(let selector), .closest(let selector), .find(let selector), .next(let selector),
+      .previous(let selector):
+      selector
+    case .this, .id, .nextSibling, .previousSibling, .inherit: nil
+    }
+  }
+
+  /// What a refusal of `css` begins with.
+  var subject: Wording {
+    let (keyword, _) = parts
+    return "HxSelector.\(code: keyword.isEmpty ? "css" : String(keyword.dropLast()))"
   }
 
   func check(into found: inout Refusals) {
     switch self {
     case .id(let id): id.check(into: &found)
-    case .closest(let selector): checkAfter("closest", selector, into: &found)
-    case .find(let selector): checkAfter("find", selector, into: &found)
-    case .next(let selector): checkAfter("next", selector, into: &found)
-    case .previous(let selector): checkAfter("previous", selector, into: &found)
+    case .closest(let selector), .find(let selector), .next(let selector), .previous(let selector):
+      selector.check(into: &found)
     case .css(let selector): checkCSS(selector, into: &found)
     case .this, .nextSibling, .previousSibling, .inherit: break
     }
   }
 
-  private func checkAfter(
-    _ keyword: String, _ selector: CSSSelector, into found: inout Refusals
-  ) {
-    selector.check(into: &found)
-    if let refusal = hxKeywordSelectorRefusal(selector.value, after: keyword) {
-      found.refuse(refusal)
+  /// In a trigger's `from:`, where no mark holds a comma from splitting it.
+  func checkPieces(into found: inout Refusals) {
+    guard let selector = css, !selector.holdsHtmxsMarks else { return }
+    let (keyword, _) = parts
+    if keyword.isEmpty {
+      guard selector.changesWhereHtmxSplitsIt else { return }
+      found.refuse(
+        subject, .argument(selector.value),
+        " in from: is split by htmx at its commas, one in brackets or in a string too, and a piece of it is then read as another: give each selector an HxTrigger of its own, or, \(anEscapedComma)"
+      )
+    } else if selector.htmxPieces.count > 1 {
+      found.refuse(
+        subject, .argument(selector.value),
+        " in from: is split by htmx at its commas, one in brackets or in a string too, and what follows one is read without \(code: String(keyword.dropLast())): name the elements by a class, or, \(anEscapedComma)"
+      )
     }
   }
 
   private func checkCSS(_ selector: CSSSelector, into found: inout Refusals) {
     selector.check(into: &found)
-    let pieces = HxSelectorPieces(selector.value)
+    guard !selector.holdsHtmxsMarks else { return }
     // The refusal writes the table's keyword, which the selector's first word equals.
-    if let first = htmxWords(pieces.texts[0]).first,
+    if let first = htmxWords(selector.value).first,
       let (keyword, fix) = htmxKeywords.first(where: { first.hasBytes(of: $0.keyword) })
     {
       found.refuse(
         "HxSelector.css", .argument(selector.value),
         " starts with htmx's keyword \(code: keyword): use \(code: fix)")
-    }
-    // htmx joins the others with a comma again.
-    let words = pieces.texts.dropFirst().compactMap { piece in
-      htmxPieces.first { word, _ in
-        word.utf8.last == UInt8(ascii: " ")
-          ? piece.utf8.starts(with: word.utf8) : piece.hasBytes(of: word)
-      }
-    }
-    for (word, fix) in words {
-      found.refuse(
-        "HxSelector.css", .argument(selector.value),
-        " holds htmx's keyword \(code: htmxWords(word)[0]) after a comma, at which htmx splits it: give what follows the comma an item of its own, by \(code: fix), or, where the comma stands in a string, write it as \\00002c and a space after it as \\000020"
-      )
-    }
-    if words.isEmpty && pieces.trimsAString {
-      found.refuse(
-        "HxSelector.css", .argument(selector.value),
-        ": htmx splits it at the comma in its string and takes off the whitespace beside it: write that comma as \\00002c, and a space beside it as \\000020"
-      )
     }
     if selector.namesOneID {
       found.refuse(
@@ -545,19 +569,11 @@ public enum HxSelector: Hashable, Sendable {
 private let htmxKeywords: [(keyword: String, fix: String)] = [
   ("this", ".this"), ("closest", ".closest"), ("find", ".find"),
   ("next", ".next or .nextSibling"), ("previous", ".previous or .previousSibling"),
-  ("inherit", inheritFix),
+  ("inherit", ".inherit, which stands only in include, indicator or disabledElt"),
 ]
 
-private let inheritFix = ".inherit, which stands only in include, indicator or disabledElt"
-
-/// What a piece after a comma is to htmx and to no CSS: one that begins with a word and its space, or is the word alone.
-private let htmxPieces: [(word: String, fix: String)] = [
-  ("closest ", ".closest"), ("find ", ".find"), ("next ", ".next"), ("previous ", ".previous"),
-  ("next", ".nextSibling"), ("nextElementSibling", ".nextSibling"),
-  ("previous", ".previousSibling"), ("previousElementSibling", ".previousSibling"),
-  ("inherit", inheritFix), ("body", #".css("body")"#), ("document", #".css("document")"#),
-  ("window", #".css("window")"#), ("root", #".css("root")"#), ("host", #".css("host")"#),
-]
+private let anEscapedComma: Wording =
+  ##"where the comma stands in a string, write it as CSS's escape, as in .css(#"[title='a\00002c\000020b']"#) for the title "a, b""##
 
 public struct HxSwap: Sendable {
   let text: String
@@ -608,6 +624,9 @@ private func scrollModifier(
     }
     let refusedBefore = found.list.count
     selector.check(into: &found)
+    if !selector.holdsHtmxsMarks && !isOneItem(markedForHtmx(selector.value), isLast: true) {
+      found.refuse("HxSwap \(name) selector", .escaped(selector.value), marksInAString)
+    }
     guard found.list.count == refusedBefore else { return nil }
   case .top, .bottom, .windowTop, .windowBottom, .noScroll: break
   }
@@ -641,8 +660,8 @@ public enum HxScroll: Sendable {
     switch self {
     case .top: "top"
     case .bottom: "bottom"
-    case .topOf(let selector): selector.value + ":top"
-    case .bottomOf(let selector): selector.value + ":bottom"
+    case .topOf(let selector): markedForHtmx(selector.value) + ":top"
+    case .bottomOf(let selector): markedForHtmx(selector.value) + ":bottom"
     case .windowTop: "window:top"
     case .windowBottom: "window:bottom"
     case .noScroll: "none"
@@ -684,11 +703,14 @@ public struct HxTrigger: Sendable {
         "HxTrigger from: .inherit names what an ancestor's list names, so it stands only in include, indicator or disabledElt"
       )
       selector.check(into: &found)
-      if let written = selector.parts.selector { checkModifier(written, into: &found) }
+      selector.checkPieces(into: &found)
+      if let written = selector.parts.selector, selector.css?.holdsHtmxsMarks != true {
+        checkModifier(written, into: &found)
+      }
     }
     if let target {
       target.check(into: &found)
-      checkModifier(target.value, into: &found)
+      if !target.holdsHtmxsMarks { checkModifier(target.value, into: &found) }
     }
     var words = [event.name + (filterText.map { "[" + $0 + "]" } ?? "")]
     if once { words.append("once") }
@@ -838,7 +860,7 @@ public enum HxTriggerSource: Sendable {
     // bare "next" its trigger parser drops a token and reads a selector, and takes the trigger's next words for one.
     case .element(.nextSibling): "nextElementSibling"
     case .element(.previousSibling): "previousElementSibling"
-    case .element(let selector): selector.text(parenthesized: true)
+    case .element(let selector): selector.triggerText
     }
   }
 }
@@ -923,7 +945,7 @@ public enum HxSwapOOB: Sendable {
     switch self {
     case .replace: "true"
     case .byID(let style): style.rawValue
-    case .bySelector(let style, let selector): style.rawValue + ":" + selector.value
+    case .bySelector(let style, let selector): style.rawValue + ":" + markedForHtmx(selector.value)
     }
   }
 
@@ -942,6 +964,10 @@ public enum HxSwapOOB: Sendable {
       found.refuse("Hx swapOOB: .byID(.outerHTML) is htmx's true: write .replace")
     case .bySelector(let style, let selector):
       selector.check(into: &found)
+      if !selector.holdsHtmxsMarks && !isOneItem(markedForHtmx(selector.value), isLast: true) {
+        found.refuse(
+          "Hx swapOOB: .bySelector's selector", .escaped(selector.value), marksInAString)
+      }
       if selector.namesOneID {
         let spelling = style == .outerHTML ? ".replace" : ".byID(.\(style))"
         found.refuse(
@@ -1038,7 +1064,7 @@ public enum HxSyncStrategy: String, Sendable {
   case queueAll = "queue all"
 }
 
-private func htmxWords(_ text: String) -> [String] {
+func htmxWords(_ text: String) -> [String] {
   text.unicodeScalars.split(whereSeparator: isHtmxSpace).map { String($0) }
 }
 

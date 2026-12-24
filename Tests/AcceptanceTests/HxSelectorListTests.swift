@@ -9,95 +9,191 @@ private func refusals(_ hx: Hx) -> [String] {
   Div(hx: hx, children: []).check().map(\.withValue)
 }
 
-private let escapeOfAComma =
-  "where the comma stands in a string, write it as \\00002c and a space after it as \\000020"
+private func refusals(from selector: HxSelector) -> [String] {
+  refusals(Hx(trigger: [HxTrigger(.click, from: .element(selector), fileID: place, line: 42)]))
+}
 
-/// A piece that is one of these alone is no CSS to htmx, wherever its commas stand: "[title='a,body,b']" is the body
-/// too. One that only begins with "this" or "inherit" is CSS there.
+/// The start tag as htmx reads its attributes.
+private func written(_ hx: Hx) -> String {
+  Div(hx: hx, children: []).render().html
+    .replacing("&lt;", with: "<").replacing("&gt;", with: ">")
+}
+
+/// htmx splits a value at each comma but one between "<" and "/>", which it takes off, so a selector that holds a comma,
+/// wherever it stands, is written between them, after a keyword too.
 @Test(arguments: [
-  ("[title='a,body,b']", "body", #".css("body")"#),
-  ("a, document ,b", "document", #".css("document")"#),
-  ("a,window", "window", #".css("window")"#), ("a,root", "root", #".css("root")"#),
-  ("a,host", "host", #".css("host")"#), ("a,next", "next", ".nextSibling"),
-  ("a,previous", "previous", ".previousSibling"),
-  ("a,nextElementSibling", "nextElementSibling", ".nextSibling"),
-  ("a,\u{FEFF}previousElementSibling", "previousElementSibling", ".previousSibling"),
-  (
-    "[title='a,inherit,b']", "inherit",
-    ".inherit, which stands only in include, indicator or disabledElt"
-  ),
-  ("a,<body/>", "body", #".css("body")"#), ("a,next b", "next", ".next"),
+  ":is(header, body, main)", "[title='a,body,b']", "[title='a, b']", "form,fieldset", #"a\,b"#,
+  "form, closest fieldset", "a,\u{FF9E}b",
 ])
-func aWordOfHtmxsBetweenCommasInCSSIsRefused(selector: String, word: String, fix: String) {
+func aSelectorThatHoldsACommaIsWrittenBetweenHtmxsMarks(css: String) {
+  let selector = HxSelector.css("\(css)")
+  let hx = Hx(
+    target: .closest("\(css)"), indicator: [.find("\(css)"), .css("p")],
+    disabledElt: [.next("\(css)"), .previous("\(css)")], include: [selector, .inherit],
+    swapOOB: .bySelector(.innerHTML, "\(css)"))
+  #expect(refusals(hx) == [])
   #expect(
-    refusals(Hx(include: [.css("\(selector)")], fileID: place, line: 42)) == [
-      "Pages/Jobs.swift:42: div: HxSelector.css(\(selector.debugDescription)) holds htmx's keyword \(word) after a comma, at which htmx splits it: give what follows the comma an item of its own, by \(fix), or, \(escapeOfAComma)"
-    ])
-}
-
-/// The first piece is read so too, and one in "<" and "/>" as what stands between them.
-@Test(arguments: [("next,form", "next"), ("<closest form/>", "closest")])
-func aKeywordThatBeginsTheFirstPieceIsRefused(selector: String, keyword: String) {
-  let refused = refusals(Hx(target: .css("\(selector)"), fileID: place, line: 42))
-  #expect(refused.count == 1)
-  #expect(refused.first?.contains(" starts with htmx's keyword \(keyword): use ") == true)
-}
-
-/// After a comma htmx reads no "this", "inherit" only as a whole piece, and a keyword only before a space.
-@Test(arguments: [
-  "[title='a,this b']", "[title='a,inherit b']", "[title='a,closest']", "[title='a,next-b']",
-  "form, .field", ":is(form,fieldset)", "<[title='a, body, b']/>", #"[title='a\00002cbody']"#,
-])
-func cssThatHtmxReadsAsItStandsIsTaken(selector: String) {
-  #expect(refusals(Hx(target: .css("\(selector)"))) == [])
-}
-
-/// htmx trims each piece and joins them with a comma alone: "[title='a, b']" finds the element whose title is "a,b".
-@Test(arguments: ["[title='a, b']", "[title=\"a ,b\"]", #"[title="a\", b"]"#])
-func whitespaceBesideACommaOfAStringIsRefused(selector: String) {
-  #expect(
-    refusals(Hx(target: .css("\(selector)"), fileID: place, line: 42)) == [
-      "Pages/Jobs.swift:42: div: HxSelector.css(\(selector.debugDescription)): htmx splits it at the comma in its string and takes off the whitespace beside it: write that comma as \\00002c, and a space beside it as \\000020"
-    ])
-}
-
-/// htmx splits at no comma between "<" and "/>", which it takes off, so this names the nearest of several.
-@Test func aKeywordsSelectorBetweenItsMarksIsTakenWhole() {
-  let either = HxSelector.closest("<form,fieldset/>")
-  let div = Div(
-    hx: Hx(target: either, include: [either, .find("<[title='a, b']/>")], sync: HxSync(either)),
-    children: [])
-  #expect(div.check() == [])
-  #expect(
-    div.render().html
-      == #"<div hx-target="closest &lt;form,fieldset/&gt;" hx-include="closest &lt;form,fieldset/&gt;, find &lt;[title='a, b']/&gt;" hx-sync="closest &lt;form,fieldset/&gt;"></div>"#
+    written(hx)
+      == "<div hx-target=\"closest <\(css)/>\" hx-indicator=\"find <\(css)/>, p\" hx-disabled-elt=\"next <\(css)/>, previous <\(css)/>\" hx-include=\"<\(css)/>, inherit\" hx-swap-oob=\"innerHTML:<\(css)/>\"></div>"
   )
-  let split = HxSelector.closest("<form/>,<fieldset/>")
-  #expect(refusals(Hx(target: split)).count == 1)
 }
 
-private let unclosed =
-  " stands in a list and holds a \"<\" with no \"/>\" after it, or a \"/>\" with no \"<\" before it, and htmx then splits the list at no comma after it: write the \"<\" as \\00003c and a space after it as \\000020, or the \"/\" as \\00002f"
+@Test func aSyncsAndAScrollsSelectorThatHoldsACommaIsWrittenBetweenHtmxsMarks() {
+  let hx = Hx(
+    swap: HxSwap(
+      .innerHTML, scroll: .topOf("[title='a,b']"), show: .bottomOf(":is(header,main)")),
+    sync: HxSync(.closest("form,fieldset"), strategy: .abort))
+  #expect(refusals(hx) == [])
+  #expect(
+    written(hx)
+      == "<div hx-swap=\"innerHTML scroll:<[title='a,b']/>:top show:<:is(header,main)/>:bottom\" hx-sync=\"closest <form,fieldset/>:abort\"></div>"
+  )
+}
+
+/// `select:` and a trigger's `target:` are CSS to htmx, which reads no mark there, and an id's comma is an escape.
+@Test func aSelectorThatHtmxDoesNotSplitIsWrittenAsItIs() {
+  let hx = Hx(
+    target: .id("a,b"), trigger: [HxTrigger(.click, target: "th,td")], select: "h1,p",
+    include: [.css("form .field"), .closest("tr")])
+  #expect(refusals(hx) == [])
+  #expect(
+    written(hx)
+      == ##"<div hx-target="#a\00002cb" hx-trigger="click target:(th,td)" hx-select="h1,p" hx-include="form .field, closest tr"></div>"##
+  )
+}
+
+private let theCSSAlone =
+  ": give the CSS alone, as in \"form,fieldset\": the \"<\" before a selector and the \"/>\" after it are htmx's marks, which are written for you where the selector needs them"
+
+/// Two marks around a selector would be one of them read as CSS.
+@Test(arguments: ["<form,fieldset/>", " <form/>", "form,<fieldset/>", "<[title='a']/>"])
+func aSelectorGivenWithHtmxsMarksIsRefused(css: String) {
+  let want = "Pages/Jobs.swift:42: div: CSSSelector \"\(css)\"\(theCSSAlone)"
+  for hx in [
+    Hx(target: .css("\(css)"), fileID: place, line: 42),
+    Hx(include: [.closest("\(css)"), .css("p")], fileID: place, line: 42),
+    Hx(sync: HxSync(.find("\(css)")), fileID: place, line: 42),
+    Hx(select: "\(css)", fileID: place, line: 42),
+    Hx(swapOOB: .bySelector(.innerHTML, "\(css)"), fileID: place, line: 42),
+    Hx(trigger: [HxTrigger(.click, target: "\(css)", fileID: place, line: 42)]),
+  ] {
+    #expect(refusals(hx) == [want])
+  }
+  #expect(refusals(from: .closest("\(css)")) == [want])
+}
+
+private let marksInAString =
+  ##": htmx counts each "<" and each "/>" in its strings among the marks that it puts around a selector, and splits it, or the list that it stands in, at another comma: write them as CSS's escapes, as in .css(#"[title='a \00003c\000020b']"#) for the title "a < b" and .css(#"[title='a\00002f>b']"#) for the title "a/>b""##
 
 /// htmx counts the "<" and the "/>" of the whole list, those of a string too, and reads the items after an odd one as
-/// one selector with it.
+/// one selector with it. After the last item none is lost.
 @Test(arguments: [
-  (HxSelector.css("[data-n='a<b']"), "css", "[data-n='a<b']"),
-  (.css("[data-n='a/>b']"), "css", "[data-n='a/>b']"),
-  (.closest("[data-n='<']"), "closest", "[data-n='<']"),
+  (HxSelector.css("[title='a<b']"), "css", "[title='a<b']"),
+  (.css("[title='a/>b']"), "css", "[title='a/>b']"),
+  (.closest("[title='a<b,c']"), "closest", "[title='a<b,c']"),
 ])
-func aMarkWithNoPartnerInAListIsRefused(selector: HxSelector, name: String, text: String) {
+func aMarkInAStringThatJoinsTheNextItemIsRefused(
+  selector: HxSelector, name: String, text: String
+) {
+  let want =
+    "Pages/Jobs.swift:42: div: HxSelector.\(name)(\(text.debugDescription))\(marksInAString)"
   let list = [selector, .closest("#w")]
-  let want = "Pages/Jobs.swift:42: div: HxSelector.\(name)(\(text.debugDescription))\(unclosed)"
   for hx in [
     Hx(include: list, fileID: place, line: 42), Hx(indicator: list, fileID: place, line: 42),
     Hx(disabledElt: list, fileID: place, line: 42),
   ] {
     #expect(refusals(hx) == [want])
   }
-  #expect(refusals(Hx(target: selector, include: [selector])) == [])
-  let escaped: [HxSelector] = [.css(#"[data-n='a\00003cb']"#), .id("a<b"), .css("<a,b/>")]
-  #expect(refusals(Hx(include: escaped)) == [])
+  #expect(refusals(Hx(target: selector, include: [.closest("#w"), selector])) == [])
+}
+
+/// The "/>" of a string ends the mark before the selector, and the comma after it splits the selector itself.
+@Test func aMarkInAStringThatEndsHtmxsBeforeACommaIsRefusedWhereverItStands() {
+  let css = "[title='a/>b,c']"
+  let argument = "(\(css.debugDescription))"
+  for (hx, subject) in [
+    (Hx(target: .css("\(css)"), fileID: place, line: 42), "HxSelector.css\(argument)"),
+    (Hx(include: [.find("\(css)")], fileID: place, line: 42), "HxSelector.find\(argument)"),
+    (Hx(sync: HxSync(.next("\(css)")), fileID: place, line: 42), "HxSelector.next\(argument)"),
+    (
+      Hx(swapOOB: .bySelector(.innerHTML, "\(css)"), fileID: place, line: 42),
+      "Hx swapOOB: .bySelector's selector \(css.debugDescription)"
+    ),
+    (
+      Hx(swap: HxSwap(.innerHTML, show: .topOf("\(css)"), fileID: place, line: 42)),
+      "HxSwap show: selector \(css.debugDescription)"
+    ),
+  ] {
+    #expect(refusals(hx) == ["Pages/Jobs.swift:42: div: \(subject)\(marksInAString)"])
+  }
+  #expect(refusals(Hx(target: .css("[title='a,b/>c']"))) == [])
+  #expect(refusals(Hx(target: .css("[title='<a/>,b']"))) == [])
+}
+
+/// htmx looks for the word in the whole attribute, whatever its marks and its keywords.
+@Test func inheritBetweenTwoCommasOfAListsSelectorIsRefused() {
+  let css = "[title='a, inherit ,b']"
+  for (hx, name, label) in [
+    (Hx(include: [.css("\(css)")], fileID: place, line: 42), "css", "include"),
+    (Hx(indicator: [.closest("\(css)")], fileID: place, line: 42), "closest", "indicator"),
+    (
+      Hx(disabledElt: [.css("p"), .find("\(css)")], fileID: place, line: 42), "find", "disabledElt"
+    ),
+  ] {
+    #expect(
+      refusals(hx) == [
+        ##"Pages/Jobs.swift:42: div: HxSelector.\##(name)(\##(css.debugDescription)) holds the word inherit between two commas, for which htmx adds what an ancestor's \##(label) names: give .inherit as an item of the list where that is meant, or, in a string, write a comma beside the word as CSS's escape, as in .css(#"[title='a\00002cinherit,b']"#) for the title "a,inherit,b""##
+      ])
+  }
+  #expect(refusals(Hx(target: .css("\(css)"), sync: HxSync(.css("\(css)")))) == [])
+  for css in ["inherit,a", "a,inherit", "[title='a,inherit b,c']"] {
+    #expect(refusals(Hx(include: [.closest("\(css)")])) == [])
+  }
+}
+
+private let anEscapedComma =
+  ##"where the comma stands in a string, write it as CSS's escape, as in .css(#"[title='a\00002c\000020b']"#) for the title "a, b""##
+
+/// The parser of hx-trigger starts a string at the "/" of a mark, so in `from:` htmx splits at each comma, and a piece
+/// that is one of these, or begins with a keyword and its space, is no CSS to it.
+@Test(arguments: [
+  "[title='a,body,b']", "a, document ,b", "a,window", "a,root", "a,host", "a,next", "a,previous",
+  "a,nextElementSibling", "a,\u{FEFF}previousElementSibling", "a,closest b", "a,find b",
+  "a,next b", "a,previous b", "[title='a, b']", "[title=\"a ,b\"]", #"[title="a\", b"]"#,
+  "[title='a,<b/>,c']",
+])
+func aCommaOfATriggersSourceThatChangesItIsRefused(css: String) {
+  #expect(
+    refusals(from: .css("\(css)")) == [
+      "Pages/Jobs.swift:42: div: HxSelector.css(\(css.debugDescription)) in from: is split by htmx at its commas, one in brackets or in a string too, and a piece of it is then read as another: give each selector an HxTrigger of its own, or, \(anEscapedComma)"
+    ])
+}
+
+@Test(arguments: [
+  (HxSelector.closest("form,fieldset"), "closest", "form,fieldset"),
+  (.find("a, b"), "find", "a, b"),
+  (.next("[title='a,b']"), "next", "[title='a,b']"), (.previous("a,b"), "previous", "a,b"),
+])
+func aCommaOfATriggersSourceAfterAKeywordIsRefused(
+  selector: HxSelector, name: String, css: String
+) {
+  #expect(
+    refusals(from: selector) == [
+      "Pages/Jobs.swift:42: div: HxSelector.\(name)(\(css.debugDescription)) in from: is split by htmx at its commas, one in brackets or in a string too, and what follows one is read without \(name): name the elements by a class, or, \(anEscapedComma)"
+    ])
+}
+
+/// htmx joins the pieces that begin with no word of its own by commas again.
+@Test(arguments: [
+  "th,td", "form, .field", "[title='a,b']", "[title='a,this b']", "[title='a,inherit b']",
+  "[title='a,closest']", "[title='a,next-b']", "[title='a<b, body, c']", #"[title='a\00002cbody']"#,
+])
+func aCommaOfATriggersSourceThatChangesNothingIsTaken(css: String) {
+  #expect(refusals(from: .css("\(css)")) == [])
+  #expect(
+    written(Hx(trigger: [HxTrigger(.click, from: .element(.css("\(css)")))]))
+      == "<div hx-trigger=\"click from:\(css.contains(",") || css.contains(" ") ? "(\(css))" : css)\"></div>"
+  )
 }
 
 /// "this" is htmx's word where it is the whole value, and in a list an element named so, which there is none of.
