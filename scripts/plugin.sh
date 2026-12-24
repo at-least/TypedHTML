@@ -85,6 +85,28 @@ grep -qxF "typedhtml-lint: $PWD/$folder/typedhtml-lint.txt: a folder, where a fi
   echo "plugin: the build of $folder did not say that its typedhtml-lint.txt is a folder" >&2
   exit 1
 }
+# compare <what was built> <how it ended> <its stderr> <each refusal wanted, its path from the repository's root>…
+# The build says these refusals and no other, each once. Read is every line with "error:" but the two that the build tool
+# ends a failed build with, so a refusal told with another path, or with none, is one not wanted. awk and not grep, which
+# ends the script here where a build that was killed wrote no such line.
+compare() {
+  local built=$1 ended=$2 output=$3 said wanted missing extra log
+  shift 3
+  said=$(awk '/error:/ && !/^error: Build failed$/ && !/^error: CustomTask .* failed with a nonzero exit code/' <<<"$output" | LC_ALL=C sort)
+  wanted=
+  (($# == 0)) || wanted=$(printf '%s\n' "${@/#/$PWD/}" | LC_ALL=C sort)
+  [[ $said != "$wanted" ]] || return 0
+  log=$(mktemp "${TMPDIR:-/tmp}/plugin-fixture-build.XXXXXX")
+  printf '%s\n' "$output" >"$log"
+  missing=$(LC_ALL=C comm -23 <(echo "$wanted") <(echo "$said") | sed '/^$/d; s/^/not said: /')
+  extra=$(LC_ALL=C comm -13 <(echo "$wanted") <(echo "$said") | sed '/^$/d; s/^/not wanted, or said twice: /')
+  {
+    [[ -z $missing ]] || printf '%s\n  look at the rule that says it, in Sources/SourceRules, or its text in Sources/AttributeRules: it lets the line of the fixture pass, or says it otherwise; where the new words are meant, write them in scripts/plugin.sh\n' "$missing"
+    [[ -z $extra ]] || printf '%s\n  look at the rule that says it, in Sources/SourceRules: it refuses a line that is right, or says one refusal twice; where the refusal is meant, add it to those scripts/plugin.sh wants of this build; where it is a line the build tool ends with, leave it out in compare\n' "$extra"
+    echo "plugin: $built ($ended) did not say the refusals wanted, for the lines above; its whole output is $log"
+  } >&2
+  exit 1
+}
 # One build a target: under Linux's SwiftPM a build stops at the first target that fails, before the next one's lint.
 # Its stderr alone: the progress lines go to stdout, and in one pipe one was once written inside a diagnostic line.
 out=
@@ -118,44 +140,32 @@ want=(
   "$fixture/Package.swift:11: error: target Site depends on pluginkit, whose kit is checked by its CardLint plugin: add .plugin(name: \"CardLint\", package: \"pluginkit\") to its plugins: (or, where the manifest gives that dependency a name: of its own, that name as the package:)"
   "$fixture/Package.swift:11: error: target Site must build with warnings as errors (swiftSettings: [.treatAllWarnings(as: .error)]): some of TypedHTML's refusals (a Words in a String interpolation) are only warnings"
 )
-# The two builds say these refusals and no other, each once: Site's run alone refuses Kit, as the first target applying
-# the plugin (decision 47), and what the fixture has to pass, as a comment there or typedhtml-lint.txt says, is in no
-# line. awk and not grep, which ends the script here where a build that was killed wrote no such line.
-said=$(awk -v root="$PWD/" 'index($0, root) == 1 && /: error: /' <<<"$out" | LC_ALL=C sort)
-wanted=$(printf '%s\n' "${want[@]/#/$PWD/}" | LC_ALL=C sort)
-[[ $said == "$wanted" ]] || {
-  log=$(mktemp "${TMPDIR:-/tmp}/plugin-fixture-build.XXXXXX")
-  printf '%s' "$out" >"$log"
-  LC_ALL=C comm -23 <(echo "$wanted") <(echo "$said") | sed 's/^/not said: /' >&2
-  LC_ALL=C comm -13 <(echo "$wanted") <(echo "$said") | sed 's/^/not wanted, or said twice: /' >&2
-  echo "plugin: the refusals in the fixture's builds ($exits) are not those of want in scripts/plugin.sh, for the lines above; their whole output is $log" >&2
-  exit 1
-}
+# Site's run alone refuses Kit, as the first target applying the plugin (decision 47), and what the fixture has to pass, as a
+# comment there or typedhtml-lint.txt says, is in no line.
+compare "the build of the fixture's Site and Settled" "$exits" "$out" "${want[@]}"
 # The stylesheet is in a folder git ignores. No source changes between these builds.
 sheet="$fixture/.build/styled.css"
 mkdir -p "$(dirname "$sheet")"
-# styled <what the stylesheet is> <the line the build must say, or nothing where it must pass>
+# styled <what the stylesheet is> <the one refusal the build must say, or nothing where it must pass>
+# It leaves in said all that the build printed, the tool's summary with it.
 styled() {
   local code=0
-  said=$(swift build --package-path "$fixture" --scratch-path .build/plugin-fixture --target Styled 2>&1) || code=$?
-  if [[ -z $2 ]]; then
-    [[ $code == 0 ]] || {
-      printf '%s\n' "$said" | sed -n '/error:/p' | cut -c1-400 >&2
-      echo "plugin: the fixture's Styled did not build with its stylesheet $1" >&2
-      exit 1
-    }
-  elif [[ $code == 0 ]] || ! grep -qF "$PWD/$fixture/$2" <<<"$said"; then
-    printf '%s\n' "$said" | sed -n '/error:/p' | cut -c1-400 >&2
-    echo "plugin: the fixture's Styled with its stylesheet $1 exited $code and had to say \"$2\"" >&2
+  said=$(swift build --package-path "$fixture" --scratch-path .build/plugin-fixture --target Styled 2>"$odd/styled") || code=$?
+  said+=$'\n'$(<"$odd/styled")
+  compare "the build of the fixture's Styled with its stylesheet $1" "its build exited $code" "$(<"$odd/styled")" \
+    ${2:+"$fixture/$2"}
+  [[ -n $2 && $code != 0 || -z $2 && $code == 0 ]] || {
+    cut -c1-400 "$odd/styled" >&2
+    echo "plugin: the build of the fixture's Styled with its stylesheet $1 exited $code, where it had to $([[ -n $2 ]] && echo fail || echo pass)" >&2
     exit 1
-  fi
+  }
 }
 rm -f "$sheet"
 styled "missing" "typedhtml-lint.txt:6: error: --stylesheet Styled: no file is at .build/styled.css: run scripts/plugin.sh, which builds it, and build again"
 printf '.card{margin:0}.wide{width:100%%}' >"$sheet"
 styled "built" ""
 printf '.card{margin:0}' >"$sheet"
-styled "without .wide" "Sources/Styled/Styled.swift:5: error: Class \"wide\": no selector of .build/styled.css names it: if it is new, run scripts/plugin.sh and build again"
+styled "without .wide" "Sources/Styled/Styled.swift:5: error: Class \"wide\": no selector of .build/styled.css names it: if it is new, run scripts/plugin.sh and build again; if it is refused again, it is misspelt (none there is near it), or a mark no rule reads: delete it, or write what a script or a test finds the element by as an id: or a dataset: attribute; a class a script styles has its rule in a stylesheet typedhtml-lint.txt names"
 printf '.card{margin:0}.wide{width:100%%}' >"$sheet"
 styled "whole again" ""
 # The list of files the plugin writes is an input too, so one written at each build would run the lint at each.

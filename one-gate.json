@@ -42,7 +42,7 @@
           "step": "plugin",
           "run": ["scripts/plugin.sh"],
           "reads": ["Package.swift", "Sources", "Plugins", "Tests/testdata", "scripts/plugin.sh"],
-          "fix": "the lint plugin does not refuse what Tests/testdata plants, or refuses more"
+          "fix": "mend each line named above: one not said, in the rule of Sources/SourceRules that is to say it; one not wanted, in the rule that refuses too much, or, where the refusal is meant, by adding it to want in scripts/plugin.sh"
         },
         {
           "step": "link",
