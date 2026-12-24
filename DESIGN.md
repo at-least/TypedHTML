@@ -244,11 +244,14 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     own row, whose fix is to leave it out. A name with a capital
     is judged as the attribute it stands for, its value with it, and where the element refuses that too the refusal is
     that one, of the name as written, so that no fix leads to a second refusal: `onClick` is refused as an event handler,
-    and `HRef` with a `javascript:` value for the value, in words that say how the name is to be written. It is said once,
+    and `HRef` with a `javascript:` value as what `href:` takes on an `A` or as `href` on a `Div`, and for the value beside
+    it. It is said once,
     by the element that takes the attribute, as only it knows which parameters it has: `HX-Get` is `hx: Hx(…)` on a `Div`
     and refused on a `Col`, which takes no htmx attributes. `Attribute`'s init and a literal whose element the lint does
-    not read say what the name is in lowercase and name no parameter, but for a `data-*` or an `hx-on*`, which every
-    element that takes `attributes:` refuses alike; that is what `check()` returns where a `KitRefusal` holds the attribute
+    not read say in one step what every element answers alike: of a `data-*`, an `hx-on*`, `srcDoc` and a name each element
+    types, as `className`. Of any other that some element refuses they say the name in lowercase, and that the element says
+    what to write there, as elements differ: a `Col` takes no `aria:` and no `hx:`, and an event handler is told of `hx:`
+    where that is taken (`aNameIsToldInTwoStepsOnlyWhereElementsDifferInIt`); that is what `check()` returns where a `KitRefusal` holds the attribute
     (53). Which attribute a name stands for is looked up, never put together: the name without its "-", ":" and capitals
     is the key (`attributeNameKey`) of one name in `knownAttributeNames`, which the generator takes from the HTML index
     with its event handlers, ARIA's states and properties, htmx's reference, what an element's row types and the
@@ -260,8 +263,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     found is not guessed: the refusal says what the parser makes of it and that TypedHTML does not know that, and, but on
     an element of HTML's, that a name of SVG's in two words has a spelling of its own, as SVG's names with a "-" are in no
     pinned page. The event of an `hx-on*` is looked up so too, among the HTML index's and htmx's, for the listener its
-    refusal writes out; one with a capital that neither has may be a browser's own, in lowercase then, or the page's, so
-    the refusal says both and writes out none. `theFixOfANameWithACapitalIsOneItsElementTakes` follows each fix on each
+    refusal writes out; one with a capital that neither has may be a browser's own, in lowercase then as most are, or the page's, so
+    the refusal says both and writes out none. As the "-" is left out of an event's key too, one the page fires itself as
+    `drag-end` is taken for the browser's `dragend`. `theFixOfANameWithACapitalIsOneItsElementTakes` follows each fix on each
     element, and holds that a name to write is one that is known.
     A capital is refused on SVG's elements too, its fix the name in
     lowercase: the tokenizer lowers every attribute name and gives an SVG element's back its capitals (parsing.html,
@@ -1496,7 +1500,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     it), under `xlink:href` and under `hx-replace-url`. `dataset:` refuses it under `hx-replace-url`,
     which htmx reads as `data-hx-replace-url` too; the other names htmx reads there are refused whole (27); and
     `attributes:` refuses it under `data-hx-replace-url`, whose own refusal would lead to `dataset:`. An attribute has one
-    refusal: under a name that is refused, the value is not judged, as it is where the fix leads. `Raw`
+    refusal: under a name that is refused, the value is not judged, as it is where the fix leads, but for a name with a
+    capital, whose refusal says both (28). `Raw`
     is the site's own markup (10). A literal is refused by `typedhtml-lint` (40) with the same words.
 
     **Asking before the page is built**: a page that wants to show something else for such an address judges the text

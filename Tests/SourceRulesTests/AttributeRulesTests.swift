@@ -68,7 +68,7 @@ private func lowered(_ name: String, to fix: String) -> String {
   ),
   (
     "Div", "dataHxPost",
-    "Div's attributes give dataHxPost, which htmx reads as hx-post: pass it as hx: Hx(…)"
+    "Div's attributes give dataHxPost, which stands for data-hx-post, which htmx reads as hx-post: pass it as hx: Hx(…)"
   ),
   (
     "SVG", "viewBox",
@@ -78,7 +78,19 @@ private func lowered(_ name: String, to fix: String) -> String {
     "SVG", "ViewBox",
     "SVG's attributes give ViewBox, which the HTML parser reads as SVG's viewBox: pass it as viewBox:"
   ),
+  (
+    "SVG", "view-Box",
+    "SVG's attributes give view-Box, which stands for SVG's viewBox: pass it as viewBox:"
+  ),
   ("Path", "viewBox", lowered("viewBox", to: "\"viewbox\"")),
+  (
+    "Div", "on-Click",
+    "Div's attributes give on-Click, which stands for onclick, an event handler, which runs inline script: use htmx (hx:) or a Script file"
+  ),
+  (
+    "Div", "src-Doc",
+    "Div's attributes give src-Doc, which stands for srcdoc, a whole document, whose markup and scripts the browser runs: serve the document as a page of its own and give its address, as Iframe(src:)"
+  ),
   (
     "Label", "htmlFor",
     "Label's attributes give htmlFor, which TypedHTML decides for Label: pass it as for:"
@@ -142,10 +154,10 @@ func aNameWithACapitalIsRefusedByWhatItsElementSaysOfIt(
 /// With no element known, no fix is a parameter, which an element may lack; the name that some element refuses says that
 /// this is still to come.
 @Test(arguments: [
-  ("pathLength", "pathlength"), ("xlinkHref", "xlink:href"), ("className", "class"),
+  ("pathLength", "pathlength"), ("xlinkHref", "xlink:href"), ("hxGet", "hx-get"),
   ("aria-Label", "aria-label"), ("ariaLabelledBy", "aria-labelledby"),
   ("ariaValueNow", "aria-valuenow"), ("onClick", "onclick"), ("strokeWidth", "stroke-width"),
-  ("hx-pushUrl", "hx-push-url"), ("dataHxGet", "data-hx-get"), ("data-userId", "data-userid"),
+  ("hx-pushUrl", "hx-push-url"),
 ])
 func aNameWithACapitalForNoElementIsRefusedNamingNoParameter(name: String, fix: String) {
   let taken = ["pathlength", "xlink:href"].contains(fix)
@@ -167,21 +179,65 @@ func aNameNotKnownIsNotGuessedForNoElement(name: String, lowercase: String, end:
       == unknown(name, as: lowercase, onSVG: true) + end)
 }
 
-/// A `data-*` or an `hx-on*` is refused by every element that takes `attributes:`, in the words it has in lowercase.
+/// A name that every element refuses with one fix is given it with no element read too.
 @Test(arguments: [
   (
     "dataUserId",
-    "pass it as dataset: [DataAttribute(name:value:)], under a name of lowercase ASCII letters, digits, \"-\", \"_\" or \".\" after data-, which begins with no other data-"
+    ": pass it as dataset: [DataAttribute(name:value:)], under a name of lowercase ASCII letters, digits, \"-\", \"_\" or \".\" after data-, which begins with no other data-"
   ),
   (
+    "data-userId",
+    ": pass it as dataset: [DataAttribute(name:value:)], under a name of lowercase ASCII letters, digits, \"-\", \"_\" or \".\" after data-, which begins with no other data-"
+  ),
+  (
+    "dataHxGet",
+    ", which stands for data-hx-get, which htmx reads as hx-get: pass it as hx: Hx(…)"
+  ),
+  ("className", ", which TypedHTML decides for every element: pass it as class:"),
+  (
     "data-hx-On:Click",
-    "use a Script file, which adds the listener: addEventListener(\"click\", …)"
+    ", which htmx reads as hx-on:click, an event handler, which runs inline script: use a Script file, which adds the listener: addEventListener(\"click\", …)"
+  ),
+  (
+    "hxOnClick",
+    ", which stands for hx-on:click, an event handler, which runs inline script: use a Script file, which adds the listener: addEventListener(\"click\", …)"
   ),
 ])
-func aNameOfAFamilyIsRefusedForNoElementAsInLowercase(name: String, fix: String) {
-  let text = attributeNameRefusal(name, value: nil, element: nil)?.withValue ?? "\(name) passes"
-  #expect(text.hasPrefix("an element's attributes give \(name)"), "\(text)")
-  #expect(text.hasSuffix(": " + fix), "\(text)")
+func aNameEveryElementRefusesAlikeIsRefusedSoForNoElement(name: String, rest: String) {
+  #expect(
+    attributeNameRefusal(name, value: nil, element: nil)?.withValue
+      == "an element's attributes give \(name)\(rest)")
+}
+
+/// Of each name known, with a capital: what is said with no element read is what each element says, and a name told in
+/// two steps, first in lowercase, is one of which elements differ. Of a `data-hx-*` the elements that take no `hx:`
+/// differ, and the name is told as the lowercase one is, as every element refuses it.
+@Test func aNameIsToldInTwoStepsOnlyWhereElementsDifferInIt() {
+  let elements = typedAttributes.keys.sorted()
+  var (alike, inSteps) = (0, 0)
+  for known in Set(knownAttributeNames.values).sorted() + ["data-user-id", "data-hx-ext"] {
+    let name = raised(known)
+    let said = Set(
+      elements.map { element -> String? in
+        let text = attributeNameRefusal(name, value: nil, element: element)?.withValue
+        return text?.hasPrefix("Attribute name ") == true
+          ? nil
+          : text?.replacing("\(element)'s attributes give", with: "an element's attributes give")
+            .replacing(
+              "TypedHTML decides for \(element):", with: "TypedHTML decides for every element:")
+      })
+    let text = attributeNameRefusal(name, value: nil, element: nil)?.withValue ?? ""
+    if text.hasPrefix("Attribute name ") {
+      inSteps += 1
+      let oneAnswer = said.count == 1 ? said.first ?? nil : nil
+      #expect(oneAnswer == nil, "\(name) is told in two steps: \(text)")
+    } else {
+      alike += 1
+      #expect(said == [text], "\(name)")
+    }
+  }
+  #expect(alike >= 5)
+  #expect(inSteps > 100)
 }
 
 /// The name in lowercase is the attribute a browser reads, where the property of the DOM, or the name by which a library
@@ -214,24 +270,47 @@ func aNameNotKnownIsNotGuessed(element: String, name: String, lowercase: String)
       == unknown(name, as: lowercase, onSVG: ["Path", "SVG"].contains(element)))
 }
 
-/// The value is refused at once with the name: put right alone, the name would be refused again for it.
-@Test(arguments: [
-  ("Div", "HRef", "Div's attributes give HRef, to be written href,"),
-  (nil, "HRef", "an element's attributes give HRef, to be written href,"),
-  ("G", "xlinkHref", "G's attributes give xlinkHref, to be written xlink:href,"),
-  (
-    "Div", "data-HX-Replace-Url",
-    "Div's attributes give data-HX-Replace-Url, to be written data-hx-replace-url, which htmx reads as hx-replace-url,"
-  ),
-])
+/// The value is refused at once with the name: put right alone, the name would be refused again for it, by the element or
+/// by the parameter that it is told to use.
+@Test(
+  arguments: [
+    ("Div", "HRef", lowered("HRef", to: "\"href\"")),
+    (
+      nil, "HRef",
+      lowered("HRef", to: "\"href\"")
+        + "; an element that refuses it in lowercase too says what to write there"
+    ),
+    ("G", "xlinkHref", lowered("xlinkHref", to: "\"xlink:href\"")),
+    ("A", "HRef", "A's attributes give HRef, which TypedHTML decides for A: pass it as href:"),
+    ("Img", "Src", "Img's attributes give Src, which TypedHTML decides for Img: pass it as src:"),
+    (
+      "Form", "Action",
+      "Form's attributes give Action, which TypedHTML decides for Form: pass it as action:"
+    ),
+    ("Div", "HX-Get", "Div's attributes give HX-Get: pass it as hx: Hx(…)"),
+    (
+      "Div", "data-HX-Replace-Url",
+      "Div's attributes give data-HX-Replace-Url: pass it as dataset: [DataAttribute(name: \"hx-replace-url\", value: …)]"
+    ),
+  ] as [(String?, String, String)])
 func aNameWithACapitalIsRefusedForTheValueOfTheAttributeItStandsFor(
-  element: String?, name: String, given: String
+  element: String?, name: String, rule: String
 ) {
   let refusal = { (value: String) in
     attributeNameRefusal(name, value: value, element: element)?.withValue ?? "\(name) passes"
   }
-  #expect(refusal("javascript:x").hasPrefix("\(given) \"javascript:x\": a browser runs"))
-  #expect(!refusal("/x").contains("a browser runs"))
+  #expect(
+    refusal("javascript:x")
+      == rule
+      + "; the value is refused too, \"javascript:x\": a browser runs a javascript: address as script in the page: judge an address from data before giving it to the attribute, letting pass the schemes the page means (https:, http:, mailto:), and leave the attribute out otherwise; what a click runs goes in a Script file"
+  )
+  #expect(refusal("/x") == rule)
+}
+
+/// A value that no address is stays unjudged, whatever it begins with.
+@Test func aNameWithACapitalOfNoAddressIsNotJudgedByItsValue() {
+  let text = attributeNameRefusal("Title", value: "javascript:x", element: "Div")?.withValue
+  #expect(text == "Div's attributes give Title, which TypedHTML decides for Div: pass it as title:")
 }
 
 /// An event that the HTML index or htmx's reference has is named as it is fired, whichever way `hx-on` writes it.
@@ -259,15 +338,19 @@ func theEventOfHxOnIsNamedAsItIsFired(name: String, event: String) {
 @Test(arguments: [
   (
     "hx-on:PointerDown",
-    "a browser's own events are named in lowercase, as \"pointerdown\", and one that the page fires itself keeps its name"
+    "by the event's own name: most of a browser's are in lowercase, where this one would be \"pointerdown\", a few are not, as webkitTransitionEnd, and one that the page fires itself keeps its name"
   ),
   (
     "hxOnTouchStart",
-    "a browser's own events are named in lowercase, as \"touchstart\", and one that the page fires itself keeps its name"
+    "by the event's own name: most of a browser's are in lowercase, where this one would be \"touchstart\", a few are not, as webkitTransitionEnd, and one that the page fires itself keeps its name"
   ),
   (
     "hx-on:showMessage",
-    "a browser's own events are named in lowercase, as \"showmessage\", and one that the page fires itself keeps its name"
+    "by the event's own name: most of a browser's are in lowercase, where this one would be \"showmessage\", a few are not, as webkitTransitionEnd, and one that the page fires itself keeps its name"
+  ),
+  (
+    "hx-on:webkitAnimationEnd",
+    "by the event's own name: most of a browser's are in lowercase, where this one would be \"webkitanimationend\", a few are not, as webkitTransitionEnd, and one that the page fires itself keeps its name"
   ),
   (
     "hx-on:HTMX:sseMessage",

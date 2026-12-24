@@ -256,7 +256,7 @@ func aDataAttributeThatDatasetRefusesIsToldWhatIsTaken(name: StaticString, fix: 
     missingRefusal(
       link, line: line,
       holding:
-        "G's attributes give xlinkHref, to be written xlink:href, \"javascript:x\": a browser"
+        "write it as \"xlink:href\"; the value is refused too, \"javascript:x\": a browser"
     ) == nil)
   #expect(link.render().html == "<g></g>")
 }
