@@ -901,7 +901,11 @@ func aDatasetItemHtmxReadsIsRefused(expression: String, want: String) {
     ),
     (
       "TypedHTML.Attribute(name: \"ping\", value: \"/a javascript:x\")",
-      attributeRefusal("ping", value: "/a javascript:x", element: nil)
+      // Written out, as no other row holds the words for an element that is not read.
+      RefusalText(
+        "an element's attributes give ping", .escaped("/a javascript:x"),
+        ": a browser runs a javascript: address as script in the page: judge an address from data before giving it to the attribute, letting pass the schemes the page means (https:, http:, mailto:), and leave the attribute out otherwise; what a click runs goes in a Script file"
+      )
     ),
     (
       "A(attributes: [Attribute(name: \"href\", value: \"javascript:x\")], children: [\"x\"])",
