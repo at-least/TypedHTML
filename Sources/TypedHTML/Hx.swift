@@ -692,6 +692,10 @@ public struct HxTrigger: Sendable {
         selector != .inherit,
         "HxTrigger from: .inherit names what an ancestor's list names, so it stands only in include, indicator or disabledElt"
       )
+      found.require(
+        selector != .this,
+        "HxTrigger from: .this is to htmx an element named this, and the trigger never fires: \(leaveFromOut)"
+      )
       selector.check(in: .triggerSource, into: &found)
       if let written = selector.parts.selector, selector.css?.holdsHtmxsMarks != true {
         checkModifier(written, into: &found)

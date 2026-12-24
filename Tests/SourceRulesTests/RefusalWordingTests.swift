@@ -80,6 +80,9 @@ private let heldElsewhere: [String: (file: String, test: String)] = [
   "leave from: out, as a trigger listens on its own element": (
     "Tests/AcceptanceTests/HxTests.swift", "aTriggersSourceStartingWithAnHtmxKeywordIsRefused"
   ),
+  "HxTrigger from: .this is to htmx an element named this, and the trigger never fires: …": (
+    "Tests/AcceptanceTests/HxTests.swift", "aTriggerFromThisIsRefusedAndLeftOut"
+  ),
   ": use .windowTop or .windowBottom": (
     "Tests/AcceptanceTests/HxTests.swift", "aSelectorOfASwapStartingWithAnHtmxKeywordIsRefused"
   ),

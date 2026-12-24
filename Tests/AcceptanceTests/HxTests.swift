@@ -179,6 +179,17 @@ func aTriggersSourceStartingWithAnHtmxKeywordIsRefused(keyword: String, fix: Str
   }
 }
 
+/// htmx looks for an element named this, finds none and never fires.
+@Test func aTriggerFromThisIsRefusedAndLeftOut() {
+  let line = #line + 1
+  let div = Div(hx: Hx(trigger: [HxTrigger(.click, from: .element(.this))]), children: [])
+  #expect(
+    div.check().map(\.withValue) == [
+      "AcceptanceTests/HxTests.swift:\(line): div: HxTrigger from: .this is to htmx an element named this, and the trigger never fires: leave from: out, as a trigger listens on its own element"
+    ])
+  #expect(div.render().html == "<div></div>")
+}
+
 private let itsOwnCSS =
   ", which is no CSS: give the CSS of the element itself, such as a class or \"main>form\""
 
