@@ -3,8 +3,7 @@
 # it. Of a refusal of the library's own, the text begins after the compiler's "is unavailable: " or "is deprecated: ":
 # what stands before that is an unavailable init's labels, which every new parameter changes. It is the library's own when
 # a message: in Sources is that text; what Swift's own library makes unavailable is the compiler's error, whole. Such a
-# fixture has a second line: "// plain: " with the change that the error makes plain, or "// names no fix: " with the
-# reason. The texts are those of Xcode's compiler, and Swift on Linux words an
+# fixture has the second line decision 45 asks for. The texts are those of Xcode's compiler, and Swift on Linux words an
 # error of its own otherwise in places (decision 65).
 set -euo pipefail
 (($# == 0)) || {
