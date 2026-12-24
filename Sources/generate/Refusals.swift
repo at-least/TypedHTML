@@ -115,6 +115,18 @@ func fieldRefusals(
   }
 }
 
+/// Decision 20: HTML writes an `audio`'s and a `video`'s address as `src`, which their `resource:` takes.
+func sourceRefusals(of typeName: String, parameters: [String]) -> [RefusedInit] {
+  let others = parameters.filter { components(of: $0).type != "MediaResource" }
+  guard others.count < parameters.count else { return [] }
+  return ["URLValue", "String"].map {
+    RefusedInit(
+      parameters: ["src: \($0)"] + others,
+      message:
+        #"\#(typeName) takes its source as resource: write \#(typeName)(resource: .src("…"))"#)
+  }
+}
+
 /// For `P("Hello")` the compiler names the first defaulted parameter's label (`id:`). One argument at least, so that a
 /// call of none still gets the missing parameter's refusal.
 func unlabeledRefusal(of typeName: String, content: String?) -> RefusedInit? {

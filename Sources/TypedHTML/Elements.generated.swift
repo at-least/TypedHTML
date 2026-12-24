@@ -2992,6 +2992,90 @@ public struct Audio: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
+  @available(*, unavailable, message: "Audio takes its source as resource: write Audio(resource: .src(\"…\"))")
+  public init(
+    src: URLValue,
+    crossorigin: Crossorigin? = nil,
+    preload: Preload? = nil,
+    autoplay: Bool = false,
+    loading: Loading? = nil,
+    loop: Bool = false,
+    muted: Bool = false,
+    controls: Bool = false,
+    id: ID? = nil,
+    class: [Class] = [],
+    hidden: Bool = false,
+    lang: LanguageTag? = nil,
+    title: Words? = nil,
+    tabindex: Int? = nil,
+    dir: Dir? = nil,
+    autocapitalize: Autocapitalize? = nil,
+    autocorrect: Bool? = nil,
+    autofocus: Bool = false,
+    contenteditable: Contenteditable? = nil,
+    draggable: Bool? = nil,
+    enterkeyhint: Enterkeyhint? = nil,
+    inert: Bool = false,
+    inputmode: Inputmode? = nil,
+    nonce: String? = nil,
+    popover: Popover? = nil,
+    spellcheck: Bool? = nil,
+    translate: Bool? = nil,
+    role: Role? = nil,
+    aria: ARIA? = nil,
+    hx: Hx? = nil,
+    dataset: [DataAttribute] = [],
+    attributes: [Attribute] = [],
+    tracks: [Track] = [],
+    fallback: [any Phrasing] = [],
+    fileID: StaticString = #fileID,
+    line: UInt = #line
+  ) {
+    fatalError("unavailable")
+  }
+
+  @available(*, unavailable, message: "Audio takes its source as resource: write Audio(resource: .src(\"…\"))")
+  public init(
+    src: String,
+    crossorigin: Crossorigin? = nil,
+    preload: Preload? = nil,
+    autoplay: Bool = false,
+    loading: Loading? = nil,
+    loop: Bool = false,
+    muted: Bool = false,
+    controls: Bool = false,
+    id: ID? = nil,
+    class: [Class] = [],
+    hidden: Bool = false,
+    lang: LanguageTag? = nil,
+    title: Words? = nil,
+    tabindex: Int? = nil,
+    dir: Dir? = nil,
+    autocapitalize: Autocapitalize? = nil,
+    autocorrect: Bool? = nil,
+    autofocus: Bool = false,
+    contenteditable: Contenteditable? = nil,
+    draggable: Bool? = nil,
+    enterkeyhint: Enterkeyhint? = nil,
+    inert: Bool = false,
+    inputmode: Inputmode? = nil,
+    nonce: String? = nil,
+    popover: Popover? = nil,
+    spellcheck: Bool? = nil,
+    translate: Bool? = nil,
+    role: Role? = nil,
+    aria: ARIA? = nil,
+    hx: Hx? = nil,
+    dataset: [DataAttribute] = [],
+    attributes: [Attribute] = [],
+    tracks: [Track] = [],
+    fallback: [any Phrasing] = [],
+    fileID: StaticString = #fileID,
+    line: UInt = #line
+  ) {
+    fatalError("unavailable")
+  }
+
   public func render(into writer: inout HTMLWriter) {
     writer.refuse(storage.refused)
     storage.render(into: &writer)
@@ -31654,7 +31738,7 @@ public struct Span: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "Span takes Phrasing children: put a Flow element beside the Span, or use Span")
+  @available(*, unavailable, message: "Span takes Phrasing children: put a Flow element beside the Span, or, where Flow may stand, write a Div in place of the Span")
   public init(
     id: ID? = nil,
     class: [Class] = [],
@@ -38455,6 +38539,98 @@ public struct Video: Phrasing, WalkedNode {
     attributes: [Attribute] = [],
     resource: MediaResource,
     tracks: [any Node],
+    fallback: [any Phrasing] = [],
+    fileID: StaticString = #fileID,
+    line: UInt = #line
+  ) {
+    fatalError("unavailable")
+  }
+
+  @available(*, unavailable, message: "Video takes its source as resource: write Video(resource: .src(\"…\"))")
+  public init(
+    src: URLValue,
+    crossorigin: Crossorigin? = nil,
+    poster: URLValue? = nil,
+    preload: Preload? = nil,
+    autoplay: Bool = false,
+    playsinline: Bool = false,
+    loading: Loading? = nil,
+    loop: Bool = false,
+    muted: Bool = false,
+    controls: Bool = false,
+    width: Int? = nil,
+    height: Int? = nil,
+    id: ID? = nil,
+    class: [Class] = [],
+    hidden: Bool = false,
+    lang: LanguageTag? = nil,
+    title: Words? = nil,
+    tabindex: Int? = nil,
+    dir: Dir? = nil,
+    autocapitalize: Autocapitalize? = nil,
+    autocorrect: Bool? = nil,
+    autofocus: Bool = false,
+    contenteditable: Contenteditable? = nil,
+    draggable: Bool? = nil,
+    enterkeyhint: Enterkeyhint? = nil,
+    inert: Bool = false,
+    inputmode: Inputmode? = nil,
+    nonce: String? = nil,
+    popover: Popover? = nil,
+    spellcheck: Bool? = nil,
+    translate: Bool? = nil,
+    role: Role? = nil,
+    aria: ARIA? = nil,
+    hx: Hx? = nil,
+    dataset: [DataAttribute] = [],
+    attributes: [Attribute] = [],
+    tracks: [Track] = [],
+    fallback: [any Phrasing] = [],
+    fileID: StaticString = #fileID,
+    line: UInt = #line
+  ) {
+    fatalError("unavailable")
+  }
+
+  @available(*, unavailable, message: "Video takes its source as resource: write Video(resource: .src(\"…\"))")
+  public init(
+    src: String,
+    crossorigin: Crossorigin? = nil,
+    poster: URLValue? = nil,
+    preload: Preload? = nil,
+    autoplay: Bool = false,
+    playsinline: Bool = false,
+    loading: Loading? = nil,
+    loop: Bool = false,
+    muted: Bool = false,
+    controls: Bool = false,
+    width: Int? = nil,
+    height: Int? = nil,
+    id: ID? = nil,
+    class: [Class] = [],
+    hidden: Bool = false,
+    lang: LanguageTag? = nil,
+    title: Words? = nil,
+    tabindex: Int? = nil,
+    dir: Dir? = nil,
+    autocapitalize: Autocapitalize? = nil,
+    autocorrect: Bool? = nil,
+    autofocus: Bool = false,
+    contenteditable: Contenteditable? = nil,
+    draggable: Bool? = nil,
+    enterkeyhint: Enterkeyhint? = nil,
+    inert: Bool = false,
+    inputmode: Inputmode? = nil,
+    nonce: String? = nil,
+    popover: Popover? = nil,
+    spellcheck: Bool? = nil,
+    translate: Bool? = nil,
+    role: Role? = nil,
+    aria: ARIA? = nil,
+    hx: Hx? = nil,
+    dataset: [DataAttribute] = [],
+    attributes: [Attribute] = [],
+    tracks: [Track] = [],
     fallback: [any Phrasing] = [],
     fileID: StaticString = #fileID,
     line: UInt = #line

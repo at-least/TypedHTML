@@ -45,9 +45,10 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
    element type … 'any Phrasing'").
 5. **A refusal names its fix.** Where the compiler's own words do not, an `@available(*, unavailable, message:)`
    overload says it: `P(children:)` given flow content reports "P takes Phrasing children: put a Flow element beside
-   the P, or use Span", with the valid calls unaffected. An element that stands only in a parent's field has an
-   unavailable `Flow` conformance saying where it goes (decision 18). Decision 45 makes it a rule for every common
-   mistake.
+   the P, or use Span", with the valid calls unaffected. It never names what was written: a `Span`'s says to write a
+   `Div` in place of the `Span`, where flow may stand (`noRefusalOfAnElementNamesTheElementItselfAsTheFix`). An
+   element that stands only in a parent's field has an unavailable `Flow` conformance saying where it goes (decision
+   18). Decision 45 makes it a rule for every common mistake.
 6. **Attribute values are typed.** An enumerated attribute is an enum with no string conversion (`InputType.email`);
    an id is `ID`, and an attribute that refers to an element (`for`, `aria-describedby`, `form`, `list`, htmx's
    targets) takes `ID`, never `String`, so a reference and its target are spelled by one value. An element ARIA in
@@ -874,9 +875,10 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
       another kind of node (`[any Node]` for `[Li]`, `any Node` for `Summary`) and flow content in one of phrasing
       and headings; an init without each required parameter, naming how one is written (a `String` one excepted: the
       compiler's "missing argument for parameter 'text'" names it plainly; a type with no phrase stops the
-      generator); and one unlabeled `any Node` or more (not none, which would catch a call of no arguments first),
-      as `P("Hello")` and `Button("Save")` drew "missing argument label 'id:'" and "'command:'", the first defaulted
-      label, which sent the agent the wrong way. A not-flow conformance
+      generator); `src:` on `Audio` and `Video`, HTML's own name for what their `resource:` takes (20), a `URLValue` or
+      a `String`, which drew "extra argument 'src' in call"; and one unlabeled `any Node` or more (not none, which
+      would catch a call of no arguments first), as `P("Hello")` and `Button("Save")` drew "missing argument label
+      'id:'" and "'command:'", the first defaulted label, which sent the agent the wrong way. A not-flow conformance
       names the parent's field (`Tr(cells:)`, `Dl(groups: .divs)`).
     - An enum a literal is written for has an unavailable literal conformance naming its cases: each keyword enum
       (generated) and `Role`, `Alt`, `ButtonCommand`, `Paint`, `PreserveAspectRatio`, `SVGAlignment`, `SVGMeetOrSlice`,

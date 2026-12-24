@@ -354,6 +354,7 @@ struct Emitter {
     if case .fields(let fields) = content {
       refusals += try fieldRefusals(
         of: typeName, parameters: parameters, fields: fields, elementKinds: elementKinds)
+      refusals += sourceRefusals(of: typeName, parameters: parameters)
       contentParameter = fields.count == 1 ? parameters.last : nil
     }
     if let unlabeled = unlabeledRefusal(of: typeName, content: contentParameter) {
@@ -366,7 +367,9 @@ struct Emitter {
             "children: [any Flow]"
           ],
           message:
-            "\(typeName) takes Phrasing children: put a Flow element beside the \(typeName), or use \(fix)"
+            "\(typeName) takes Phrasing children: put a Flow element beside the \(typeName), or"
+            + (fix == typeName
+              ? ", where Flow may stand, write a Div in place of the \(typeName)" : " use \(fix)")
         ))
     }
     for refusal in refusals {
