@@ -263,13 +263,13 @@ func aLineEndsAtACarriageReturnToo(end: String) {
   #expect(read(ended) == read(sourceOfManyLines))
 }
 
-/// `lex` on a thread of 512 KB, the stack of a Mac's secondary threads.
-private func lexOnASmallStack(_ source: String) -> [Token] {
-  let result = Mutex<[Token]>([])
+/// What `work` gives on a thread of 512 KB, the stack of a Mac's secondary threads.
+func onASmallStack<Value: Sendable>(_ work: @escaping @Sendable () -> [Value]) -> [Value] {
+  let result = Mutex<[Value]>([])
   let done = DispatchSemaphore(value: 0)
   let thread = Thread {
-    let tokens = lex(source)
-    result.withLock { $0 = tokens }
+    let values = work()
+    result.withLock { $0 = values }
     done.signal()
   }
   thread.stackSize = 512 * 1024
@@ -283,12 +283,12 @@ private let nested = 100_000
 /// A string in an interpolation of a string, and so on, takes no stack for each: an interpolation nothing closes, and
 /// one closed after all the rest.
 @Test func stringsInOneAnotherTakeNoStack() throws {
-  let unclosed = lexOnASmallStack(String(repeating: "\"\\(", count: nested))
+  let unclosed = onASmallStack { lex(String(repeating: "\"\\(", count: nested)) }
   #expect(unclosed.count == nested)
   #expect(unclosed.allSatisfy { $0.kind == .string })
   let source =
     String(repeating: "\"\\(", count: nested) + "x" + String(repeating: ")\"", count: nested)
-  let closed = lexOnASmallStack(source + " y")
+  let closed = onASmallStack { lex(source + " y") }
   #expect(closed.count == nested + 2)
   #expect(closed.first?.written == source)
   #expect(closed[nested - 1].written == "\"\\(x)\"")

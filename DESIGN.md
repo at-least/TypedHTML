@@ -1346,7 +1346,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     stored properties, variables, results, casts, through a typealias, a tuple, an optional, a dictionary's values), and
     `ClassReader` follows them to each literal. The worst it can do is to take a `String` for a class, as the one
     refused has no line to name it by and must be written otherwise, so a place the declarations leave open is meant to
-    pass (36), and a class there is missed; README.md gives the common ones. So a parameter is known by the function it
+    pass (36), as is one whose type nests past `deepestType`, which no source written by hand does, and a class there is missed; README.md gives the common ones. So a parameter is known by the function it
     is of, and a method's by its type too, where its label alone would make every other function's `tone: "…"` a class
     once one is declared `tone: Class`; a property is known in the whole of its type, a file's own variable in the whole
     file, a parameter in its function's body, a local variable from its declaration to the end of the body it stands in,

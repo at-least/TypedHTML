@@ -269,6 +269,26 @@ private func consumerLint(_ source: String, target: Bool = true, kit: String? = 
   ).findings
 }
 
+/// The reader of the types by which a class's place is told goes no deeper than `deepestType`, on a thread of any stack
+/// and in a time that grows as the source does; a type of fewer is read.
+@Test(arguments: ["[", "(", "Set<"])
+func aTypeOfAnyDepthIsReadOnASmallStack(open: String) {
+  let source = "let a: " + String(repeating: open, count: 20_000)
+  #expect(onASmallStack { consumerLint(source) } == [])
+  let growth = Growth(
+    from: 100, of: { "let a: " + String(repeating: open, count: $0) },
+    walk: { #expect(consumerLint($0) == []) })
+  #expect(growth.isLinear, "\(growth)")
+}
+
+@Test func aClassInATypeOfSeveralIsStillRead() {
+  let open = String(repeating: "[", count: 12)
+  let close = String(repeating: "]", count: 12)
+  let found = consumerLint("let a: \(open)Class\(close) = \(open)\"gone\"\(close)\n")
+  #expect(found.count == 1, "\(found)")
+  #expect(found.first?.hasPrefix("Page.swift:1: error: Class \"gone\": no selector of") == true)
+}
+
 /// A source saved with Windows' line ends, or with a `\r` alone, is refused what it is refused with `\n`: a literal in
 /// `"""` is of several lines, whose text no rule reads as one line's, and a comment hides nothing below it.
 @Test(arguments: ["\n", "\r\n", "\r"])

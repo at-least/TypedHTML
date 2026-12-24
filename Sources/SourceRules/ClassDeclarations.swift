@@ -23,7 +23,12 @@ enum ClassShape: Hashable, Sendable {
   }
 }
 
-/// Reads the type that starts at a token, and stops at the first token that is no part of it.
+/// How many types may stand one in another where a class's place is read: `[Class]` is of two. A type written by hand is
+/// of a few, and one of more is not read, so its place passes as one whose type the sources do not settle: the reader
+/// calls itself for each, and each "[" of a source is read as the start of one.
+private let deepestType = 16
+
+/// Reads the type that starts at a token, and stops at the first token that is no part of it, or past `deepestType`.
 private struct TypeReader {
   let tokens: [Token]
   /// `nil` while the names are gathered: a type then has the shape `.named`.
@@ -32,6 +37,10 @@ private struct TypeReader {
   private(set) var isVariadic = false
   /// What is left of the mark at `position`, as the lexer reads `>?` as one; `nil` where no mark stands there.
   private var rest: Substring?
+  /// Of how many types the one now read is a part.
+  private var depth = 0
+  /// Met one deeper than `deepestType`: the whole type is given up, at the token reached.
+  private var isTooDeep = false
 
   init(tokens: [Token], at position: Int, names: [String: ClassShape]?) {
     self.tokens = tokens
@@ -59,6 +68,10 @@ private struct TypeReader {
   }
 
   mutating func read() -> ClassShape {
+    if depth == deepestType { isTooDeep = true }
+    if isTooDeep { return .other }
+    depth += 1
+    defer { depth -= 1 }
     while let word {
       if let next = endOfAttribute(at: position, in: tokens) {
         advance(to: next)
@@ -89,7 +102,7 @@ private struct TypeReader {
 
   private mutating func readParts() -> ClassShape {
     var parts: [ClassShape] = []
-    while position < tokens.count, !take(")") {
+    while !isTooDeep, position < tokens.count, !take(")") {
       let start = position
       while let word, position + 1 < tokens.count,
         tokens[position + 1].kind == .word || tokens[position + 1].code == ":",
@@ -113,7 +126,7 @@ private struct TypeReader {
     while true {
       if take("<") {
         arguments = []
-        while position < tokens.count, !take(">") {
+        while !isTooDeep, position < tokens.count, !take(">") {
           let start = position
           arguments.append(read())
           _ = take(",")
