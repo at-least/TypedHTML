@@ -10,7 +10,7 @@ public struct Attribute: Sendable {
   public init(
     name: StaticString, value: String?, fileID: StaticString = #fileID, line: UInt = #line
   ) {
-    refused = attributeNameRefusal(name.description, element: nil).map {
+    refused = attributeNameRefusal(name.description, value: value, element: nil).map {
       Refused(site: CallSite(fileID: fileID, line: line), text: $0)
     }
     self.name = name
@@ -96,7 +96,9 @@ func checkUntyped(
     var refusals = Refusals(found.site)
     // One refusal of a name: where it is refused as written, no other rule reads it.
     if let refused = attribute.refused {
-      let text = attributeNameRefusal(name, element: element.description) ?? refused.text
+      let text =
+        attributeNameRefusal(name, value: attribute.value, element: element.description)
+        ?? refused.text
       refusals.add([Refused(site: refused.site, text: text)])
     }
     refusals.require(

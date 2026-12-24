@@ -242,21 +242,32 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     Col takes no htmx attributes`, and for role and `aria-*` the reason the generator writes per element, ARIA in HTML's
     for HTML's and the subset's for SVG's (30). An element that takes `aria:` and no `role:` (`Body`, 25) has `role` in its
     own row, whose fix is to leave it out. A name with a capital
-    is judged by the attribute it stands for, in lowercase or as `className` stands for `class` and `fillRule` for
-    `fill-rule`, and where the element refuses that too the refusal is that one, of the name as written, so that no fix
-    leads to a second refusal: `onClick` is refused as an event handler. It is said once, by the element that takes the
-    attribute, as only it knows which parameters it has: `HX-Get` is `hx: Hx(…)` on a `Div` and refused on a `Col`, which
-    takes no htmx attributes. `Attribute`'s init and a literal whose element the lint does not read say what the name is in
-    lowercase and name no parameter; that is what `check()` returns where a `KitRefusal` holds the attribute (53). Which
-    attribute a name stands for is `nameMeant`'s, by the names browsers read, which the generator takes from the HTML index
-    and from parsing.html's tables: SVG's names with a "-" are in no pinned page, so one of an SVG element that is not in
-    those tables is given a "-" before each capital, a rule that holds as SVG writes a name of two words in one of the two
-    ways (`theFixOfANameWithACapitalIsOneItsElementTakes` follows each fix on each element).
+    is judged as the attribute it stands for, its value with it, and where the element refuses that too the refusal is
+    that one, of the name as written, so that no fix leads to a second refusal: `onClick` is refused as an event handler,
+    and `HRef` with a `javascript:` value for the value, in words that say how the name is to be written. It is said once,
+    by the element that takes the attribute, as only it knows which parameters it has: `HX-Get` is `hx: Hx(…)` on a `Div`
+    and refused on a `Col`, which takes no htmx attributes. `Attribute`'s init and a literal whose element the lint does
+    not read say what the name is in lowercase and name no parameter, but for a `data-*` or an `hx-on*`, which every
+    element that takes `attributes:` refuses alike; that is what `check()` returns where a `KitRefusal` holds the attribute
+    (53). Which attribute a name stands for is looked up, never put together: the name without its "-", ":" and capitals
+    is the key (`attributeNameKey`) of one name in `knownAttributeNames`, which the generator takes from the HTML index
+    with its event handlers, ARIA's states and properties, htmx's reference, what an element's row types and the
+    parser's own tables (parsing.html). A "-" before each capital was a rule tried, and sent `ariaLabelledBy` to
+    `aria-labelled-by` and `strokeLineCap` to `stroke-line-cap`, which pass and which no browser reads. No two of the
+    names have one key today, and the generator stops where two come to have one. By hand are the properties whose
+    attribute has another name: `className`, `htmlFor`, and those that begin with `default`, each on the elements that have
+    it alone, as `defaultValue` is an `Input`'s `value`, a `Textarea`'s text and nothing on a `Div`. A name that is not
+    found is not guessed: the refusal says what the parser makes of it and that TypedHTML does not know that, and, but on
+    an element of HTML's, that a name of SVG's in two words has a spelling of its own, as SVG's names with a "-" are in no
+    pinned page. The event of an `hx-on*` is looked up so too, among the HTML index's and htmx's, for the listener its
+    refusal writes out; one with a capital that neither has may be a browser's own, in lowercase then, or the page's, so
+    the refusal says both and writes out none. `theFixOfANameWithACapitalIsOneItsElementTakes` follows each fix on each
+    element, and holds that a name to write is one that is known.
     A capital is refused on SVG's elements too, its fix the name in
     lowercase: the tokenizer lowers every attribute name and gives an SVG element's back its capitals (parsing.html,
     "adjust SVG attributes"), so the lowercase spelling is the same attribute and the one way; an SVG element compares
     its typed names without case, so `preserveaspectratio` on an `SVG` is refused naming `preserveAspectRatio:`. Accepting
-    SVG's own capitals instead would need that table pinned and give each such name two spellings. `dataset:
+    SVG's own capitals instead would give each such name two spellings. `dataset:
     [DataAttribute]` writes `data-*`; not `data:`, the name of `object`'s own `data` attribute, and refused when htmx
     would read it as an `Hx` attribute (`data-hx-post`). A run-time refusal, not a compile error, as a literal's text is not
     checked at compile time without a macro (32): `check()` returns it in the page's test, and the render leaves out an

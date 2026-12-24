@@ -41,7 +41,8 @@ and is not here; its refusal says how an item names a file. What an item says of
   computed, which the page check's name rule follows (decision 42).
 - `syntax.html` and `parsing.html`: the raw text elements and the tokenizer, which the page check's reading of a
   `Raw`'s ids and of its labels' `for` (decision 42) approximates (decision 36); and the attributes the parser adjusts,
-  which the generator reads for the refusal of a name with a capital (decision 28).
+  which the generator reads for the refusal of a name with a capital (decision 28), beside the names of `indices.html`,
+  its event handlers and its events, of `wai-aria-1.2.html` and of `htmx/reference.html`, its events with them.
 - `browsing-the-web.html`: a URL's indicated part, for an `href` of `#id` (decision 36); `url.html`,
   percent-decoding, for the same, and the basic URL parser, by which a `javascript:` URL is told (decision 67).
 - `interaction.html`: `hidden` and inert subtrees and what is disabled, which take no focus (decision 36);

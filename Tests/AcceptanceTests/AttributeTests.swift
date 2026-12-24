@@ -244,8 +244,21 @@ func aDataAttributeThatDatasetRefusesIsToldWhatIsTaken(name: StaticString, fix: 
 @Test func anAttributeNameWithACapitalIsRefusedAndLeftOut() {
   let line = #line + 1
   let div = Div(attributes: [Attribute(name: "xData", value: nil)], children: [])
-  #expect(missingRefusal(div, line: line, holding: "write it as \"xdata\"") == nil)
+  #expect(missingRefusal(div, line: line, holding: "reads this one as \"xdata\"") == nil)
   #expect(div.render().html == "<div></div>")
+}
+
+/// A name with a capital is judged as the attribute it stands for, and its value with it.
+@Test func aScriptURLUnderANameWithACapitalIsRefusedForItsValue() {
+  let line = #line + 1
+  let link = G(attributes: [Attribute(name: "xlinkHref", value: "javascript:x")], children: [])
+  #expect(
+    missingRefusal(
+      link, line: line,
+      holding:
+        "G's attributes give xlinkHref, to be written xlink:href, \"javascript:x\": a browser"
+    ) == nil)
+  #expect(link.render().html == "<g></g>")
 }
 
 /// Judged for the element that takes it, and once: what the name's init says for no element is not said beside it.

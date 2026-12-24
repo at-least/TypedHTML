@@ -112,6 +112,7 @@ func generate(_ inputs: Inputs) throws -> Generation {
   let svg = try SVGEmitter(elements: svgElements)
   let elementsSource = try emitter.source
   let literalSources = inputs.librarySources + [elementsSource, aria.source, svg.source]
+  let htmx = try htmxNames(in: inputs.htmxReference)
   let files = [
     GeneratedFile(
       path: elementsGeneratedPath, source: elementsSource,
@@ -138,12 +139,14 @@ func generate(_ inputs: Inputs) throws -> Generation {
       report: "wrote \(elementNamesPath)"),
     GeneratedFile(
       path: attributeNamesPath,
-      source: attributeNamesSource(
+      source: try attributeNamesSource(
         rows: emitter.typedAttributesRows + svg.typedAttributesRows,
         htmlGlobals: emitter.htmlGlobals, svgGlobals: svg.svgGlobals,
         urls: spec.attributeRows.filter { [.url, .urls].contains($0.kind) }.map(\.name),
-        read: try spec.attributeRows.map(\.name) + namesTheParserAdjusts(in: inputs.parsing),
-        eventHandlers: try eventHandlerNames(in: inputs.indices)),
+        known: spec.attributeRows.map(\.name) + namesTheParserAdjusts(in: inputs.parsing)
+          + eventHandlerNames(in: inputs.indices) + aria.properties.map(\.name) + ["role"]
+          + htmx.attributes,
+        browserEvents: browserEventNames(in: inputs.indices), htmxEvents: htmx.events),
       report: "wrote \(attributeNamesPath)"),
   ]
   return Generation(files: files, notes: notes(spec))

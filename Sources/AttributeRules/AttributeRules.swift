@@ -86,21 +86,20 @@ package func urlRefusal(_ value: String) -> RefusalText? {
     ) : nil
 }
 
-/// Decision 67: the same of an attribute no parameter writes, given through `attributes:`.
-private func attributeURLRefusal(_ name: String, value: String, element: String?) -> RefusalText? {
+/// Decision 67: the same of an attribute no parameter writes, given through `attributes:`. `given` begins the refusal.
+private func attributeURLRefusal(_ name: String, value: String, given: String) -> RefusalText? {
   guard urlAttributeNames.contains(name) || urlAttributesOutsideTheIndex.contains(name),
     isScriptURL(value.utf8)
       || name == "ping"
         && value.utf8.split(whereSeparator: isASCIIWhitespace).contains(where: isScriptURL)
   else { return nil }
-  return scriptURLRefusal("\(whose(element, "attributes")) give \(name)", value)
+  return scriptURLRefusal(given, value)
 }
 
-/// Decision 67: the same of the one name that htmx reads as a URL under `data-` and that `datasetRule` lets pass. `given`
-/// begins the refusal.
+/// Decision 67: the same of the one name that htmx reads as a URL under `data-` and that `datasetRule` lets pass.
 private func dataURLRefusal(_ name: String, value: String, given: String) -> RefusalText? {
   guard name == replaceURLName, isScriptURL(value.utf8) else { return nil }
-  return scriptURLRefusal("\(given) data-\(name), which htmx reads as \(name),", value)
+  return scriptURLRefusal("\(given), which htmx reads as \(name),", value)
 }
 
 private func whose(_ element: String?, _ list: String) -> String {
@@ -134,7 +133,12 @@ private func isScriptURL(_ url: some Sequence<UInt8>) -> Bool {
 
 /// Decision 61: an attribute's name is a `StaticString`, written in the code, never a page's data, so its refusal
 /// names it in the rule (`code:`) and holds no value. `element` is as `attributeRefusal`'s.
-package func attributeNameRefusal(_ name: String, element: String?) -> RefusalText? {
+///
+/// Decision 28: a name with a capital is judged as the attribute it stands for, with its value (nil where none is given or
+/// read), so that no fix leads to a name or a value that is refused in its turn.
+package func attributeNameRefusal(
+  _ name: String, value: String?, element: String?
+) -> RefusalText? {
   if name.isEmpty || name.unicodeScalars.contains(where: isForbiddenInName) {
     // As a literal writes it: a control character shows nothing.
     let written = name.unicodeScalars.map { $0.escaped(asASCII: true) }.joined()
@@ -143,52 +147,111 @@ package func attributeNameRefusal(_ name: String, element: String?) -> RefusalTe
     )
   }
   guard name.utf8.contains(where: isASCIIUpper) else { return nil }
-  let lowered =
-    "Attribute name \"\(name)\": the HTML parser lowers a name (and gives SVG's its capitals back): write it as"
-  if let element, let row = typedAttributes[element] {
-    let meant = nameMeant(by: name, onSVG: row.isSVG)
-    return RefusalText(
-      Wording(
-        code: attributeRule(meant, as: name, element: element) ?? "\(lowered) \"\(meant)\""))
+  let element = element.flatMap { typedAttributes[$0] == nil ? nil : $0 }
+  let refusal = { (text: String) in RefusalText(Wording(code: text)) }
+  let given = "\(whose(element, "attributes")) give \(name)"
+  let parser =
+    "Attribute name \"\(name)\": the HTML parser lowers a name (and gives SVG's its capitals back)"
+  switch nameMeant(by: name, element: element) {
+  case .attribute(let meant):
+    if let value, let refusal = valueRefusal(value, of: meant, given: given) { return refusal }
+    if let element, let rule = attributeRule(meant, as: name, element: element) {
+      return refusal(rule)
+    }
+    // No element is known, so no parameter is named: which one writes the attribute, if any, is the element's to say.
+    return refusal(
+      "\(parser): write it as \"\(meant)\""
+        + (element == nil && isRefusedByAnElement(meant)
+          ? "; an element that refuses it in lowercase too says what to write there" : ""))
+  case .anyOf(let family):
+    return attributeRule(family, as: name, element: element).map(refusal)
+  case .content(let fix):
+    return refusal("\(given), which is no attribute but a property of the DOM: \(fix)")
+  case .unknown(let lowercase, let isAPropertyElsewhere):
+    if let element, let rule = attributeRule(lowercase, as: name, element: element) {
+      return refusal(rule)
+    }
+    let isSVGs = element.map { typedAttributes[$0]?.isSVG == true } ?? true
+    return refusal(
+      "\(parser) and reads this one as \"\(lowercase)\", which TypedHTML knows as no attribute's: look its spelling up, and write it so only where that is the name, as of one that a script of the page reads"
+        + (isSVGs
+          ? "; a name of SVG's in two words has a spelling of its own, with a \"-\" as stroke-width or in one word as pathlength"
+          : "")
+        + (element == nil && (isAPropertyElsewhere || isRefusedByAnElement(lowercase))
+          ? "; an element that has another way to write it says so" : ""))
   }
-  // No element is known, so no parameter is named: which one writes the attribute, if any, is the element's to say.
-  let (html, svg) = (nameMeant(by: name, onSVG: false), nameMeant(by: name, onSVG: true))
-  let isRefusedByAnElement = typedAttributes.contains { element, row in
-    attributeRule(row.isSVG ? svg : html, as: name, element: element) != nil
-  }
-  return RefusalText(
-    Wording(
-      code: "\(lowered) \"\(html)\""
-        + (html == svg ? "" : ", or as \"\(svg)\" on an element of SVG's")
-        + (isRefusedByAnElement
-          ? "; an element that refuses it in lowercase too says what to write there" : "")))
 }
 
-/// The attribute a name with a capital stands for, in lowercase: judged is that one, so that no fix leads to a name that
-/// is refused in its turn. Beside a name whose capitals alone are wrong, it reads the DOM's properties and the names
-/// by which libraries write pages: `className` and `htmlFor`, whose attribute has another name, and `defaultValue`; a name
-/// that browsers read with a "-" or a ":" in it, as `httpEquiv` (`http-equiv`) and `xlinkHref`; `ariaLabel`,
-/// `dataUserId` and `hxGet`. Another name of SVG's has a "-" before each capital, as `fillRule`, since those written with
-/// capitals are in the parser's table. A name none of this fits is taken as the parser reads it.
-private func nameMeant(by name: String, onSVG: Bool) -> String {
+private func isRefusedByAnElement(_ name: String) -> Bool {
+  typedAttributes.keys.contains { attributeRule(name, as: name, element: $0) != nil }
+}
+
+/// The refusal of the value of an attribute whose name is not written as it is to be, `meant`: put right, the name would
+/// be refused again for its value.
+private func valueRefusal(_ value: String, of meant: String, given: String) -> RefusalText? {
+  let given = "\(given), to be written \(meant)"
+  return attributeURLRefusal(meant, value: value, given: "\(given),")
+    ?? (meant.hasPrefix("data-")
+      ? dataURLRefusal(String(meant.dropFirst("data-".count)), value: value, given: given) : nil)
+}
+
+/// What a name with a capital stands for.
+private enum NameMeant {
+  /// The attribute of this name, in lowercase.
+  case attribute(String)
+  /// A name of a family, a `data-*` or an `hx-on*`, that no `attributes:` takes and whose rest is not read as one to
+  /// write.
+  case anyOf(String)
+  /// What an element writes otherwise than by an attribute, with its fix.
+  case content(String)
+  /// None that is known: the name as the parser reads it, and whether it is a property that some element has.
+  case unknown(String, isAPropertyElsewhere: Bool)
+}
+
+/// The name is looked up by its `attributeNameKey` among the names known, so that no fix is a name put together by a rule:
+/// SVG has `stroke-linecap` for two words, `pathlength` for two others, and `aria-labelledby` has a "-" where no capital
+/// of `ariaLabelledBy` is. Beside those it knows the properties of the DOM whose attribute has another name, `className`,
+/// `htmlFor` and those that begin with `default`, which are of the elements that have them alone.
+private func nameMeant(by name: String, element: String?) -> NameMeant {
   let lowercase = lowercased(name)
-  let startsWord = { (prefix: String) in
-    name.hasPrefix(prefix) && name.utf8.dropFirst(prefix.utf8.count).first.map(isASCIIUpper) == true
+  let key = attributeNameKey(name)
+  if key == "classname" { return .attribute("class") }
+  if key == "htmlfor" { return .attribute("for") }
+  if let known = knownAttributeNames[key] { return .attribute(known) }
+  let event = eventHandled(by: name).map(lowercased)
+  if lowercase.hasPrefix("hx-on") { return .anyOf(lowercase) }
+  if let event, key.hasPrefix("hxon") { return .anyOf("hx-on:" + event) }
+  if key.hasPrefix("data"), lowercase.hasPrefix("data-") || startsWord("data", in: name) {
+    let part = String(key.dropFirst("data".count))
+    if let known = knownAttributeNames[part], known.hasPrefix("hx-") {
+      return .attribute("data-" + known)
+    }
+    if lowercase.hasPrefix("data-hx-on") { return .anyOf(lowercase) }
+    if let event { return .anyOf("data-hx-on:" + event) }
+    return lowercase.hasPrefix("data-") ? .attribute(lowercase) : .anyOf("data-")
   }
-  if name == "className" { return "class" }
-  if name == "htmlFor" { return "for" }
-  if let read = readNamesWithoutMarks[lowercase] { return read }
-  if startsWord("default") { return String(lowercase.dropFirst("default".count)) }
-  let isHyphenated =
-    ["aria", "data", "hx"].contains(where: startsWord) || onSVG && !startsWord("on")
-  return isHyphenated ? hyphenated(name) : lowercase
+  let owners = defaultProperties[key] ?? [:]
+  return element.flatMap { owners[$0] }
+    ?? .unknown(lowercase, isAPropertyElsewhere: !owners.isEmpty)
 }
 
-/// Each name that browsers read, by its letters and digits alone.
-private let readNamesWithoutMarks = Dictionary(
-  readAttributeNames.map { name in
-    (String(decoding: name.utf8.filter(isASCIIAlphanumeric), as: UTF8.self), name)
-  }, uniquingKeysWith: { first, _ in first })
+/// By a property's `attributeNameKey`, what it writes on each element that has it. An element whose content the property
+/// is has no such attribute.
+private let defaultProperties: [String: [String: NameMeant]] = [
+  "defaultvalue": [
+    "Input": .attribute("value"),
+    "Textarea": .content("pass its text as text:"),
+    "Output": .content("pass its content as children:"),
+    "Select": .content("the option chosen first is its Option(selected: true)"),
+  ],
+  "defaultchecked": ["Input": .attribute("checked")],
+  "defaultselected": ["Option": .attribute("selected")],
+  "defaultmuted": ["Audio": .attribute("muted"), "Video": .attribute("muted")],
+]
+
+private func startsWord(_ word: String, in name: String) -> Bool {
+  name.hasPrefix(word) && name.utf8.dropFirst(word.utf8.count).first.map(isASCIIUpper) == true
+}
 
 /// `strokeWidth` as `stroke-width`: a "-" before each capital that follows a lowercase letter or a digit.
 private func hyphenated(_ name: String) -> String {
@@ -202,6 +265,14 @@ private func hyphenated(_ name: String) -> String {
     previous = byte
   }
   return String(decoding: written, as: UTF8.self)
+}
+
+/// What a name is looked up by among the names known (28): the name without its "-" and ":" and with no capital, so that
+/// `strokeWidth`, `Stroke-Width` and `stroke-width` are one. The generator stops where two names known have one key.
+package func attributeNameKey(_ name: String) -> String {
+  String(
+    decoding: name.utf8.filter { $0 != UInt8(ascii: "-") && $0 != UInt8(ascii: ":") }
+      .map(asciiLowercased), as: UTF8.self)
 }
 
 private func lowercased(_ name: String) -> String {
@@ -230,16 +301,18 @@ package func attributeRefusal(_ name: String, value: String?, element: String?) 
   if let value, name.hasPrefix("data-"),
     let refusal = dataURLRefusal(
       String(name.dropFirst("data-".count)), value: value,
-      given: "\(whose(element, "attributes")) give")
+      given: "\(whose(element, "attributes")) give \(name)")
   {
     return refusal
   }
   return attributeRule(name, as: name, element: element).map { RefusalText(Wording(code: $0)) }
-    ?? value.flatMap { attributeURLRefusal(name, value: $0, element: element) }
+    ?? value.flatMap {
+      attributeURLRefusal(name, value: $0, given: "\(whose(element, "attributes")) give \(name)")
+    }
 }
 
 /// `name` is in lowercase, as the HTML parser reads it; `written`, which the refusal quotes, is the name that
-/// `nameMeant(by:onSVG:)` read it from.
+/// `nameMeant(by:element:)` read it from.
 private func attributeRule(_ name: String, as written: String, element: String?) -> String? {
   let read = element.flatMap { element in
     typedAttributes[element].map { (element: element, row: $0) }
@@ -281,6 +354,10 @@ private func attributeRule(_ name: String, as written: String, element: String?)
     if let rule = datasetRule(part, as: written, given: "\(who) give", element: read?.element) {
       return rule
     }
+    if written != name, knownAttributeNames[attributeNameKey(part)] == part {
+      return
+        "\(who) give \(written): pass it as dataset: [DataAttribute(name: \"\(part)\", value: …)]"
+    }
     return "\(who) give \(written): pass it as dataset: [DataAttribute(name:value:)]"
       + (written == name && dataAttributeNameRefusal(part) == nil
         ? ""
@@ -288,7 +365,7 @@ private func attributeRule(_ name: String, as written: String, element: String?)
   }
   if name.hasPrefix("hx-on") {
     return
-      "\(who) give \(written), an event handler, which runs inline script: \(hxOnFix(name, as: written))"
+      "\(who) give \(written), an event handler, which runs inline script: \(hxOnFix(written))"
   }
   // HTML's event handler attributes are `on` and the event's name, never `on` alone.
   if name.utf8.count > 2 && name.hasPrefix("on") && name.utf8.dropFirst(2).allSatisfy(isASCIILower)
@@ -305,7 +382,7 @@ package func datasetRefusal(_ name: String, value: String?, element: String?) ->
   let given = "\(whose(element, "dataset")) gives"
   return element.flatMap { datasetRule(name, as: "data-\(name)", given: given, element: $0) }
     .map { RefusalText(Wording(code: $0)) }
-    ?? value.flatMap { dataURLRefusal(name, value: $0, given: given) }
+    ?? value.flatMap { dataURLRefusal(name, value: $0, given: "\(given) data-\(name)") }
 }
 
 /// Asked for a `data-*` name of `attributes:` too, whose fix is `dataset:` only where that takes it. `given` begins the
@@ -316,7 +393,7 @@ private func datasetRule(
 ) -> String? {
   let read = "\(given) \(written), which htmx reads as \(name)"
   if name.hasPrefix("hx-on") {
-    return "\(read), an event handler, which runs inline script: \(hxOnFix(name, as: written))"
+    return "\(read), an event handler, which runs inline script: \(hxOnFix(written))"
   }
   let withoutHx = element.flatMap { takesHx(typedAttributes[$0]) ? nil : $0 }
   if let rule = evaluatedByHtmx(name, withoutHx: withoutHx) {
@@ -345,24 +422,58 @@ private func evaluatedByHtmx(_ name: String, withoutHx: String?) -> String? {
 
 /// The listener a Script file adds in place of `hx-on*` (hx-on.html: the event follows `:` or `-`, `htmx:` shortened
 /// to a second `:` or `-`; htmx fires each of its events under the kebab-case name too). htmx 2.0.11 reads a leading
-/// `:`, `-` or `htmx-` as `htmx:` after either separator, so this does. An attribute's name reaches htmx in lowercase, so
-/// an event the browser fires is named so (`click`, of `Click`); any other as it is written, as htmx fires
-/// `htmx:afterRequest` and a page an event of its own by a name that may have capitals.
-private func hxOnFix(_ name: String, as written: String) -> String {
-  let lowercase = name.dropFirst("hx-on".count)
-  let end = written.suffix(lowercase.count)
-  let rest = lowercased(String(end)) == lowercase ? end : lowercase
+/// `:`, `-` or `htmx-` as `htmx:` after either separator, so this does. An event is looked up as an attribute's name is,
+/// among those of the HTML index and of htmx's reference. One of neither that is written in lowercase is named as it is
+/// written; with a capital it may be a browser's own, whose name has none, or one the page fires by that very name, so
+/// neither is named as the listener's.
+private func hxOnFix(_ written: String) -> String {
   let unnamed = "use a Script file, which adds the listener with addEventListener"
-  guard let separator = rest.first, separator == ":" || separator == "-" else { return unnamed }
-  var event = String(rest.dropFirst())
-  if event.first == ":" || event.first == "-" {
-    event = "htmx:" + event.dropFirst()
-  } else if event.hasPrefix("htmx-") {
-    event = "htmx:" + event.dropFirst("htmx-".count)
+  let listener = { (event: String) in
+    "use a Script file, which adds the listener: addEventListener(\"\(event)\", …)"
   }
-  if event.isEmpty || event == "htmx:" { return unnamed }
-  if eventHandlerNames.contains("on" + lowercased(event)) { event = lowercased(event) }
-  return "use a Script file, which adds the listener: addEventListener(\"\(event)\", …)"
+  guard let given = eventHandled(by: written) else { return unnamed }
+  let hasCapital = given.utf8.contains(where: isASCIIUpper)
+  guard let event = eventOfHtmx(given) else {
+    if let known = browserEventNames[attributeNameKey(given)] { return listener(known) }
+    return hasCapital
+      ? "\(unnamed): a browser's own events are named in lowercase, as \"\(lowercased(given))\", and one that the page fires itself keeps its name"
+      : listener(given)
+  }
+  if event.isEmpty { return unnamed }
+  if let known = htmxEventNames[attributeNameKey(event)] {
+    return listener("htmx:" + (event == hyphenated(known) ? event : known))
+  }
+  return hasCapital
+    ? "\(unnamed), by the name that htmx or its extension gives the event: \"htmx:\(event)\" is none of those in htmx's reference"
+    : listener("htmx:" + event)
+}
+
+/// What follows `hx-on:`, `hx-on-` or `hxOn` in a name, under `data-` too; nil where nothing does or htmx reads no event.
+private func eventHandled(by written: String) -> String? {
+  var rest = written.utf8[...]
+  let key = attributeNameKey(written)
+  for letter in (key.hasPrefix("data") ? "datahxon" : "hxon").utf8 {
+    rest = rest.drop { $0 == UInt8(ascii: "-") || $0 == UInt8(ascii: ":") }
+    guard rest.first.map(asciiLowercased) == letter else { return nil }
+    rest = rest.dropFirst()
+  }
+  guard let first = rest.first else { return nil }
+  if first == UInt8(ascii: "-") || first == UInt8(ascii: ":") {
+    rest = rest.dropFirst()
+  } else if !isASCIIUpper(first) {
+    return nil
+  }
+  return rest.isEmpty ? nil : String(decoding: rest, as: UTF8.self)
+}
+
+/// The event without its `htmx:`, in each way `hx-on` and `hxOn` write that; nil for an event that is not htmx's.
+private func eventOfHtmx(_ event: String) -> String? {
+  if event.hasPrefix(":") || event.hasPrefix("-") { return String(event.dropFirst()) }
+  let lowercase = lowercased(event)
+  if lowercase.hasPrefix("htmx:") || lowercase.hasPrefix("htmx-") {
+    return String(event.dropFirst("htmx:".count))
+  }
+  return startsWord("Htmx", in: event) ? String(event.dropFirst("Htmx".count)) : nil
 }
 
 /// An element not read is taken to take `hx:`, as most do.

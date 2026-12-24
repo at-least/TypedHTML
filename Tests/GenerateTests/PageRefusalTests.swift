@@ -225,3 +225,35 @@ func aButtonCommandThatIsNotThePagesStopsTheGenerator(
       == #"spec: indices.html's command keywords are ["close", "hide-popover", "request-close", "show-modal", "show-popover", "toggle-popover"], where Sources/TypedHTML/ButtonCommand.swift writes ["close", "hide-popover", "request-close", \#(keywords)"show-popover", "toggle-popover"]: give the enum a case for each, written as the page has it"#
   )
 }
+
+/// A name with a capital is looked up by its key, which can stand for one name alone (decision 28).
+@Test func twoNamesOfOneKeyStopTheGenerator() throws {
+  let error = #expect(throws: SpecError.self) {
+    try byKey(["xml:lang", "id", "xml-lang", "id"], of: "attributes")
+  }
+  #expect(
+    error?.description
+      == "spec: xml-lang and xml:lang, both attributes, are one name without their \"-\", \":\" and capitals, xmllang: look at how attributeNameRefusal (Sources/AttributeRules/AttributeRules.swift) is to tell them apart"
+  )
+  let names = try byKey(["xml:lang", "id", "id"], of: "attributes")
+  #expect(names.map(\.key) == ["id", "xmllang"])
+  #expect(names.map(\.value) == ["id", "xml:lang"])
+}
+
+@Test func htmxsNamesAreReadFromItsReference() throws {
+  let row = { (path: String, name: String) in
+    #"<a href="https://htmx.org/\#(path)"><code>\#(name)</code></a>"#
+  }
+  let get = row("attributes/hx-get/", "hx-get")
+  let load = row("events/#htmx:load", "htmx:load")
+  let names = try htmxNames(
+    in: get + row("attributes/hx-on/", "hx-on*") + row("attributes/hx-partial/", "hx-partial")
+      + load)
+  #expect(names.attributes == ["hx-get"])
+  #expect(names.events == ["load"])
+  for (page, what) in [(load, "no attribute"), (get, "no event")] {
+    let error = #expect(throws: SpecError.self) { try htmxNames(in: page) }
+    let text = error?.description ?? ""
+    #expect(text.hasPrefix("spec: htmx/reference.html names \(what) where it did"), "\(text)")
+  }
+}

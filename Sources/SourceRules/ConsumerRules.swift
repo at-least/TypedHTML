@@ -224,7 +224,7 @@ private func literalRefusal(
   }
   guard top.callee == "Attribute" else { return nil }
   let element = enclosingElement(of: top, listed: "attributes", in: tokens, open: open)
-  return attributeNameRefusal(text, element: element)
+  return attributeNameRefusal(text, value: value, element: element)
     ?? attributeRefusal(text, value: value, element: element)
 }
 

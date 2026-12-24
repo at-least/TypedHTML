@@ -275,7 +275,7 @@ private let wanted = [
   #"21 | body | Card title "a b": longer than a card shows: shorten it"#,
   "8 | body | Card: a card holds one heading: give it one title",
   #"12 | body > div#album-a b | Attribute name "on click": a name holds no space, quote, "<", ">", "/", "=", control character or noncharacter; write it as the parser reads it"#,
-  #"13 | body > div#album-a b | Attribute name "xData": the HTML parser lowers a name (and gives SVG's its capitals back): write it as "xdata""#,
+  #"13 | body > div#album-a b | Attribute name "xData": the HTML parser lowers a name (and gives SVG's its capitals back) and reads this one as "xdata", which TypedHTML knows as no attribute's: look its spelling up, and write it so only where that is the name, as of one that a script of the page reads"#,
   "14 | body > div#album-a b | Div's attributes give onclick, an event handler, which runs inline script: use htmx (hx:) or a Script file",
   "14 | body > div#album-a b | Div's attributes give x-data twice: give it once",
   #"14 | body > div#album-a b | Div's attributes give ping "javascript:x": a browser runs a javascript: address as script in the page: judge an address from data before giving it to the attribute, letting pass the schemes the page means (https:, http:, mailto:), and leave the attribute out otherwise; what a click runs goes in a Script file"#,

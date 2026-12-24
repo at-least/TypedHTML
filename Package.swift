@@ -33,7 +33,8 @@ let package = Package(
     // call, so the plugin builds them without the library (DESIGN.md decision 40). The standard library alone.
     .target(name: "AttributeRules", swiftSettings: library),
     .target(name: "TypedHTML", dependencies: ["AttributeRules"], swiftSettings: library),
-    .executableTarget(name: "generate", dependencies: ["SourceRules"], swiftSettings: gated),
+    .executableTarget(
+      name: "generate", dependencies: ["SourceRules", "AttributeRules"], swiftSettings: gated),
     .target(name: "SourceRules", dependencies: ["AttributeRules"], swiftSettings: library),
     .executableTarget(name: "typedhtml-lint", dependencies: ["SourceRules"], swiftSettings: strict),
     .plugin(name: "TypedHTMLLint", capability: .buildTool(), dependencies: ["typedhtml-lint"]),
