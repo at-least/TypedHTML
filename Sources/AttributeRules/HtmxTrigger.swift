@@ -1,6 +1,6 @@
 // How htmx 2.0.11 reads the text of an hx-trigger (tokenizeString, maybeGenerateConditional, parseInterval and
-// parseAndCacheTrigger of its dist/htmx.js), for the two texts the code writes itself: a trigger's filter and `HxTrigger.raw`'s (DESIGN.md
-// decision 58). By scalar, as it reads UTF-16 units.
+// parseAndCacheTrigger of its dist/htmx.js), for the two texts the code writes itself: a trigger's filter and
+// `HxTrigger.raw`'s (DESIGN.md decision 58). By scalar, as it reads UTF-16 units.
 
 /// JavaScript's `\s`, at which htmx splits its attributes' values and which its `trim()` takes off: Unicode's
 /// White_Space without U+0085, and U+FEFF. Of a scalar: a Character may hold a space after a scalar that joins it
@@ -196,8 +196,8 @@ private struct TriggerReader: ~Copyable {
     case other
     /// A selector in no parentheses, of the modifier named: a space or a comma of its own may have ended it.
     case bareSelector(of: String)
-    /// A time with no unit, which may stand after a space.
-    case bareNumber
+    /// A time with no unit, of the word named: the unit may stand after a space.
+    case bareNumber(of: String)
   }
 
   enum Place {
@@ -235,7 +235,7 @@ private struct TriggerReader: ~Copyable {
             ? "htmx reads an interval after every, a number above zero and ms, s or m, and none stands there: write one, such as every 2s"
             : "htmx reads \(code: interval) as the interval of every, which takes a number above zero and ms, s or m: write one there, such as every 2s"
         }
-        previous = isBareNumber(interval) ? .bareNumber : .other
+        previous = isBareNumber(interval) ? .bareNumber(of: event) : .other
         skipSpace()
       }
       if tokens.first == "[" { place = .filter }
@@ -288,9 +288,9 @@ private struct TriggerReader: ~Copyable {
       case .bareSelector(let owner):
         return
           "htmx ends a selector in no parentheses at its first space or comma, and has no modifier \(code: word) after it: \(parenthesesFix(owner)), or after the selector \(modifierFix)"
-      case .bareNumber:
+      case .bareNumber(let owner):
         return
-          "htmx takes a time with no unit for ms, and has no modifier \(code: word) after it: write the unit right after the number, such as delay:500ms, or after the time \(modifierFix)"
+          "htmx takes a time with no unit for ms, and has no modifier \(code: word) after it: write the unit right after the number, such as \(code: owner):500ms, or after the time \(modifierFix)"
       case .other: break
       }
       return
@@ -342,7 +342,7 @@ private struct TriggerReader: ~Copyable {
       return nil
     default:
       let value = take { isHtmxSpace($0) || $0 == "," }
-      if times.contains(word) && isBareNumber(value) { previous = .bareNumber }
+      if times.contains(word) && isBareNumber(value) { previous = .bareNumber(of: word) }
       return misreadValue(value, of: word)
     }
   }

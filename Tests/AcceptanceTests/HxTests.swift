@@ -983,6 +983,7 @@ private func rows(_ hx: Hx) -> Tbody {
     ("every 0s", "htmx reads 0s" + everys), ("every -1s", "htmx reads -1s" + everys),
     ("every 2 s", unit), ("every 5 minutes, click", unit), ("every 500 once", unit),
     ("click delay:2 s", "write the unit right after the number, such as delay:500ms"),
+    ("click throttle:2 s", "write the unit right after the number, such as throttle:500ms"),
     (#"click from:.a\,b"#, "an escaped one too: " + whole),
     (#"click from:closest .a\,b once"#, "an escaped one too: " + whole),
     (
