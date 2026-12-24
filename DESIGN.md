@@ -822,7 +822,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     the plugin runs once a target. What the run cannot read is refused by its path, and never taken for what is not
     there: a file or a folder the system keeps from it, with each link that led there, a source or a manifest that is not
     UTF-8, a path under which no Swift file is, whose run would pass with nothing judged, and in a folder it reads a link
-    that leads nowhere, whatever its name, as what it led to may have been a folder of sources. On a failure SwiftPM also prints the command line it ran, the sandbox profile
+    that leads nowhere, whatever its name, as what it led to may have been a folder of sources. Links that lead round in
+    a circle are told as a circle, since what each leads to is there. On a failure SwiftPM also prints the command line it ran, the sandbox profile
     included, below the refusals. `scripts/plugin.sh` builds `Tests/testdata/PluginFixture`, a package depending on this
     one by path, and expects each refusal and each pass its files plant, on macOS and on Linux. The executable stays,
     for the gates that run it on paths (this package's own, as its library target holds no plugin: a consumer building

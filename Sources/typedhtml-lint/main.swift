@@ -84,11 +84,9 @@ func followedLinks(from path: String) -> (targets: [String], end: String) {
 }
 
 /// How a refusal says that a path is a link, each step of it, as the one that cannot be read may be any; "" where it is
-/// none, and the first step alone of a circle.
+/// none.
 func asLink(_ path: String) -> String {
-  let targets = followedLinks(from: path).targets
-  return targets.prefix(targets.count > mostLinks ? 1 : targets.count)
-    .map { "a link to \($0), " }.joined(separator: "which is ")
+  followedLinks(from: path).targets.map { "a link to \($0), " }.joined(separator: "which is ")
 }
 
 /// As many as Linux follows. A path of more leads round in a circle, to no file.
@@ -135,6 +133,13 @@ func folder(of path: String) -> String {
 }
 
 func missing(_ path: String) -> LintUsageError {
+  let targets = followedLinks(from: path).targets
+  // What each link of a circle leads to is there, and the first step alone is said, as the steps have no end.
+  if targets.count > mostLinks {
+    return .commandLine(
+      "\(path): a link to \(targets[0]), and the links lead round in a circle: delete the link, or make it lead to a file"
+    )
+  }
   let link = asLink(path)
   // What a link led to, a file or a folder, its name does not tell: `App.docc` is a folder's.
   return .commandLine(

@@ -312,16 +312,27 @@ func aLinkThatLeadsNowhereIsRefusedInAFolderThatIsRead(path: String) throws {
   )
 }
 
-/// Links that lead round in a circle lead to no file.
-@Test func aLinkToItselfIsRefusedAsOneThatLeadsNowhere() throws {
+/// Links that lead round in a circle lead to no file, though what each leads to is there: a link to itself, and two that
+/// lead to each other, given to the run and met in a folder that it walks.
+@Test(arguments: [
+  (links: ["Page.swift": "Page.swift"], given: "Page.swift", first: "Page.swift"),
+  (links: ["a": "b", "b": "a"], given: "a", first: "a"),
+  (links: ["Sources/a": "b", "Sources/b": "a"], given: "Sources", first: "Sources/a"),
+])
+func aLinkThatLeadsRoundInACircleIsRefusedAsOne(
+  links: [String: String], given: String, first: String
+) throws {
   let folder = try Folder()
-  try FileManager.default.createSymbolicLink(
-    atPath: folder.url.appending(path: "Page.swift").path, withDestinationPath: "Page.swift")
-  let run = try folder.lint(["Page.swift"])
+  try folder.write("Sources/Home.swift", "let a = 1\n".utf8)
+  for (path, target) in links {
+    try FileManager.default.createSymbolicLink(
+      atPath: folder.url.appending(path: path).path, withDestinationPath: target)
+  }
+  let run = try folder.lint([given])
   #expect(run.code == 2)
   #expect(
     run.said
-      == "typedhtml-lint: Page.swift: a link to Page.swift, where nothing is: put back what it led to, or delete the link\n"
+      == "typedhtml-lint: \(first): a link to \(links[first] ?? ""), and the links lead round in a circle: delete the link, or make it lead to a file\n"
   )
 }
 
