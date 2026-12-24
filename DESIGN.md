@@ -972,18 +972,18 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     130. A misspelled type or label has no fixture, as it tests Swift: the compiler names no candidate, and no
     declaration can stand for every misspelling. Each fix is an unavailable declaration (decision 50's are
     deprecated, for its reason), so none is a second way to write anything:
-    - Beside each element's init, generated (`Sources/generate/Refusals.swift`): an init with one parameter typed as
-      the mistake, required, so it matches only a call that makes it. A `String` for an `ID`, `[ID]`, `[Class]`,
-      `Words`, `LanguageTag`, `URLValue` or `FormName` (on `ARIA` too), and a `Double` for an `SVGLength` (SVG's
-      elements, 30, take these value refusals alone); a field given
-      another kind of node (`[any Node]` for `[Li]`, `any Node` for `Summary`) and flow content in one of phrasing
-      and headings; an init without each required parameter, naming how one is written (a `String` one excepted: the
-      compiler's "missing argument for parameter 'text'" names it plainly; a type with no phrase stops the
-      generator); `src:` on `Audio` and `Video`, HTML's own name for what their `resource:` takes (20), a `URLValue` or
-      a `String`, which drew "extra argument 'src' in call", the message for a `String` naming `URLValue(text)` too; and
-      one unlabeled `any Node` or more (not none, which would catch a call of no arguments first), as `P("Hello")` and
-      `Button("Save")` drew "missing argument label 'id:'" and "'command:'", the first defaulted label, which sent the
-      agent the wrong way. A not-flow conformance names the parent's field (`Tr(cells:)`, `Dl(groups: .divs)`).
+    - Beside each element's init, generated (`Sources/generate/Refusals.swift`): an init with one parameter typed as the
+      mistake, required, so it matches only a call that makes it. A `String` for an `ID`, `[ID]`, `[Class]`, `Words`,
+      `LanguageTag`, `URLValue` or `FormName` (on `ARIA` too), a `String` or a `String?` for an `Autocomplete`, and a
+      `Double` for an `SVGLength` (SVG's elements, 30, take these value refusals alone); a field given another kind of
+      node (`[any Node]` for `[Li]`, `any Node` for `Summary`) and flow content in one of phrasing and headings; an init
+      without each required parameter, naming how one is written (a `String` one excepted: the compiler's "missing
+      argument for parameter 'text'" names it plainly; a type with no phrase stops the generator); `src:` on `Audio` and
+      `Video`, HTML's own name for what their `resource:` takes (20), a `URLValue` or a `String`, which drew "extra
+      argument 'src' in call", the message for a `String` naming `URLValue(text)` too; and one unlabeled `any Node` or
+      more (not none, which would catch a call of no arguments first), as `P("Hello")` and `Button("Save")` drew
+      "missing argument label 'id:'" and "'command:'", the first defaulted label, which sent the agent the wrong way. A
+      not-flow conformance names the parent's field (`Tr(cells:)`, `Dl(groups: .divs)`).
     - An enum a literal is written for, or a struct written as one (`Autocomplete`, 70), has an unavailable literal
       conformance naming its cases: each keyword enum (generated) and `Role`, `Alt`, `ButtonCommand`, `Autocomplete`,
       `Paint`, `PreserveAspectRatio`, `SVGAlignment`, `SVGMeetOrSlice`, `StrokeLinecap`, `StrokeLinejoin`, `SVGLength`
@@ -1808,7 +1808,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     there; for a `.number` or a `.tel` a `.text` with the `inputmode:` of the same keypad, as the page's own example of
     `cc-number` has it; for a type that no field has, to leave `autocomplete:` out; and for `.streetAddress`, of more
     than one line, a `Textarea` or `.addressLine1`. A `Select` is not named beside `webauthn:`, which it refuses. A
-    `Bool`, as `Form` takes, is refused by the compiler with `.off` and `.on`.
+    `Bool`, as `Form` takes, is refused by the compiler with `.off` and `.on`, a literal with the case that writes it, and
+    a `String` variable, a `String?` too, with `.field(.email)` and what makes a field of a name known at run time, nil
+    where HTML has no such field (`aFieldNamedAtRunTimeIsWrittenAsItsRefusalSaysAndLeftOutWhereHTMLHasNone`).
 
     Not judged: `.on` and `.off` on a type that the attribute does not apply to (input.html), such as a checkbox. A field
     is refused there, as no control group has the type.

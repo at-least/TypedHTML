@@ -350,3 +350,16 @@ func aPartThatAsksWhetherAnAutocompleteIsAppropriateHasOneRefusalOfEach(
   #expect(rules.count == want.count, "\(rules)")
   #expect(zip(rules, want).allSatisfy { $0.hasPrefix($1) }, "\(rules)")
 }
+
+/// Decision 45: what the refusal of a `String` given as `autocomplete:` says to write for a name made at run time.
+@Test(arguments: [("email", #" autocomplete="email""#), ("emial", "")])
+func aFieldNamedAtRunTimeIsWrittenAsItsRefusalSaysAndLeftOutWhereHTMLHasNone(
+  text: String, attribute: String
+) {
+  let known = Textarea(autocomplete: AutofillField(rawValue: text).map { .field($0) }, text: "")
+  #expect(known.render().html == "<textarea\(attribute)></textarea>")
+  let given: String? = text
+  let optional = Textarea(
+    autocomplete: given.flatMap { AutofillField(rawValue: $0) }.map { .field($0) }, text: "")
+  #expect(optional.render().html == known.render().html)
+}

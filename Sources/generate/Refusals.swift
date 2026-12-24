@@ -66,6 +66,12 @@ private func valueMessage(label: String, type: String) -> (given: String, messag
       "String",
       #"\#(label) takes a FormName, not a String: write FormName(id) for the name an ID spells, or "\(text)""#
     )
+  case "Autocomplete":
+    (
+      // A String? too, of which the compiler says alone that it cannot be converted.
+      "String?",
+      #"\#(label) takes an Autocomplete, not a String: write the field that the text names, as .field(.email), or .off; for a name made at run time, AutofillField(rawValue: text).map { .field($0) }, or, where text is a String?, text.flatMap { AutofillField(rawValue: $0) }.map { .field($0) }: nil where HTML has no such field"#
+    )
   case "SVGLength":
     (
       "Double",

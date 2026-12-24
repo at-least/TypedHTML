@@ -18115,6 +18115,68 @@ public struct Input: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
+  @available(*, unavailable, message: "autocomplete takes an Autocomplete, not a String: write the field that the text names, as .field(.email), or .off; for a name made at run time, AutofillField(rawValue: text).map { .field($0) }, or, where text is a String?, text.flatMap { AutofillField(rawValue: $0) }.map { .field($0) }: nil where HTML has no such field")
+  public init(
+    accept: String? = nil,
+    alt: Words? = nil,
+    autocomplete: String?,
+    checked: Bool = false,
+    disabled: Bool = false,
+    form: ID? = nil,
+    formaction: URLValue? = nil,
+    formenctype: Enctype? = nil,
+    formmethod: FormMethod? = nil,
+    formnovalidate: Bool = false,
+    formtarget: String? = nil,
+    height: Int? = nil,
+    list: ID? = nil,
+    max: String? = nil,
+    maxlength: Int? = nil,
+    min: String? = nil,
+    minlength: Int? = nil,
+    multiple: Bool = false,
+    name: FormName? = nil,
+    pattern: String? = nil,
+    placeholder: String? = nil,
+    popovertarget: ID? = nil,
+    popovertargetaction: Popovertargetaction? = nil,
+    readonly: Bool = false,
+    required: Bool = false,
+    src: URLValue? = nil,
+    step: String? = nil,
+    type: InputType? = nil,
+    value: String? = nil,
+    width: Int? = nil,
+    id: ID? = nil,
+    class: [Class] = [],
+    hidden: Bool = false,
+    lang: LanguageTag? = nil,
+    title: Words? = nil,
+    tabindex: Int? = nil,
+    dir: Dir? = nil,
+    autocapitalize: Autocapitalize? = nil,
+    autocorrect: Bool? = nil,
+    autofocus: Bool = false,
+    contenteditable: Contenteditable? = nil,
+    draggable: Bool? = nil,
+    enterkeyhint: Enterkeyhint? = nil,
+    inert: Bool = false,
+    inputmode: Inputmode? = nil,
+    nonce: String? = nil,
+    popover: Popover? = nil,
+    spellcheck: Bool? = nil,
+    translate: Bool? = nil,
+    role: Role? = nil,
+    aria: ARIA? = nil,
+    hx: Hx? = nil,
+    dataset: [DataAttribute] = [],
+    attributes: [Attribute] = [],
+    fileID: StaticString = #fileID,
+    line: UInt = #line
+  ) {
+    fatalError("unavailable")
+  }
+
   @available(*, unavailable, message: "form takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
   public init(
     accept: String? = nil,
@@ -29912,6 +29974,45 @@ public struct Select: Phrasing, WalkedNode {
       options: options)
   }
 
+  @available(*, unavailable, message: "autocomplete takes an Autocomplete, not a String: write the field that the text names, as .field(.email), or .off; for a name made at run time, AutofillField(rawValue: text).map { .field($0) }, or, where text is a String?, text.flatMap { AutofillField(rawValue: $0) }.map { .field($0) }: nil where HTML has no such field")
+  public init(
+    autocomplete: String?,
+    disabled: Bool = false,
+    form: ID? = nil,
+    multiple: Bool = false,
+    name: FormName? = nil,
+    required: Bool = false,
+    id: ID? = nil,
+    class: [Class] = [],
+    hidden: Bool = false,
+    lang: LanguageTag? = nil,
+    title: Words? = nil,
+    tabindex: Int? = nil,
+    dir: Dir? = nil,
+    autocapitalize: Autocapitalize? = nil,
+    autocorrect: Bool? = nil,
+    autofocus: Bool = false,
+    contenteditable: Contenteditable? = nil,
+    draggable: Bool? = nil,
+    enterkeyhint: Enterkeyhint? = nil,
+    inert: Bool = false,
+    inputmode: Inputmode? = nil,
+    nonce: String? = nil,
+    popover: Popover? = nil,
+    spellcheck: Bool? = nil,
+    translate: Bool? = nil,
+    role: Role? = nil,
+    aria: ARIA? = nil,
+    hx: Hx? = nil,
+    dataset: [DataAttribute] = [],
+    attributes: [Attribute] = [],
+    options: [any SelectOption] = [],
+    fileID: StaticString = #fileID,
+    line: UInt = #line
+  ) {
+    fatalError("unavailable")
+  }
+
   @available(*, unavailable, message: "form takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
   public init(
     autocomplete: Autocomplete? = nil,
@@ -34855,6 +34956,49 @@ public struct Textarea: Phrasing, WalkedNode {
       refused: refused,
       levels: levels,
       text: text)
+  }
+
+  @available(*, unavailable, message: "autocomplete takes an Autocomplete, not a String: write the field that the text names, as .field(.email), or .off; for a name made at run time, AutofillField(rawValue: text).map { .field($0) }, or, where text is a String?, text.flatMap { AutofillField(rawValue: $0) }.map { .field($0) }: nil where HTML has no such field")
+  public init(
+    autocomplete: String?,
+    cols: Int? = nil,
+    disabled: Bool = false,
+    form: ID? = nil,
+    maxlength: Int? = nil,
+    minlength: Int? = nil,
+    name: FormName? = nil,
+    placeholder: String? = nil,
+    readonly: Bool = false,
+    required: Bool = false,
+    rows: Int? = nil,
+    id: ID? = nil,
+    class: [Class] = [],
+    hidden: Bool = false,
+    lang: LanguageTag? = nil,
+    title: Words? = nil,
+    tabindex: Int? = nil,
+    dir: Dir? = nil,
+    autocapitalize: Autocapitalize? = nil,
+    autocorrect: Bool? = nil,
+    autofocus: Bool = false,
+    contenteditable: Contenteditable? = nil,
+    draggable: Bool? = nil,
+    enterkeyhint: Enterkeyhint? = nil,
+    inert: Bool = false,
+    inputmode: Inputmode? = nil,
+    nonce: String? = nil,
+    popover: Popover? = nil,
+    spellcheck: Bool? = nil,
+    translate: Bool? = nil,
+    aria: ARIA? = nil,
+    hx: Hx? = nil,
+    dataset: [DataAttribute] = [],
+    attributes: [Attribute] = [],
+    text: String,
+    fileID: StaticString = #fileID,
+    line: UInt = #line
+  ) {
+    fatalError("unavailable")
   }
 
   @available(*, unavailable, message: "form takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
