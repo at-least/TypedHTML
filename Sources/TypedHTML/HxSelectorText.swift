@@ -120,7 +120,8 @@ extension CSSSelector {
       }
   }
 
-  /// Unmarked. `isChanged`: htmx takes off what stands in one of CSS's strings, whitespace or marks at an end.
+  /// Unmarked. `isChanged`: htmx takes off what stands in one of CSS's strings, whitespace or marks at an end, or the
+  /// whitespace after a comma of a name (`.a\, b`), which there says that `b` stands in `.a\,`.
   var htmxPieces: [(text: String, isChanged: Bool)] {
     let scalars = Array(value.unicodeScalars)
     let isQuoted = quotedPlaces(scalars)
@@ -156,7 +157,10 @@ private func piece(
   let left = Array(range.lowerBound..<kept.lowerBound) + Array(kept.upperBound..<range.upperBound)
   var text = ""
   text.unicodeScalars.append(contentsOf: scalars[kept])
-  return (text, left.contains { isQuoted[$0] })
+  let isAfterACommaOfAName = range.lowerBound > 0 && isQuoted[range.lowerBound - 1]
+  return (
+    text, left.contains { isQuoted[$0] || isAfterACommaOfAName && $0 < kept.lowerBound }
+  )
 }
 
 /// Of each scalar, whether it stands in one of CSS's strings, its quotes among them, or after a "\".

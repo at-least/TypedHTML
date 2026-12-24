@@ -574,7 +574,7 @@ public enum HxSelector: Hashable, Sendable {
 }
 
 private let anEscapedComma: Wording =
-  ##"where the comma stands in a string, write it as CSS's escape, as in .css(#"[title='a\00002c\000020b']"#) for the title "a, b""##
+  ##"where the comma stands in a string or a name, write it as CSS's escape, as in .css(#"[title='a\00002c\000020b']"#) for the title "a, b" and .css(#".a\00002c  b"#), with two spaces, for a b in an element of the class "a,""##
 
 public struct HxSwap: Sendable {
   let text: String

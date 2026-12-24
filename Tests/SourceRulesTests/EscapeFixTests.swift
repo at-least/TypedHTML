@@ -50,6 +50,22 @@ private func title(ofCSS css: String) throws -> String {
   }
 }
 
+/// The escape in a name: CSS takes the first space after it for its end, and the second is the one between two elements.
+@Test func theEscapeOfACommaInANameIsSwiftSourceOfTheSelectorItNames() throws {
+  let source = { (css: String) in
+    Hx(trigger: [HxTrigger(.click, from: .element(.css("\(css)")))])
+  }
+  let message = try #require(refusals(source(#".a\, b"#)).first)
+  let example = try #require(
+    message.firstMatch(
+      of:
+        /\.css\((#"[^"]*"#)\), with two spaces, for a (\w+) in an element of the class "([^"]*)"/),
+    "\(message)")
+  let css = try #require(lex(String(example.1)).first).literalSegments().map(\.text).joined()
+  #expect(css.replacing("\\00002c ", with: ",") == ".\(example.3) \(example.2)")
+  #expect(refusals(source(css)) == [])
+}
+
 /// The same of a swap out of band that a page writes in `attributes:`, which `Hx` writes alike.
 @Test(arguments: [("true", HxSwapOOB.replace), ("beforeend", .byID(.beforeend))])
 func theEscapeOfAnOutOfBandSwapsMessageIsSwiftSourceOfTheIDItNames(

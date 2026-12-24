@@ -152,7 +152,7 @@ func aMarkInAStringThatJoinsTheNextItemIsRefused(
 }
 
 private let anEscapedComma =
-  ##"where the comma stands in a string, write it as CSS's escape, as in .css(#"[title='a\00002c\000020b']"#) for the title "a, b""##
+  ##"where the comma stands in a string or a name, write it as CSS's escape, as in .css(#"[title='a\00002c\000020b']"#) for the title "a, b" and .css(#".a\00002c  b"#), with two spaces, for a b in an element of the class "a,""##
 
 /// The parser of hx-trigger starts a string at the "/" of a mark, so in `from:` htmx splits at each comma, and a piece
 /// that is one of these, or begins with a keyword and its space, is no CSS to it.
@@ -160,7 +160,7 @@ private let anEscapedComma =
   "[title='a,body,b']", "a, document ,b", "a,window", "a,root", "a,host", "a,next", "a,previous",
   "a,nextElementSibling", "a,\u{FEFF}previousElementSibling", "a,closest b", "a,find b",
   "a,next b", "a,previous b", "[title='a, b']", "[title=\"a ,b\"]", #"[title="a\", b"]"#,
-  "[title='a,<b/>,c']",
+  "[title='a,<b/>,c']", #".a\, b"#, ".a\\,\tb",
 ])
 func aCommaOfATriggersSourceThatChangesItIsRefused(css: String) {
   #expect(
@@ -187,6 +187,7 @@ func aCommaOfATriggersSourceAfterAKeywordIsRefused(
 @Test(arguments: [
   "th,td", "form, .field", "[title='a,b']", "[title='a,this b']", "[title='a,inherit b']",
   "[title='a,closest']", "[title='a,next-b']", "[title='a<b, body, c']", #"[title='a\00002cbody']"#,
+  #".a\,b"#, "a , b", #".a\,b , c"#, #".a\00002c  b"#,
 ])
 func aCommaOfATriggersSourceThatChangesNothingIsTaken(css: String) {
   #expect(refusals(from: .css("\(css)")) == [])
