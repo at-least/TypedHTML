@@ -1082,11 +1082,12 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     takes rules of its own, each of which can be wrong. A list has the plugin where one item gives it, whatever stands
     beside it; it holds warnings as errors only where all of it is followed, as another setting may take them back. What
     is not followed is never refused and never judges the others (36): the judging run's passing summary names each
-    target it found to apply the plugin, `; <n> targets judged for the plugin (<T>, <T>)`, and each it could not judge,
-    those of one reason together, `; <n> targets not judged (<T>, <T>: plugins: not followed at line <n>: <what>; …)`,
-    but one named `--unlinted`, which is listed as unlinted, and ends with what can be done about it. So a manifest
-    followed whole is told from a run that judges no other target. `eachShapeOfAManifestIsReadWholeOrToldAsNotFollowed`
-    and `whatMayGiveAnItemOrTakeItAwayIsTold` have a row for each shape met.
+    target reaching TypedHTML that it found to apply the plugin, `; <n> targets judged for the plugin (<T>, <T>)`, and
+    each it could not judge, those of one reason together, `; <n> targets not judged (<T>, <T>: plugins: not followed at
+    line <n>: <what>; …)`, but one named `--unlinted`, which is listed as unlinted, and ends with what can be done about
+    it. A kit's own plugin (60) is told only where it could not be judged. So a manifest followed whole is told from a
+    run that judges no other target. `eachShapeOfAManifestIsReadWholeOrToldAsNotFollowed` and
+    `whatMayGiveAnItemOrTakeItAwayIsTold` have a row for each shape met.
 
     A target is read where a call gives it a name that is a literal or a `let` of one value that is one. A `.target(`
     with a `name:` alone, or with a `condition:`, may be a dependency, so it is read as a target only in the list the
@@ -1711,9 +1712,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `dataset:` refuse the name by the table of the names `Hx` writes (28). On an element with no `hx:` `attributes:`
     takes it and `dataset:` names `attributes:`, as of `hx-swap-oob` (49): a `Link`, a `Script` or a `Style` in the head
     is kept by htmx's head-support extension where the value is `true`, with no id, and an SVG shape by htmx and its id.
-    Its value and its id are not judged there. What follows is htmx 2.0.11's code, `handlePreservedElements` and
-    `restorePreservedElements`, run in Chromium 156. The element's init refuses, as it alone sees the id and the `Hx`
-    whole (49), a swap that a kit's part added (51) with it:
+    Its value, its id and a swap out of band beside it are not judged there. What follows is htmx 2.0.11's code,
+    `handlePreservedElements` and `restorePreservedElements`, run in Chromium 156. The element's init refuses, as it
+    alone sees the id and the `Hx` whole (49), a swap that a kit's part added (51) with it:
     - no `id:`, by which nothing is kept;
     - an id that `CSS.escape` would change (`isCSSIdentifier`). Where the browser has `moveBefore`, htmx puts the page's
       element aside, in one after the body, and finds the place for it by "#" and the id as it stands. For `2026` or `a.b`

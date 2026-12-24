@@ -77,7 +77,7 @@ The manifest's `.package(` line says `.upToNextMinor`, as a new minor version ma
 A control's `autocomplete:` says what a browser fills it with: `.field(.email)`, `.field(.currentPassword)`, a case for
 each field name of HTML's, with `address: .shipping`, `contact: .work`, `section: "blue"` or `webauthn: true` beside it
 where the form needs them, else `.on` or `.off`. A field that HTML does not have for that type of `Input` is refused
-with the types that take it (`.streetAddress` stands in a `Textarea`). `Form(autocomplete:)` is a `Bool`.
+with what to write in its place (for `.streetAddress` a `Textarea`). `Form(autocomplete:)` is a `Bool`.
 
 htmx's attributes are typed too (`hx: Hx(request: .post("/subscribe"), target: .id(email))`), as are ARIA's
 (`aria: ARIA(label: "Close")`, only where ARIA in HTML allows them) and the SVG icon sets draw. An htmx trigger's
