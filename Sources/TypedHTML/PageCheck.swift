@@ -136,10 +136,10 @@ struct PageWalker: ~Copyable {
     [(name: String, attributes: CheckedAttributes, site: CallSite, refused: [Refused])] = []
   private var openChildren: [[CheckedElement]] = []
   private var openContent: [(hasText: Bool, isOpaque: Bool)] = []
-  private var openParts: [(part: any Node, elements: Int)] = []
+  private var openParts = OpenParts()
   private var stack: [Step] = []
   private var deferredFrom = 0
-  /// The first level past the cap. The walk enters no part's content past it, as the render writes none: a part that
+  /// The first level past the cap. The walk enters the parts the render writes, by one rule (`OpenParts`): a part that
   /// contains itself has no end. A built element past it ends, and is walked (decision 53).
   private(set) var nestingRefusal: Refusal?
   /// A kit's refusals that stand in no element.
@@ -170,7 +170,7 @@ struct PageWalker: ~Copyable {
       case .enter(let name, let attributes, let site, let refused):
         enter(name, attributes, at: site, refused: refused)
       case .exit: exit()
-      case .partEnd: openParts.removeLast()
+      case .partEnd: openParts.leave()
       case .text(let value): text(value)
       case .raw(let markup, let site, let refused): raw(markup, at: site, refused: refused)
       case .refuse(let refused): refuse(refused)
@@ -203,12 +203,8 @@ struct PageWalker: ~Copyable {
 
   private mutating func enterPart(_ part: any Node, content: [any Node]) {
     guard !content.isEmpty else { return }
-    openParts.append((part, open.count))
-    guard open.count + openParts.count <= nestingLimit else {
-      checkNesting()
-      openParts.removeLast()
-      return
-    }
+    let type = type(of: part)
+    guard openParts.enter(type, elements: open.count) else { return checkNesting(at: type) }
     visitAll(content)
     stack.append(.partEnd)
   }
@@ -242,20 +238,23 @@ struct PageWalker: ~Copyable {
     checkNesting()
   }
 
-  private mutating func checkNesting() {
-    guard nestingRefusal == nil, open.count + openParts.count > nestingLimit else { return }
+  /// `part`: the one just refused, which stands on no path.
+  private mutating func checkNesting(at part: Any.Type? = nil) {
+    let level = open.count + openParts.path.count + (part == nil ? 0 : 1)
+    guard nestingRefusal == nil, level > nestingLimit else { return }
+    let path = openParts.path + (part.map { [(type: $0, elements: open.count)] } ?? [])
     var levels: [String] = []
-    var parts = openParts[...]
+    var parts = path[...]
     for (index, element) in open.enumerated() {
       while let part = parts.first, part.elements == index {
-        levels.append(String(describing: type(of: part.part)))
+        levels.append(String(describing: part.type))
         parts = parts.dropFirst()
       }
       levels.append("\(element.name) (\(element.site))")
     }
-    levels += parts.map { String(describing: type(of: $0.part)) }
+    levels += parts.map { String(describing: $0.type) }
     var repeated: [String] = []
-    let partNames = openParts.map { String(describing: type(of: $0.part)) }
+    let partNames = path.map { String(describing: $0.type) }
     for name in partNames
     where !repeated.contains(name) && partNames.count(where: { $0 == name }) > 1 {
       repeated.append(name)
@@ -267,12 +266,12 @@ struct PageWalker: ~Copyable {
       default:
         "\(repeated.joined(separator: " and ")) contain each other; give one's content a case that holds none of them"
       }
-    let path = (levels.prefix(3) + ["…"] + levels.suffix(4)).joined(separator: " > ")
+    let shown = (levels.prefix(3) + ["…"] + levels.suffix(4)).joined(separator: " > ")
     // A part records no line (it is a site's own type): with no element open, the refusal names the part.
     let site = open.last?.site
     nestingRefusal = Refusal(
-      fileID: site?.fileID.description ?? partNames.last ?? "", line: site?.line ?? 0, path: path,
-      pathWithoutIDs: path, text: RefusalText(nestedPastTheCap), fix: fix)
+      fileID: site?.fileID.description ?? partNames.last ?? "", line: site?.line ?? 0, path: shown,
+      pathWithoutIDs: shown, text: RefusalText(nestedPastTheCap), fix: fix)
   }
 
   mutating func exit() {

@@ -6,7 +6,9 @@ public struct HTMLWriter: ~Copyable, Sendable {
   private var bytes: [UInt8] = []
   private var stack: [Step] = []
   private var deferredFrom = 0
-  private var depth = 0
+  private var openElements = 0
+  private var openParts = OpenParts()
+  private var hasRefusedNesting = false
   private let root: any Node
   /// Decision 53: what the inits of the nodes it wrote refused, and a part past the cap.
   private(set) var refusals: [Refusal] = []
@@ -43,9 +45,9 @@ public struct HTMLWriter: ~Copyable, Sendable {
         stack.reverseSuffix(from: deferredFrom)
       case .markup(let value): markup(value)
       case .endTag(let name):
-        depth -= 1
+        openElements -= 1
         writeEndTag(name)
-      case .partEnd: depth -= 1
+      case .partEnd: openParts.leave()
       case .text(let value): text(value)
       case .attributeValue(let value): attributeValue(value)
       case .raw(let value): raw(value)
@@ -61,12 +63,13 @@ public struct HTMLWriter: ~Copyable, Sendable {
     refusals += refused.map(Refusal.init)
   }
 
-  /// Decision 53: past the cap a part writes nothing, which ends a part that contains itself.
+  /// Decision 53: a part that `OpenParts` does not enter writes nothing, which ends a part that contains itself.
   mutating func part(_ content: [any Node], of part: Any.Type) {
     guard !content.isEmpty else { return }
-    guard depth < nestingLimit else {
+    guard openParts.enter(part, elements: openElements) else {
       // The page check names the path; one refusal for a part that contains itself.
-      if !refusals.contains(where: { $0.rule.hasBytes(of: nestedPastTheCap.text) }) {
+      if !hasRefusedNesting {
+        hasRefusedNesting = true
         refusals.append(
           Refusal(
             fileID: String(describing: part), line: 0, path: "", pathWithoutIDs: "",
@@ -81,7 +84,6 @@ public struct HTMLWriter: ~Copyable, Sendable {
       child(node)
     }
     stack.append(.partEnd)
-    depth += 1
   }
 
   mutating func text(_ value: String) {
@@ -136,7 +138,7 @@ extension HTMLWriter {
   mutating func endTag(_ name: StaticString) {
     guard isDeferring else { return writeEndTag(name) }
     stack.append(.endTag(name))
-    depth += 1
+    openElements += 1
   }
 
   private mutating func writeEndTag(_ name: StaticString) {

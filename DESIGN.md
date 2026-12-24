@@ -362,8 +362,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     so a whole page is some 15 to 20; and the deepest tree accepted is one a 128 KB thread frees with about 40% of the
     stack left to the handler's own frames below it (128 of musl's 210). Without the cap, a part that contains itself
     grew the walk's heap until the process was killed, and a part whose content is itself looped forever. Past the cap
-    the render and the check's walk enter no part's content, which ends a part that contains itself, and write and walk
-    a built element whole, as it ends (53); `check()` returns one refusal for the first level past it, beside the
+    the render and the check's walk enter no part's content, which ends a part that contains itself once; one that
+    contains itself more than once ends by decision 53's rule. A built element is written and walked whole, as it ends (53); `check()` returns one refusal for the first level past it, beside the
     others, at the recorded line of the deepest open element, naming the levels' first
     three and last four, each element with its line, and the parts met more than once on the path: `<site>: main
     (Site.swift:9) > Comments > div (Comments.swift:4) > … > Comments > div (Comments.swift:4): nested deeper than 128
@@ -1039,8 +1039,18 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     tree 1,000 deep keeps its top 104 levels, the rest cut where each 128 ended. An element's children are the field of a whole content category, by which a tree of any depth nests: a `Video`'s
     `fallback` and a `Ruby`'s `base` as much as a `Div`'s `children`. The element's other fields (a `caption`, a `summary`) are
     kept, as a required one cannot be left out, and their levels still count, so the element around it is cut in
-    turn: counted as one level, a chain of `Figure`s through their captions had no bound. Past the cap the render enters no part's content, which ends a part
-    that contains itself.
+    turn: counted as one level, a chain of `Figure`s through their captions had no bound. Past the cap the render enters no part's content.
+
+    **A part that holds itself more than once ends too.** The cap bounds how deep the parts stand and not how many: a
+    part holding two of itself has some 2^128 above it, and data makes one, a tree of replies whose rows answer each
+    other. So where a part is refused past the cap, each type that stands more than once among the parts open on its
+    path, its own counted, is not entered again until the outermost open part of that type is left; the parts of a
+    cycle, whatever the number of its types, stand below that one. `OpenParts` holds the rule, one for the render and
+    the check, which so enter the same parts. A type that stands once is not held back: a badge at a leaf past the cap
+    is left out there and written elsewhere. What it costs: data that nests a thread past the cap and has an end is
+    not told from a cycle, so in that thread what comes after the deep path is left out where it is of a type repeated
+    on it, a kit's card around each reply as much as the reply. Not taken: to hold such a type back until the run ends,
+    which left out every later thread of the page for one that was too deep. `EndlessPartTests` holds it.
 
     `render()` returns `Rendered`: the HTML, and what the inits of the nodes it wrote refused (and a part past the
     cap), each at its line, which a site's one response helper logs; the render already visits each element, so this
