@@ -505,7 +505,8 @@ private func run(
 ) throws -> LintResult {
   let targets = manifestTargets(manifest)
   let parsed = try LintConfig(
-    config, file: "/p/typedhtml-lint.txt", pathKind: { _ in .file }, targets: targets)
+    config, file: "/p/typedhtml-lint.txt", pathKind: { _ in .file }, targets: targets,
+    usingTypedHTML: using ?? [])
   return lint(
     [(path: "/p/Sources/\(target)/Page.swift", text: "func page() {}\n")], partSources: [],
     printsCounts: false,
@@ -836,7 +837,7 @@ func theSummaryNamesEachTargetReachingTypedHTMLThatTheReaderDoesNotFollow(
   ),
   (
     "--unlinted Tool: writes no page\n--unlinted Gone: moved\n",
-    "/p/typedhtml-lint.txt:2: error: --unlinted Gone: the manifest declares no .target, .executableTarget or .testTarget named Gone, which alone are checked; delete this line"
+    "/p/typedhtml-lint.txt:2: error: --unlinted Gone: the manifest, as far as it is read, declares no .target, .executableTarget or .testTarget named Gone, and none of that name reaches TypedHTML; delete this line"
   ),
   (
     "--unlinted Tool: writes no page\n--unlinted Kit: reads files\n--unlinted Tool: writes text\n",
@@ -844,7 +845,7 @@ func theSummaryNamesEachTargetReachingTypedHTMLThatTheReaderDoesNotFollow(
   ),
   (
     "--unlinted Bin: prebuilt\n",
-    "/p/typedhtml-lint.txt:1: error: --unlinted Bin: the manifest declares no .target, .executableTarget or .testTarget named Bin, which alone are checked; delete this line"
+    "/p/typedhtml-lint.txt:1: error: --unlinted Bin: the manifest, as far as it is read, declares no .target, .executableTarget or .testTarget named Bin, and none of that name reaches TypedHTML; delete this line"
   ),
   (
     "--unlinted Site: builds pages\n",
@@ -863,6 +864,17 @@ func anUnlintedLineIsRefusedAtItsPlace(text: String, refusal: String) {
   #expect(throws: Never.self) {
     try run("Site", config: "--unlinted Tool: writes no page\n", manifest: text)
   }
+}
+
+/// A line that names a target SwiftPM says reaches TypedHTML is taken where the reader does not find it: a helper is given
+/// its name.
+@Test(arguments: ["--unlinted Page: writes text\n", "--unstyled Page: drawn by nothing\n"])
+func aLineForATargetThatSwiftPMAloneNamesIsTaken(config: String) throws {
+  let text = manifest + "\npackage.targets.append(.init(name: \"Page\"))"
+  #expect(throws: Never.self) {
+    try run("Site", config: config, manifest: text, using: ["Site", "SiteTests", "Page"])
+  }
+  #expect(throws: LintUsageError.self) { try run("Site", config: config, manifest: text) }
 }
 
 private func runWithKit(config: String = "") throws -> LintResult {

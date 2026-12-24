@@ -176,7 +176,7 @@ package struct LintConfig: Equatable, Sendable {
 
   package init(
     _ text: String, file: String, pathKind: (String) throws(LintUsageError) -> PathKind,
-    targets: [ManifestTarget]
+    targets: [ManifestTarget], usingTypedHTML: Set<String> = []
   ) throws(LintUsageError) {
     let folder = file.lastIndex(of: "/").map { String(file[...$0]) } ?? ""
     var excluded: [String: String] = [:]
@@ -195,7 +195,8 @@ package struct LintConfig: Equatable, Sendable {
         )
       }
       if line.option == "--unlinted" {
-        let (name, reason) = try unlintedLine(value, place: place, targets: targets)
+        let (name, reason) = try unlintedLine(
+          value, place: place, targets: targets, usingTypedHTML: usingTypedHTML)
         if let first = unlinted[name] {
           throw .configLine(
             place: place,
@@ -208,7 +209,7 @@ package struct LintConfig: Equatable, Sendable {
       if line.option != "--exclude" {
         let (name, source) = try classLine(
           line.option, value, place: place, line: line.number, folder: folder,
-          targets: targets)
+          targets: targets, usingTypedHTML: usingTypedHTML)
         switch (classes[name], source) {
         case (nil, _): classes[name] = source
         case (.stylesheets(let sheets)?, .stylesheets(let more)):
@@ -251,7 +252,7 @@ package struct LintConfig: Equatable, Sendable {
 /// Decision 66: `<target>: <path>[, built by <command>]` or `<target>: <reason>`, a target that applies the plugin.
 private func classLine(
   _ option: String, _ value: Substring, place: String, line: Int, folder: String,
-  targets: [ManifestTarget]
+  targets: [ManifestTarget], usingTypedHTML: Set<String>
 ) throws(LintUsageError) -> (target: String, source: LintConfig.ClassSource) {
   let sheet = option == "--stylesheet" ? StylesheetLine(value) : nil
   guard let colon = value.firstIndex(of: ":"),
@@ -267,11 +268,8 @@ private func classLine(
   }
   let name = String(trimmed(value[..<colon]))
   switch targets.first(where: { $0.name == name })?.lint {
-  case nil where !targets.contains { $0.name == nil }:
-    throw .configLine(
-      place: place,
-      "\(option) \(name): the manifest declares no .target, .executableTarget or .testTarget named \(name), which alone are checked; delete this line"
-    )
+  case nil where !usingTypedHTML.contains(name) && !targets.contains { $0.name == nil }:
+    throw .configLine(place: place, "\(option) \(name): \(namesNoTarget(name))")
   case .omitted:
     throw .configLine(
       place: place,
@@ -289,10 +287,15 @@ private func classLine(
   )
 }
 
+/// Of a line for a target that neither the reader nor SwiftPM's list has: whether another call declares it is not known.
+private func namesNoTarget(_ name: String) -> String {
+  "the manifest, as far as it is read, declares no .target, .executableTarget or .testTarget named \(name), and none of that name reaches TypedHTML; delete this line"
+}
+
 /// Decision 47: `<target>: <reason>`, a target of the manifest that does not apply the plugin.
-private func unlintedLine(_ value: Substring, place: String, targets: [ManifestTarget])
-  throws(LintUsageError) -> (name: String, reason: String)
-{
+private func unlintedLine(
+  _ value: Substring, place: String, targets: [ManifestTarget], usingTypedHTML: Set<String>
+) throws(LintUsageError) -> (name: String, reason: String) {
   guard let colon = value.firstIndex(of: ":"),
     !value[value.index(after: colon)...].allSatisfy(\.isWhitespace)
   else {
@@ -302,13 +305,10 @@ private func unlintedLine(_ value: Substring, place: String, targets: [ManifestT
   let name = String(trimmed(value[..<colon]))
   let reason = String(value[value.index(after: colon)...].drop(while: \.isWhitespace))
   switch targets.first(where: { $0.name == name })?.lint {
-  case nil where targets.contains { $0.name == nil }:
+  case nil where usingTypedHTML.contains(name) || targets.contains { $0.name == nil }:
     return (name, reason)
   case nil:
-    throw .configLine(
-      place: place,
-      "--unlinted \(name): the manifest declares no .target, .executableTarget or .testTarget named \(name), which alone are checked; delete this line"
-    )
+    throw .configLine(place: place, "--unlinted \(name): \(namesNoTarget(name))")
   case .applied:
     throw .configLine(
       place: place,

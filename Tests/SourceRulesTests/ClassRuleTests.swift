@@ -255,7 +255,7 @@ func anUnstyledTargetsClassWhoseTextIsALiteralPasses(source: String) throws {
   ),
   (
     "--unstyled Gone: moved\n",
-    "--unstyled Gone: the manifest declares no .target, .executableTarget or .testTarget named Gone, which alone are checked; delete this line"
+    "--unstyled Gone: the manifest, as far as it is read, declares no .target, .executableTarget or .testTarget named Gone, and none of that name reaches TypedHTML; delete this line"
   ),
   (
     "--stylesheet Kit: kit.css\n",

@@ -230,7 +230,9 @@ func run(_ arguments: [String]) throws -> Int32 {
     if try pathKind(written) != .missing || linkTarget(written) != nil {
       let file = try read(written, as: .lintConfig)
       config = try LintConfig(
-        file.text, file: file.path, pathKind: pathKind, targets: manifestTargets(manifest.text))
+        file.text, file: file.path, pathKind: pathKind, targets: manifestTargets(manifest.text),
+        // The run is of a target that SwiftPM has, too.
+        usingTypedHTML: arguments.usingTypedHTML.union([target.name]))
     }
     var plugins: [String: [String]] = [:]
     for (package, path) in arguments.kits {

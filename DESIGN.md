@@ -1033,8 +1033,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     function's result, a sum, a constant declared more than once, a `var`) and where two calls give two words (a `?:`).
     A target that builds no page (a generator, the lint's
     own tests) is a line of `typedhtml-lint.txt`, `--unlinted <target>: <reason>`, refused at its line without a reason, naming no `.target`, `.executableTarget` or
-    `.testTarget` of the manifest (a target removed, or a `.binaryTarget`, which is not checked; taken when a target's
-    name is not read, as it may be that one), or naming one that applies the plugin (a line no longer true); a passing
+    `.testTarget` that the reader finds (a target removed, or a `.binaryTarget`, which is not checked; taken when SwiftPM
+    says that a target of that name reaches TypedHTML, or a target's name is not read, as it may be that one), or naming one that applies the plugin (a line no longer true); a passing
     run's summary adds `; <n> unlinted (<T>: <reason>; …)`, as it does the excluded files.
 
     Only one run judges the others: the plugin runs once a target, and the same refusal printed by each run would be
