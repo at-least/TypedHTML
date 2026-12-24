@@ -18,19 +18,35 @@ private func strings(of path: String) throws -> [(line: Int, pieces: [String])] 
   }
 }
 
-/// Whether `text` holds the pieces one after another, whatever stands between two.
-private func holds(_ text: String, _ pieces: [String]) -> Bool {
-  var rest = text[...]
-  for piece in pieces where !piece.isEmpty {
-    guard let found = rest.range(of: piece) else { return false }
-    rest = rest[found.upperBound...]
-  }
-  return true
+/// The pieces one after another, whatever stands between two.
+private func pattern(_ pieces: [String]) -> String {
+  pieces.map { NSRegularExpression.escapedPattern(for: $0) }.joined(separator: ".*")
+}
+
+private func matches(_ text: String, _ pattern: String) -> Bool {
+  text.range(of: pattern, options: .regularExpression) != nil
 }
 
 private let page = "Tests/AcceptanceTests/RefusedPageTests.swift"
+private let table = "heldElsewhere in Tests/SourceRulesTests/RefusalWordingTests.swift"
 
-/// The wordings that the page does not reach, an interpolation written as "…", each with the test that holds it.
+/// The rule and the fix of each line of a list of the page's file. `place`: how many parts stand before the rule.
+private func refusals(in list: String, place: Int) throws -> [(rule: String, fix: String?)] {
+  let source = try String(contentsOf: packageRoot.appending(path: page), encoding: .utf8)
+  let tokens = lex(source)
+  let start = try #require(
+    tokens.indices.dropFirst().first {
+      tokens[$0].code == list && tokens[$0 - 1].code == "let"
+    }, "\(page) declares no list \(list)")
+  return try tokens[start...].prefix { $0.code != "]" }.filter { $0.kind == .string }.map { line in
+    let parts = line.literalSegments().map(\.text).joined().components(separatedBy: " | ")
+    try #require(parts.count > place, "\(page):\(line.line): a line of \(list) with no rule")
+    return (parts[place], parts.count > place + 1 ? parts[place + 1] : nil)
+  }
+}
+
+/// The wordings that no line of the page's begins or ends with, an interpolation written as "…", each with the test that
+/// holds it.
 private let heldElsewhere: [String: (file: String, test: String)] = [
   // A page hidden whole has no name judged, so no other refusal of a name would be reached beside it.
   "drop it: the whole page would be hidden": (
@@ -40,6 +56,13 @@ private let heldElsewhere: [String: (file: String, test: String)] = [
   "… contain each other; give one's content a case that holds none of them": (
     "Tests/AcceptanceTests/StackTests.swift", "twoPartsThatContainEachOtherAreRefusedNamingBoth"
   ),
+  // A part below as many elements as a page takes: the check tells of the first part past the cap alone here too.
+  "a page nests tens of elements: build the deep levels as a list of siblings": (
+    page, "aPartBelowAsManyElementsAsThePageTakesIsRefusedWithAListAsTheFix"
+  ),
+  // What a rule says in its middle.
+  "a href": (page, "aPageHoldingEveryRefusalIsWrittenAndChecked"),
+  "subtitles or captions": (page, "aPageHoldingEveryRefusalIsWrittenAndChecked"),
   // htmx's words, of no refusal.
   "queue first": (
     "Tests/SourceRulesTests/CaseWordsTests.swift", "theWordsOfHxSyncStrategyAreHtmxs"
@@ -52,15 +75,17 @@ private let heldElsewhere: [String: (file: String, test: String)] = [
   ),
 ]
 
-/// A refusal is worded in strings of two words or more, wherever the source keeps them, so each such string of
-/// Sources/TypedHTML is taken for one. Two words in a generated file are an element and its parameter ("Rect width"), so
-/// a wording there has three. Two wordings that differ in their interpolations alone are one here.
+/// The page reaches each refusal worded in Sources/TypedHTML, or `heldElsewhere` names the test that does. A string there
+/// is taken for such a wording when it has two words or more, in a generated file three, and is reached when it is the whole
+/// fix of a line of the page's, or begins or ends a line's rule. So these are passed over: a wording of one word (the
+/// `.this` and `.find` of Hx.swift's fixes); an element and its parameter in a generated file ("Circle cx"); and one that
+/// differs from another in its interpolations alone, or is the beginning or the end of another's rule.
 @Test func eachWordingOfARefusalIsReachedByThePageOrByATestNamedForIt() throws {
-  let reached = try strings(of: page).map { $0.pieces.joined() }
+  let reached = try refusals(in: "wanted", place: 2) + refusals(in: "wantedInLog", place: 1)
   let folder = "Sources/TypedHTML"
   var read = 0
   var unreached: Set<String> = []
-  for file in try FileManager.default.contentsOfDirectory(
+  for file in try FileManager.default.subpathsOfDirectory(
     atPath: packageRoot.appending(path: folder).path
   ).sorted() where file.hasSuffix(".swift") {
     let least = file.hasSuffix(".generated.swift") ? 3 : 2
@@ -69,12 +94,20 @@ private let heldElsewhere: [String: (file: String, test: String)] = [
       guard wording.split(separator: " ").count >= least, wording.contains(where: \.isLetter)
       else { continue }
       read += 1
-      guard !reached.contains(where: { holds($0, pieces) }) else { continue }
+      let words = pattern(pieces)
+      let isReached = reached.contains { rule, fix in
+        matches(rule, "^\(words)|\(words)$") || fix.map { matches($0, "^\(words)$") } == true
+      }
+      guard !isReached else { continue }
       unreached.insert(wording)
       if heldElsewhere[wording] == nil {
         Issue.record(
-          "\(folder)/\(file):\(line): \(page) reaches no refusal worded \"\(wording)\": give its page what is refused so, and its wanted the line; or, where the page cannot hold that, write a test that compares the whole refusal and name it in heldElsewhere of Tests/SourceRulesTests/RefusalWordingTests.swift"
-        )
+          """
+          \(folder)/\(file):\(line): no line of \(page) is worded "\(wording)".
+            Where a refusal had other words before: write the new ones in its line of wanted there, or in its row of \(table).
+            Where the refusal is new: give that page what is refused so, and wanted its line; where the page cannot hold it beside the rest, write a test that compares the whole refusal and name it in \(table).
+            Where the string is no refusal's: name it in \(table), with the test that holds what it writes.
+          """)
       }
     }
   }
@@ -82,7 +115,7 @@ private let heldElsewhere: [String: (file: String, test: String)] = [
   for (wording, held) in heldElsewhere {
     #expect(
       unreached.contains(wording),
-      "\(folder) has no wording \"\(wording)\", or \(page) reaches it: take its row out of heldElsewhere"
+      "\(folder) has no string \"\(wording)\", or a line of \(page) is worded so: where it has other words now, write them in its row of \(table), else delete the row"
     )
     let source = try String(contentsOf: packageRoot.appending(path: held.file), encoding: .utf8)
     #expect(
@@ -91,7 +124,7 @@ private let heldElsewhere: [String: (file: String, test: String)] = [
     )
     #expect(
       try strings(of: held.file).contains {
-        holds($0.pieces.joined(), wording.components(separatedBy: "…"))
+        matches($0.pieces.joined(), pattern(wording.components(separatedBy: "…")))
       },
       "\(held.file) has no text \"\(wording)\": name in heldElsewhere the test that holds it now")
   }

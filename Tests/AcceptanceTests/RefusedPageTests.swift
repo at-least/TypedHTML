@@ -1,10 +1,11 @@
+import Foundation
 import Testing
 @_spi(Raw) import TypedHTML
 
 // Decision 53: a page holding every kind of refusal, as data can hold, is written and checked, and the process goes
-// on. The page reaches each wording of a refusal in Sources/TypedHTML but those that
-// eachWordingOfARefusalIsReachedByThePageOrByATestNamedForIt (SourceRulesTests) names with the test that holds each; the
-// wordings Sources/AttributeRules chooses among are held by AttributeTests, HxTests and LintTests.
+// on. eachWordingOfARefusalIsReachedByThePageOrByATestNamedForIt (SourceRulesTests) says which refusals of
+// Sources/TypedHTML the page reaches, and holds it to them by reading `wanted` and `wantedInLog`; the wordings
+// Sources/AttributeRules chooses among are held by AttributeTests, HxTests and LintTests.
 
 private struct Thread: FlowPart {
   var content: [any Flow] { [Div(children: [Thread()], fileID: place, line: 9)] }
@@ -203,19 +204,25 @@ private func page(_ blank: Words, _ slug: String, _ number: Double) -> Document 
   #expect(!html.contains("data-Wide"))
   #expect(!html.contains("javascript:"))
   #expect(!html.contains("<!--"))
-  let found = refused.check().map(\.withValue)
-  #expect(found == wanted.map { "Pages/Home.swift:" + $0 })
+  let found = refused.check()
+  #expect(
+    found.map(\.withValue)
+      == wanted.map {
+        "Pages/Home.swift:" + $0.replacingOccurrences(of: " | ", with: ": ")
+      })
+  let parts = wanted.map { $0.components(separatedBy: " | ") }
+  #expect(found.map(\.path) == parts.map { $0[1] })
+  #expect(found.map(\.fix) == parts.map { $0.count > 3 ? $0[3] : "" })
   // The render returns each init's refusal, at its line, which a site logs, the value left out (decision 61); the
   // check returns them with their paths.
-  let ofInits = refused.check().filter(\.fix.isEmpty).map { "\($0.line): \($0.rule)" }
+  let ofInits = found.filter(\.fix.isEmpty).map { "\($0.line): \($0.rule)" }
   #expect(
     rendered.refusals.filter { $0.fileID != "Thread" }.map { "\($0.line): \($0.rule)" }.sorted()
       == ofInits.sorted())
   let logged = rendered.refusals.map(\.description)
   #expect(
-    logged.filter { !$0.hasPrefix("Pages/Home.swift:") } == [
-      "Thread:0: nested deeper than 128 elements and parts: check() names the path; build the deep levels as a list of siblings, and give a part that contains itself a case that holds none of it"
-    ])
+    logged.filter { !$0.hasPrefix("Pages/Home.swift:") }
+      == wantedInLog.map { $0.replacingOccurrences(of: " | ", with: ": ") })
   for text in [
     "Words are empty or whitespace", "ID: an id is one token", "Hx confirm: Words are empty",
     "Pages/Home.swift:7: Card title: Words are empty", "Card: a card holds one heading",
@@ -251,115 +258,121 @@ private func page(_ blank: Words, _ slug: String, _ number: Double) -> Document 
     ])
 }
 
-/// What `check()` says of the page, whole and in its order, each after "Pages/Home.swift:".
+/// What `check()` says of the page, whole and in its order, each after "Pages/Home.swift:": the line, the path, the rule and
+/// the fix, with " | " for the ": " between two. An init's refusal has its fix in its rule.
 private let wanted = [
-  "9: html (Pages/Home.swift:1) > body (Pages/Home.swift:6) > Thread > … > div (Pages/Home.swift:9) > Thread > div (Pages/Home.swift:9) > Thread: nested deeper than 128 elements and parts: Thread contains itself; give its content a case that holds no Thread",
-  #"1: html: LanguageTag "not a tag": a language tag is BCP 47's: subtags of 1 to 8 ASCII letters or digits joined by "-", the first of letters, such as "en" or "zh-Hant-TW""#,
-  #"5: head: Words "" are empty or whitespace: words name something, so write them, or leave out the parameter or child they stand in"#,
-  "2: head > base:nth-of-type(2): a second <base>: keep one base element",
-  #"3: head > script: Words "" are empty or whitespace: words name something, so write them, or leave out the parameter or child they stand in"#,
-  #"3: head > script: InlineScript source holds "<!--", which ends or changes the script element: write its "<" as \x3C in a string (\u003C in JSON)"#,
-  #"3: head > script: InlineScript source holds "<script", which ends or changes the script element: write its "<" as \x3C in a string (\u003C in JSON)"#,
-  #"3: head > script: InlineScript source holds "</script", which ends or changes the script element: write its "<" as \x3C in a string (\u003C in JSON)"#,
-  #"3: head > script: InlineScript source holds "</noscript", which ends a noscript around the script element: write its "<" as \x3C in a string (\u003C in JSON)"#,
-  #"4: head > style: Style source holds "</style", which ends the element: write its "<" as \3C in CSS"#,
-  #"4: head > style: Style source holds "</noscript", which ends a noscript around the style element: write its "<" as \3C in CSS"#,
-  #"21: body: Card title "a b": longer than a card shows: shorten it"#,
-  "8: body: Card: a card holds one heading: give it one title",
-  #"12: body > div#album-a b: Attribute name "on click": a name holds no space, quote, "<", ">", "/", "=", control character or noncharacter; write it as the parser reads it"#,
-  #"13: body > div#album-a b: Attribute name "xData": the HTML parser lowers a name (and gives SVG's its capitals back): write it as "xdata""#,
-  "14: body > div#album-a b: Div's attributes give onclick, an event handler, which runs inline script: use htmx (hx:) or a Script file",
-  "14: body > div#album-a b: Div's attributes give x-data twice: give it once",
-  #"14: body > div#album-a b: Div's attributes give ping "javascript:x": a browser runs a javascript: address as script in the page: judge an address from data before giving it to the attribute, letting pass the schemes the page means (https:, http:, mailto:), and leave the attribute out otherwise; what a click runs goes in a Script file"#,
-  #"11: body > div#album-a b: DataAttribute name "Wide": give the part after data-, in lowercase ASCII letters, digits, "-", "_" or ".""#,
-  #"11: body > div#album-a b: Words "" are empty or whitespace: words name something, so write them, or leave out the parameter or child they stand in"#,
-  "14: body > div#album-a b: Div's dataset gives data-plan twice: give it once",
-  "14: body > div#album-a b: Div's dataset gives data-hx-get, which htmx reads as hx-get: pass it as hx: Hx(…)",
-  #"14: body > div#album-a b: ID "album-a b": an id is one token, not empty and without whitespace; write it as one word such as "email-field""#,
-  #"14: body > div#album-a b: Class "two words": a Class is one class name; write each as its own value, as in ["card", "wide"]"#,
-  #"14: body > div#album-a b: Words "" are empty or whitespace: words name something, so write them, or leave out the parameter or child they stand in"#,
-  #"10: body > div#album-a b: Words "" are empty or whitespace: words name something, so write them, or leave out the parameter or child they stand in"#,
-  #"14: body > div#album-a b: Words "" are empty or whitespace: words name something, so write them, or leave out the parameter or child they stand in"#,
-  #"14: body > div#album-a b: Words " - Acme" hold Words that are empty or whitespace: write those words, or leave them out of the interpolation"#,
-  "14: body > div#album-a b: aria-label on <div> of role generic: WAI-ARIA prohibits it on role generic: drop it, or give the element a role that takes it",
-  #"15: body > p:nth-of-type(1) > img: Words "" are empty or whitespace: words name something, so write them, or leave out the parameter or child they stand in"#,
-  #"15: body > p:nth-of-type(1) > img: URLValue "javascript:x": a browser runs a javascript: address as script in the page: judge an address from data before making it a URLValue, letting pass the schemes the page means (https:, http:, mailto:), and write its text without a link otherwise; what a click runs goes in a Script file"#,
-  #"16: body > p:nth-of-type(1) > input#a b: FormName "": a form control's name is not empty and not isindex; write the name its form submits, such as "email""#,
-  #"16: body > p:nth-of-type(1) > input#a b: ID "a b": an id is one token, not empty and without whitespace; write it as one word such as "email-field""#,
-  #"17: body > p:nth-of-type(1) > button: ButtonCommand.custom("a b"): a custom command begins with "--", as in "--save-draft", and holds no whitespace"#,
-  #"18: body > p:nth-of-type(1) > Raw: Words "" are empty or whitespace: words name something, so write them, or leave out the parameter or child they stand in"#,
-  #"20: body > svg: ID "a b": an id is one token, not empty and without whitespace; write it as one word such as "email-field""#,
-  "20: body > svg: SVG width nan: give a finite number",
-  "20: body > svg: SVG viewBox minX nan: give a finite number",
-  "20: body > svg: SVG viewBox minY nan: give a finite number",
-  "20: body > svg: SVG viewBox width nan: give a finite number",
-  "20: body > svg: SVG viewBox height nan: give a finite number",
-  "19: body > svg > rect: Rect width nan: give a finite number",
-  "51: body > div:nth-of-type(2): Hx: .inherit names what an ancestor's list names, so it stands only in include, indicator or disabledElt",
-  "51: body > div:nth-of-type(2): Hx disabledElt: htmx takes .this alone, not in a list: give it alone or name the element",
-  #"51: body > div:nth-of-type(2): HxSelector.css("closest tr") starts with htmx's keyword closest: use .closest"#,
-  #"51: body > div:nth-of-type(2): HxSelector.css("next") starts with htmx's keyword next: use .next or .nextSibling"#,
-  #"51: body > div:nth-of-type(2): HxSelector.css("previous") starts with htmx's keyword previous: use .previous or .previousSibling"#,
-  #"51: body > div:nth-of-type(2): HxSelector.css("inherit") starts with htmx's keyword inherit: use .inherit, which stands only in include, indicator or disabledElt"#,
-  ##"51: body > div:nth-of-type(2): HxSelector.css("#list") names one id: use .id with that id, the ID the element's id takes"##,
-  #"51: body > div:nth-of-type(2): URLValue "javascript:x": a browser runs a javascript: address as script in the page: judge an address from data before making it a URLValue, letting pass the schemes the page means (https:, http:, mailto:), and write its text without a link otherwise; what a click runs goes in a Script file"#,
-  "51: body > div:nth-of-type(2): Hx params: .only([]) includes no parameter: use .noParams",
-  "51: body > div:nth-of-type(2): Hx swapOOB: .byID(.outerHTML) is htmx's true: write .replace",
-  #"51: body > div:nth-of-type(2): Hx confirm: Words "" are empty or whitespace: words name something, so write them, or leave out the parameter or child they stand in"#,
-  "50: body > div:nth-of-type(2): htmx timing -1.0 seconds: give a duration of zero or more",
-  ##"50: body > div:nth-of-type(2): HxSwap scroll: selector "a b": htmx splits hx-swap at each space: give a selector holding none, such as the element's id ("#results"), a class or "main>form""##,
-  ##"50: body > div:nth-of-type(2): CSSSelector "#": give the selector, as in "tr""##,
-  #"30: body > div:nth-of-type(2): HxEvent.custom("a b"): an event name holds no whitespace, comma, "[", "/" or quote, which htmx reads as the name's end or a string's start: dispatch the event under a name without them, such as "cart:updated"; give a filter as HxTrigger(_:filter:)"#,
-  #"31: body > div:nth-of-type(2): HxEvent.custom("every"): htmx reads every as a poll, not an event: write HxTrigger.every(_:), or dispatch the event under another name"#,
-  #"32: body > div:nth-of-type(2): HxTrigger filter " ": it is empty or whitespace: write the condition, such as "this.value!==''", or leave filter: out"#,
-  ##"33: body > div:nth-of-type(2): HxTrigger filter "x/2": htmx starts a string at a quote and at a "/", a division's too, and reads what follows as its text up to the next: close it, write a division as a multiplication (event.clientX*0.5>1) and a "/" inside a regular expression's brackets as \/ (/[\/]/), which a Swift literal writes "\\/" or #"\/"#, or test the condition in a Script file"##,
-  ##"34: body > div:nth-of-type(2): HxTrigger filter "a]": it holds a "[" or a "]" with no partner, and htmx reads a filter to the "]" that closes it: give each bracket its partner, write one that is text in quotes, such as key==='[', or a "/" inside a regular expression's brackets as \/ (/[\/]/), which a Swift literal writes "\\/" or #"\/"#"##,
-  "35: body > div:nth-of-type(2): HxTrigger from: .inherit names what an ancestor's list names, so it stands only in include, indicator or disabledElt",
-  #"36: body > div:nth-of-type(2): HxTrigger selector "(a b)": begin it with an element's name, a class or an attribute selector: one that begins with "(" or "{", or with a string that holds either, htmx reads to its first ")" or "}""#,
-  #"37: body > div:nth-of-type(2): HxTrigger selector "a/a b": htmx starts a string at a "/" outside quotes and at a quote with no partner, and reads what follows as its text: name the elements by a class, or by an attribute selector with its value in quotes, such as [id="a/b"]"#,
-  #"38: body > div:nth-of-type(2): HxTrigger selector "tr:not(.a) a b": htmx reads a selector in parentheses, which one with a space or a comma needs, to its first ")" or "}": give each selector an HxTrigger of its own, or name the elements by a class"#,
-  "39: body > div:nth-of-type(2): htmx timing 0.0015 seconds: htmx reads whole milliseconds; give a multiple of 1 ms",
-  "39: body > div:nth-of-type(2): htmx timing 2147484.0 seconds: a browser's timer waits at most 2147483647 ms (about 24.8 days); give a shorter duration",
-  "40: body > div:nth-of-type(2): HxTrigger.every(0.0 seconds) never fires, as htmx polls at an interval above zero alone: give it one of 1 ms or more",
-  #"41: body > div:nth-of-type(2): HxTrigger.raw "click from:next": htmx reads a selector after from:next, the next trigger's text where none is written: write one after it, or the sibling as from:nextElementSibling"#,
-  "51: body > div:nth-of-type(2): Hx disinherit: .only([]) disinherits nothing: leave disinherit out",
-  "53: body > div:nth-of-type(2): Div's hx gives swapOOB: .byID(.outerHTML) with no id: htmx swaps it for the element of the same id, and swaps nothing without one: give Div its id:, or name the element to swap with .bySelector",
-  "52: body > section#jobs: Hx params: .not([]) excludes no parameter: use .all",
-  ##"52: body > section#jobs: Hx swapOOB: .bySelector(.beforeend, _:)'s selector "#log" names one id: give this element that id as its id:, the ID that element's id takes, and write .byID(.beforeend)"##,
-  #"54: body > section#jobs: Hx confirming("Delete?"): this Hx already asks a question: give the question once, and leave confirm: out of the Hx"#,
-  "55: body > section#jobs: Hx swappingOOB: this Hx already gives a swap out of band: give the swap once, and leave swapOOB: out of the Hx",
-  "61: body > p:nth-of-type(2) > a:nth-of-type(1): <a href> with no accessible name: give it text, an Img of alt text, an SVG with an SVGTitle, or aria: ARIA(label: …)",
-  "60: body > p:nth-of-type(2) > a:nth-of-type(1) > a: <a> inside <a>: move the <a> out of the <a>",
-  "60: body > p:nth-of-type(2) > a:nth-of-type(1) > a: <a href> with no accessible name: give it text, an Img of alt text, an SVG with an SVGTitle, or aria: ARIA(label: …)",
-  #"62: body > p:nth-of-type(2) > label:nth-of-type(1) > input: <input> inside a <label> for another element "none": move the <input> out of the label, or point the label's for: at it"#,
-  "64: body > p:nth-of-type(2) > label:nth-of-type(2) > select: a second labelable <select> inside one <label>: move the <select> out of the label: a label labels one control",
-  #"65: body > p:nth-of-type(2) > button:nth-of-type(1): aria-hidden="true" on a focusable <button>: drop it, or take the element out of the focus order"#,
-  "66: body > p:nth-of-type(2) > textarea: <textarea> with no accessible name: write a Label(for: …, children: [...]) whose for: is the <textarea>'s id: (give it one if it has none), or give the <textarea> aria: ARIA(label: …), or hidden: true where the page never shows it",
-  "67: body > p:nth-of-type(2) > button:nth-of-type(2): <button> with no accessible name: give it text, an Img of alt text, an SVG with an SVGTitle, or aria: ARIA(label: …)",
-  "68: body > p:nth-of-type(2) > label:nth-of-type(3) > textarea: <textarea> with no accessible name: its <label> at Pages/Home.swift:69 has no words, hidden ones aside: give that label text, or give the <textarea> aria: ARIA(label: …)",
-  "90: body > p:nth-of-type(2) > a:nth-of-type(2) > span: an element with tabindex inside <a>: move the <span> out of the <a>",
-  "91: body > p:nth-of-type(2) > button:nth-of-type(3) > button: interactive content inside <button>: move the <button> out of the <button>",
-  "70: body > p:nth-of-type(3) > input: role=button on <input>: ARIA in HTML allows <input> no role: drop role:",
-  "70: body > p:nth-of-type(3) > input: aria-label on <input>: ARIA in HTML allows <input> no aria-* attribute: drop it",
-  "71: body > p:nth-of-type(3) > button:nth-of-type(1): role=heading on <button>: ARIA in HTML allows <button> only button, checkbox, combobox, gridcell, link, menuitem, menuitemcheckbox, menuitemradio, option, radio, separator, slider, switch, tab, treeitem: use one, or another element",
-  "72: body > p:nth-of-type(3) > br: aria-label on <br>: ARIA in HTML allows <br> only aria-hidden: drop it",
-  "73: body > p:nth-of-type(3) > span: aria-label on <span> of role generic: WAI-ARIA prohibits it on role generic: drop it, or give the element a role that takes it",
-  "74: body > p:nth-of-type(3) > button:nth-of-type(2): aria-checked on <button> of role button: role button does not support it: drop it, or give the element a role that does",
-  "75: body > p:nth-of-type(3) > svg: aria-checked on <svg>, which has no role: only global aria-* attributes stand here: drop it, or give the element a role that takes it",
-  "76: body > p:nth-of-type(3) > abbr: aria-label on <abbr>: ARIA in HTML prohibits naming <abbr>: put the text in its content, or use an element that is named",
-  "80: body > main:nth-of-type(2): a second visible <main>: keep one main, or give the others hidden: true",
-  "81: body > section:nth-of-type(2) > main: <main> inside <section>: a main stands only in body, div or an unnamed form: move it out of the <section>",
-  #"82: body > div:nth-of-type(4): id "row" written twice: give each element an id of its own, or build it from what makes the element unique"#,
-  "92: body > address > section: sectioning content inside <address>: move the <section> out of the <address>",
-  "93: body > address > h2: heading content inside <address>: move the <h2> out of the <address>",
-  "83: body > p:nth-of-type(4) > img: <img> without src or srcset: give it src: or srcset:",
-  #"84: body > p:nth-of-type(4) > picture: <source> 1 is followed by another source but has no media or type, so the ones after it are never chosen: give it type:, or attributes: [Attribute(name: "media", value: …)]"#,
-  "85: body > p:nth-of-type(4) > video: a second default <track> of kind subtitles or captions in one <video>: mark one of them default",
-  #"89: body > p:nth-of-type(4) > video > track:nth-of-type(1): <track> of kind subtitles without srclang: give it attributes: [Attribute(name: "srclang", value: "en")]"#,
-  "86: body > table > tr > th:nth-of-type(1): <th scope=rowgroup> outside a row group: put its row in a Tbody, Thead or Tfoot, or give it scope: .row",
-  "87: body > table > tr > th:nth-of-type(2): <th scope=colgroup> outside a column group: give the table a Colgroup over its column, or give it scope: .col",
-  "88: body > div:nth-of-type(5) > div > div: nested deeper than 128 elements: build the deep levels as a list of siblings; what children: holds is left out",
-  #"7: body > h2: Card title: Words "" are empty or whitespace: words name something, so write them, or leave out the parameter or child they stand in"#,
-  ##"61: body > p:nth-of-type(2) > a:nth-of-type(1): href "#nowhere" names an id no element has: give the element it means the id it names, percent-decoded, or link elsewhere"##,
-  #"63: body > p:nth-of-type(2) > label:nth-of-type(1): for names id "none", which no element has: give the element it means that id, or drop the reference"#,
+  "9 | html (Pages/Home.swift:1) > body (Pages/Home.swift:6) > Thread > … > div (Pages/Home.swift:9) > Thread > div (Pages/Home.swift:9) > Thread | nested deeper than 128 elements and parts | Thread contains itself; give its content a case that holds no Thread",
+  #"1 | html | LanguageTag "not a tag": a language tag is BCP 47's: subtags of 1 to 8 ASCII letters or digits joined by "-", the first of letters, such as "en" or "zh-Hant-TW""#,
+  #"5 | head | Words "" are empty or whitespace: words name something, so write them, or leave out the parameter or child they stand in"#,
+  "2 | head > base:nth-of-type(2) | a second <base> | keep one base element",
+  #"3 | head > script | Words "" are empty or whitespace: words name something, so write them, or leave out the parameter or child they stand in"#,
+  #"3 | head > script | InlineScript source holds "<!--", which ends or changes the script element: write its "<" as \x3C in a string (\u003C in JSON)"#,
+  #"3 | head > script | InlineScript source holds "<script", which ends or changes the script element: write its "<" as \x3C in a string (\u003C in JSON)"#,
+  #"3 | head > script | InlineScript source holds "</script", which ends or changes the script element: write its "<" as \x3C in a string (\u003C in JSON)"#,
+  #"3 | head > script | InlineScript source holds "</noscript", which ends a noscript around the script element: write its "<" as \x3C in a string (\u003C in JSON)"#,
+  #"4 | head > style | Style source holds "</style", which ends the element: write its "<" as \3C in CSS"#,
+  #"4 | head > style | Style source holds "</noscript", which ends a noscript around the style element: write its "<" as \3C in CSS"#,
+  #"21 | body | Card title "a b": longer than a card shows: shorten it"#,
+  "8 | body | Card: a card holds one heading: give it one title",
+  #"12 | body > div#album-a b | Attribute name "on click": a name holds no space, quote, "<", ">", "/", "=", control character or noncharacter; write it as the parser reads it"#,
+  #"13 | body > div#album-a b | Attribute name "xData": the HTML parser lowers a name (and gives SVG's its capitals back): write it as "xdata""#,
+  "14 | body > div#album-a b | Div's attributes give onclick, an event handler, which runs inline script: use htmx (hx:) or a Script file",
+  "14 | body > div#album-a b | Div's attributes give x-data twice: give it once",
+  #"14 | body > div#album-a b | Div's attributes give ping "javascript:x": a browser runs a javascript: address as script in the page: judge an address from data before giving it to the attribute, letting pass the schemes the page means (https:, http:, mailto:), and leave the attribute out otherwise; what a click runs goes in a Script file"#,
+  #"11 | body > div#album-a b | DataAttribute name "Wide": give the part after data-, in lowercase ASCII letters, digits, "-", "_" or ".""#,
+  #"11 | body > div#album-a b | Words "" are empty or whitespace: words name something, so write them, or leave out the parameter or child they stand in"#,
+  "14 | body > div#album-a b | Div's dataset gives data-plan twice: give it once",
+  "14 | body > div#album-a b | Div's dataset gives data-hx-get, which htmx reads as hx-get: pass it as hx: Hx(…)",
+  #"14 | body > div#album-a b | ID "album-a b": an id is one token, not empty and without whitespace; write it as one word such as "email-field""#,
+  #"14 | body > div#album-a b | Class "two words": a Class is one class name; write each as its own value, as in ["card", "wide"]"#,
+  #"14 | body > div#album-a b | Words "" are empty or whitespace: words name something, so write them, or leave out the parameter or child they stand in"#,
+  #"10 | body > div#album-a b | Words "" are empty or whitespace: words name something, so write them, or leave out the parameter or child they stand in"#,
+  #"14 | body > div#album-a b | Words "" are empty or whitespace: words name something, so write them, or leave out the parameter or child they stand in"#,
+  #"14 | body > div#album-a b | Words " - Acme" hold Words that are empty or whitespace: write those words, or leave them out of the interpolation"#,
+  "14 | body > div#album-a b | aria-label on <div> of role generic | WAI-ARIA prohibits it on role generic: drop it, or give the element a role that takes it",
+  #"15 | body > p:nth-of-type(1) > img | Words "" are empty or whitespace: words name something, so write them, or leave out the parameter or child they stand in"#,
+  #"15 | body > p:nth-of-type(1) > img | URLValue "javascript:x": a browser runs a javascript: address as script in the page: judge an address from data before making it a URLValue, letting pass the schemes the page means (https:, http:, mailto:), and write its text without a link otherwise; what a click runs goes in a Script file"#,
+  #"16 | body > p:nth-of-type(1) > input#a b | FormName "": a form control's name is not empty and not isindex; write the name its form submits, such as "email""#,
+  #"16 | body > p:nth-of-type(1) > input#a b | ID "a b": an id is one token, not empty and without whitespace; write it as one word such as "email-field""#,
+  #"17 | body > p:nth-of-type(1) > button | ButtonCommand.custom("a b"): a custom command begins with "--", as in "--save-draft", and holds no whitespace"#,
+  #"18 | body > p:nth-of-type(1) > Raw | Words "" are empty or whitespace: words name something, so write them, or leave out the parameter or child they stand in"#,
+  #"20 | body > svg | ID "a b": an id is one token, not empty and without whitespace; write it as one word such as "email-field""#,
+  "20 | body > svg | SVG width nan: give a finite number",
+  "20 | body > svg | SVG viewBox minX nan: give a finite number",
+  "20 | body > svg | SVG viewBox minY nan: give a finite number",
+  "20 | body > svg | SVG viewBox width nan: give a finite number",
+  "20 | body > svg | SVG viewBox height nan: give a finite number",
+  "19 | body > svg > rect | Rect width nan: give a finite number",
+  "51 | body > div:nth-of-type(2) | Hx: .inherit names what an ancestor's list names, so it stands only in include, indicator or disabledElt",
+  "51 | body > div:nth-of-type(2) | Hx disabledElt: htmx takes .this alone, not in a list: give it alone or name the element",
+  #"51 | body > div:nth-of-type(2) | HxSelector.css("closest tr") starts with htmx's keyword closest: use .closest"#,
+  #"51 | body > div:nth-of-type(2) | HxSelector.css("next") starts with htmx's keyword next: use .next or .nextSibling"#,
+  #"51 | body > div:nth-of-type(2) | HxSelector.css("previous") starts with htmx's keyword previous: use .previous or .previousSibling"#,
+  #"51 | body > div:nth-of-type(2) | HxSelector.css("inherit") starts with htmx's keyword inherit: use .inherit, which stands only in include, indicator or disabledElt"#,
+  ##"51 | body > div:nth-of-type(2) | HxSelector.css("#list") names one id: use .id with that id, the ID the element's id takes"##,
+  #"51 | body > div:nth-of-type(2) | URLValue "javascript:x": a browser runs a javascript: address as script in the page: judge an address from data before making it a URLValue, letting pass the schemes the page means (https:, http:, mailto:), and write its text without a link otherwise; what a click runs goes in a Script file"#,
+  "51 | body > div:nth-of-type(2) | Hx params: .only([]) includes no parameter: use .noParams",
+  "51 | body > div:nth-of-type(2) | Hx swapOOB: .byID(.outerHTML) is htmx's true: write .replace",
+  #"51 | body > div:nth-of-type(2) | Hx confirm: Words "" are empty or whitespace: words name something, so write them, or leave out the parameter or child they stand in"#,
+  "50 | body > div:nth-of-type(2) | htmx timing -1.0 seconds: give a duration of zero or more",
+  ##"50 | body > div:nth-of-type(2) | HxSwap scroll: selector "a b": htmx splits hx-swap at each space: give a selector holding none, such as the element's id ("#results"), a class or "main>form""##,
+  ##"50 | body > div:nth-of-type(2) | CSSSelector "#": give the selector, as in "tr""##,
+  #"30 | body > div:nth-of-type(2) | HxEvent.custom("a b"): an event name holds no whitespace, comma, "[", "/" or quote, which htmx reads as the name's end or a string's start: dispatch the event under a name without them, such as "cart:updated"; give a filter as HxTrigger(_:filter:)"#,
+  #"31 | body > div:nth-of-type(2) | HxEvent.custom("every"): htmx reads every as a poll, not an event: write HxTrigger.every(_:), or dispatch the event under another name"#,
+  #"32 | body > div:nth-of-type(2) | HxTrigger filter " ": it is empty or whitespace: write the condition, such as "this.value!==''", or leave filter: out"#,
+  ##"33 | body > div:nth-of-type(2) | HxTrigger filter "x/2": htmx starts a string at a quote and at a "/", a division's too, and reads what follows as its text up to the next: close it, write a division as a multiplication (event.clientX*0.5>1) and a "/" inside a regular expression's brackets as \/ (/[\/]/), which a Swift literal writes "\\/" or #"\/"#, or test the condition in a Script file"##,
+  ##"34 | body > div:nth-of-type(2) | HxTrigger filter "a]": it holds a "[" or a "]" with no partner, and htmx reads a filter to the "]" that closes it: give each bracket its partner, write one that is text in quotes, such as key==='[', or a "/" inside a regular expression's brackets as \/ (/[\/]/), which a Swift literal writes "\\/" or #"\/"#"##,
+  "35 | body > div:nth-of-type(2) | HxTrigger from: .inherit names what an ancestor's list names, so it stands only in include, indicator or disabledElt",
+  #"36 | body > div:nth-of-type(2) | HxTrigger selector "(a b)": begin it with an element's name, a class or an attribute selector: one that begins with "(" or "{", or with a string that holds either, htmx reads to its first ")" or "}""#,
+  #"37 | body > div:nth-of-type(2) | HxTrigger selector "a/a b": htmx starts a string at a "/" outside quotes and at a quote with no partner, and reads what follows as its text: name the elements by a class, or by an attribute selector with its value in quotes, such as [id="a/b"]"#,
+  #"38 | body > div:nth-of-type(2) | HxTrigger selector "tr:not(.a) a b": htmx reads a selector in parentheses, which one with a space or a comma needs, to its first ")" or "}": give each selector an HxTrigger of its own, or name the elements by a class"#,
+  "39 | body > div:nth-of-type(2) | htmx timing 0.0015 seconds: htmx reads whole milliseconds; give a multiple of 1 ms",
+  "39 | body > div:nth-of-type(2) | htmx timing 2147484.0 seconds: a browser's timer waits at most 2147483647 ms (about 24.8 days); give a shorter duration",
+  "40 | body > div:nth-of-type(2) | HxTrigger.every(0.0 seconds) never fires, as htmx polls at an interval above zero alone: give it one of 1 ms or more",
+  #"41 | body > div:nth-of-type(2) | HxTrigger.raw "click from:next": htmx reads a selector after from:next, the next trigger's text where none is written: write one after it, or the sibling as from:nextElementSibling"#,
+  "51 | body > div:nth-of-type(2) | Hx disinherit: .only([]) disinherits nothing: leave disinherit out",
+  "53 | body > div:nth-of-type(2) | Div's hx gives swapOOB: .byID(.outerHTML) with no id: htmx swaps it for the element of the same id, and swaps nothing without one: give Div its id:, or name the element to swap with .bySelector",
+  "52 | body > section#jobs | Hx params: .not([]) excludes no parameter: use .all",
+  ##"52 | body > section#jobs | Hx swapOOB: .bySelector(.beforeend, _:)'s selector "#log" names one id: give this element that id as its id:, the ID that element's id takes, and write .byID(.beforeend)"##,
+  #"54 | body > section#jobs | Hx confirming("Delete?"): this Hx already asks a question: give the question once, and leave confirm: out of the Hx"#,
+  "55 | body > section#jobs | Hx swappingOOB: this Hx already gives a swap out of band: give the swap once, and leave swapOOB: out of the Hx",
+  "61 | body > p:nth-of-type(2) > a:nth-of-type(1) | <a href> with no accessible name | give it text, an Img of alt text, an SVG with an SVGTitle, or aria: ARIA(label: …)",
+  "60 | body > p:nth-of-type(2) > a:nth-of-type(1) > a | <a> inside <a> | move the <a> out of the <a>",
+  "60 | body > p:nth-of-type(2) > a:nth-of-type(1) > a | <a href> with no accessible name | give it text, an Img of alt text, an SVG with an SVGTitle, or aria: ARIA(label: …)",
+  #"62 | body > p:nth-of-type(2) > label:nth-of-type(1) > input | <input> inside a <label> for another element "none" | move the <input> out of the label, or point the label's for: at it"#,
+  "64 | body > p:nth-of-type(2) > label:nth-of-type(2) > select | a second labelable <select> inside one <label> | move the <select> out of the label: a label labels one control",
+  #"65 | body > p:nth-of-type(2) > button:nth-of-type(1) | aria-hidden="true" on a focusable <button> | drop it, or take the element out of the focus order"#,
+  "66 | body > p:nth-of-type(2) > textarea | <textarea> with no accessible name | write a Label(for: …, children: [...]) whose for: is the <textarea>'s id: (give it one if it has none), or give the <textarea> aria: ARIA(label: …), or hidden: true where the page never shows it",
+  "67 | body > p:nth-of-type(2) > button:nth-of-type(2) | <button> with no accessible name | give it text, an Img of alt text, an SVG with an SVGTitle, or aria: ARIA(label: …)",
+  "68 | body > p:nth-of-type(2) > label:nth-of-type(3) > textarea | <textarea> with no accessible name | its <label> at Pages/Home.swift:69 has no words, hidden ones aside: give that label text, or give the <textarea> aria: ARIA(label: …)",
+  "90 | body > p:nth-of-type(2) > a:nth-of-type(2) > span | an element with tabindex inside <a> | move the <span> out of the <a>",
+  "91 | body > p:nth-of-type(2) > button:nth-of-type(3) > button | interactive content inside <button> | move the <button> out of the <button>",
+  "70 | body > p:nth-of-type(3) > input | role=button on <input> | ARIA in HTML allows <input> no role: drop role:",
+  "70 | body > p:nth-of-type(3) > input | aria-label on <input> | ARIA in HTML allows <input> no aria-* attribute: drop it",
+  "71 | body > p:nth-of-type(3) > button:nth-of-type(1) | role=heading on <button> | ARIA in HTML allows <button> only button, checkbox, combobox, gridcell, link, menuitem, menuitemcheckbox, menuitemradio, option, radio, separator, slider, switch, tab, treeitem: use one, or another element",
+  "72 | body > p:nth-of-type(3) > br | aria-label on <br> | ARIA in HTML allows <br> only aria-hidden: drop it",
+  "73 | body > p:nth-of-type(3) > span | aria-label on <span> of role generic | WAI-ARIA prohibits it on role generic: drop it, or give the element a role that takes it",
+  "74 | body > p:nth-of-type(3) > button:nth-of-type(2) | aria-checked on <button> of role button | role button does not support it: drop it, or give the element a role that does",
+  "75 | body > p:nth-of-type(3) > svg | aria-checked on <svg>, which has no role | only global aria-* attributes stand here: drop it, or give the element a role that takes it",
+  "76 | body > p:nth-of-type(3) > abbr | aria-label on <abbr> | ARIA in HTML prohibits naming <abbr>: put the text in its content, or use an element that is named",
+  "80 | body > main:nth-of-type(2) | a second visible <main> | keep one main, or give the others hidden: true",
+  "81 | body > section:nth-of-type(2) > main | <main> inside <section> | a main stands only in body, div or an unnamed form: move it out of the <section>",
+  #"82 | body > div:nth-of-type(4) | id "row" written twice | give each element an id of its own, or build it from what makes the element unique"#,
+  "92 | body > address > section | sectioning content inside <address> | move the <section> out of the <address>",
+  "93 | body > address > h2 | heading content inside <address> | move the <h2> out of the <address>",
+  "83 | body > p:nth-of-type(4) > img | <img> without src or srcset | give it src: or srcset:",
+  #"84 | body > p:nth-of-type(4) > picture | <source> 1 is followed by another source but has no media or type, so the ones after it are never chosen | give it type:, or attributes: [Attribute(name: "media", value: …)]"#,
+  "85 | body > p:nth-of-type(4) > video | a second default <track> of kind subtitles or captions in one <video> | mark one of them default",
+  #"89 | body > p:nth-of-type(4) > video > track:nth-of-type(1) | <track> of kind subtitles without srclang | give it attributes: [Attribute(name: "srclang", value: "en")]"#,
+  "86 | body > table > tr > th:nth-of-type(1) | <th scope=rowgroup> outside a row group | put its row in a Tbody, Thead or Tfoot, or give it scope: .row",
+  "87 | body > table > tr > th:nth-of-type(2) | <th scope=colgroup> outside a column group | give the table a Colgroup over its column, or give it scope: .col",
+  "88 | body > div:nth-of-type(5) > div > div | nested deeper than 128 elements: build the deep levels as a list of siblings; what children: holds is left out",
+  #"7 | body > h2 | Card title: Words "" are empty or whitespace: words name something, so write them, or leave out the parameter or child they stand in"#,
+  ##"61 | body > p:nth-of-type(2) > a:nth-of-type(1) | href "#nowhere" names an id no element has | give the element it means the id it names, percent-decoded, or link elsewhere"##,
+  #"63 | body > p:nth-of-type(2) > label:nth-of-type(1) | for names id "none", which no element has | give the element it means that id, or drop the reference"#,
+]
+
+/// What the render says of the parts it left out, which a site logs: the place, the rule and the fix, as in `wanted`.
+private let wantedInLog = [
+  "Thread:0 | nested deeper than 128 elements and parts | check() names the path; build the deep levels as a list of siblings, and give a part that contains itself a case that holds none of it"
 ]
