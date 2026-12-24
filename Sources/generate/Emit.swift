@@ -239,7 +239,7 @@ struct Emitter {
     }
     stored.append((name: "global", type: "GlobalAttributes"))
     stored.append((name: "site", type: "CallSite"))
-    stored.append((name: "refused", type: "[Refused]"))
+    stored.append((name: "refused", type: "[InitRefusal]"))
     stored.append((name: "levels", type: "Int"))
     var parameters = element.attributes.map { parameter($0) }
     parameters += globals.map { parameter($0) }
@@ -276,7 +276,7 @@ struct Emitter {
     out += (parameters + initLocation).map { "    \($0)" }.joined(separator: ",\n")
     out += "\n  ) {\n"
     out += "    let site = CallSite(fileID: fileID, line: line)\n"
-    out += "    var found = Refusals(site)\n"
+    out += "    var found = InitRefusals(site)\n"
     let hx = element.allowance.allowsARIA ? "hx" : "nil"
     out +=
       "    let untyped = checkUntyped(attributes, dataset: dataset, element: \"\(typeName)\", id: id, hx: \(hx), into: &found)\n"

@@ -24,16 +24,16 @@ struct CallSite: Sendable, CustomStringConvertible {
 
 /// Decision 53: what an init refused, kept in the node it made, which `check()` returns and the render writes past.
 /// Decision 61: its text in parts, the value a page's data gave apart from the words.
-struct Refused: Sendable {
+struct InitRefusal: Sendable {
   let site: CallSite
   let text: RefusalText
 }
 
 /// Decision 53: the refusals of one init, gathered while it checks its values. Noncopyable, so what it gathers has
 /// one owner (decision 35).
-struct Refusals: ~Copyable {
+struct InitRefusals: ~Copyable {
   let site: CallSite
-  private(set) var list: [Refused] = []
+  private(set) var list: [InitRefusal] = []
 
   init(_ site: CallSite) {
     self.site = site
@@ -70,10 +70,10 @@ struct Refusals: ~Copyable {
 
   mutating func refuse(_ text: RefusalText, at origin: CallSite? = nil) {
     let site = origin ?? site
-    list.append(Refused(site: site, text: site.named(text)))
+    list.append(InitRefusal(site: site, text: site.named(text)))
   }
 
-  mutating func add(_ refused: [Refused]) {
+  mutating func add(_ refused: [InitRefusal]) {
     list += refused
   }
 }
@@ -82,9 +82,9 @@ struct Refusals: ~Copyable {
 /// refused making it. A reference, so a value holding none stays one word wide (31).
 final class Origin: Sendable {
   let site: CallSite?
-  let refused: [Refused]
+  let refused: [InitRefusal]
 
-  init(site: CallSite?, refused: [Refused]) {
+  init(site: CallSite?, refused: [InitRefusal]) {
     self.site = site
     self.refused = refused
   }

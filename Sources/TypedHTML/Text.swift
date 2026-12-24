@@ -7,17 +7,17 @@ extension String: Phrasing {
 
 /// A list standing as one child (decision 8), which a cast from `any Phrasing` finds in an optional too.
 private protocol ListedChildren {
-  func checkWords(into found: inout Refusals)
+  func checkWords(into found: inout InitRefusals)
 }
 
 extension Array: ListedChildren where Element: Node {
-  fileprivate func checkWords(into found: inout Refusals) {
+  fileprivate func checkWords(into found: inout InitRefusals) {
     TypedHTML.checkWords(self, into: &found)
   }
 }
 
 /// A `String` child may be empty: only `Words` names something (decision 42).
-func checkWords<Children: Sequence>(_ children: Children, into found: inout Refusals) {
+func checkWords<Children: Sequence>(_ children: Children, into found: inout InitRefusals) {
   for child in children {
     if let words = child as? Words {
       words.check(into: &found)

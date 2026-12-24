@@ -37,7 +37,7 @@ public enum ButtonCommand: Hashable, Sendable {
     if case .custom = self { true } else { false }
   }
 
-  func check(into found: inout Refusals) {
+  func check(into found: inout InitRefusals) {
     guard case .custom(let name) = self else { return }
     found.require(
       name.utf8.starts(with: "--".utf8) && name.utf8.count > 2

@@ -6,11 +6,11 @@ public struct Raw: Phrasing, WalkedNode {
   let html: String
   let site: CallSite
   /// Decision 53.
-  let refused: [Refused]
+  let refused: [InitRefusal]
 
   public init(reason: Words, html: String, fileID: StaticString = #fileID, line: UInt = #line) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     reason.check(into: &found)
     self.html = html
     self.site = site
@@ -46,7 +46,9 @@ enum RawTextElement {
 
 /// scripting.html's "Restrictions for contents of script elements" (decision 29). Decision 53: a source refused is
 /// stored empty, as it would end the element, or a noscript around it, and write what follows as markup.
-func checkedRawText(_ text: String, element: RawTextElement, into found: inout Refusals) -> String {
+func checkedRawText(_ text: String, element: RawTextElement, into found: inout InitRefusals)
+  -> String
+{
   let refusals = rawTextRefusals(text, element: element)
   for refusal in refusals {
     found.refuse(refusal)

@@ -48,7 +48,7 @@ public struct ID: Hashable, Sendable, ExpressibleByStringInterpolation {
 
   /// Decision 39. Both parts are checked: an empty page id would make the suffix alone an id.
   public func extended(by suffix: ID, fileID: StaticString = #fileID, line: UInt = #line) -> ID {
-    var found = Refusals(CallSite(fileID: fileID, line: line))
+    var found = InitRefusals(CallSite(fileID: fileID, line: line))
     check(into: &found)
     suffix.check(into: &found)
     return ID(value: value + suffix.value, origin: Origin(site: nil, refused: found.list))
@@ -65,7 +65,7 @@ public struct ID: Hashable, Sendable, ExpressibleByStringInterpolation {
 
   /// An ID extended from a refused part is refused as that part was, and again only under a name given to the whole:
   /// its own line is the kit's, not the site's.
-  func check(into found: inout Refusals) {
+  func check(into found: inout InitRefusals) {
     let refusedParts = origin?.refused ?? []
     found.add(refusedParts)
     guard refusedParts.isEmpty || origin?.site != nil else { return }
@@ -135,7 +135,7 @@ public struct Class: Hashable, Sendable, ExpressibleByStringLiteral {
       origin: Origin(site: CallSite(fileID: fileID, line: line, naming: name), refused: []))
   }
 
-  func check(into found: inout Refusals) {
+  func check(into found: inout InitRefusals) {
     if let refusal = classRefusal(name) {
       found.refuse(refusal, at: origin?.site)
     }
@@ -204,7 +204,7 @@ public struct LanguageTag: Hashable, Sendable, ExpressibleByStringInterpolation 
       origin: Origin(site: CallSite(fileID: fileID, line: line, naming: name), refused: []))
   }
 
-  func check(into found: inout Refusals) {
+  func check(into found: inout InitRefusals) {
     if let refusal = languageTagRefusal(value) {
       found.refuse(refusal, at: origin?.site)
     }
@@ -337,7 +337,7 @@ public struct Words: Phrasing, Hashable, ExpressibleByStringInterpolation {
       origin: Origin(site: CallSite(fileID: fileID, line: line, naming: name), refused: []))
   }
 
-  func check(into found: inout Refusals) {
+  func check(into found: inout InitRefusals) {
     if let refusal = wordsRefusal(text) { found.refuse(refusal, at: origin?.site) }
     found.require(
       !holdsBlankWords,
@@ -424,7 +424,7 @@ public struct FormName: Hashable, Sendable, ExpressibleByStringInterpolation {
       origin: Origin(site: CallSite(fileID: fileID, line: line, naming: name), refused: []))
   }
 
-  func check(into found: inout Refusals) {
+  func check(into found: inout InitRefusals) {
     if let refusal = formNameRefusal(value) {
       found.refuse(refusal, at: origin?.site)
     }
@@ -507,7 +507,7 @@ public struct URLValue: Hashable, Sendable, ExpressibleByStringLiteral {
         site: CallSite(fileID: fileID, line: line, naming: name), refused: origin?.refused))
   }
 
-  func check(into found: inout Refusals) {
+  func check(into found: inout InitRefusals) {
     if let refusal = origin?.refused.flatMap(urlRefusal) {
       found.refuse(refusal, at: origin?.site)
     }
@@ -517,7 +517,7 @@ public struct URLValue: Hashable, Sendable, ExpressibleByStringLiteral {
   var isPushed: Bool { !isRefused && hxPushURLRefusal(value) == nil }
 
   /// Of an `HxPushURL`.
-  func checkPushed(into found: inout Refusals) {
+  func checkPushed(into found: inout InitRefusals) {
     check(into: &found)
     if let refusal = hxPushURLRefusal(value) { found.refuse(refusal, at: origin?.site) }
   }
@@ -526,7 +526,7 @@ public struct URLValue: Hashable, Sendable, ExpressibleByStringLiteral {
   /// fix ends with what to leave out, the attribute's parameter or the element (`part`), and what that means.
   func checkFilled(
     _ element: StaticString, _ attribute: StaticString, orLeaveOut part: StaticString,
-    meaning: StaticString = "", into found: inout Refusals
+    meaning: StaticString = "", into found: inout InitRefusals
   ) {
     check(into: &found)
     found.require(
@@ -556,7 +556,7 @@ public enum Alt: Hashable, Sendable {
     }
   }
 
-  func check(into found: inout Refusals) {
+  func check(into found: inout InitRefusals) {
     if case .text(let words) = self {
       words.check(into: &found)
     }

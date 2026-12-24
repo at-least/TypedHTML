@@ -144,7 +144,7 @@ extension Words: WalkedNode {
 struct PageWalker: ~Copyable {
   private var roots: [CheckedElement] = []
   private var open:
-    [(name: String, attributes: CheckedAttributes, site: CallSite, refused: [Refused])] = []
+    [(name: String, attributes: CheckedAttributes, site: CallSite, refused: [InitRefusal])] = []
   private var openChildren: [[CheckedElement]] = []
   private var openContent: [(hasText: Bool, isOpaque: Bool)] = []
   private var openParts = OpenParts()
@@ -154,16 +154,16 @@ struct PageWalker: ~Copyable {
   /// contains itself has no end. A built element past it ends, and is walked (decision 53).
   private(set) var nestingRefusal: Refusal?
   /// A kit's refusals that stand in no element.
-  private(set) var looseRefused: [Refused] = []
+  private(set) var looseRefused: [InitRefusal] = []
 
   enum Step {
     case node(any Node)
-    case enter(name: String, attributes: CheckedAttributes, site: CallSite, refused: [Refused])
+    case enter(name: String, attributes: CheckedAttributes, site: CallSite, refused: [InitRefusal])
     case exit
     case partEnd
     case text(String)
-    case raw(RawMarkup, site: CallSite, refused: [Refused])
-    case refuse(Refused)
+    case raw(RawMarkup, site: CallSite, refused: [InitRefusal])
+    case refuse(InitRefusal)
   }
 
   private var isDeferring: Bool {
@@ -232,13 +232,13 @@ struct PageWalker: ~Copyable {
 
   mutating func enter(
     _ name: StaticString, _ attributes: consuming ElementAttributes, at site: CallSite,
-    refused: [Refused]
+    refused: [InitRefusal]
   ) {
     enter(name.description, attributes.finish(), at: site, refused: refused)
   }
 
   private mutating func enter(
-    _ name: String, _ attributes: CheckedAttributes, at site: CallSite, refused: [Refused]
+    _ name: String, _ attributes: CheckedAttributes, at site: CallSite, refused: [InitRefusal]
   ) {
     guard !isDeferring else {
       return stack.append(.enter(name: name, attributes: attributes, site: site, refused: refused))
@@ -297,7 +297,7 @@ struct PageWalker: ~Copyable {
   }
 
   /// Decision 53: a kit's refusal, kept on the element it stands in, or on the fragment where none is open.
-  mutating func refuse(_ refused: Refused) {
+  mutating func refuse(_ refused: InitRefusal) {
     guard !isDeferring else { return stack.append(.refuse(refused)) }
     if open.isEmpty {
       looseRefused.append(refused)
@@ -306,7 +306,7 @@ struct PageWalker: ~Copyable {
     }
   }
 
-  mutating func raw(_ markup: RawMarkup, at site: CallSite, refused: [Refused]) {
+  mutating func raw(_ markup: RawMarkup, at site: CallSite, refused: [InitRefusal]) {
     guard !isDeferring else { return stack.append(.raw(markup, site: site, refused: refused)) }
     add(
       CheckedElement(
@@ -337,14 +337,14 @@ final class CheckedElement {
   let attributes: CheckedAttributes
   let site: CallSite
   /// Decision 53: what its init refused.
-  let refused: [Refused]
+  let refused: [InitRefusal]
   let children: [CheckedElement]
   let content: CheckedContent
   /// What a `Raw` writes, nil for an element.
   let raw: RawMarkup?
 
   init(
-    name: String, attributes: CheckedAttributes, site: CallSite, refused: [Refused],
+    name: String, attributes: CheckedAttributes, site: CallSite, refused: [InitRefusal],
     children: [CheckedElement],
     content: CheckedContent = CheckedContent(hasText: false, isOpaque: false), raw: RawMarkup? = nil
   ) {
@@ -529,16 +529,16 @@ extension Refusal {
   }
 
   /// At the line of the value's init or of the kit that named it (48), which may not be the element's.
-  init(_ visit: Visit, _ refused: Refused) {
+  init(_ visit: Visit, _ refused: InitRefusal) {
     self.init(refused, path: visit.path, pathWithoutIDs: visit.pathWithoutIDs)
   }
 
   /// A kit's refusal standing in no element: its path is empty.
-  init(_ refused: Refused) {
+  init(_ refused: InitRefusal) {
     self.init(refused, path: "", pathWithoutIDs: "")
   }
 
-  private init(_ refused: Refused, path: String, pathWithoutIDs: String) {
+  private init(_ refused: InitRefusal, path: String, pathWithoutIDs: String) {
     self.init(
       fileID: refused.site.fileID.description, line: refused.site.line, path: path,
       pathWithoutIDs: pathWithoutIDs, text: refused.text, fix: "")

@@ -69,7 +69,7 @@ public struct HTMLWriter: ~Copyable, Sendable {
     stack.append(.node(node))
   }
 
-  mutating func refuse(_ refused: [Refused]) {
+  mutating func refuse(_ refused: [InitRefusal]) {
     refusals += refused.map(Refusal.init)
   }
 

@@ -5,13 +5,13 @@ public struct Attribute: Sendable {
   let value: String?
   /// Decision 53: a name the HTML syntax refuses or with an ASCII capital, SVG's (`pathLength`) included, in words for no
   /// element, which a `KitRefusal` says; `checkUntyped` gives those for the element that takes it (28).
-  let refused: Refused?
+  let refused: InitRefusal?
 
   public init(
     name: StaticString, value: String?, fileID: StaticString = #fileID, line: UInt = #line
   ) {
     refused = attributeNameRefusal(name.description, value: value, element: nil).map {
-      Refused(site: CallSite(fileID: fileID, line: line), text: $0)
+      InitRefusal(site: CallSite(fileID: fileID, line: line), text: $0)
     }
     self.name = name
     self.value = value
@@ -41,13 +41,13 @@ public struct DataAttribute: Sendable {
   let value: String
   /// Decision 53: a name outside dom.html's "custom data attribute" names, restricted to ASCII, and words empty or
   /// whitespace (42).
-  let refused: [Refused]
+  let refused: [InitRefusal]
   let isNameRefused: Bool
 
   public init(
     name: StaticString, value: String, fileID: StaticString = #fileID, line: UInt = #line
   ) {
-    var found = Refusals(CallSite(fileID: fileID, line: line))
+    var found = InitRefusals(CallSite(fileID: fileID, line: line))
     let nameRefusal = dataAttributeNameRefusal(name.description)
     if let nameRefusal { found.refuse(nameRefusal) }
     self.name = name
@@ -58,7 +58,7 @@ public struct DataAttribute: Sendable {
 
   public init(name: StaticString, value: Words, fileID: StaticString = #fileID, line: UInt = #line)
   {
-    var found = Refusals(CallSite(fileID: fileID, line: line))
+    var found = InitRefusals(CallSite(fileID: fileID, line: line))
     let nameRefusal = dataAttributeNameRefusal(name.description)
     if let nameRefusal { found.refuse(nameRefusal) }
     value.check(into: &found)
@@ -87,7 +87,7 @@ public struct DataAttribute: Sendable {
 /// (53). In place of a refused swap out of band stands one that swaps nothing, where `hx` gives none.
 func checkUntyped(
   _ attributes: [Attribute], dataset: [DataAttribute], element: StaticString, id: ID?, hx: Hx?,
-  into found: inout Refusals
+  into found: inout InitRefusals
 ) -> (attributes: [Attribute], dataset: [DataAttribute]) {
   var isSwapRefused = false
   var names: Set<ByteText> = []
@@ -95,13 +95,13 @@ func checkUntyped(
   for attribute in attributes {
     let name = attribute.name.description
     var isKept = true
-    var refusals = Refusals(found.site)
+    var refusals = InitRefusals(found.site)
     // One refusal of a name: where it is refused as written, no other rule reads it.
     if let refused = attribute.refused {
       let text =
         attributeNameRefusal(name, value: attribute.value, element: element.description)
         ?? refused.text
-      refusals.add([Refused(site: refused.site, text: text)])
+      refusals.add([InitRefusal(site: refused.site, text: text)])
     }
     refusals.require(
       names.insert(ByteText(name)).inserted,
@@ -133,7 +133,7 @@ func checkUntyped(
   var keptData: [DataAttribute] = []
   for attribute in dataset {
     let name = attribute.name.description
-    var refusals = Refusals(found.site)
+    var refusals = InitRefusals(found.site)
     refusals.require(
       dataNames.insert(ByteText(name)).inserted,
       "\(element)'s dataset gives data-\(code: name) twice: give it once")

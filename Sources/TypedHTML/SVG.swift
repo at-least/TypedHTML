@@ -37,7 +37,7 @@ public enum Paint: Hashable, Sendable {
     if case .url(let id) = self { [id] } else { [] }
   }
 
-  func check(into found: inout Refusals) {
+  func check(into found: inout InitRefusals) {
     if case .url(let id) = self { id.check(into: &found) }
   }
 }
@@ -73,7 +73,7 @@ public struct ViewBox: Hashable, Sendable {
     [minX, minY, width, height].map(svgNumber).joined(separator: " ")
   }
 
-  func check(_ name: @autoclosure () -> Wording, into found: inout Refusals) {
+  func check(_ name: @autoclosure () -> Wording, into found: inout InitRefusals) {
     checkFinite(minX, "\(name()) minX", into: &found)
     checkFinite(minY, "\(name()) minY", into: &found)
     checkFinite(width, "\(name()) width", into: &found)
@@ -101,7 +101,7 @@ public enum SVGLength: Hashable, Sendable {
     }
   }
 
-  func check(_ name: @autoclosure () -> Wording, into found: inout Refusals) {
+  func check(_ name: @autoclosure () -> Wording, into found: inout InitRefusals) {
     checkFinite(amount, name(), into: &found)
   }
 }
@@ -131,7 +131,9 @@ public enum SVGMeetOrSlice: String, Hashable, Sendable {
 }
 
 /// `name` is `<element> <parameter>` (decision 32).
-func checkFinite(_ value: Double?, _ name: @autoclosure () -> Wording, into found: inout Refusals) {
+func checkFinite(
+  _ value: Double?, _ name: @autoclosure () -> Wording, into found: inout InitRefusals
+) {
   if let value {
     found.require(value.isFinite, name(), .bare("\(value)"), ": give a finite number")
   }

@@ -30,11 +30,12 @@ extension PhrasingPart {
 /// for a value a part takes and writes into no element (a label used only some of the time): a value is otherwise
 /// refused only where an element takes it. A value with nothing to refuse makes one that refuses nothing.
 public struct KitRefusal: Phrasing {
-  let refused: [Refused]
+  let refused: [InitRefusal]
 
   public init(_ message: String, fileID: StaticString = #fileID, line: UInt = #line) {
     refused = [
-      Refused(site: CallSite(fileID: fileID, line: line), text: RefusalText(Wording(code: message)))
+      InitRefusal(
+        site: CallSite(fileID: fileID, line: line), text: RefusalText(Wording(code: message)))
     ]
   }
 
@@ -47,7 +48,7 @@ public struct KitRefusal: Phrasing {
     line: UInt = #line
   ) {
     refused = [
-      Refused(
+      InitRefusal(
         site: CallSite(fileID: fileID, line: line),
         text: RefusalText(Wording(code: subject), .escaped(value), ": \(code: rule)"))
     ]
@@ -103,8 +104,8 @@ public struct KitRefusal: Phrasing {
     self.init(fileID: fileID, line: line) { $0.add(value.refused) }
   }
 
-  private init(fileID: StaticString, line: UInt, check: (inout Refusals) -> Void) {
-    var found = Refusals(CallSite(fileID: fileID, line: line))
+  private init(fileID: StaticString, line: UInt, check: (inout InitRefusals) -> Void) {
+    var found = InitRefusals(CallSite(fileID: fileID, line: line))
     check(&found)
     refused = found.list
   }

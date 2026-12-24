@@ -355,7 +355,7 @@ public struct A: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "A", id: id, hx: hx, into: &found)
     href?.check(into: &found)
     id?.check(into: &found)
@@ -677,7 +677,7 @@ public struct A: Phrasing, WalkedNode {
     let referrerpolicy: String?
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Phrasing]
 
@@ -690,7 +690,7 @@ public struct A: Phrasing, WalkedNode {
       referrerpolicy: String?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Phrasing]
     ) {
@@ -777,7 +777,7 @@ public struct ABlock: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "ABlock", id: id, hx: hx, into: &found)
     href?.check(into: &found)
     id?.check(into: &found)
@@ -1060,7 +1060,7 @@ public struct ABlock: Flow, WalkedNode {
     let referrerpolicy: String?
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Flow]
 
@@ -1073,7 +1073,7 @@ public struct ABlock: Flow, WalkedNode {
       referrerpolicy: String?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Flow]
     ) {
@@ -1154,7 +1154,7 @@ public struct Abbr: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Abbr", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -1394,14 +1394,14 @@ public struct Abbr: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Phrasing]
     ) {
@@ -1470,7 +1470,7 @@ public struct Address: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Address", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -1677,14 +1677,14 @@ public struct Address: Flow, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Flow]
     ) {
@@ -1758,7 +1758,7 @@ public struct Area: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Area", id: id, hx: hx, into: &found)
     href?.check(into: &found)
     id?.check(into: &found)
@@ -2022,7 +2022,7 @@ public struct Area: Phrasing, WalkedNode {
     let referrerpolicy: String?
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
 
     init(
@@ -2034,7 +2034,7 @@ public struct Area: Phrasing, WalkedNode {
       referrerpolicy: String?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int
     ) {
       self.alt = alt
@@ -2108,7 +2108,7 @@ public struct Article: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Article", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -2315,14 +2315,14 @@ public struct Article: Flow, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Flow]
     ) {
@@ -2391,7 +2391,7 @@ public struct Aside: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Aside", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -2598,14 +2598,14 @@ public struct Aside: Flow, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Flow]
     ) {
@@ -2683,7 +2683,7 @@ public struct Audio: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Audio", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -3100,7 +3100,7 @@ public struct Audio: Phrasing, WalkedNode {
     let controls: Bool
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let resource: MediaResource
     let tracks: [Track]
@@ -3116,7 +3116,7 @@ public struct Audio: Phrasing, WalkedNode {
       controls: Bool,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       resource: MediaResource,
       tracks: [Track],
@@ -3210,7 +3210,7 @@ public struct B: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "B", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -3450,14 +3450,14 @@ public struct B: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Phrasing]
     ) {
@@ -3524,7 +3524,7 @@ public struct Base: Metadata, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Base", id: id, hx: nil, into: &found)
     href?.check(into: &found)
     id?.check(into: &found)
@@ -3742,7 +3742,7 @@ public struct Base: Metadata, WalkedNode {
     let target: String?
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
 
     init(
@@ -3750,7 +3750,7 @@ public struct Base: Metadata, WalkedNode {
       target: String?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int
     ) {
       self.href = href
@@ -3817,7 +3817,7 @@ public struct Blockquote: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Blockquote", id: id, hx: hx, into: &found)
     cite?.check(into: &found)
     id?.check(into: &found)
@@ -4065,7 +4065,7 @@ public struct Blockquote: Flow, WalkedNode {
     let cite: URLValue?
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Flow]
 
@@ -4073,7 +4073,7 @@ public struct Blockquote: Flow, WalkedNode {
       cite: URLValue?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Flow]
     ) {
@@ -4143,7 +4143,7 @@ public struct Body: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Body", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -4346,14 +4346,14 @@ public struct Body: Node, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Flow]
     ) {
@@ -4424,7 +4424,7 @@ public struct Br: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Br", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -4613,13 +4613,13 @@ public struct Br: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int
     ) {
       self.global = global
@@ -4695,7 +4695,7 @@ public struct Button: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Button", id: id, hx: hx, into: &found)
     command?.check(into: &found)
     commandfor?.check(into: &found)
@@ -5274,7 +5274,7 @@ public struct Button: Phrasing, WalkedNode {
     let value: String?
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Phrasing]
 
@@ -5295,7 +5295,7 @@ public struct Button: Phrasing, WalkedNode {
       value: String?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Phrasing]
     ) {
@@ -5394,7 +5394,7 @@ public struct Canvas: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Canvas", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -5648,7 +5648,7 @@ public struct Canvas: Phrasing, WalkedNode {
     let height: Int?
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Phrasing]
 
@@ -5657,7 +5657,7 @@ public struct Canvas: Phrasing, WalkedNode {
       height: Int?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Phrasing]
     ) {
@@ -5729,7 +5729,7 @@ public struct Caption: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Caption", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -5932,14 +5932,14 @@ public struct Caption: Node, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Flow]
     ) {
@@ -6011,7 +6011,7 @@ public struct Cite: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Cite", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -6251,14 +6251,14 @@ public struct Cite: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Phrasing]
     ) {
@@ -6327,7 +6327,7 @@ public struct Code: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Code", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -6567,14 +6567,14 @@ public struct Code: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Phrasing]
     ) {
@@ -6639,7 +6639,7 @@ public struct Col: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Col", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -6813,13 +6813,13 @@ public struct Col: Node, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int
     ) {
       self.global = global
@@ -6881,7 +6881,7 @@ public struct Colgroup: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Colgroup", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -7100,14 +7100,14 @@ public struct Colgroup: Node, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let cols: [Col]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       cols: [Col]
     ) {
@@ -7180,7 +7180,7 @@ public struct DataElement: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "DataElement", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -7427,7 +7427,7 @@ public struct DataElement: Phrasing, WalkedNode {
     let value: String?
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Phrasing]
 
@@ -7435,7 +7435,7 @@ public struct DataElement: Phrasing, WalkedNode {
       value: String?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Phrasing]
     ) {
@@ -7503,7 +7503,7 @@ public struct Datalist: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Datalist", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -7722,14 +7722,14 @@ public struct Datalist: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let options: [Option]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       options: [Option]
     ) {
@@ -7797,7 +7797,7 @@ public struct Dd: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Dd", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -8000,14 +8000,14 @@ public struct Dd: Node, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Flow]
     ) {
@@ -8081,7 +8081,7 @@ public struct Del: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Del", id: id, hx: hx, into: &found)
     cite?.check(into: &found)
     id?.check(into: &found)
@@ -8371,7 +8371,7 @@ public struct Del: Phrasing, WalkedNode {
     let datetime: String?
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Phrasing]
 
@@ -8380,7 +8380,7 @@ public struct Del: Phrasing, WalkedNode {
       datetime: String?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Phrasing]
     ) {
@@ -8455,7 +8455,7 @@ public struct DelBlock: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "DelBlock", id: id, hx: hx, into: &found)
     cite?.check(into: &found)
     id?.check(into: &found)
@@ -8710,7 +8710,7 @@ public struct DelBlock: Flow, WalkedNode {
     let datetime: String?
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Flow]
 
@@ -8719,7 +8719,7 @@ public struct DelBlock: Flow, WalkedNode {
       datetime: String?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Flow]
     ) {
@@ -8794,7 +8794,7 @@ public struct Details: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Details", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -9073,7 +9073,7 @@ public struct Details: Flow, WalkedNode {
     let open: Bool
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let summary: Summary
     let children: [any Flow]
@@ -9083,7 +9083,7 @@ public struct Details: Flow, WalkedNode {
       open: Bool,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       summary: Summary,
       children: [any Flow]
@@ -9160,7 +9160,7 @@ public struct Dfn: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Dfn", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -9400,14 +9400,14 @@ public struct Dfn: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Phrasing]
     ) {
@@ -9477,7 +9477,7 @@ public struct Dialog: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Dialog", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -9690,7 +9690,7 @@ public struct Dialog: Flow, WalkedNode {
     let open: Bool
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Flow]
 
@@ -9698,7 +9698,7 @@ public struct Dialog: Flow, WalkedNode {
       open: Bool,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Flow]
     ) {
@@ -9769,7 +9769,7 @@ public struct Div: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Div", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -9976,14 +9976,14 @@ public struct Div: Flow, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Flow]
     ) {
@@ -10053,7 +10053,7 @@ public struct DlDiv: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "DlDiv", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -10289,14 +10289,14 @@ public struct DlDiv: Node, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let group: DlGroup
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       group: DlGroup
     ) {
@@ -10366,7 +10366,7 @@ public struct Dl: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Dl", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -10602,14 +10602,14 @@ public struct Dl: Flow, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let groups: DlGroups
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       groups: DlGroups
     ) {
@@ -10676,7 +10676,7 @@ public struct Dt: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Dt", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -10883,14 +10883,14 @@ public struct Dt: Node, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Flow]
     ) {
@@ -10962,7 +10962,7 @@ public struct Em: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Em", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -11202,14 +11202,14 @@ public struct Em: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Phrasing]
     ) {
@@ -11281,7 +11281,7 @@ public struct Embed: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Embed", id: id, hx: hx, into: &found)
     src?.checkFilled("Embed", "src", orLeaveOut: "src:", into: &found)
     id?.check(into: &found)
@@ -11531,7 +11531,7 @@ public struct Embed: Phrasing, WalkedNode {
     let height: Int?
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
 
     init(
@@ -11541,7 +11541,7 @@ public struct Embed: Phrasing, WalkedNode {
       height: Int?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int
     ) {
       self.src = src
@@ -11615,7 +11615,7 @@ public struct Fieldset: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Fieldset", id: id, hx: hx, into: &found)
     form?.check(into: &found)
     name?.check(into: &found)
@@ -11948,7 +11948,7 @@ public struct Fieldset: Flow, WalkedNode {
     let name: FormName?
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let legend: Legend?
     let children: [any Flow]
@@ -11959,7 +11959,7 @@ public struct Fieldset: Flow, WalkedNode {
       name: FormName?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       legend: Legend?,
       children: [any Flow]
@@ -12038,7 +12038,7 @@ public struct Figcaption: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Figcaption", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -12245,14 +12245,14 @@ public struct Figcaption: Node, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Flow]
     ) {
@@ -12325,7 +12325,7 @@ public struct Figure: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Figure", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -12527,7 +12527,7 @@ public struct Figure: Flow, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let caption: FigureCaption?
     let children: [any Flow]
@@ -12535,7 +12535,7 @@ public struct Figure: Flow, WalkedNode {
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       caption: FigureCaption?,
       children: [any Flow]
@@ -12610,7 +12610,7 @@ public struct Footer: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Footer", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -12817,14 +12817,14 @@ public struct Footer: Flow, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Flow]
     ) {
@@ -12900,7 +12900,7 @@ public struct Form: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Form", id: id, hx: hx, into: &found)
     action?.checkFilled("Form", "action", orLeaveOut: "action:", meaning: " to send the form to the page itself", into: &found)
     id?.check(into: &found)
@@ -13190,7 +13190,7 @@ public struct Form: Flow, WalkedNode {
     let target: String?
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Flow]
 
@@ -13204,7 +13204,7 @@ public struct Form: Flow, WalkedNode {
       target: String?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Flow]
     ) {
@@ -13287,7 +13287,7 @@ public struct H1: Flow, Heading, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "H1", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -13527,14 +13527,14 @@ public struct H1: Flow, Heading, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Phrasing]
     ) {
@@ -13603,7 +13603,7 @@ public struct H2: Flow, Heading, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "H2", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -13843,14 +13843,14 @@ public struct H2: Flow, Heading, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Phrasing]
     ) {
@@ -13919,7 +13919,7 @@ public struct H3: Flow, Heading, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "H3", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -14159,14 +14159,14 @@ public struct H3: Flow, Heading, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Phrasing]
     ) {
@@ -14235,7 +14235,7 @@ public struct H4: Flow, Heading, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "H4", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -14475,14 +14475,14 @@ public struct H4: Flow, Heading, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Phrasing]
     ) {
@@ -14551,7 +14551,7 @@ public struct H5: Flow, Heading, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "H5", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -14791,14 +14791,14 @@ public struct H5: Flow, Heading, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Phrasing]
     ) {
@@ -14867,7 +14867,7 @@ public struct H6: Flow, Heading, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "H6", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -15107,14 +15107,14 @@ public struct H6: Flow, Heading, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Phrasing]
     ) {
@@ -15180,7 +15180,7 @@ public struct Head: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Head", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -15391,7 +15391,7 @@ public struct Head: Node, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let title: Words
     let children: [any Metadata]
@@ -15399,7 +15399,7 @@ public struct Head: Node, WalkedNode {
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       title: Words,
       children: [any Metadata]
@@ -15481,7 +15481,7 @@ public struct Header: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Header", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -15688,14 +15688,14 @@ public struct Header: Flow, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Flow]
     ) {
@@ -15766,7 +15766,7 @@ public struct Hgroup: Flow, PhrasingOrHeading, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Hgroup", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -16109,7 +16109,7 @@ public struct Hgroup: Flow, PhrasingOrHeading, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let before: [P]
     let heading: any Heading
@@ -16118,7 +16118,7 @@ public struct Hgroup: Flow, PhrasingOrHeading, WalkedNode {
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       before: [P],
       heading: any Heading,
@@ -16196,7 +16196,7 @@ public struct Hr: Flow, SelectOption, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Hr", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -16385,13 +16385,13 @@ public struct Hr: Flow, SelectOption, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int
     ) {
       self.global = global
@@ -16450,7 +16450,7 @@ public struct Document: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Document", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -16746,7 +16746,7 @@ public struct Document: Node, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let head: Head
     let body: Body
@@ -16754,7 +16754,7 @@ public struct Document: Node, WalkedNode {
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       head: Head,
       body: Body
@@ -16829,7 +16829,7 @@ public struct I: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "I", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -17069,14 +17069,14 @@ public struct I: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Phrasing]
     ) {
@@ -17150,7 +17150,7 @@ public struct Iframe: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Iframe", id: id, hx: hx, into: &found)
     src?.checkFilled("Iframe", "src", orLeaveOut: "src:", into: &found)
     id?.check(into: &found)
@@ -17414,7 +17414,7 @@ public struct Iframe: Phrasing, WalkedNode {
     let loading: Loading?
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
 
     init(
@@ -17426,7 +17426,7 @@ public struct Iframe: Phrasing, WalkedNode {
       loading: Loading?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int
     ) {
       self.src = src
@@ -17510,7 +17510,7 @@ public struct Img: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Img", id: id, hx: hx, into: &found)
     alt.check(into: &found)
     src?.checkFilled("Img", "src", orLeaveOut: "the Img", into: &found)
@@ -17844,7 +17844,7 @@ public struct Img: Phrasing, WalkedNode {
     let loading: Loading?
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
 
     init(
@@ -17860,7 +17860,7 @@ public struct Img: Phrasing, WalkedNode {
       loading: Loading?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int
     ) {
       self.alt = alt
@@ -17971,7 +17971,7 @@ public struct Input: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Input", id: id, hx: hx, into: &found)
     alt?.check(into: &found)
     form?.check(into: &found)
@@ -18781,7 +18781,7 @@ public struct Input: Phrasing, WalkedNode {
     let width: Int?
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
 
     init(
@@ -18817,7 +18817,7 @@ public struct Input: Phrasing, WalkedNode {
       width: Int?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int
     ) {
       self.accept = accept
@@ -18941,7 +18941,7 @@ public struct Ins: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Ins", id: id, hx: hx, into: &found)
     cite?.check(into: &found)
     id?.check(into: &found)
@@ -19231,7 +19231,7 @@ public struct Ins: Phrasing, WalkedNode {
     let datetime: String?
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Phrasing]
 
@@ -19240,7 +19240,7 @@ public struct Ins: Phrasing, WalkedNode {
       datetime: String?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Phrasing]
     ) {
@@ -19315,7 +19315,7 @@ public struct InsBlock: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "InsBlock", id: id, hx: hx, into: &found)
     cite?.check(into: &found)
     id?.check(into: &found)
@@ -19570,7 +19570,7 @@ public struct InsBlock: Flow, WalkedNode {
     let datetime: String?
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Flow]
 
@@ -19579,7 +19579,7 @@ public struct InsBlock: Flow, WalkedNode {
       datetime: String?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Flow]
     ) {
@@ -19652,7 +19652,7 @@ public struct Kbd: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Kbd", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -19892,14 +19892,14 @@ public struct Kbd: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Phrasing]
     ) {
@@ -19969,7 +19969,7 @@ public struct Label: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Label", id: id, hx: hx, into: &found)
     `for`?.check(into: &found)
     id?.check(into: &found)
@@ -20251,7 +20251,7 @@ public struct Label: Phrasing, WalkedNode {
     let `for`: ID?
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Phrasing]
 
@@ -20259,7 +20259,7 @@ public struct Label: Phrasing, WalkedNode {
       `for`: ID?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Phrasing]
     ) {
@@ -20329,7 +20329,7 @@ public struct Legend: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Legend", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -20564,14 +20564,14 @@ public struct Legend: Node, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any PhrasingOrHeading]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any PhrasingOrHeading]
     ) {
@@ -20644,7 +20644,7 @@ public struct Li: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Li", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -20857,7 +20857,7 @@ public struct Li: Node, WalkedNode {
     let value: Int?
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Flow]
 
@@ -20865,7 +20865,7 @@ public struct Li: Node, WalkedNode {
       value: Int?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Flow]
     ) {
@@ -20944,7 +20944,7 @@ public struct Link: Metadata, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Link", id: id, hx: nil, into: &found)
     href?.checkFilled("Link", "href", orLeaveOut: "the Link", into: &found)
     id?.check(into: &found)
@@ -21211,7 +21211,7 @@ public struct Link: Metadata, WalkedNode {
     let disabled: Bool
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
 
     init(
@@ -21226,7 +21226,7 @@ public struct Link: Metadata, WalkedNode {
       disabled: Bool,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int
     ) {
       self.href = href
@@ -21305,7 +21305,7 @@ public struct Main: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Main", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -21508,14 +21508,14 @@ public struct Main: Flow, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Flow]
     ) {
@@ -21584,7 +21584,7 @@ public struct Mark: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Mark", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -21824,14 +21824,14 @@ public struct Mark: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Phrasing]
     ) {
@@ -21900,7 +21900,7 @@ public struct Menu: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Menu", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -22137,14 +22137,14 @@ public struct Menu: Flow, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let items: [Li]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       items: [Li]
     ) {
@@ -22212,7 +22212,7 @@ public struct Meta: Metadata, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Meta", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -22404,7 +22404,7 @@ public struct Meta: Metadata, WalkedNode {
     let content: String?
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
 
     init(
@@ -22413,7 +22413,7 @@ public struct Meta: Metadata, WalkedNode {
       content: String?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int
     ) {
       self.name = name
@@ -22483,7 +22483,7 @@ public struct Meter: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Meter", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -22739,7 +22739,7 @@ public struct Meter: Phrasing, WalkedNode {
     let max: String?
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Phrasing]
 
@@ -22749,7 +22749,7 @@ public struct Meter: Phrasing, WalkedNode {
       max: String?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Phrasing]
     ) {
@@ -22824,7 +22824,7 @@ public struct Nav: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Nav", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -23031,14 +23031,14 @@ public struct Nav: Flow, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Flow]
     ) {
@@ -23104,7 +23104,7 @@ public struct Noscript: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Noscript", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -23296,14 +23296,14 @@ public struct Noscript: Flow, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Flow]
     ) {
@@ -23377,7 +23377,7 @@ public struct Object: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Object", id: id, hx: hx, into: &found)
     form?.check(into: &found)
     id?.check(into: &found)
@@ -23691,7 +23691,7 @@ public struct Object: Phrasing, WalkedNode {
     let height: Int?
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Phrasing]
 
@@ -23703,7 +23703,7 @@ public struct Object: Phrasing, WalkedNode {
       height: Int?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Phrasing]
     ) {
@@ -23783,7 +23783,7 @@ public struct Ol: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Ol", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -24027,7 +24027,7 @@ public struct Ol: Flow, WalkedNode {
     let type: OlType?
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let items: [Li]
 
@@ -24035,7 +24035,7 @@ public struct Ol: Flow, WalkedNode {
       type: OlType?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       items: [Li]
     ) {
@@ -24107,7 +24107,7 @@ public struct Optgroup: SelectOption, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Optgroup", id: id, hx: hx, into: &found)
     label.check(into: &found)
     id?.check(into: &found)
@@ -24421,7 +24421,7 @@ public struct Optgroup: SelectOption, WalkedNode {
     let label: Words
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let options: [Option]
 
@@ -24430,7 +24430,7 @@ public struct Optgroup: SelectOption, WalkedNode {
       label: Words,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       options: [Option]
     ) {
@@ -24508,7 +24508,7 @@ public struct Option: SelectOption, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Option", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -24726,7 +24726,7 @@ public struct Option: SelectOption, WalkedNode {
     let value: String?
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let text: String
 
@@ -24736,7 +24736,7 @@ public struct Option: SelectOption, WalkedNode {
       value: String?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       text: String
     ) {
@@ -24815,7 +24815,7 @@ public struct Output: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Output", id: id, hx: hx, into: &found)
     for value in `for` {
       value.check(into: &found)
@@ -25189,7 +25189,7 @@ public struct Output: Phrasing, WalkedNode {
     let name: FormName?
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Phrasing]
 
@@ -25199,7 +25199,7 @@ public struct Output: Phrasing, WalkedNode {
       name: FormName?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Phrasing]
     ) {
@@ -25274,7 +25274,7 @@ public struct P: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "P", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -25514,14 +25514,14 @@ public struct P: Flow, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Phrasing]
     ) {
@@ -25590,7 +25590,7 @@ public struct Picture: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Picture", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -25883,7 +25883,7 @@ public struct Picture: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let sources: [ImageSource]
     let img: Img
@@ -25891,7 +25891,7 @@ public struct Picture: Phrasing, WalkedNode {
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       sources: [ImageSource],
       img: Img
@@ -25964,7 +25964,7 @@ public struct Pre: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Pre", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -26204,14 +26204,14 @@ public struct Pre: Flow, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Phrasing]
     ) {
@@ -26282,7 +26282,7 @@ public struct ProgressElement: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "ProgressElement", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -26531,7 +26531,7 @@ public struct ProgressElement: Phrasing, WalkedNode {
     let max: String?
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Phrasing]
 
@@ -26540,7 +26540,7 @@ public struct ProgressElement: Phrasing, WalkedNode {
       max: String?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Phrasing]
     ) {
@@ -26614,7 +26614,7 @@ public struct Q: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Q", id: id, hx: hx, into: &found)
     cite?.check(into: &found)
     id?.check(into: &found)
@@ -26896,7 +26896,7 @@ public struct Q: Phrasing, WalkedNode {
     let cite: URLValue?
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Phrasing]
 
@@ -26904,7 +26904,7 @@ public struct Q: Phrasing, WalkedNode {
       cite: URLValue?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Phrasing]
     ) {
@@ -26975,7 +26975,7 @@ public struct Rp: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Rp", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -27179,14 +27179,14 @@ public struct Rp: Node, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let text: String
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       text: String
     ) {
@@ -27256,7 +27256,7 @@ public struct Rt: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Rt", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -27496,14 +27496,14 @@ public struct Rt: Node, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Phrasing]
     ) {
@@ -27577,7 +27577,7 @@ public struct Ruby: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Ruby", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -27853,7 +27853,7 @@ public struct Ruby: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let base: [any Phrasing]
     let parentheses: RubyParentheses?
@@ -27862,7 +27862,7 @@ public struct Ruby: Phrasing, WalkedNode {
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       base: [any Phrasing],
       parentheses: RubyParentheses?,
@@ -27941,7 +27941,7 @@ public struct S: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "S", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -28181,14 +28181,14 @@ public struct S: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Phrasing]
     ) {
@@ -28257,7 +28257,7 @@ public struct Samp: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Samp", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -28497,14 +28497,14 @@ public struct Samp: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Phrasing]
     ) {
@@ -28576,7 +28576,7 @@ public struct Script: Metadata, Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Script", id: id, hx: nil, into: &found)
     src.checkFilled("Script", "src", orLeaveOut: "the Script", into: &found)
     id?.check(into: &found)
@@ -28864,7 +28864,7 @@ public struct Script: Metadata, Phrasing, WalkedNode {
     let referrerpolicy: String?
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
 
     init(
@@ -28877,7 +28877,7 @@ public struct Script: Metadata, Phrasing, WalkedNode {
       referrerpolicy: String?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int
     ) {
       self.src = src
@@ -28955,7 +28955,7 @@ public struct InlineScript: Metadata, Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "InlineScript", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -29209,7 +29209,7 @@ public struct InlineScript: Metadata, Phrasing, WalkedNode {
     let type: String?
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let source: String
 
@@ -29217,7 +29217,7 @@ public struct InlineScript: Metadata, Phrasing, WalkedNode {
       type: String?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       source: String
     ) {
@@ -29285,7 +29285,7 @@ public struct Search: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Search", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -29492,14 +29492,14 @@ public struct Search: Flow, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Flow]
     ) {
@@ -29568,7 +29568,7 @@ public struct Section: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Section", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -29775,14 +29775,14 @@ public struct Section: Flow, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Flow]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Flow]
     ) {
@@ -29857,7 +29857,7 @@ public struct Select: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Select", id: id, hx: hx, into: &found)
     form?.check(into: &found)
     name?.check(into: &found)
@@ -30216,7 +30216,7 @@ public struct Select: Phrasing, WalkedNode {
     let required: Bool
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let options: [any SelectOption]
 
@@ -30229,7 +30229,7 @@ public struct Select: Phrasing, WalkedNode {
       required: Bool,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       options: [any SelectOption]
     ) {
@@ -30308,7 +30308,7 @@ public struct Slot: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Slot", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -30537,7 +30537,7 @@ public struct Slot: Phrasing, WalkedNode {
     let name: String?
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Phrasing]
 
@@ -30545,7 +30545,7 @@ public struct Slot: Phrasing, WalkedNode {
       name: String?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Phrasing]
     ) {
@@ -30616,7 +30616,7 @@ public struct Small: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Small", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -30856,14 +30856,14 @@ public struct Small: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Phrasing]
     ) {
@@ -30934,7 +30934,7 @@ public struct ImageSource: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "ImageSource", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -31138,7 +31138,7 @@ public struct ImageSource: Node, WalkedNode {
     let height: Int?
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
 
     init(
@@ -31149,7 +31149,7 @@ public struct ImageSource: Node, WalkedNode {
       height: Int?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int
     ) {
       self.type = type
@@ -31223,7 +31223,7 @@ public struct MediaSource: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "MediaSource", id: id, hx: nil, into: &found)
     src.checkFilled("MediaSource", "src", orLeaveOut: "the MediaSource", into: &found)
     id?.check(into: &found)
@@ -31471,7 +31471,7 @@ public struct MediaSource: Node, WalkedNode {
     let src: URLValue
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
 
     init(
@@ -31479,7 +31479,7 @@ public struct MediaSource: Node, WalkedNode {
       src: URLValue,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int
     ) {
       self.type = type
@@ -31548,7 +31548,7 @@ public struct Span: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Span", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -31788,14 +31788,14 @@ public struct Span: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Phrasing]
     ) {
@@ -31864,7 +31864,7 @@ public struct Strong: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Strong", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -32104,14 +32104,14 @@ public struct Strong: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Phrasing]
     ) {
@@ -32177,7 +32177,7 @@ public struct Style: Metadata, Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Style", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -32367,14 +32367,14 @@ public struct Style: Metadata, Flow, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let source: String
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       source: String
     ) {
@@ -32440,7 +32440,7 @@ public struct Sub: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Sub", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -32680,14 +32680,14 @@ public struct Sub: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Phrasing]
     ) {
@@ -32756,7 +32756,7 @@ public struct Summary: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Summary", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -32996,14 +32996,14 @@ public struct Summary: Node, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any PhrasingOrHeading]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any PhrasingOrHeading]
     ) {
@@ -33075,7 +33075,7 @@ public struct Sup: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Sup", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -33315,14 +33315,14 @@ public struct Sup: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Phrasing]
     ) {
@@ -33395,7 +33395,7 @@ public struct Table: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Table", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -33793,7 +33793,7 @@ public struct Table: Flow, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let caption: Caption?
     let colgroups: [Colgroup]
@@ -33804,7 +33804,7 @@ public struct Table: Flow, WalkedNode {
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       caption: Caption?,
       colgroups: [Colgroup],
@@ -33889,7 +33889,7 @@ public struct Tbody: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Tbody", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -34126,14 +34126,14 @@ public struct Tbody: Node, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let rows: [Tr]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       rows: [Tr]
     ) {
@@ -34207,7 +34207,7 @@ public struct Td: TableCell, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Td", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -34426,7 +34426,7 @@ public struct Td: TableCell, WalkedNode {
     let rowspan: Int?
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Flow]
 
@@ -34435,7 +34435,7 @@ public struct Td: TableCell, WalkedNode {
       rowspan: Int?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Flow]
     ) {
@@ -34509,7 +34509,7 @@ public struct Template: Metadata, Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Template", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -34707,7 +34707,7 @@ public struct Template: Metadata, Phrasing, WalkedNode {
     let `for`: String?
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Node]
 
@@ -34715,7 +34715,7 @@ public struct Template: Metadata, Phrasing, WalkedNode {
       `for`: String?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Node]
     ) {
@@ -34796,7 +34796,7 @@ public struct Textarea: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Textarea", id: id, hx: hx, into: &found)
     form?.check(into: &found)
     name?.check(into: &found)
@@ -35150,7 +35150,7 @@ public struct Textarea: Phrasing, WalkedNode {
     let rows: Int?
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let text: String
 
@@ -35168,7 +35168,7 @@ public struct Textarea: Phrasing, WalkedNode {
       rows: Int?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       text: String
     ) {
@@ -35258,7 +35258,7 @@ public struct Tfoot: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Tfoot", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -35495,14 +35495,14 @@ public struct Tfoot: Node, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let rows: [Tr]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       rows: [Tr]
     ) {
@@ -35577,7 +35577,7 @@ public struct Th: TableCell, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Th", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -35802,7 +35802,7 @@ public struct Th: TableCell, WalkedNode {
     let scope: Scope?
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Flow]
 
@@ -35812,7 +35812,7 @@ public struct Th: TableCell, WalkedNode {
       scope: Scope?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Flow]
     ) {
@@ -35890,7 +35890,7 @@ public struct Thead: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Thead", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -36127,14 +36127,14 @@ public struct Thead: Node, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let rows: [Tr]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       rows: [Tr]
     ) {
@@ -36207,7 +36207,7 @@ public struct Time: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Time", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -36454,7 +36454,7 @@ public struct Time: Phrasing, WalkedNode {
     let datetime: String?
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Phrasing]
 
@@ -36462,7 +36462,7 @@ public struct Time: Phrasing, WalkedNode {
       datetime: String?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Phrasing]
     ) {
@@ -36533,7 +36533,7 @@ public struct Tr: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Tr", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -36770,14 +36770,14 @@ public struct Tr: Node, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let cells: [any TableCell]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       cells: [any TableCell]
     ) {
@@ -36847,7 +36847,7 @@ public struct Track: Node, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Track", id: id, hx: nil, into: &found)
     label?.check(into: &found)
     src.checkFilled("Track", "src", orLeaveOut: "the Track", into: &found)
@@ -37127,7 +37127,7 @@ public struct Track: Node, WalkedNode {
     let src: URLValue
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
 
     init(
@@ -37135,7 +37135,7 @@ public struct Track: Node, WalkedNode {
       src: URLValue,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int
     ) {
       self.label = label
@@ -37204,7 +37204,7 @@ public struct U: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "U", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -37444,14 +37444,14 @@ public struct U: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Phrasing]
     ) {
@@ -37520,7 +37520,7 @@ public struct Ul: Flow, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Ul", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -37757,14 +37757,14 @@ public struct Ul: Flow, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let items: [Li]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       items: [Li]
     ) {
@@ -37833,7 +37833,7 @@ public struct Var: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Var", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -38073,14 +38073,14 @@ public struct Var: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let children: [any Phrasing]
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       children: [any Phrasing]
     ) {
@@ -38162,7 +38162,7 @@ public struct Video: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Video", id: id, hx: hx, into: &found)
     poster?.checkFilled("Video", "poster", orLeaveOut: "poster:", into: &found)
     id?.check(into: &found)
@@ -38666,7 +38666,7 @@ public struct Video: Phrasing, WalkedNode {
     let height: Int?
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
     let resource: MediaResource
     let tracks: [Track]
@@ -38686,7 +38686,7 @@ public struct Video: Phrasing, WalkedNode {
       height: Int?,
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int,
       resource: MediaResource,
       tracks: [Track],
@@ -38787,7 +38787,7 @@ public struct Wbr: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Wbr", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -38976,13 +38976,13 @@ public struct Wbr: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let global: GlobalAttributes
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
 
     init(
       global: GlobalAttributes,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int
     ) {
       self.global = global

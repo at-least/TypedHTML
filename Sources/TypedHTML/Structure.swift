@@ -118,7 +118,7 @@ public enum MediaResource: Sendable {
   case sources([MediaSource])
 
   func check(
-    _ element: StaticString, orLeaveOut part: StaticString, into found: inout Refusals
+    _ element: StaticString, orLeaveOut part: StaticString, into found: inout InitRefusals
   ) {
     if case .src(let src) = self {
       src.checkFilled(element, "src", orLeaveOut: part, into: &found)

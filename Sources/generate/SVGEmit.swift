@@ -105,7 +105,7 @@ struct SVGEmitter {
       break
     }
     stored.append((name: "site", type: "CallSite"))
-    stored.append((name: "refused", type: "[Refused]"))
+    stored.append((name: "refused", type: "[InitRefusal]"))
     stored.append((name: "levels", type: "Int"))
 
     var out = "\n/// `<\(element.tag)>`.\(element.note.map { " \($0)" } ?? "")\n"
@@ -121,7 +121,7 @@ struct SVGEmitter {
     out += (parameters + initLocation).map { "    \($0)" }.joined(separator: ",\n")
     out += "\n  ) {\n"
     out += "    let site = CallSite(fileID: fileID, line: line)\n"
-    out += "    var found = Refusals(site)\n"
+    out += "    var found = InitRefusals(site)\n"
     if element.shared.contains(.attributes) {
       out +=
         "    let untyped = checkUntyped(attributes, dataset: dataset, element: \"\(name)\", id: id, hx: nil, into: &found)\n"

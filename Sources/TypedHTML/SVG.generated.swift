@@ -62,7 +62,7 @@ public struct SVG: Phrasing, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "SVG", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -220,7 +220,7 @@ public struct SVG: Phrasing, WalkedNode {
     let common: SVGCommon
     let children: [any SVGContent]
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
 
     init(
@@ -231,7 +231,7 @@ public struct SVG: Phrasing, WalkedNode {
       common: SVGCommon,
       children: [any SVGContent],
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int
     ) {
       self.viewBox = viewBox
@@ -295,7 +295,7 @@ public struct G: SVGContent, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "G", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -381,14 +381,14 @@ public struct G: SVGContent, WalkedNode {
     let common: SVGCommon
     let children: [any SVGContent]
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
 
     init(
       common: SVGCommon,
       children: [any SVGContent],
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int
     ) {
       self.common = common
@@ -441,7 +441,7 @@ public struct Defs: SVGContent, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Defs", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -514,14 +514,14 @@ public struct Defs: SVGContent, WalkedNode {
     let common: SVGCommon
     let children: [any SVGContent]
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
 
     init(
       common: SVGCommon,
       children: [any SVGContent],
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int
     ) {
       self.common = common
@@ -570,7 +570,7 @@ public struct SVGTitle: SVGContent, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     text.check(into: &found)
     let levels = 1
     let refused = found.list
@@ -607,13 +607,13 @@ public struct SVGTitle: SVGContent, WalkedNode {
   final class Storage: Sendable {
     let text: Words
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
 
     init(
       text: Words,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int
     ) {
       self.text = text
@@ -665,7 +665,7 @@ public struct Path: SVGContent, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Path", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -749,14 +749,14 @@ public struct Path: SVGContent, WalkedNode {
     let d: String
     let common: SVGCommon
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
 
     init(
       d: String,
       common: SVGCommon,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int
     ) {
       self.d = d
@@ -810,7 +810,7 @@ public struct Circle: SVGContent, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Circle", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -905,7 +905,7 @@ public struct Circle: SVGContent, WalkedNode {
     let r: Double
     let common: SVGCommon
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
 
     init(
@@ -914,7 +914,7 @@ public struct Circle: SVGContent, WalkedNode {
       r: Double,
       common: SVGCommon,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int
     ) {
       self.cx = cx
@@ -973,7 +973,7 @@ public struct Ellipse: SVGContent, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Ellipse", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -1073,7 +1073,7 @@ public struct Ellipse: SVGContent, WalkedNode {
     let ry: Double
     let common: SVGCommon
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
 
     init(
@@ -1083,7 +1083,7 @@ public struct Ellipse: SVGContent, WalkedNode {
       ry: Double,
       common: SVGCommon,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int
     ) {
       self.cx = cx
@@ -1146,7 +1146,7 @@ public struct Rect: SVGContent, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Rect", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -1256,7 +1256,7 @@ public struct Rect: SVGContent, WalkedNode {
     let ry: Double?
     let common: SVGCommon
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
 
     init(
@@ -1268,7 +1268,7 @@ public struct Rect: SVGContent, WalkedNode {
       ry: Double?,
       common: SVGCommon,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int
     ) {
       self.x = x
@@ -1331,7 +1331,7 @@ public struct Line: SVGContent, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Line", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -1502,7 +1502,7 @@ public struct Line: SVGContent, WalkedNode {
     let y2: SVGLength?
     let common: SVGCommon
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
 
     init(
@@ -1512,7 +1512,7 @@ public struct Line: SVGContent, WalkedNode {
       y2: SVGLength?,
       common: SVGCommon,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int
     ) {
       self.x1 = x1
@@ -1570,7 +1570,7 @@ public struct Polyline: SVGContent, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Polyline", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -1654,14 +1654,14 @@ public struct Polyline: SVGContent, WalkedNode {
     let points: String
     let common: SVGCommon
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
 
     init(
       points: String,
       common: SVGCommon,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int
     ) {
       self.points = points
@@ -1713,7 +1713,7 @@ public struct Polygon: SVGContent, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Polygon", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -1797,14 +1797,14 @@ public struct Polygon: SVGContent, WalkedNode {
     let points: String
     let common: SVGCommon
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
 
     init(
       points: String,
       common: SVGCommon,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int
     ) {
       self.points = points
@@ -1860,7 +1860,7 @@ public struct Use: SVGContent, WalkedNode {
     line: UInt = #line
   ) {
     let site = CallSite(fileID: fileID, line: line)
-    var found = Refusals(site)
+    var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Use", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -1987,7 +1987,7 @@ public struct Use: SVGContent, WalkedNode {
     let height: Double?
     let common: SVGCommon
     let site: CallSite
-    let refused: [Refused]
+    let refused: [InitRefusal]
     let levels: Int
 
     init(
@@ -1998,7 +1998,7 @@ public struct Use: SVGContent, WalkedNode {
       height: Double?,
       common: SVGCommon,
       site: CallSite,
-      refused: [Refused],
+      refused: [InitRefusal],
       levels: Int
     ) {
       self.href = href

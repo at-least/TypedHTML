@@ -1205,7 +1205,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     reached the traps: 52's blank row, an id built from a slug holding a space, a number not finite, a tree from a
     database nested past 31's cap. A server restarted on the same request stayed down, and Swift has no recovery as
     Go's `net/http` has for a handler's panic. The library is there to keep a page from being wrong, not to make a
-    mistake that slips through larger. So an init records what it refuses (`Refused`: its line and text) in the
+    mistake that slips through larger. So an init records what it refuses (`InitRefusal`: its line and text) in the
     node it makes: an element in its `Storage`, beside its line (31, 32); a value with an init of its own (`Hx`,
     `ARIA`, `HxTrigger`, `HxSwap`, `Attribute`, `DataAttribute`, `Raw`, `ID.extended(by:)`) in itself, and the element
     taking it keeps that, an `Attribute`'s name in its own words (28); a kit's own rule (44) as `KitRefusal(_:fileID:line:)` in its part's content, kept on the

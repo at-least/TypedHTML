@@ -147,7 +147,7 @@ public struct ARIA: Sendable {
     fileID: StaticString = #fileID,
     line: UInt = #line
   ) {
-    var found = Refusals(CallSite(fileID: fileID, line: line))
+    var found = InitRefusals(CallSite(fileID: fileID, line: line))
     activedescendant?.check(into: &found)
     for value in controls {
       value.check(into: &found)
@@ -763,7 +763,7 @@ public struct ARIA: Sendable {
   }
 
   /// Decision 53: what this init refused, which the element taking it keeps.
-  func check(into found: inout Refusals) {
+  func check(into found: inout InitRefusals) {
     found.add(storage.refused)
   }
 
@@ -815,7 +815,7 @@ public struct ARIA: Sendable {
     let valuemin: String?
     let valuenow: String?
     let valuetext: String?
-    let refused: [Refused]
+    let refused: [InitRefusal]
 
     init(
       activedescendant: ID?,
@@ -864,7 +864,7 @@ public struct ARIA: Sendable {
       valuemin: String?,
       valuenow: String?,
       valuetext: String?,
-      refused: [Refused]
+      refused: [InitRefusal]
     ) {
       self.activedescendant = activedescendant
       self.atomic = atomic

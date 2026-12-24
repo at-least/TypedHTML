@@ -120,7 +120,7 @@ extension CSSSelector {
 
   /// Of a selector that stands where no `HxSelector` does and that htmx reads as one. `subject` begins each refusal;
   /// `window` is the fix where the place has a case for it.
-  func checkInSwap(_ subject: Wording, window: Wording? = nil, into found: inout Refusals) {
+  func checkInSwap(_ subject: Wording, window: Wording? = nil, into found: inout InitRefusals) {
     check(into: &found)
     guard !holdsHtmxsMarks else { return }
     if let word = keyword(in: .attribute)?.word {
