@@ -260,8 +260,11 @@ func aLinkIntoAFolderThatCannotBeEnteredIsNotTakenForAMissingFile(path: String) 
   /// Files are read one after another and of each its names are kept, so a run holds as much for a module of 36 files as
   /// for one, whether it is the target's or one it depends on: here less than the module's text alone. Each file is a
   /// long comment, whose text would be held, and code, whose tokens take some sixty times its text.
-  @Test(arguments: [["--parts-from-list", "module.txt", "Page.swift"], ["Module"]])
-  func aRunsMemoryDoesNotFollowWhatItReads(arguments: [String]) throws {
+  @Test(
+    arguments: [
+      (["--parts-from-list", "module.txt", "Page.swift"], 1), (["Module", "Page.swift"], 37),
+    ] as [([String], Int)])
+  func aRunsMemoryDoesNotFollowWhatItReads(arguments: [String], judged: Int) throws {
     let folder = try Folder()
     let comment = "/*" + String(repeating: "a line of a comment\n", count: 1 << 16) + "*/\n"
     let code = (0..<100).map {
@@ -280,14 +283,23 @@ func aLinkIntoAFolderThatCannotBeEnteredIsNotTakenForAMissingFile(path: String) 
     process.executableURL = tool
     process.arguments = ["--manifest", "Package.swift", "--target", "Site"] + arguments
     process.currentDirectoryURL = folder.url
-    process.standardError = FileHandle.nullDevice
-    process.standardOutput = FileHandle.nullDevice
+    let output = folder.url.appending(path: "output")
+    try Data().write(to: output)
+    let written = try FileHandle(forWritingTo: output)
+    process.standardError = written
+    process.standardOutput = written
     try process.run()
     var most = 0
     while process.isRunning {
       most = max(most, peak(of: process) ?? 0)
       Thread.sleep(forTimeInterval: 0.002)
     }
+    // A tool that refused what it was given would hold little too.
+    let said = try String(contentsOf: output, encoding: .utf8)
+    #expect(process.terminationStatus == 0, "\(said)")
+    #expect(
+      said.split(separator: "\n").last?.hasPrefix(
+        "typedhtml-lint: \(judged) files, largest body ") == true, "\(said)")
     #expect(most > 0, "the peak was not read")
     #expect(
       most < bound,
