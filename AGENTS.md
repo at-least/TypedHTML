@@ -37,7 +37,8 @@ written for agents.
   installs the SDK of the `swift` on PATH for the user where that is missing.
 - `swift test --filter AcceptanceTests` — the acceptance tests alone: in through what a site calls (an init, `render()`,
   `check()`), the result read back the same way; `SourceRulesTests` holds their imports to a site's. A test
-  that needs an internal is a unit test, in another target. The lint's acceptance test is `scripts/plugin.sh`.
+  that needs an internal is a unit test, in another target. The lint's acceptance test is `scripts/plugin.sh`;
+  what the built tool does with files it cannot use, and the memory of a run, are `ToolTests`' in `SourceRulesTests`.
 - `scripts/compile-fail.sh` — the refusals: the first error of each `Tests/CompileFail/*.swift` must be the text its
   first line gives, and one whose error is the compiler's own has the second line that decision 45 describes. A new
   refusal is added there before the code that makes it.

@@ -352,8 +352,9 @@ package struct LintTarget: Sendable {
   package let kitPlugins: [KitPlugin]
   /// Decision 66: each kit this target's dependencies reach, for the refusal that says where a kit's stylesheet is.
   package let kits: [Kit]
-  /// Decision 66: the text of each stylesheet the config names for this target, by its path; none for one not there.
-  package let stylesheets: [String: String]
+  /// Decision 66: the classes that the selectors of each stylesheet the config names for this target name
+  /// (`stylesheetClasses`), by its path; none for one not there.
+  package let stylesheets: [String: Set<String>]
 
   package struct KitPlugin: Equatable, Sendable {
     package let target: String
@@ -382,7 +383,7 @@ package struct LintTarget: Sendable {
   package init(
     name: String, manifest: (path: String, text: String), config: LintConfig,
     usingTypedHTML: Set<String>, kitPlugins: [KitPlugin] = [], kits: [Kit] = [],
-    stylesheets: [String: String] = [:]
+    stylesheets: [String: Set<String>] = [:]
   ) {
     self.name = name
     self.manifest = manifest
@@ -394,24 +395,58 @@ package struct LintTarget: Sendable {
   }
 }
 
+/// What a run asks of every file it is given before it judges one.
+private struct GatheredNames {
+  /// The element types and the parts, whose inits `bodyRuleFindings` counts.
+  private(set) var builders = elementTypeNames
+  private(set) var declared: Set<String> = []
+  private(set) var classes = ClassPlaces()
+
+  mutating func add(_ tokens: [Token], parts: [String], readsClasses: Bool) {
+    builders.formUnion(parts)
+    declared.formUnion(declaredTypeNames(tokens))
+    if readsClasses { classes.add(tokens) }
+  }
+}
+
+/// The first part of the file first by its path, which a refusal names as an example.
+private struct ExamplePart {
+  private var first: (path: String, line: Int)?
+
+  mutating func offer(_ path: String, line: Int?) {
+    guard let line, first.map({ path < $0.path }) ?? true else { return }
+    first = (path, line)
+  }
+
+  var place: String? { first.map { "\($0.path):\($0.line)" } }
+}
+
+/// The files are given by their paths, and `read` gives the text of one. They are read one after another, and of each its
+/// names alone are kept, so that memory does not follow the size of a target or of the modules it depends on; a file
+/// judged is read a second time, once the names of all are known.
+///
 /// Parts and type names are read from the excluded files and `partSources` too: a part declared there still counts
 /// where it is called (decision 40), and a type of the site's own is never read as TypedHTML's.
-package func lint(
-  _ files: [(path: String, text: String)], partSources: [(path: String, text: String)],
-  printsCounts: Bool, target: LintTarget?
-) -> LintResult {
+package func lint<Failure: Error>(
+  _ files: [String], partSources: [String], printsCounts: Bool, target: LintTarget?,
+  read: (String) throws(Failure) -> String
+) throws(Failure) -> LintResult {
   let excluded = target?.config.excluded ?? [:]
-  let tokens = files.map { (path: $0.path, tokens: lex($0.text)) }
-  let partTokens = partSources.map { (path: $0.path, tokens: lex($0.text)) }
-  let builders = (tokens + partTokens).reduce(into: elementTypeNames) {
-    $0.formUnion(partDeclarations(in: $1.tokens).map(\.name))
-  }
-  let declared = (tokens + partTokens).reduce(into: Set<String>()) {
-    $0.formUnion(declaredTypeNames($1.tokens))
-  }
   let reason = { (path: String) in excluded[standardized(path)] }
-  let scanned = tokens.filter { reason($0.path) == nil }
-  let example = examplePlace(scanned, partsFrom: partTokens)
+  let scanned = files.filter { reason($0) == nil }
+  var names = GatheredNames()
+  var (own, others) = (ExamplePart(), ExamplePart())
+  for (path, isPartSource) in files.map({ ($0, false) }) + partSources.map({ ($0, true) }) {
+    let tokens = lex(try read(path))
+    let parts = partDeclarations(in: tokens)
+    names.add(tokens, parts: parts.map(\.name), readsClasses: target != nil)
+    if isPartSource {
+      others.offer(path, line: parts.first?.line)
+    } else if reason(path) == nil {
+      own.offer(path, line: parts.first?.line)
+    }
+  }
+  let example = own.place ?? others.place
   var findings: [String] = []
   var settings: String?
   var unlinted: [String] = []
@@ -472,23 +507,30 @@ package func lint(
       settings = "target \(target.name)'s settings not read (\(manifest.path)): \(why)"
     }
   }
-  let classes = target.map {
-    readClasses(
-      of: $0, in: scanned,
-      reader: ClassReader((tokens + partTokens).map(\.tokens), declared: declared))
-  }
-  findings += classes?.targetFindings ?? []
+  let reader = target.map { _ in ClassReader(names.classes, declared: names.declared) }
   var sizes: [(file: String, size: BodySize)] = []
-  for file in scanned {
-    let found = bodyRuleFindings(file.tokens, builders: builders, example: example)
-    let consumer = target == nil ? [] : consumerFindings(file.tokens, declared: declared)
+  var judged: [(path: String, body: [Finding], consumer: [Finding])] = []
+  var written: [(path: String, literals: [ClassLiteral])] = []
+  for path in scanned {
+    let tokens = lex(try read(path))
+    let found = bodyRuleFindings(tokens, builders: names.builders, example: example)
+    sizes += found.sizes.map { (path, $0) }
+    judged.append(
+      (
+        path, found.findings,
+        target == nil ? [] : consumerFindings(tokens, declared: names.declared)
+      ))
+    if let reader { written.append((path, reader.literals(in: tokens))) }
+  }
+  let classes = target.map { classFindings(of: $0, in: written) }
+  findings += classes?.targetFindings ?? []
+  for (path, body, consumer) in judged {
     // A class no name at all is refused by both readers, in one text.
-    let undefined = (classes?.findings[file.path] ?? []).filter { !consumer.contains($0) }
-    let ordered = (found.findings + consumer + undefined).enumerated().sorted {
+    let undefined = (classes?.findings[path] ?? []).filter { !consumer.contains($0) }
+    let ordered = (body + consumer + undefined).enumerated().sorted {
       ($0.element.line, $0.offset) < ($1.element.line, $1.offset)
     }
-    findings += ordered.map { "\(file.path):\($0.element.line): error: \($0.element.text)" }
-    sizes += found.sizes.map { (file.path, $0) }
+    findings += ordered.map { "\(path):\($0.element.line): error: \($0.element.text)" }
   }
   sizes.sort {
     ($0.size.elements, $1.file, $1.size.line) > ($1.size.elements, $0.file, $0.size.line)
@@ -503,7 +545,7 @@ package func lint(
     let largest = sizes.first(where: { $0.size.elements > 0 }).map {
       "\($0.size.elements) elements (\($0.file):\($0.size.line) \($0.size.name))"
     }
-    let excludedFiles = files.compactMap { file in reason(file.path).map { "\(file.path): \($0)" } }
+    let excludedFiles = files.compactMap { path in reason(path).map { "\(path): \($0)" } }
     var summary =
       "typedhtml-lint: \(files.count - excludedFiles.count) files, largest body \(largest ?? "none"), limit \(bodyElementLimit)"
     if !excludedFiles.isEmpty {
@@ -555,17 +597,4 @@ package func inDependencyCheckout(_ finding: String) -> String {
   let package = components[checkouts + 1]
   return finding
     + " (this file is in the checkout of the dependency \(package), which the build replaces: its version predates the rule, so move \(package) to a version made for this TypedHTML)"
-}
-
-func examplePlace(
-  _ scanned: [(path: String, tokens: [Token])], partsFrom: [(path: String, tokens: [Token])]
-) -> String? {
-  for files in [scanned, partsFrom] {
-    for file in files.sorted(by: { $0.path < $1.path }) {
-      if let first = partDeclarations(in: file.tokens).first {
-        return "\(file.path):\(first.line)"
-      }
-    }
-  }
-  return nil
 }

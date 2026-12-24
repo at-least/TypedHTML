@@ -1,22 +1,39 @@
 /// What a string literal standing at a place is, as the type declared for the place says.
-enum ClassShape: Equatable, Sendable {
+enum ClassShape: Hashable, Sendable {
   case other
   /// A `Class`, or a list, a set, an optional, a dictionary's values or a closure's result of it.
   case classes
   /// A tuple's parts, in order.
   case parts([ClassShape])
+  /// What a type of this name is, read before it is known which types the sources name so.
+  case named(String)
+
+  /// The shape once `names` says what each name stands for.
+  func resolved(by names: [String: ClassShape]) -> ClassShape {
+    switch self {
+    case .other, .classes: self
+    case .named(let name): names[name] ?? .other
+    case .parts(let parts): .ofParts(parts.map { $0.resolved(by: names) })
+    }
+  }
+
+  fileprivate static func ofParts(_ parts: [ClassShape]) -> ClassShape {
+    if parts.count == 1 { return parts[0] }
+    return parts.allSatisfy { $0 == .other } ? .other : .parts(parts)
+  }
 }
 
 /// Reads the type that starts at a token, and stops at the first token that is no part of it.
 private struct TypeReader {
   let tokens: [Token]
-  let names: [String: ClassShape]
+  /// `nil` while the names are gathered: a type then has the shape `.named`.
+  let names: [String: ClassShape]?
   private(set) var position: Int
   private(set) var isVariadic = false
   /// What is left of the mark at `position`, as the lexer reads `>?` as one; `nil` where no mark stands there.
   private var rest: Substring?
 
-  init(tokens: [Token], at position: Int, names: [String: ClassShape]) {
+  init(tokens: [Token], at position: Int, names: [String: ClassShape]?) {
     self.tokens = tokens
     self.position = position
     self.names = names
@@ -86,8 +103,7 @@ private struct TypeReader {
       // Not a type after all.
       if position == start { break }
     }
-    if parts.count == 1 { return parts[0] }
-    return parts.allSatisfy { $0 == .other } ? .other : .parts(parts)
+    return .ofParts(parts)
   }
 
   private mutating func readNamed(_ first: String) -> ClassShape {
@@ -115,7 +131,8 @@ private struct TypeReader {
     if name == "Class", path.count > 1 {
       return path == ["TypedHTML", "Class"] ? .classes : .other
     }
-    return names[unquoted(name)] ?? .other
+    let shape = ClassShape.named(unquoted(name))
+    return names.map(shape.resolved) ?? shape
   }
 }
 
@@ -145,11 +162,11 @@ struct ClassDeclarations {
   /// By a token's index: the `=` before a value, the `{` of a body, the `in` of a closure, the bracket or the literal
   /// before an `as`, the `(` of a list type's init.
   private(set) var shapes: [Int: ClassShape] = [:]
-  /// Whether an extension of TypedHTML's `Class`, whose head writes that name, declares an init.
-  private(set) var givesClassAnInit = false
+  /// Under which names, `Class` or `TypedHTML.Class`, an extension declares an init.
+  private(set) var classesGivenAnInit: Set<String> = []
 
   private let tokens: [Token]
-  private let names: [String: ClassShape]
+  private let names: [String: ClassShape]?
   /// Each declaration of a variable, a property or a parameter, by its name, with the body it is of.
   private var variables: [String: [(body: Range<Int>, shape: ClassShape)]] = [:]
   /// The bodies that hold the token now read.
@@ -163,11 +180,13 @@ struct ClassDeclarations {
     /// The keyword and the name of the type whose body it is; none for a function's, a closure's or a block's.
     var keyword = ""
     var type: String?
-    var extendsClass = false
+    /// `Class` or `TypedHTML.Class`, where it is the body of an extension of that.
+    var extendedClass: String?
     var body = 0..<Int.max
   }
 
-  init(_ tokens: [Token], names: [String: ClassShape]) {
+  /// With no `names`, each shape is by the names of its types, to be resolved once those of every file are known.
+  init(_ tokens: [Token], names: [String: ClassShape]?) {
     self.tokens = tokens
     self.names = names
     var pending: Scope?
@@ -188,15 +207,15 @@ struct ClassDeclarations {
         guard let path = declaredNames(after: index, in: tokens)?.map(unquoted),
           let type = path.last
         else { break }
-        let isClass =
-          path == ["TypedHTML", "Class"] || path == ["Class"] && names["Class"] == .classes
-        pending = Scope(keyword: code, type: type, extendsClass: code == "extension" && isClass)
+        let written = path.joined(separator: ".")
+        let isClass = code == "extension" && ["TypedHTML.Class", "Class"].contains(written)
+        pending = Scope(keyword: code, type: type, extendedClass: isClass ? written : nil)
       case "func":
         guard let name = self.code(index + 1) else { break }
         readParameters(of: member(name), after: index + 1)
       case "init":
         guard let scope = scopes.last, let type = scope.type else { break }
-        if scope.extendsClass { givesClassAnInit = true }
+        if let extended = scope.extendedClass { classesGivenAnInit.insert(extended) }
         readParameters(of: type, after: index)
       case "case" where scopes.last?.keyword == "enum": readCases(after: index)
       case "let", "var": readVariable(at: index)
@@ -228,7 +247,9 @@ struct ClassDeclarations {
     var reader = TypeReader(tokens: tokens, at: index, names: names)
     var shape = reader.read()
     // `static let card: Self` of an extension of Class.
-    if code(index) == "Self", scopes.last?.type == "Class" { shape = names["Class"] ?? .other }
+    if code(index) == "Self", scopes.last?.type == "Class" {
+      shape = names.map(ClassShape.named("Class").resolved) ?? .named("Class")
+    }
     return (shape, reader.position, reader.isVariadic)
   }
 
@@ -440,8 +461,8 @@ func typealiases(in tokens: [Token]) -> [(name: String, path: [String], start: I
   }
 }
 
-/// The shape of the type that starts at `start`.
-func classShape(at start: Int, in tokens: [Token], names: [String: ClassShape]) -> ClassShape {
-  var reader = TypeReader(tokens: tokens, at: start, names: names)
+/// The shape of the type that starts at `start`, by the names of its types.
+func classShape(at start: Int, in tokens: [Token]) -> ClassShape {
+  var reader = TypeReader(tokens: tokens, at: start, names: nil)
   return reader.read()
 }

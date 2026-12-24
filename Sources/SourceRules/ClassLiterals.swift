@@ -20,49 +20,66 @@ package struct ClassLiteral: Equatable, Sendable {
   package let form: Form
 }
 
+/// What the files of a run say of the places a class may stand in, gathered from one file after another, so that the
+/// tokens of none are kept: each shape is by its types' names, until those of every file are known.
+package struct ClassPlaces {
+  fileprivate var parameters: [String: Set<ClassShape>] = [:]
+  fileprivate var properties: [String: Set<ClassShape>] = [:]
+  fileprivate var variadic: Set<String> = []
+  fileprivate var classesGivenAnInit: Set<String> = []
+  fileprivate var aliases: [String: (types: Set<ClassReader.NamedType>, shapes: Set<ClassShape>)] =
+    [:]
+
+  package init() {}
+
+  package mutating func add(_ file: [Token]) {
+    let tokens = withoutInterpolations(file)
+    let declarations = ClassDeclarations(tokens, names: nil)
+    for parameter in declarations.parameters {
+      parameters[parameter.key, default: []].insert(parameter.shape)
+      if parameter.isVariadic { variadic.insert(parameter.key) }
+    }
+    for property in declarations.properties {
+      properties[property.key, default: []].insert(property.shape)
+    }
+    classesGivenAnInit.formUnion(declarations.classesGivenAnInit)
+    for alias in typealiases(in: tokens) {
+      aliases[alias.name, default: ([], [])].types.insert(ClassReader.NamedType(path: alias.path))
+      aliases[alias.name, default: ([], [])].shapes.insert(classShape(at: alias.start, in: tokens))
+    }
+  }
+}
+
 /// Finds each string literal that is a `Class`. A `Class` is made from a literal alone (decision 50), so a class that a
 /// constant, a sum or a switch gives is a literal where it is written, and is found there by the type declared for that
 /// place. A String refused as a class would have no way out but to be written otherwise, so a place whose type the
 /// declarations do not settle passes (decision 36): a parameter two functions of its name declare otherwise, a name
 /// declared nowhere in the sources, a member whose type is not written (`.init(tone:)`, `.tinted(…)`).
 package struct ClassReader {
-  private var parameters: [String: ClassShape] = [:]
-  private var variadic: Set<String> = []
+  private let parameters: [String: ClassShape]
+  private let variadic: Set<String>
   /// The functions, inits and methods of `parameters`.
-  private var callees: Set<String> = []
-  private var names: [String: ClassShape] = [:]
+  private let callees: Set<String>
+  private let names: [String: ClassShape]
   /// The type each typealias names; one two declarations name otherwise is left out.
-  private var aliases: [String: NamedType] = [:]
+  private let aliases: [String: NamedType]
   private let readsClass: Bool
   /// Whether `Class.init` passed as a function may be an init the sources write.
-  private var givesClassAnInit = false
+  private let givesClassAnInit: Bool
 
   /// `declared` is the types the sources declare: a site's own `Class` is not TypedHTML's.
-  package init(_ files: [[Token]], declared: Set<String>) {
+  package init(_ places: ClassPlaces, declared: Set<String>) {
     readsClass = !declared.contains("Class")
-    let files = files.map(withoutInterpolations)
-    names = aliasShapes(files, readsClass: readsClass)
-    let targets = Dictionary(
-      grouping: files.flatMap(typealiases(in:)), by: \.name
-    ).mapValues { Set($0.map { NamedType(path: $0.path) }) }
-    aliases = targets.compactMapValues { $0.count == 1 ? $0.first : nil }
-    var properties: [ClassDeclarations.Parameter] = []
-    for tokens in files {
-      let declarations = ClassDeclarations(tokens, names: names)
-      for parameter in declarations.parameters { add(parameter) }
-      properties += declarations.properties
-      if declarations.givesClassAnInit { givesClassAnInit = true }
-    }
+    names = aliasShapes(places.aliases.mapValues(\.shapes), readsClass: readsClass)
+    aliases = places.aliases.compactMapValues { $0.types.count == 1 ? $0.types.first : nil }
+    givesClassAnInit =
+      places.classesGivenAnInit.contains("TypedHTML.Class")
+      || names["Class"] == .classes && places.classesGivenAnInit.contains("Class")
+    variadic = places.variadic
     // An init's parameter of the property's name is the one a call gives.
-    let given = Set(parameters.keys)
-    for property in properties where !given.contains(property.key) { add(property) }
-  }
-
-  private mutating func add(_ parameter: ClassDeclarations.Parameter) {
-    let known = parameters[parameter.key] ?? parameter.shape
-    parameters[parameter.key] = known == parameter.shape ? known : .other
-    callees.insert(String(parameter.key.prefix { $0 != "#" }))
-    if parameter.isVariadic { variadic.insert(parameter.key) }
+    let given = places.parameters.merging(places.properties) { parameter, _ in parameter }
+    parameters = given.mapValues { [names] in oneShape($0, names: names) }
+    callees = Set(given.keys.map { key in String(key.prefix { $0 != "#" }) })
   }
 
   /// What a string at a place is, and the depth of the bracket whose declaration says so.
@@ -72,7 +89,7 @@ package struct ClassReader {
   }
 
   /// A type by its last name, as `parameters` has it.
-  private struct NamedType: Hashable {
+  fileprivate struct NamedType: Hashable {
     let name: String
     let owner: Owner
 
@@ -84,7 +101,7 @@ package struct ClassReader {
   }
 
   /// What a type is written as a member of, which says whose it is.
-  private enum Owner {
+  fileprivate enum Owner {
     /// Nothing: a type of the sources where they declare the label, or TypedHTML's.
     case unwritten
     case typedHTML
@@ -619,18 +636,27 @@ package struct ClassReader {
   }
 }
 
+/// The one shape all of them are, by what the names stand for; `.other` where they are of two.
+private func oneShape(
+  _ shapes: some Sequence<ClassShape>, names: [String: ClassShape]
+) -> ClassShape {
+  let resolved = Set(shapes.map { $0.resolved(by: names) })
+  return resolved.count == 1 ? resolved.first ?? .other : .other
+}
+
 /// What each typealias of the files names, with `Class` itself; one two declarations give two shapes is `.other`.
-private func aliasShapes(_ files: [[Token]], readsClass: Bool) -> [String: ClassShape] {
+private func aliasShapes(
+  _ given: [String: Set<ClassShape>], readsClass: Bool
+) -> [String: ClassShape] {
   let start: [String: ClassShape] = readsClass ? ["Class": .classes] : [:]
-  let given = files.flatMap { tokens in typealiases(in: tokens).map { (tokens, $0) } }
   var names = start
   // A typealias of a typealias is known once the one it names is.
   for _ in 0...given.count {
-    var next = start
-    for (tokens, alias) in given {
-      let shape = classShape(at: alias.start, in: tokens, names: names)
-      next[alias.name] = (next[alias.name] ?? shape) == shape ? shape : .other
-    }
+    let next = start.merging(
+      given.map { name, shapes in
+        (name, oneShape(shapes.union(start[name].map { [$0] } ?? []), names: names))
+      }
+    ) { $1 }
     if next == names { break }
     names = next
   }

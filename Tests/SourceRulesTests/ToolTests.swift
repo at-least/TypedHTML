@@ -67,10 +67,12 @@ func aPathGivenByHandThatHoldsNoSwiftFileIsRefused(path: String) throws {
     "typedhtml-lint: \(path): no Swift file is under it: give the folder that holds the files now, or take the path out of the command\n"
   for arguments in [[path], ["Other", path], ["Other", "--parts-from", path]] {
     let run = try folder.lint(arguments)
-    #expect(run.code == 2 && run.said == want, "\(arguments): \(run)")
+    #expect(run.code == 2, "\(arguments)")
+    #expect(run.said == want, "\(arguments)")
   }
   let taken = try folder.lint(["Other"])
-  #expect(taken.code == 0 && taken.said == "", "\(taken)")
+  #expect(taken.code == 0)
+  #expect(taken.said == "")
 }
 
 private let manifest = """
@@ -125,16 +127,86 @@ func aStylesheetThatCannotBeReadIsNotTakenForAMissingOne() throws {
     "typedhtml-lint.txt", "--stylesheet Site: css/site.css, built by make css\n".utf8)
   try folder.write("css/site.css", ".card {}".utf8)
   #expect(try folder.lint(ofTarget).code == 0)
-  try folder.setPermissions(0, of: "css")
-  let closed = try folder.lint(ofTarget)
-  try folder.setPermissions(0o755, of: "css")
-  #expect(closed.code == 2)
-  #expect(closed.said == "typedhtml-lint: css/site.css: \(unreadable)")
+  for path in ["css", "css/site.css"] {
+    try folder.setPermissions(0, of: path)
+    let closed = try folder.lint(ofTarget)
+    try folder.setPermissions(0o755, of: path)
+    #expect(closed.code == 2)
+    #expect(closed.said == "typedhtml-lint: css/site.css: \(unreadable)", "\(path) is closed")
+  }
   try FileManager.default.removeItem(at: folder.url.appending(path: "css"))
   let missing = try folder.lint(ofTarget)
   #expect(missing.code == 1)
   #expect(
     missing.said
       == "typedhtml-lint.txt:1: error: --stylesheet Site: no file is at css/site.css: run make css, which builds it, and build again\n"
+  )
+}
+
+#if os(Linux)
+  /// The most memory the tool has held so far, in bytes, as Linux counts it since the program began; `nil` once it has
+  /// ended, and before it has begun: a new process has the memory of these tests for a moment after `run` returns, and
+  /// only then its own.
+  private func peak(of process: Process) -> Int? {
+    let entry = "/proc/\(process.processIdentifier)"
+    let program = try? FileManager.default.destinationOfSymbolicLink(atPath: entry + "/exe")
+    let status = try? String(contentsOfFile: entry + "/status", encoding: .utf8)
+    guard program == tool.resolvingSymlinksInPath().path else { return nil }
+    return status?.firstMatch(of: /VmHWM:\s+(\d+) kB/).flatMap { Int($0.output.1) }.map {
+      $0 * 1024
+    }
+  }
+
+  /// Files are read one after another and of each its names are kept, so a run holds as much for a module of 36 files as
+  /// for one, whether it is the target's or one it depends on: here less than the module's text alone. Each file is a
+  /// long comment, whose text would be held, and code, whose tokens take some sixty times its text.
+  @Test(arguments: [["--parts-from-list", "module.txt", "Page.swift"], ["Module"]])
+  func aRunsMemoryDoesNotFollowWhatItReads(arguments: [String]) throws {
+    let folder = try Folder()
+    let comment = "/*" + String(repeating: "a line of a comment\n", count: 1 << 16) + "*/\n"
+    let code = (0..<100).map {
+      "public func row\($0)(name: String) -> [String] {\n  [name, \"\\(name.count + \($0)) rows\"].map { $0.uppercased() + \"x\" }\n}\n"
+    }.joined()
+    let files = (0..<36).map { "Module/F\($0).swift" }
+    for file in files { try folder.write(file, (comment + code).utf8) }
+    try folder.write("module.txt", files.map { $0 + "\n" }.joined().utf8)
+    try folder.write("Page.swift", "let card = P(class: [\"card\"], children: [])\n".utf8)
+    try folder.write("Package.swift", manifest.utf8)
+    try folder.write("typedhtml-lint.txt", "--unstyled Site: none\n".utf8)
+    let bound = 44 << 20
+    #expect(files.count * (comment + code).utf8.count > bound)
+
+    let process = Process()
+    process.executableURL = tool
+    process.arguments = ["--manifest", "Package.swift", "--target", "Site"] + arguments
+    process.currentDirectoryURL = folder.url
+    process.standardError = FileHandle.nullDevice
+    process.standardOutput = FileHandle.nullDevice
+    try process.run()
+    var most = 0
+    while process.isRunning {
+      most = max(most, peak(of: process) ?? 0)
+      Thread.sleep(forTimeInterval: 0.002)
+    }
+    #expect(most > 0, "the peak was not read")
+    #expect(
+      most < bound,
+      "a run of \(arguments) held \(most >> 20) MB, over \(bound >> 20): keep what is asked of a file, not its text or its tokens"
+    )
+  }
+#endif
+
+/// A stylesheet is read whole, so one has a largest size.
+@Test func aStylesheetOverTheLargestSizeIsRefusedAtItsLine() throws {
+  let folder = try Folder()
+  try folder.write("Page.swift", "let card = P(class: [\"card\"], children: [])\n".utf8)
+  try folder.write("Package.swift", manifest.utf8)
+  try folder.write("typedhtml-lint.txt", "--stylesheet Site: site.css, built by make css\n".utf8)
+  try folder.write("site.css", Array(".card {}".utf8) + [UInt8](repeating: 0x20, count: 16 << 20))
+  let run = try folder.lint(ofTarget)
+  #expect(run.code == 2)
+  #expect(
+    run.said
+      == "typedhtml-lint.txt:1: error: --stylesheet Site: site.css is over 16 MB, the most this lint reads of one: name the stylesheet built for these pages alone, or write it as several, each with a line of its own\n"
   )
 }

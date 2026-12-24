@@ -33,7 +33,8 @@ private func run(
     partSources: [], printsCounts: false,
     target: LintTarget(
       name: "Site", manifest: (path: "/p/Package.swift", text: manifest), config: lines,
-      usingTypedHTML: ["Site", "Admin", "Kit"], kits: kits, stylesheets: stylesheets))
+      usingTypedHTML: ["Site", "Admin", "Kit"], kits: kits,
+      stylesheets: stylesheets.mapValues(stylesheetClasses)))
 }
 
 private let mark =
@@ -943,7 +944,8 @@ func aClassMadeUnderALiteralsLabelIsRefusedOnceAndCountedOnce(source: String) th
     printsCounts: false,
     target: LintTarget(
       name: "Site", manifest: (path: "/work/site/Package.swift", text: text), config: config,
-      usingTypedHTML: ["Site", "SiteTests"], stylesheets: ["/work/site/public/site.css": css])
+      usingTypedHTML: ["Site", "SiteTests"],
+      stylesheets: ["/work/site/public/site.css": stylesheetClasses(css)])
   ).findings
   #expect(findings.count == 1)
   #expect(readme.contains("```\n" + findings.joined(separator: "\n") + "\n```"))

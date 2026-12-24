@@ -128,13 +128,29 @@ func bytes(of path: String) throws(LintUsageError) -> Data {
   }
 }
 
+/// The bytes of a file, or `nil` where it holds more than `limit`, of which no more is read.
+func bytes(of path: String, atMost limit: Int) throws(LintUsageError) -> Data? {
+  do {
+    let file = try FileHandle(forReadingFrom: URL(fileURLWithPath: path))
+    defer { try? file.close() }
+    let bytes = try file.read(upToCount: limit + 1) ?? Data()
+    return bytes.count > limit ? nil : bytes
+  } catch {
+    throw unreadable(path, error)
+  }
+}
+
+/// A stylesheet is read whole, and a run holds some four times its size while it is read. What a page loads is far
+/// smaller, so one past this is another file, or the output of a build that keeps every class there may be.
+let stylesheetLimit = 16 << 20
+
 func run(_ arguments: [String]) throws -> Int32 {
   let arguments = try LintArguments(arguments)
-  let files = try arguments.paths.flatMap(sources).map(read)
+  let files = try arguments.paths.flatMap(sources)
   let listed = try arguments.partsFromLists.flatMap {
     try read($0).text.split(whereSeparator: \.isNewline).map(String.init)
   }
-  let partSources = try (arguments.partsFrom + listed).flatMap(sources).map(read)
+  let partSources = try (arguments.partsFrom + listed).flatMap(sources)
   let target = try arguments.target.map { target in
     let manifest = try read(target.manifestPath)
     var config = LintConfig.empty
@@ -162,12 +178,17 @@ func run(_ arguments: [String]) throws -> Int32 {
           folder: relativePath(of: folder(of: file), from: folder(of: target.manifestPath)))
       }
     }
-    var stylesheets: [String: String] = [:]
+    var stylesheets: [String: Set<String>] = [:]
     if case .stylesheets(let named)? = config.classes[target.name] {
       for sheet in named where try pathKind(sheet.path) == .file {
+        guard let css = try bytes(of: sheet.path, atMost: stylesheetLimit) else {
+          throw LintUsageError.configLine(
+            place: "\(written):\(sheet.line)",
+            "--stylesheet \(target.name): \(sheet.written) is over \(stylesheetLimit >> 20) MB, the most this lint reads of one: name the stylesheet built for these pages alone, or write it as several, each with a line of its own"
+          )
+        }
         // A byte that is no UTF-8 is in no class name a page writes, so it does not stop the run.
-        stylesheets[sheet.path] = String(
-          decoding: try bytes(of: sheet.path), as: UTF8.self)
+        stylesheets[sheet.path] = stylesheetClasses(String(decoding: css, as: UTF8.self))
       }
     }
     return LintTarget(
@@ -175,8 +196,9 @@ func run(_ arguments: [String]) throws -> Int32 {
       usingTypedHTML: arguments.usingTypedHTML, kitPlugins: kitPlugins, kits: kits,
       stylesheets: stylesheets)
   }
-  let result = lint(
-    files, partSources: partSources, printsCounts: arguments.printsCounts, target: target)
+  let result = try lint(
+    files, partSources: partSources, printsCounts: arguments.printsCounts, target: target
+  ) { path throws(LintUsageError) in try read(path).text }
   for line in result.output {
     print(line)
   }

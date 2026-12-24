@@ -699,7 +699,11 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     leaves files out of a module's folder, whose names are not the site's); each refusal is a line `<file>:<line>: error: <message>`, which the build
     prints as the compiler's errors are, and its exit status fails the build. The command's inputs are those files, so
     it runs again when one changes and not on a build that changed none (seen: no run on a second `swift build`, one
-    after a `touch`). A build tool plugin on the command line asks no permission; macOS runs it in a sandbox that may
+    after a `touch`). The tool reads the files one after another and keeps of each its names alone (the parts, the types,
+    and where a class may stand, by the names of its types, as what those stand for is known once all are read), then
+    reads the target's own again, one by one, to judge them: its memory is that of the largest file and the names, not of
+    the target and the modules it depends on (`aRunsMemoryDoesNotFollowWhatItReads`). A stylesheet (66) is read whole, up
+    to the largest size `stylesheetLimit` names, past which its line is refused. A build tool plugin on the command line asks no permission; macOS runs it in a sandbox that may
     read files, one outside the package too. Its one option is a file, `typedhtml-lint.txt` beside the manifest
     `--manifest` names, read when it is there: a line each, `--exclude <path>=<reason>`, decision 47's
     `--unlinted <target>: <reason>` or decision 66's `--stylesheet` and `--unstyled`, paths from its folder, compared

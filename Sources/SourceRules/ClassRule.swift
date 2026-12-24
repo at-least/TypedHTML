@@ -10,11 +10,11 @@ struct ClassFindings {
   var summary: String?
 }
 
-func readClasses(
-  of target: LintTarget, in files: [(path: String, tokens: [Token])], reader: ClassReader
+/// `written` is the class literals of each file judged.
+func classFindings(
+  of target: LintTarget, in written: [(path: String, literals: [ClassLiteral])]
 ) -> ClassFindings {
   let config = configPath(manifest: target.manifest.path)
-  let written = files.map { (path: $0.path, literals: reader.literals(in: $0.tokens)) }
   let count = written.reduce(0) { $0 + $1.literals.count }
   var result = ClassFindings()
   switch target.config.classes[target.name] {
@@ -57,9 +57,7 @@ func readClasses(
       }
       break
     }
-    let defined = target.stylesheets.values.reduce(into: Set<String>()) {
-      $0.formUnion(stylesheetClasses($1))
-    }
+    let defined = target.stylesheets.values.reduce(into: Set<String>()) { $0.formUnion($1) }
     for file in written {
       result.findings[file.path] = file.literals.compactMap { literal in
         refusal(of: literal.form, target: target.name, sheets: sheets, defined: defined).map {
