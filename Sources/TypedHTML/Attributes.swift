@@ -84,15 +84,17 @@ public struct DataAttribute: Sendable {
 }
 
 /// Decision 28. What it refuses is left out of what it returns, so the render writes no attribute the element refused
-/// (53).
+/// (53). In place of a refused swap out of band stands one that swaps nothing, where `hx` gives none.
 func checkUntyped(
-  _ attributes: [Attribute], dataset: [DataAttribute], element: StaticString,
+  _ attributes: [Attribute], dataset: [DataAttribute], element: StaticString, id: ID?, hx: Hx?,
   into found: inout Refusals
 ) -> (attributes: [Attribute], dataset: [DataAttribute]) {
+  var isSwapRefused = false
   var names: Set<ByteText> = []
   var kept: [Attribute] = []
   for attribute in attributes {
     let name = attribute.name.description
+    var isKept = true
     var refusals = Refusals(found.site)
     // One refusal of a name: where it is refused as written, no other rule reads it.
     if let refused = attribute.refused {
@@ -108,8 +110,23 @@ func checkUntyped(
       let refusal = attributeRefusal(name, value: attribute.value, element: element.description)
     {
       refusals.refuse(refusal)
+    } else if let id, name.hasBytes(of: swapOOBName), !namesItsElement(attribute.value ?? "") {
+      // The id's own refusal says it.
+      isKept = !id.value.isEmpty
+      if htmxSplits(ownID: id) {
+        refusals.refuse(
+          "\(element)'s id", .quoted(id.value),
+          " holds a comma, at which htmx splits what it finds the element of hx-swap-oob by, or whitespace, which it takes off its end: name the element in the attribute's value after the style, with CSS's escape, as in \(swapByAnEscapedID(attribute.value))"
+        )
+      }
     }
-    if refusals.list.isEmpty { kept.append(attribute) }
+    if refusals.list.isEmpty && isKept {
+      kept.append(attribute)
+    } else if name.hasBytes(of: swapOOBName) || name.hasBytes(of: "data-" + swapOOBName)
+      || standsForSwapOOB(name)
+    {
+      isSwapRefused = true
+    }
     found.add(refusals.list)
   }
   var dataNames: Set<ByteText> = []
@@ -124,7 +141,29 @@ func checkUntyped(
       refusals.refuse(refusal)
     }
     if refusals.list.isEmpty && !attribute.isNameRefused { keptData.append(attribute) }
+    if name.hasBytes(of: swapOOBName) || standsForSwapOOB(name) { isSwapRefused = true }
     found.add(attribute.refused + refusals.list)
   }
+  if isSwapRefused && hx?.storage.swapOOB == nil
+    && !kept.contains(where: { $0.name.description.hasBytes(of: swapOOBName) })
+  {
+    kept.append(Attribute(name: HxAttribute.swapOOB.name, value: swapsNothing.text(ownID: nil)))
+  }
   return (kept, keptData)
+}
+
+/// Whether the value of an `hx-swap-oob` gives a selector: `oobSwap` of htmx 2.0.11 looks for one after a colon that
+/// begins nothing.
+private func namesItsElement(_ value: String) -> Bool {
+  value.utf8.dropFirst().contains(UInt8(ascii: ":"))
+}
+
+/// The value to write for one that finds its element by the id "a,b", in the style that stands there. One that is not
+/// htmx's own is the page's text, and the example is then `true`'s.
+private func swapByAnEscapedID(_ value: String?) -> Wording {
+  let style = value.flatMap(HxSwapStyle.init(rawValue:))
+  let shown = style ?? .outerHTML
+  let given = style == nil ? "true" : shown.rawValue
+  return
+    ##"value: #"\##(code: shown.rawValue):#a\00002cb"# for \##(code: given) and the id "a,b""##
 }

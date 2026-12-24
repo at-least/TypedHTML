@@ -302,6 +302,13 @@ private func lowercased(_ name: String) -> String {
   String(decoding: name.utf8.map(asciiLowercased), as: UTF8.self)
 }
 
+/// Whether a name with a capital, `HX-Swap-Oob` or `hxSwapOob`, stands for `hx-swap-oob`, under `data-` too, as decision 28
+/// looks one up.
+package func standsForSwapOOB(_ name: String) -> Bool {
+  let key = attributeNameKey(name)
+  return name.utf8.contains(where: isASCIIUpper) && ["hxswapoob", "datahxswapoob"].contains(key)
+}
+
 /// Decision 61: a `StaticString`, as `attributeNameRefusal`'s.
 package func dataAttributeNameRefusal(_ name: String) -> RefusalText? {
   let taken =

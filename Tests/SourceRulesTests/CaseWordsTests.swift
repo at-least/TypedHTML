@@ -128,11 +128,22 @@ private func wordFaults<Value>(
     try wordFaults(
       [
         (.top, "top"), (.bottom, "bottom"), (.topOf("#log"), "#log:top"),
+        (.bottomOf("#log"), "#log:bottom"),
+      ] as [(HxScroll, String)], ofEnum: "HxScroll",
+      written: { Div(hx: Hx(swap: HxSwap(.innerHTML, scroll: $0)), children: []) },
+      as: { "<div hx-swap=\"innerHTML scroll:\($0)\"></div>" }) == [])
+}
+
+@Test func theWordsOfHxShowAreHtmxs() throws {
+  #expect(
+    try wordFaults(
+      [
+        (.top, "top"), (.bottom, "bottom"), (.topOf("#log"), "#log:top"),
         (.bottomOf("#log"), "#log:bottom"), (.windowTop, "window:top"),
         (.windowBottom, "window:bottom"), (.noScroll, "none"),
-      ] as [(HxScroll, String)], ofEnum: "HxScroll",
-      written: { Div(hx: Hx(swap: HxSwap(.innerHTML, scroll: $0, show: $0)), children: []) },
-      as: { "<div hx-swap=\"innerHTML scroll:\($0) show:\($0)\"></div>" }) == [])
+      ] as [(HxShow, String)], ofEnum: "HxShow",
+      written: { Div(hx: Hx(swap: HxSwap(.innerHTML, show: $0)), children: []) },
+      as: { "<div hx-swap=\"innerHTML show:\($0)\"></div>" }) == [])
 }
 
 @Test func theWordsOfHxParamsAreHtmxs() throws {

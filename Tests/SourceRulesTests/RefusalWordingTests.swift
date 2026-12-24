@@ -60,6 +60,75 @@ private let heldElsewhere: [String: (file: String, test: String)] = [
   "a page nests tens of elements: build the deep levels as a list of siblings": (
     page, "aPartBelowAsManyElementsAsThePageTakesIsRefusedWithAListAsTheFix"
   ),
+  // The page's selectors start with words that a case says, in no trigger and in no swap.
+  "…, which no case of HxSelector says: leave it out, and name an element of the page": (
+    "Tests/AcceptanceTests/HxTests.swift", "aCSSSelectorStartingWithAnHtmxKeywordIsRefused"
+  ),
+  ": write from: .document": (
+    "Tests/AcceptanceTests/HxTests.swift", "aTriggersSourceStartingWithAnHtmxKeywordIsRefused"
+  ),
+  ": write from: .window": (
+    "Tests/AcceptanceTests/HxTests.swift", "aTriggersSourceStartingWithAnHtmxKeywordIsRefused"
+  ),
+  "leave from: out, as a trigger listens on its own element": (
+    "Tests/AcceptanceTests/HxTests.swift", "aTriggersSourceStartingWithAnHtmxKeywordIsRefused"
+  ),
+  "HxTrigger from: .this is to htmx an element named this, and the trigger never fires: …": (
+    "Tests/AcceptanceTests/HxTests.swift", "aTriggerFromThisIsRefusedAndLeftOut"
+  ),
+  ": use .windowTop or .windowBottom": (
+    "Tests/AcceptanceTests/HxTests.swift", "aSelectorOfASwapStartingWithAnHtmxKeywordIsRefused"
+  ),
+  ", and scroll: moves no window: leave scroll: out, and write show: .windowTop or show: .windowBottom":
+    (
+      "Tests/AcceptanceTests/HxTests.swift", "aSelectorOfASwapStartingWithAnHtmxKeywordIsRefused"
+    ),
+  ", which is no CSS: give the CSS of the element itself, such as a class or \"main>form\"":
+    (
+      "Tests/AcceptanceTests/HxTests.swift", "aSelectorOfASwapStartingWithAnHtmxKeywordIsRefused"
+    ),
+  // No element of the page is swapped by an attribute of `attributes:`.
+  " holds a comma, at which htmx splits what it finds the element of hx-swap-oob by, or whitespace, which it takes off its end: name the element in the attribute's value after the style, with CSS's escape, as in …":
+    (
+      "Tests/AcceptanceTests/HxTests.swift",
+      "anOutOfBandSwapInAttributesByAnIDThatHtmxWouldSplitIsRefused"
+    ),
+  "value: #\"…:#a\\00002cb\"# for … and the id \"a,b\"": (
+    "Tests/AcceptanceTests/HxTests.swift",
+    "theFixOfAnOutOfBandSwapInAttributesKeepsTheStyle"
+  ),
+  // The page's hx-sync is refused for its colon.
+  " is to htmx an element named unset beside a strategy or a space, and where it finds none it sends no request: write HxSync(.css(\"unset\")), with no strategy, to drop an ancestor's hx-sync, or name the element whose requests this one waits for":
+    (
+      "Tests/AcceptanceTests/HxRefusedSelectorTests.swift",
+      "aSyncOfUnsetThatIsNotTheWholeAttributeIsRefused"
+    ),
+  // The page's swap by a selector names one id.
+  "Hx swapOOB: .bySelector's selector": (
+    "Tests/AcceptanceTests/HxSelectorListTests.swift",
+    "aMarkInAStringThatEndsHtmxsBeforeACommaIsRefusedWhereverItStands"
+  ),
+  // The page's swaps have no selector with a mark in a string.
+  "#\"[title='a\\00003cb']\"# for the title \"a<b\" and #\"[title='a\\00002f>b']\"# for the title \"a/>b\"":
+    (
+      "Tests/AcceptanceTests/HxSelectorListTests.swift",
+      "aMarkInAStringThatEndsHtmxsBeforeACommaIsRefusedWhereverItStands"
+    ),
+  // Two swaps of one id in a reply: the page is a document, in which no swap is read.
+  " is swapped again in one reply, and this swap takes out all that the swap at … left in the element":
+    (
+      "Tests/AcceptanceTests/ReplySwapTests.swift", "eachPairOfSwapsOfOneIDIsJudgedAsHtmxRunsIt"
+    ),
+  "swap the element once, with all that it is to hold, or let the one that adds to it, as .byID(.beforeend), run last: htmx runs those in a template after those beside it":
+    (
+      "Tests/AcceptanceTests/ReplySwapTests.swift", "eachPairOfSwapsOfOneIDIsJudgedAsHtmxRunsIt"
+    ),
+  " is swapped in one reply after the swap at … deleted the element, so htmx finds none": (
+    "Tests/AcceptanceTests/ReplySwapTests.swift", "eachPairOfSwapsOfOneIDIsJudgedAsHtmxRunsIt"
+  ),
+  "leave one of the two out: .replace alone puts a new element in its place": (
+    "Tests/AcceptanceTests/ReplySwapTests.swift", "eachPairOfSwapsOfOneIDIsJudgedAsHtmxRunsIt"
+  ),
   // What a rule says in its middle.
   "a href": (page, "aPageHoldingEveryRefusalIsWrittenAndChecked"),
   "subtitles or captions": (page, "aPageHoldingEveryRefusalIsWrittenAndChecked"),

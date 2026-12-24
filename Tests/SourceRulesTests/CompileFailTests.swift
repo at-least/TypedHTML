@@ -4,10 +4,11 @@ import Testing
 
 /// Decision 45: the generated files hold the text of each unavailable init, and only a fixture holds that the compiler
 /// gives it as the first error of the mistake. So each text of a field given another kind of node, and of a required
-/// parameter left out, is the first line of one. Not each of an element of phrasing children given flow ("Em takes
-/// Phrasing children: …"): `P` and `A` stand for them all. The generator writes them in one sentence, on one overload
-/// (`children: [any Flow]`) of the same init, so the compiler comes to each as to `P`'s, and only the fix differs: Span,
-/// or the element's twin that takes flow, as `A`'s ABlock.
+/// parameter left out, and of a `src:` that is given as `resource:`, is the first line of one. Not each of an element
+/// of phrasing children given flow ("Em takes Phrasing children: …"): `P` and `A` stand for them all. The generator
+/// writes them in one sentence, on one overload (`children: [any Flow]`) of the same init, so the compiler comes to
+/// each as to `P`'s, and only the fix differs: Span, or the element's twin that takes flow, as `A`'s ABlock. `Span`'s
+/// own, which cannot be Span, has one.
 @Test func eachRefusalOfAFieldOrARequiredParameterHasAFixture() throws {
   let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     .deletingLastPathComponent()
@@ -19,12 +20,16 @@ import Testing
     .filter { text in
       text.contains(/^\w+ (requires|takes) \w+:\s/)
         || text.contains(" takes Phrasing and Heading children: ")
+        || text.contains(" takes its source as ")
+        || text.hasPrefix("Span takes Phrasing children: ")
     }
   // One of each kind the filter lets pass: a kind reworded would else be read as one that has no text.
   for known in [
     "Table takes caption: Caption(children: [...])",
     "Details requires summary: Summary(children: [...]), the line that opens it",
     "Summary takes Phrasing and Heading children: put a Flow element beside the Summary, or use Span",
+    #"Audio takes its source as resource: write Audio(resource: .src("…"))"#,
+    "Span takes Phrasing children: put a Flow element beside the Span, or, where Flow may stand, write a Div in place of the Span",
   ] {
     #expect(
       texts.contains(known),
@@ -41,5 +46,21 @@ import Testing
     Issue.record(
       "no fixture draws this refusal: write Tests/CompileFail/<the mistake>.swift, a call that makes the mistake under the line \"// error: \(text)\""
     )
+  }
+}
+
+/// Decision 5: whoever is told to use the element they wrote has no fix.
+@Test func noRefusalOfAnElementNamesTheElementItselfAsTheFix() throws {
+  let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    .deletingLastPathComponent()
+  for file in ["Elements.generated.swift", "SVG.generated.swift", "ARIA.generated.swift"] {
+    let source = try String(
+      contentsOf: root.appending(path: "Sources/TypedHTML/" + file), encoding: .utf8)
+    for line in source.split(separator: "\n") where line.contains("message: ") {
+      let text = lex(String(line)).flatMap { $0.literalSegments() }.map(\.text).joined()
+      #expect(
+        !text.contains(/^(\w+) .*\b(or use|use|put it in) \1\b/),
+        "\(file): \"\(text)\" names what was written as its fix: name another in Sources/generate")
+    }
   }
 }

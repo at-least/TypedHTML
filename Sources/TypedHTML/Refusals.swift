@@ -35,7 +35,8 @@ extension Alt: ExpressibleByStringLiteral {
 extension Alt {
   @available(
     *, unavailable,
-    message: "Alt.text takes Words, not a String: write .text(Words(text) ?? \"what it shows\")"
+    message:
+      "Alt.text takes Words, not a String: write .text(Words(text) ?? \"what it shows\"); where a blank is a fault of the data, guard let words = Words(text) else { throw … } before the page is made, with an error of your own that names the text"
   )
   public static func text(_ text: String) -> Alt {
     fatalError("unavailable")
@@ -205,9 +206,19 @@ extension HxSelector: ExpressibleByStringLiteral {
 }
 
 @available(
-  *, unavailable, message: "an HxScroll is .top, .bottom, .topOf(\"…\"), .bottomOf(\"…\"), …"
+  *, unavailable, message: "an HxScroll is .top, .bottom, .topOf(\"…\") or .bottomOf(\"…\")"
 )
 extension HxScroll: ExpressibleByStringLiteral {
+  public init(stringLiteral value: String) {
+    fatalError("unavailable")
+  }
+}
+
+@available(
+  *, unavailable,
+  message: "an HxShow is .top, .bottom, .topOf(\"…\"), .bottomOf(\"…\"), .windowTop, …"
+)
+extension HxShow: ExpressibleByStringLiteral {
   public init(stringLiteral value: String) {
     fatalError("unavailable")
   }
@@ -355,7 +366,7 @@ extension Hx {
   @available(
     *, unavailable,
     message:
-      "confirm takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\""
+      "confirm takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"; where a blank is a fault of the data, guard let words = Words(text) else { throw … } before the page is made, with an error of your own that names the text"
   )
   public init(
     request: HxRequest? = nil,

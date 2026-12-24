@@ -12,8 +12,11 @@ private let scriptURLs = [
 /// None of these has it.
 private let otherURLs = [
   "/javascript:", "#javascript:", "javascript", "?u=javascript:x", "java script:x",
-  "javascript\u{301}:x", "\u{A0}javascript:x", "vbscript:x", "https://example.com/a b", "",
+  "javascript\u{301}:x", "\u{A0}javascript:x", "vbscript:x", "https://example.com/a b",
 ]
+
+/// url.html's basic URL parser takes the C0 controls and spaces off both ends, and nothing is left of these.
+private let blankURLs = ["", " ", "\t\n", "\u{0} \u{1F}"]
 
 private struct Taker: CustomTestStringConvertible {
   let testDescription: String
@@ -95,6 +98,111 @@ private func aURLOfAnotherSchemeIsWrittenAsGiven(taker: Taker) {
   }
 }
 
+@Test func aURLIsBlankWhereTheParserReadsNothingOfIt() {
+  #expect(blankURLs.map { URLValue($0).isBlank } == blankURLs.map { _ in true })
+  let filled = otherURLs + scriptURLs + ["#", " / ", "\u{A0}", "\u{3000}", "\u{7F}"]
+  #expect(filled.filter { URLValue($0).isBlank } == [])
+}
+
+private struct FilledTaker: CustomTestStringConvertible {
+  let testDescription: String
+  /// The words of the refusal before the URL and those after "or leave ".
+  let field: String
+  let leave: String
+  let make: @Sendable (URLValue) -> any Node
+
+  init(
+    _ field: String, leave: String, make: @escaping @Sendable (URLValue) -> any Node
+  ) {
+    testDescription = field
+    self.field = field
+    self.leave = leave
+    self.make = make
+  }
+}
+
+/// Each attribute whose value indices.html's table gives as "Valid non-empty URL potentially surrounded by spaces".
+private let filledTakers: [FilledTaker] = [
+  FilledTaker("Form action", leave: "action: out to send the form to the page itself") {
+    Form(action: $0, children: [], fileID: site, line: 42)
+  },
+  FilledTaker("Button formaction", leave: "formaction: out to send the form to its own action:") {
+    Button(formaction: $0, children: ["x"], fileID: site, line: 42)
+  },
+  FilledTaker("Input formaction", leave: "formaction: out to send the form to its own action:") {
+    Input(formaction: $0, type: .submit, fileID: site, line: 42)
+  },
+  FilledTaker("Input src", leave: "the Input out") {
+    Input(src: $0, type: .image, fileID: site, line: 42)
+  },
+  FilledTaker("Iframe src", leave: "src: out") { Iframe(src: $0, fileID: site, line: 42) },
+  FilledTaker("Embed src", leave: "src: out") { Embed(src: $0, fileID: site, line: 42) },
+  FilledTaker("Img src", leave: "the Img out") {
+    Img(alt: .decorative, src: $0, fileID: site, line: 42)
+  },
+  FilledTaker("Link href", leave: "the Link out") {
+    Link(href: $0, rel: "icon", fileID: site, line: 42)
+  },
+  FilledTaker("Script src", leave: "the Script out") { Script(src: $0, fileID: site, line: 42) },
+  FilledTaker("Track src", leave: "the Track out") {
+    Video(
+      resource: .src("/v.mp4"),
+      tracks: [
+        Track(
+          src: $0, attributes: [Attribute(name: "srclang", value: "en")], fileID: site, line: 42)
+      ])
+  },
+  FilledTaker("MediaSource src", leave: "the MediaSource out") {
+    Video(resource: .sources([MediaSource(src: $0, fileID: site, line: 42)]))
+  },
+  FilledTaker("Video poster", leave: "poster: out") {
+    Video(poster: $0, resource: .src("/v.mp4"), fileID: site, line: 42)
+  },
+  FilledTaker("Video src", leave: "the Video out") {
+    Video(resource: .src($0), fileID: site, line: 42)
+  },
+  FilledTaker("Audio src", leave: "the Audio out") {
+    Audio(resource: .src($0), fileID: site, line: 42)
+  },
+]
+
+@Test(arguments: filledTakers)
+private func aBlankURLIsRefusedWhereHTMLTakesNone(taker: FilledTaker) {
+  for url in blankURLs {
+    let node = taker.make(URLValue(url))
+    let refusals = node.render().refusals
+    #expect(
+      refusals.map(\.withValue) == [
+        "Pages/Jobs.swift:42: \(taker.field) \(url.debugDescription): it is blank, where HTML takes no blank URL: give its address, or leave \(taker.leave)"
+      ])
+    #expect(refusals.map(\.value) == [url])
+  }
+}
+
+/// A link to the page itself, the page's own base and source of a quotation, and a request to the page's address.
+@Test(arguments: takers.filter { !filledNames.contains($0.testDescription) })
+private func aBlankURLIsWrittenWhereItIsThePageItself(taker: Taker) {
+  for url in blankURLs.prefix(2) {
+    let rendered = taker.make(URLValue(url)).render()
+    #expect(rendered.refusals.isEmpty, "\(url.debugDescription)")
+    #expect(rendered.html.contains("=\"\(url)\""), "\(rendered.html)")
+  }
+}
+
+private let filledNames: Set<String> = [
+  "Form", "Button", "Input", "Iframe", "Script", "Embed", "Link", "Img", "Video", "Audio",
+  "MediaSource",
+]
+
+/// A kit names the value it was given, and the element's refusal stands at that line (decision 48).
+@Test func aNamedBlankURLIsRefusedAtItsName() {
+  let src = URLValue(" ").named("Avatar src", fileID: site, line: 7)
+  #expect(
+    Img(alt: .decorative, src: src).render().refusals.map(\.withValue) == [
+      #"Pages/Jobs.swift:7: Avatar src: Img src " ": it is blank, where HTML takes no blank URL: give its address, or leave the Img out"#
+    ])
+}
+
 @Test func aPicturesDataURLIsWritten() {
   let img = Img(alt: .decorative, src: "data:image/gif;base64,R0lGODlhAQABAAAAACw=")
   #expect(img.check() == [])
@@ -151,7 +259,8 @@ private struct Card: FlowPart {
   arguments: [
     ("data", "javascript:x"), ("data", "java\nscript:x"), ("xlink:href", "javascript:x"),
     ("ping", "/a javascript:x"), ("ping", "java\nscript:x"), ("href", " javascript:x"),
-    ("hx-replace-url", "javascript:x"),
+    ("hx-replace-url", "javascript:x"), ("src", "javascript:x"), ("action", "javascript:x"),
+    ("formaction", "javascript:x"), ("poster", "javascript:x"), ("cite", "javascript:x"),
   ] as [(StaticString, String)])
 func aScriptURLThroughAttributesIsRefusedAndLeftOut(name: StaticString, value: String) {
   let line = #line + 1

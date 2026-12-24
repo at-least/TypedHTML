@@ -8,6 +8,8 @@ enum ValueKind: Equatable {
   case keywordPair(on: String, off: String)
   case integer
   case url
+  /// A URL that the table says is not empty: a blank one is an error of the page (decision 67).
+  case filledURL
   case urls
   case id
   case ids
@@ -358,7 +360,8 @@ struct Spec {
       return .integer
     }
     if value.hasPrefix("Valid BCP 47 language tag") { return .languageTag }
-    if value.hasPrefix("Valid URL") || value.hasPrefix("Valid non-empty URL") { return .url }
+    if value.hasPrefix("Valid URL") { return .url }
+    if value.hasPrefix("Valid non-empty URL") { return .filledURL }
     return .text
   }
 

@@ -417,13 +417,19 @@ struct ElementAttributes: AttributeWriter, ~Copyable {
 
 private func checkFragments(_ roots: [CheckedElement], isDocument: Bool) -> [Refusal] {
   var refusals: [Refusal] = []
-  var pending: [(roots: [CheckedElement], isTemplate: Bool)] = [(roots, false)]
+  var swaps = ReplySwaps()
+  // The fragment, then its templates in their order, which is htmx's in a reply; no swap reads a document's templates.
+  var pending: [(roots: [CheckedElement], isTemplate: Bool, isSwapped: Bool)] = [
+    (roots, false, !isDocument)
+  ]
   while let fragment = pending.popLast() {
     let checked = checkFragment(
       fragment.roots, isDocument: isDocument && !fragment.isTemplate,
-      isTemplate: fragment.isTemplate)
+      isTemplate: fragment.isTemplate, isSwapped: fragment.isSwapped, swaps: &swaps)
     refusals += checked.refusals
-    pending += checked.templates.reversed().map { ($0.children, true) }
+    pending += checked.templates.reversed().map {
+      ($0.element.children, true, $0.isSwapped)
+    }
   }
   return refusals
 }
@@ -449,9 +455,13 @@ private func entries(_ siblings: [CheckedElement], depth: Int) -> [Entry] {
   }
 }
 
+/// `isSwapped`: whether htmx runs the swaps out of band of this fragment, where it is a reply's. Of the templates it is
+/// told which are such: one in a template is not, nor one in an element that is swapped, which is taken out before htmx
+/// looks for the templates.
 private func checkFragment(
-  _ roots: [CheckedElement], isDocument: Bool, isTemplate: Bool
-) -> (refusals: [Refusal], templates: [CheckedElement]) {
+  _ roots: [CheckedElement], isDocument: Bool, isTemplate: Bool, isSwapped: Bool,
+  swaps: inout ReplySwaps
+) -> (refusals: [Refusal], templates: [(element: CheckedElement, isSwapped: Bool)]) {
   var fragment: [Entry] = []
   var pending = Array(entries(roots, depth: 0).reversed())
   while let entry = pending.popLast() {
@@ -466,7 +476,7 @@ private func checkFragment(
   let ids = Set(idCounts.keys)
   var refusals: [Refusal] = []
   var referenceRefusals: [Refusal] = []
-  var templates: [CheckedElement] = []
+  var templates: [(element: CheckedElement, isSwapped: Bool)] = []
   var ancestors: [CheckedElement] = []
   var ruledAncestors: [CheckedElement] = []
   var ruledDepths: [Int] = []
@@ -488,7 +498,10 @@ private func checkFragment(
         element: entry.element, ancestors: ancestors, ruledAncestors: ruledAncestors,
         segments: isDocument && entry.depth > 0 ? segments.dropFirst() : segments[...])
       refusals += entry.element.refused.map { Refusal(visit, $0) }
-      refusals += pageRules(visit, page: &page, isDocument: isDocument).map { Refusal(visit, $0) }
+      let lostSwap = isSwapped ? swaps.judge(entry.element) : nil
+      refusals += pageRules(
+        visit, page: &page, lostSwap: lostSwap, isDocument: isDocument
+      ).map { Refusal(visit, $0) }
       if isDocument {
         referenceRefusals += referenceRule(visit, ids: ids).map { Refusal(visit, $0) }
       }
@@ -499,7 +512,9 @@ private func checkFragment(
       ruledDepths.append(entry.depth)
     }
     if entry.element.name == "template" {
-      templates.append(entry.element)
+      let isRead =
+        isSwapped && !isTemplate && !ancestors.contains { $0.has(swapOOBName) }
+      templates.append((entry.element, isRead))
     }
   }
   return (refusals + referenceRefusals, templates)

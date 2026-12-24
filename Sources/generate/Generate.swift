@@ -142,7 +142,7 @@ func generate(_ inputs: Inputs) throws -> Generation {
       source: try attributeNamesSource(
         rows: emitter.typedAttributesRows + svg.typedAttributesRows,
         htmlGlobals: emitter.htmlGlobals, svgGlobals: svg.svgGlobals,
-        urls: spec.attributeRows.filter { [.url, .urls].contains($0.kind) }.map(\.name),
+        urls: spec.attributeRows.filter { [.url, .filledURL, .urls].contains($0.kind) }.map(\.name),
         known: spec.attributeRows.map(\.name) + namesTheParserAdjusts(in: inputs.parsing)
           + eventHandlerNames(in: inputs.indices) + aria.properties.map(\.name) + ["role"]
           + htmx.attributes,

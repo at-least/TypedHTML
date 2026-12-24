@@ -648,7 +648,7 @@ func aForcedUnwrapCastOrTryIsRefused(expression: String, what: String) {
   #expect(
     literalRefusals(expression) == [
       "Page.swift:2: error: \(what): "
-        + #"it ends the server's process on a value it did not expect, and every request with it: unwrap with if let or ?? (Words(text) ?? "what shows when it is blank"), cast with as?, and catch a throw (TypedHTML's decision 53)"#
+        + #"it ends the server's process on a value it did not expect, and every request with it: unwrap with if let or ?? (Words(text) ?? "what shows when it is blank"; where a blank is a fault of the data, guard let words = Words(text) else { throw … } before the page is made, with an error of your own that names the text), cast with as?, and catch a throw (TypedHTML's decision 53)"#
     ])
 }
 
@@ -758,6 +758,24 @@ func aLiteralTheRenderTakesOrTheRuleCannotReadPasses(expression: String) throws 
         #"Div(hx: Hx(trigger: [.raw("click[x/2]")]))"#,
         div(hx: Hx(trigger: [.raw("click[x/2]", fileID: place, line: 2)])),
         "div"
+      ),
+      (
+        "hxSyncSelectorRefusal", hxSyncSelectorRefusal("a:hover"),
+        #"Div(hx: Hx(sync: HxSync(.css("a:hover"), strategy: .abort)))"#,
+        div(hx: Hx(sync: HxSync(.css("a:hover"), strategy: .abort), fileID: place, line: 2)), "div"
+      ),
+      (
+        "hxParamRefusal", hxParamRefusal("none", opensOnly: true, isAlone: true),
+        #"Div(hx: Hx(params: .only(["none"])))"#,
+        div(hx: Hx(params: .only(["none"]), fileID: place, line: 2)), "div"
+      ),
+      (
+        "hxQuestionRefusal", hxQuestionRefusal("unset"), #"Div(hx: Hx(confirm: "unset"))"#,
+        div(hx: Hx(confirm: "unset", fileID: place, line: 2)), "div: Hx confirm"
+      ),
+      (
+        "hxPushURLRefusal", hxPushURLRefusal("true"), #"Div(hx: Hx(pushURL: .url("true")))"#,
+        div(hx: Hx(pushURL: .url("true"), fileID: place, line: 2)), "div"
       ),
     ]
   for row in rows {
@@ -963,6 +981,21 @@ func aDatasetItemHtmxReadsIsRefused(expression: String, want: String) {
     ),
     ("Alt.text(\" \")", wordsRefusal(" ")),
     ("TypedHTML.Alt.text(\"\")", wordsRefusal("")),
+    ("Hx(pushURL: .url(\"\"))", hxPushURLRefusal("")),
+    ("HxPushURL.url(\"unset\")", hxPushURLRefusal("unset")),
+    ("HxPushURL.url(\"javascript:x\")", urlRefusal("javascript:x")),
+    (
+      "HxSync(.closest(\"form:not(.busy)\"), strategy: .abort)",
+      hxSyncSelectorRefusal("form:not(.busy)")
+    ),
+    (
+      "Hx(params: .only([\"id\", \"a,b\"]))",
+      hxParamRefusal("a,b", opensOnly: false, isAlone: false)
+    ),
+    ("Hx(params: .not([\"\"]))", hxParamRefusal("", opensOnly: false, isAlone: true)),
+    (
+      "HxParams.only([\"not x\", \"id\"])", hxParamRefusal("not x", opensOnly: true, isAlone: false)
+    ),
     ("HxTrigger(.input, filter: \"\")", hxTriggerFilterRefusal("")),
     ("HxTrigger(.input, filter: \"a]b\")", hxTriggerFilterRefusal("a]b")),
     ("HxTrigger(.input, filter: \"x/2\")", hxTriggerFilterRefusal("x/2")),
@@ -994,6 +1027,16 @@ func anInvalidValueLiteralIsRefusedAtBuildTime(expression: String, want: Refusal
   "HxTrigger(.input, filter: \"keys[0]\")",
   "Hx(trigger: [.raw(\"intersect threshold:0.5\"), HxTrigger.raw(\"click[keys[0]]\")])",
   "Shelf(trigger: [.raw(\"\")])",
+  "Hx(target: .css(\"a,b\"), include: [.id(\"a,b\"), .closest(\"form:hover,a\")])",
+  "Shelf(params: .only([\"none\"]))",
+  "Shelf(.closest(\"a:b\"))",
+  "HxSync(.closest(\"form\"), strategy: .abort)",
+  "HxSync(.id(\"cart:rows\"))",
+  "HxSync(.closest(\"form,fieldset\"))",
+  "Hx(params: .only([\"id\", \"none\"]))",
+  "Hx(confirm: \"unset it?\", pushURL: .url(\"./true\"))",
+  "Head(title: \"unset\")",
+  "Hx(params: .not([\"none\"]))",
   "A(href: \"/javascript:\", children: [\"x\"])",
   "Img(alt: .decorative, src: \"data:image/gif;,x\")",
   "Hx(request: .get(\"/a\"), pushURL: .url(\"?u=javascript:x\"))",

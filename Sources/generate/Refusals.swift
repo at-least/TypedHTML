@@ -1,3 +1,4 @@
+import AttributeRules
 import Foundation
 
 /// Decision 45.
@@ -20,7 +21,7 @@ func valueRefusals(_ parameters: [String]) -> [RefusedInit] {
     let base = type.hasSuffix("?") ? String(type.dropLast()) : type
     guard
       let (given, message) = valueMessage(
-        label: label.replacingOccurrences(of: "`", with: ""), type: base)
+        label: withoutBackticks(label), type: base)
     else { return nil }
     var refused = parameters
     refused[index] = "\(label): \(given)"
@@ -48,7 +49,7 @@ private func valueMessage(label: String, type: String) -> (given: String, messag
   case "Words":
     (
       "String",
-      #"\#(label) takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? "what shows when it is blank""#
+      #"\#(label) takes Words, not a String: pass along the Words the text was made as, or write \#(wordsOfText)"#
     )
   case "LanguageTag":
     (
@@ -112,6 +113,21 @@ func fieldRefusals(
       : "\(typeName) takes \(label): \(try phrase(element))"
     return RefusedInit(parameters: refused, message: message)
   }
+}
+
+/// Decision 20: HTML writes an `audio`'s and a `video`'s address as `src`, which their `resource:` takes.
+func sourceRefusals(of typeName: String, parameters: [String]) -> [RefusedInit] {
+  let others = parameters.filter { components(of: $0).type != "MediaResource" }
+  guard others.count < parameters.count else { return [] }
+  let message =
+    #"\#(typeName) takes its source as resource: write \#(typeName)(resource: .src("…"))"#
+  return [
+    RefusedInit(parameters: ["src: URLValue"] + others, message: message),
+    // A literal's too, which the compiler reads as a String here.
+    RefusedInit(
+      parameters: ["src: String"] + others,
+      message: message + ", or .src(URLValue(text)) for a String made at run time"),
+  ]
 }
 
 /// For `P("Hello")` the compiler names the first defaulted parameter's label (`id:`). One argument at least, so that a

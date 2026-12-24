@@ -28,7 +28,7 @@ private func forcedFindings(_ tokens: [Token]) -> [Finding] {
 }
 
 let forcedFix =
-  #"it ends the server's process on a value it did not expect, and every request with it: unwrap with if let or ?? (Words(text) ?? "what shows when it is blank"), cast with as?, and catch a throw (TypedHTML's decision 53)"#
+  "it ends the server's process on a value it did not expect, and every request with it: unwrap with if let or ?? (\(wordsOfText)), cast with as?, and catch a throw (TypedHTML's decision 53)"
 
 func declaredTypeNames(_ tokens: [Token]) -> Set<String> {
   Set(declarations(in: tokens).filter { $0.keyword != "extension" }.map(\.name))
@@ -120,28 +120,41 @@ private func isListItem(call index: Int, in tokens: [Token]) -> Bool {
   return before >= 0 && ["[", ","].contains(tokens[before].code)
 }
 
-/// An enum's cases that take a literal the lint judges, and where one is written with no type: the argument `label` of
-/// a call of `callees`.
+/// An enum's cases that take a literal the lint judges, and where one is written with no type: the argument of a label of
+/// `labels` in a call of `callees`, or an item of the list that is that argument.
 private struct CaseCall {
   let type: String
   let cases: Set<String>
-  let label: String
+  let labels: Set<String>
   let callees: Set<String>
-  let value: LiteralValue
+  /// Of the text given to the case named.
+  let refusal: @Sendable (_ text: String, _ name: String) -> RefusalText?
 
   static let all = [
-    CaseCall(type: "Alt", cases: ["text"], label: "alt", callees: ["Img"], value: .words),
+    CaseCall(type: "Alt", cases: ["text"], labels: ["alt"], callees: ["Img"]) { text, _ in
+      wordsRefusal(text)
+    },
     CaseCall(
-      type: "MediaResource", cases: ["src"], label: "resource", callees: ["Audio", "Video"],
-      value: .url),
+      type: "MediaResource", cases: ["src"], labels: ["resource"], callees: ["Audio", "Video"]
+    ) { text, _ in urlRefusal(text) },
     CaseCall(
-      type: "HxRequest", cases: ["get", "post", "put", "patch", "delete"], label: "request",
-      callees: ["Hx"], value: .url),
-    CaseCall(type: "HxPushURL", cases: ["url"], label: "pushURL", callees: ["Hx"], value: .url),
+      type: "HxRequest", cases: ["get", "post", "put", "patch", "delete"], labels: ["request"],
+      callees: ["Hx"]
+    ) { text, _ in urlRefusal(text) },
+    CaseCall(type: "HxPushURL", cases: ["url"], labels: ["pushURL"], callees: ["Hx"]) { text, _ in
+      urlRefusal(text) ?? hxPushURLRefusal(text)
+    },
   ]
 
+  /// Whose names are items of a list, which `paramRefusal` judges by their places in it.
+  static let params = CaseCall(
+    type: "HxParams", cases: ["only", "not"], labels: ["params"], callees: ["Hx"]
+  ) { _, _ in nil }
+
+  /// `open` ends with the call's own bracket.
   func isWritten(
-    at call: Int, in tokens: [Token], open: [OpenBracket], declared: Set<String>
+    at call: Int, in tokens: [Token], open: some BidirectionalCollection<OpenBracket>,
+    declared: Set<String>
   ) -> Bool {
     guard call >= 2, let name = tokens[call - 1].code, cases.contains(name),
       tokens[call - 2].code == "."
@@ -152,9 +165,43 @@ private struct CaseCall {
       }
       return !declared.contains(type)
     }
-    return call >= 4 && tokens[call - 3].code == ":" && tokens[call - 4].code == label
-      && open.count >= 2 && open[open.count - 2].callee.map(callees.contains) == true
+    guard call >= 4 else { return false }
+    let around = open.dropLast()
+    if tokens[call - 3].code == ":", let label = tokens[call - 4].code, labels.contains(label) {
+      return around.last?.callee.map(callees.contains) == true
+    }
+    return ["[", ","].contains(tokens[call - 3].code)
+      && around.last?.label.map(labels.contains) == true
+      && around.dropLast().last?.callee.map(callees.contains) == true
   }
+}
+
+/// `HxSync(.closest(`, `HxSync(HxSelector.css(` or another selector, the first argument of an `HxSync`. Not `.id(`, whose
+/// text is written with nothing in it that htmx reads (decision 27).
+private func isSyncSelector(at call: Int, in tokens: [Token], open: [OpenBracket]) -> Bool {
+  guard open.count >= 2, open[open.count - 2].callee == "HxSync", call >= 3,
+    tokens[call - 2].code == ".",
+    ["css", "closest", "find", "next", "previous"].contains(tokens[call - 1].code)
+  else { return false }
+  let sync = open[open.count - 2].index
+  return call - 3 == sync || call - 4 == sync && tokens[call - 3].code == "HxSelector"
+}
+
+/// The literal at `index`, an item of the list of an `HxParams.only([` or `.not([`.
+private func paramRefusal(
+  _ text: String, at index: Int, in tokens: [Token], open: [OpenBracket], declared: Set<String>
+) -> RefusalText? {
+  guard let list = open.last, tokens[list.index].code == "[", list.label == nil, open.count >= 2,
+    ["[", ","].contains(tokens[index - 1].code), [",", "]"].contains(tokens[index + 1].code)
+  else { return nil }
+  let call = open[open.count - 2].index
+  guard call == list.index - 1,
+    CaseCall.params.isWritten(at: call, in: tokens, open: open.dropLast(), declared: declared)
+  else { return nil }
+  let isFirst = index == list.index + 1
+  return hxParamRefusal(
+    text, opensOnly: isFirst && tokens[call - 1].code == "only",
+    isAlone: isFirst && tokens[index + 1].code == "]")
 }
 
 /// `HxTrigger.raw(`, or `.raw(` as an item of an `Hx`'s `trigger: [`.
@@ -184,9 +231,15 @@ private func literalRefusal(
     if top.callee == "URLValue" { return urlRefusal(text) }
     if let written = CaseCall.all.first(where: {
       $0.isWritten(at: top.index, in: tokens, open: open, declared: declared)
-    }) {
-      return written.value.refusal(text)
+    }), let refusal = written.refusal(text, tokens[top.index - 1].code ?? "") {
+      return refusal
     }
+    if isSyncSelector(at: top.index, in: tokens, open: open) {
+      return hxSyncSelectorRefusal(text)
+    }
+  }
+  if let refusal = paramRefusal(text, at: index, in: tokens, open: open, declared: declared) {
+    return refusal
   }
   if previous == "(" && [",", ")"].contains(next) && top.label == nil
     && isTriggerRawCall(at: top.index, in: tokens, open: open, declared: declared)
@@ -196,6 +249,11 @@ private func literalRefusal(
   let label = tokens[index - 2].code
   let isArgument =
     previous == ":" && ["(", ","].contains(tokens[index - 3].code) && [",", ")"].contains(next)
+  if isArgument, top.label == nil, top.callee == "Hx", label == "confirm",
+    let refusal = hxQuestionRefusal(text)
+  {
+    return refusal
+  }
   if isArgument, top.label == nil, let label,
     let kind = literalParameters[top.callee ?? ""]?[label]
   {

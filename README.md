@@ -75,31 +75,35 @@ git ls-remote --tags --refs --sort=-version:refname https://github.com/at-least/
 The manifest's `.package(` line says `.upToNextMinor`, as a new minor version may refuse what the one before it took.
 
 htmx's attributes are typed too (`hx: Hx(request: .post("/subscribe"), target: .id(email))`), as are ARIA's
-(`aria: ARIA(label: "Close")`, only where ARIA in HTML allows them) and the SVG icon sets draw. An htmx
-trigger's `filter:` and `HxTrigger.raw`, which htmx may run as script, take a literal alone, never a page's data. What
-TypedHTML does not type is written through `attributes:`, which refuses what it does type and a name whose value runs as
-script or is a document (`onclick`, `hx-on:click`, `hx-vars`, `srcdoc`), and a `javascript:` address under the name of a
-URL (`data`, `ping`, `xlink:href`), or through `Raw` and `InlineScript`, which a file
-sees only with `@_spi(Raw) import TypedHTML`.
+(`aria: ARIA(label: "Close")`, only where ARIA in HTML allows them) and the SVG icon sets draw. An htmx trigger's
+`filter:` and `HxTrigger.raw`, which htmx may run as script, take a literal alone, never a page's data. A selector is
+given as CSS alone (`.closest("form,fieldset")`, the nearest of either), and is written so that htmx splits it at no
+comma of its own. What htmx would still take for other values than were given is refused with its fix: a `:` in the
+selector of an `HxSync`, a comma in a name of `params:`. What TypedHTML does not type is written through `attributes:`,
+which refuses what it does type and a name whose value runs as script or is a document (`onclick`, `hx-on:click`,
+`hx-vars`, `srcdoc`), and a `javascript:` address under the name of a URL (`data`, `ping`, `xlink:href`), or through
+`Raw` and `InlineScript`, which a file sees only with `@_spi(Raw) import TypedHTML`.
 
 A `URLValue` of the scheme `javascript:`, which a browser runs as script, is refused where an element takes it, and
 `about:invalid` is written in its place, but for a `Base`, which is written with no `href`, and a `pushURL:`, which is
 written as `false`. Every other scheme is the site's to judge: a page that links to an address from
 its data lets pass the schemes it means (`https:`, `http:`, `mailto:`) before it makes the `URLValue`, and there writes
 something else for the rest, such as the address as text. A `Script`'s `src:` runs whatever address it is given, so it is
-never one from data.
+never one from data. A blank address (`""`, `" "`) is a link to the page itself, and `url.isBlank` tells it; where HTML
+takes none, as in the `src:` of an `Img` or a form's `action:`, it is refused, with what to leave out.
 
 Text that names something is `Words` (an `aria-label`, a `title`, an image's alt text, the page's title, a kit's
 label), never empty: `ARIA(label: "")` is refused at its line. Text made at run time becomes Words by `Words(text)`,
 which is `nil` when the text is blank, so the page says what stands in: `Head(title: Words(album.name) ?? "Untitled")`.
-Words join into Words, `"\(title) - \(site)"` or `"Page \(number)"`, and
-are a `data-*` value, `DataAttribute(name: "label", value: label)`. A form control's `name` is a `FormName`, from a
-literal or from its id, `Input(name: FormName(email), id: email)`. A kit names a value it was given,
-`label.named("Card label", fileID: fileID, line: line)`, so a refusal names which parameter was wrong and the site's
-line, and refuses what its own rules refuse with `KitRefusal("Tabs: two tabs link to /jobs: give each its own page",
-fileID: fileID, line: line)` in its part's content. A kit's part that holds a request's question adds it to the page's
-`Hx` with `hx.confirming(question)`, and one that hands out an element for a reply to swap out of band adds the swap
-with `hx.swappingOOB(.replace)`.
+Where a blank name is a fault of the data, and nothing should stand in for it, write
+`guard let title = Words(album.name) else { throw BlankName(album: album.id) }` before the page is made, with an error
+of your own that names the text. Words join into Words, `"\(title) - \(site)"` or `"Page \(number)"`, and are a `data-*`
+value, `DataAttribute(name: "label", value: label)`. A form control's `name` is a `FormName`, from a literal or from its
+id, `Input(name: FormName(email), id: email)`. A kit names a value it was given, `label.named("Card label", fileID:
+fileID, line: line)`, so a refusal names which parameter was wrong and the site's line, and refuses what its own rules
+refuse with `KitRefusal("Tabs: two tabs link to /jobs: give each its own page", fileID: fileID, line: line)` in its
+part's content. A kit's part that holds a request's question adds it to the page's `Hx` with `hx.confirming(question)`,
+and one that hands out an element for a reply to swap out of band adds the swap with `hx.swappingOOB(.replace)`.
 
 A component is a part: a type conforming to `FlowPart` or `PhrasingPart` whose `content` is the list of nodes it
 writes, one element or siblings of different ones (a field's label, input and help line), each chosen at run time.
@@ -115,20 +119,24 @@ It judges content models a type cannot hold (an `a` in a `button`), ids written 
 element has, the roles and `aria-*` ARIA in HTML allows, and a link, a button or a form's control (`input`, `select`,
 `textarea`) with no accessible name; for this page it returns `[]`. It returns too, at their lines, what an element's
 init refused: words that are empty, an id that is not one token, a `javascript:` URL, an attribute name the syntax
-refuses.
+refuses. Of a reply to an htmx request, `reply.check()` says too where two elements are swapped out of band to one id and
+the second takes out what the first wrote.
 
 Text is written with its `&`, `<` and `>` escaped, and an attribute's value with those and `"`, so neither can end a tag
 or an element, a `noscript` included, whose content a browser reads as raw text. A newline that begins the text of a
 `Textarea` or a `Pre` is written twice, as a browser drops the first: a stored text would lose one at each save of its
 form, and a listing its first blank line.
 
-A mistake never stops the server: `render()` writes the page as well as it can, each value as it was given and
-escaped, leaving out only what could break the markup or run what was refused (an attribute `attributes:` refuses, a
-`javascript:` URL, a script's or a style's source that would end its element or a `noscript` around it, an htmx trigger, timing or scroll selector refused, the children of an element nested past
-128 levels). It returns with the HTML what the inits refused, each at its line, for the server to log; a refusal's
-description (`"\(refusal)"`) names no value it refused (an empty name, an id holding a space), which a page's data
-may have given: `refusal.value` holds it, and `refusal.withValue` and `refusal.path` (which names an element by its
-id) are for a test, not a log:
+A mistake never stops the server: `render()` writes the page as well as it can, each value as it was given and escaped,
+leaving out only what could break the markup or run what was refused (an attribute `attributes:` refuses, a
+`javascript:` URL, a script's or a style's source that would end its element or a `noscript` around it, an htmx trigger
+or timing that is refused, the children of an element nested past 128 levels). A selector that htmx would read otherwise
+than it is given is left out of its list, or one that finds nothing stands in its place, so no other element is taken
+for the one that was meant; one refused for its spelling alone, as `.css("#list")` or an id with a space, is written. It
+returns with the HTML what the inits refused, each at its line, for the server to log; a refusal's description
+(`"\(refusal)"`) names no value it refused (an empty name, an id holding a space), which a page's data may have given:
+`refusal.value` holds it, and `refusal.withValue` and `refusal.path` (which names an element by its id) are for a test,
+not a log:
 
 ```swift
 let page = signup.render()

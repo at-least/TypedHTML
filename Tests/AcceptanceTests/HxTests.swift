@@ -10,7 +10,7 @@ import TypedHTML
 @Test func aTargetByIDIsWrittenAsAnEscapedCSSIDSelector() {
   #expect(
     Div(hx: Hx(request: .get("/a"), target: .id("1st.row")), children: []).render().html
-      == ##"<div hx-get="/a" hx-target="#\31 st\.row"></div>"##)
+      == ##"<div hx-get="/a" hx-target="#\000031st\00002erow"></div>"##)
 }
 
 @Test func theExtendedSelectorsAreHtmxsWords() {
@@ -126,21 +126,99 @@ import TypedHTML
   #expect(missingRefusal(div, line: line, holding: "names one id: use .id with that id") == nil)
 }
 
-/// `theWordsOfHxSelectorAreHtmxs` holds that each of htmx's words is refused.
+private let noCaseSaysIt =
+  ", which no case of HxSelector says: leave it out, and name an element of the page"
+
+/// Each word that querySelectorAllExt and findAttributeTargets of htmx 2.0.11 read at a selector's start, alone and
+/// before a space. `theWordsOfHxSelectorAreHtmxs` holds that each word a case writes is refused.
 @Test(arguments: [
-  ("this", ".this"), ("closest", ".closest"), ("find", ".find"),
-  ("next", ".next or .nextSibling"), ("previous", ".previous or .previousSibling"),
-  ("inherit", ".inherit, which stands only in include, indicator or disabledElt"),
+  ("this", ": use .this"), ("closest", ": use .closest"), ("find", ": use .find"),
+  ("next", ": use .next or .nextSibling"), ("nextElementSibling", ": use .nextSibling"),
+  ("previous", ": use .previous or .previousSibling"),
+  ("previousElementSibling", ": use .previousSibling"),
+  ("inherit", ": use .inherit, which stands only in include, indicator or disabledElt"),
+  ("document", noCaseSaysIt), ("window", noCaseSaysIt), ("root", noCaseSaysIt),
+  ("host", noCaseSaysIt), ("global", noCaseSaysIt),
 ])
 func aCSSSelectorStartingWithAnHtmxKeywordIsRefused(keyword: String, fix: String) {
+  for text in [keyword, "\(keyword) tr", " \(keyword) tr, a"] {
+    let line = #line + 1
+    let div = Div(hx: Hx(target: .css("\(text)"), include: [.css("\(text)")]), children: [])
+    let want =
+      "AcceptanceTests/HxTests.swift:\(line): div: HxSelector.css(\(text.debugDescription)) starts with htmx's keyword \(keyword)\(fix)"
+    #expect(div.check().map(\.withValue) == [want, want])
+  }
+}
+
+/// "body" is the one element to htmx's word and to CSS, and a word further on, or in a longer one, is CSS's.
+@Test(arguments: ["body", "body > main", "next-steps", ".next", "main next"])
+func aCSSSelectorThatHtmxReadsAsCSSIsTaken(text: String) {
+  let div = Div(
+    hx: Hx(
+      target: .css("\(text)"),
+      trigger: [HxTrigger(.click, from: .element(.css("\(text)")))],
+      swapOOB: .bySelector(.innerHTML, "\(text)")), children: [])
+  #expect(div.check() == [])
+}
+
+/// In `from:` the document and the window have a case, and the element itself is what a trigger listens on.
+@Test(arguments: [
+  ("document", ": write from: .document"), ("window", ": write from: .window"),
+  ("this", ": leave from: out, as a trigger listens on its own element"),
+  ("closest", ": use .closest"), ("nextElementSibling", ": use .nextSibling"),
+  ("root", noCaseSaysIt),
+])
+func aTriggersSourceStartingWithAnHtmxKeywordIsRefused(keyword: String, fix: String) {
+  for text in [keyword, "\(keyword) tr", "\(keyword),tr"] {
+    let line = #line + 1
+    let trigger = HxTrigger(.click, from: .element(.css("\(text)")))
+    #expect(
+      Div(hx: Hx(trigger: [trigger]), children: []).check().map(\.withValue) == [
+        "AcceptanceTests/HxTests.swift:\(line): div: HxSelector.css(\(text.debugDescription)) starts with htmx's keyword \(keyword)\(fix)"
+      ])
+  }
+}
+
+/// htmx looks for an element named this, finds none and never fires.
+@Test func aTriggerFromThisIsRefusedAndLeftOut() {
   let line = #line + 1
-  let div = Div(hx: Hx(target: .css("\(keyword) tr")), children: [])
+  let div = Div(hx: Hx(trigger: [HxTrigger(.click, from: .element(.this))]), children: [])
   #expect(
-    missingRefusal(
-      div, line: line,
-      ending:
-        #"HxSelector.css("\#(keyword) tr") starts with htmx's keyword \#(keyword): use \#(fix)"#
-    ) == nil)
+    div.check().map(\.withValue) == [
+      "AcceptanceTests/HxTests.swift:\(line): div: HxTrigger from: .this is to htmx an element named this, and the trigger never fires: leave from: out, as a trigger listens on its own element"
+    ])
+  #expect(div.render().html == "<div></div>")
+}
+
+private let itsOwnCSS =
+  ", which is no CSS: give the CSS of the element itself, such as a class or \"main>form\""
+
+/// Of `scroll:`, `show:` and `.bySelector`: `show:` alone moves the window.
+private let theWindowsFixes = [
+  ", and scroll: moves no window: leave scroll: out, and write show: .windowTop or show: .windowBottom",
+  ": use .windowTop or .windowBottom", nil,
+]
+
+/// A swap's scroll and an out-of-band swap's selector are CSS's alone, and htmx looks for its keywords there too.
+@Test(arguments: ["next", "previousElementSibling", "document", "window", "global"])
+func aSelectorOfASwapStartingWithAnHtmxKeywordIsRefused(keyword: String) {
+  let line = #line + 2
+  let swaps = [
+    Hx(swap: HxSwap(.innerHTML, scroll: .topOf("\(keyword)"))),
+    Hx(swap: HxSwap(.innerHTML, show: .bottomOf("\(keyword)"))),
+    Hx(swapOOB: .bySelector(.innerHTML, "\(keyword) tr")),
+  ]
+  let subjects = [
+    "HxSwap scroll: selector \"\(keyword)\"", "HxSwap show: selector \"\(keyword)\"",
+    "Hx swapOOB: .bySelector's selector \"\(keyword) tr\"",
+  ]
+  for (index, hx) in swaps.enumerated() {
+    let fix = (keyword == "window" ? theWindowsFixes[index] : nil) ?? itsOwnCSS
+    #expect(
+      Div(hx: hx, children: []).check().map(\.withValue) == [
+        "AcceptanceTests/HxTests.swift:\(line + index): div: \(subjects[index]) starts with htmx's keyword \(keyword)\(fix)"
+      ])
+  }
 }
 
 @Test func anInheritedTargetIsRefused() {
@@ -155,17 +233,6 @@ func aCSSSelectorStartingWithAnHtmxKeywordIsRefused(keyword: String, fix: String
   let div = Div(hx: Hx(trigger: [HxTrigger(.click, from: .element(.inherit))]), children: [])
   #expect(missingRefusal(div, line: line, holding: "stands only in include") == nil)
   #expect(div.render().html == "<div></div>")
-}
-
-@Test func thisInAListOfDisabledElementsIsRefused() {
-  let line = #line + 1
-  let div = Div(hx: Hx(disabledElt: [.this, .find("button")]), children: [])
-  #expect(
-    missingRefusal(
-      div, line: line,
-      ending:
-        "Hx disabledElt: htmx takes .this alone, not in a list: give it alone or name the element"
-    ) == nil)
 }
 
 @Test func aCustomEventWithASpaceIsRefused() {
@@ -266,23 +333,22 @@ func aCustomEventsNameIsJudgedAsHtmxReadsIt(name: String) {
     "htmx reads target: up to a space unless the selector is in parentheses")
 }
 
-/// CSS.escape writes a leading digit as "\31 ", whose space would end the modifier.
-@Test func aTriggerFromAnIDWhoseEscapeHoldsASpaceIsParenthesized() {
+@Test func aTriggerFromAnIDNeedsNoParentheses() {
   #expect(
     Div(
       hx: Hx(trigger: [
         HxTrigger(.click, from: .element(.id("1a"))), HxTrigger(.click, from: .element(.id("a1"))),
       ]), children: []
-    ).render().html == ##"<div hx-trigger="click from:(#\31 a), click from:#a1"></div>"##)
+    ).render().html == ##"<div hx-trigger="click from:#\000031a, click from:#a1"></div>"##)
 }
 
 /// hx-trigger.html: triggers are "separated by commas", so a comma in a selector would start another.
 @Test func aTriggerSelectorWithACommaIsParenthesized() {
   #expect(
     Div(
-      hx: Hx(trigger: [HxTrigger(.click, from: .element(.closest("th,td")), target: "a,b")]),
+      hx: Hx(trigger: [HxTrigger(.click, from: .element(.css("th,td")), target: "a,b")]),
       children: []
-    ).render().html == #"<div hx-trigger="click from:closest (th,td) target:(a,b)"></div>"#)
+    ).render().html == #"<div hx-trigger="click from:(th,td) target:(a,b)"></div>"#)
 }
 
 private let cutShort =
@@ -355,13 +421,27 @@ func aTriggerSelectorThatStartsAStringItDoesNotEndIsRefused(selector: String) {
   #expect(div.render().html == "<div></div>")
 }
 
-/// `CSS.escape` writes "a/b" as "a\/b", whose "/" starts a string for htmx all the same.
-@Test func aTriggerFromAnIDHoldingASlashIsRefusedAndLeftOut() {
-  let line = #line + 1
-  let div = Div(hx: Hx(trigger: [HxTrigger(.click, from: .element(.id("a/b")))]), children: [])
+/// An id from a page's data holds what htmx splits a value at, starts a string at or trims: written as six hexadecimal
+/// digits, none of it is there to read, so a list, `sync:` and `from:` take every id, and the digits need no space after
+/// them. querySelector finds the element by each, in a browser too.
+@Test(arguments: [
+  ("a,body", #"a\00002cbody"#), ("a:b", #"a\00003ab"#), ("a/b", #"a\00002fb"#),
+  ("a<b/>", #"a\00003cb\00002f\00003e"#), ("a\"'b", #"a\000022\000027b"#),
+  ("(a)[b]{c}", #"\000028a\000029\00005bb\00005d\00007bc\00007d"#), ("a\\b", #"a\00005cb"#),
+  ("a,\u{301}b", "a\\00002c\u{301}b"), ("a\u{A0}", #"a\0000a0"#), ("\u{FEFF}a", #"\00feffa"#),
+  ("-", #"\00002d"#), ("-1x", #"-\000031x"#), ("--", "--"), ("é_1", "é_1"),
+])
+func anIDIsWrittenSoThatHtmxReadsNothingInIt(id: String, written: String) {
+  let named = HxSelector.id("\(id)")
+  let div = Div(
+    hx: Hx(
+      target: named, trigger: [HxTrigger(.click, once: true, from: .element(named))],
+      include: [named, .css("a")], sync: HxSync(named, strategy: .abort)), children: [])
+  #expect(div.check() == [])
   #expect(
-    missingRefusal(div, line: line, holding: ##"HxTrigger selector "#a\/b": htmx starts"##) == nil)
-  #expect(div.render().html == "<div></div>")
+    div.render().html
+      == "<div hx-target=\"#\(written)\" hx-trigger=\"click once from:#\(written)\" hx-include=\"#\(written), a\" hx-sync=\"#\(written):abort\"></div>"
+  )
 }
 
 @Test func aTriggerSelectorThatBeginsWithABracketIsRefused() {
@@ -490,7 +570,8 @@ func aTriggerFromASiblingKeepsWhatFollowsIt(sibling: HxSelector, written: String
 @Test func anIDStartingWithADashAndADigitIsEscaped() {
   #expect(
     Div(hx: Hx(target: .id("-1x")), children: []).render().html
-      == ##"<div hx-target="#-\31 x"></div>"##, "CSS.escape escapes a digit after a leading dash")
+      == ##"<div hx-target="#-\000031x"></div>"##, "CSS.escape escapes a digit after a leading dash"
+  )
 }
 
 @Test func aNegativeTimingIsRefused() {
@@ -530,6 +611,7 @@ func aTriggerFromASiblingKeepsWhatFollowsIt(sibling: HxSelector, written: String
   #expect(
     missingRefusal(div, line: line, holding: "Hx params: .not([]) excludes no parameter: use .all")
       == nil)
+  #expect(div.render().html == #"<div hx-params="none"></div>"#)
 }
 
 /// A browser's timer reads its delay as a 32-bit integer of milliseconds: a longer one wraps and fires at once.
@@ -626,6 +708,35 @@ func aTimingPastAnInt64OfSecondsIsRefused(duration: Duration, rest: String) {
       == #"<div hx-swap-oob="beforeend:#table tbody"></div>"#)
 }
 
+/// htmx looks for the element by "#" and the CSS.escape of its id, splits that at each comma and takes the whitespace off
+/// its end, so `true` for the id "a,body" replaced the body.
+@Test(arguments: [
+  ("a,body", #"a\00002cbody"#), ("1,2", #"\000031\00002c2"#),
+  ("a\u{A0}", #"a\0000a0"#),
+])
+func anOutOfBandSwapByAnIDThatHtmxWouldSplitNamesTheElement(id: String, written: String) {
+  for (swap, style) in [
+    (HxSwapOOB.replace, "outerHTML"), (.byID(.innerHTML), "innerHTML"),
+    (.byID(.textContent), "textContent"), (.byID(.beforeend), "beforeend"),
+    (.byID(.delete), "delete"), (.byID(.noSwap), "none"),
+  ] {
+    let div = Div(id: "\(id)", hx: Hx(swapOOB: swap), children: [])
+    #expect(div.check() == [])
+    #expect(
+      div.render().html == "<div id=\"\(id)\" hx-swap-oob=\"\(style):#\(written)\"></div>")
+  }
+}
+
+/// "#" is no selector, at which htmx's swap ends and leaves out the rest of the reply, whatever the style.
+@Test func anOutOfBandSwapByABlankIDSwapsNothing() {
+  let blank = ""
+  for swap in [HxSwapOOB.replace, .byID(.innerHTML), .byID(.noSwap)] {
+    let div = Div(id: "\(blank)", hx: Hx(swapOOB: swap), children: [])
+    #expect(div.check().count == 1)
+    #expect(div.render().html == #"<div id="" hx-swap-oob="none::not(*)"></div>"#)
+  }
+}
+
 @Test func anOutOfBandSwapByItsOwnIDWithNoIDIsRefused() {
   let line = #line + 1
   let div = Tbody(hx: Hx(swapOOB: .replace), rows: [])
@@ -695,6 +806,99 @@ func aTimingPastAnInt64OfSecondsIsRefused(duration: Duration, rest: String) {
   #expect(
     Col(attributes: [Attribute(name: "hx-swap-oob", value: "true")]).render().html
       == #"<col hx-swap-oob="true">"#)
+}
+
+private let swapsNothing = #"hx-swap-oob="none::not(*)""#
+
+/// The value is the site's own text there, so the site names the element in it, as the message shows. The element swaps
+/// nothing then, where one with no attribute would go into the reply's own swap.
+@Test func anOutOfBandSwapInAttributesByAnIDThatHtmxWouldSplitIsRefused() {
+  let circle = { (id: String, value: String) in
+    Circle(
+      r: 1, id: "\(id)", attributes: [Attribute(name: "hx-swap-oob", value: value)],
+      fileID: "Pages/Jobs.swift", line: 42)
+  }
+  for id in ["a,b", "a\u{A0}"] {
+    let refused = circle(id, "true")
+    #expect(
+      refused.check().map(\.withValue) == [
+        ##"Pages/Jobs.swift:42: circle#\##(id): Circle's id "\##(id)" holds a comma, at which htmx splits what it finds the element of hx-swap-oob by, or whitespace, which it takes off its end: name the element in the attribute's value after the style, with CSS's escape, as in value: #"outerHTML:#a\00002cb"# for true and the id "a,b""##
+      ])
+    #expect(refused.render().html == "<circle r=\"1\" id=\"\(id)\" \(swapsNothing)/>")
+  }
+  #expect(circle("a,b", #"outerHTML:#a\00002cb"#).check() == [])
+  #expect(circle("ab", "true").check() == [])
+}
+
+/// The example keeps the style that stands there. One that is not htmx's own is the page's text, which no refusal shows.
+@Test(arguments: [
+  ("beforeend", "beforeend"), ("outerHTML", "outerHTML"), ("none", "none"),
+  ("morph", "outerHTML"), (":x", "outerHTML"),
+])
+func theFixOfAnOutOfBandSwapInAttributesKeepsTheStyle(given: String, shown: String) {
+  let circle = Circle(
+    r: 1, id: "a,b", attributes: [Attribute(name: "hx-swap-oob", value: given)])
+  let example =
+    ##"as in value: #"\##(shown):#a\00002cb"# for \##(given == shown ? given : "true") and the id "a,b""##
+  #expect(circle.check().map { $0.withValue.hasSuffix(example) } == [true])
+  #expect(circle.render().html == "<circle r=\"1\" id=\"a,b\" \(swapsNothing)/>")
+}
+
+/// `#` and no id is no selector: htmx throws and swaps nothing of the reply.
+@Test(arguments: ["true", "beforeend", ""])
+func anOutOfBandSwapInAttributesByABlankIDSwapsNothing(value: String) {
+  let blank = ""
+  let circle = { (value: String) in
+    Circle(r: 1, id: "\(blank)", attributes: [Attribute(name: "hx-swap-oob", value: value)])
+  }
+  #expect(circle(value).check().map(\.value) == [""])
+  let twice = Attribute(name: "hx-swap-oob", value: value)
+  #expect(Circle(r: 1, id: "\(blank)", attributes: [twice, twice]).check().count == 2)
+  #expect(circle(value).render().html == #"<circle r="1" id="" \#(swapsNothing)/>"#)
+  #expect(
+    circle("innerHTML:p").render().html == #"<circle r="1" id="" hx-swap-oob="innerHTML:p"/>"#)
+}
+
+/// Whatever refuses it, and under each name that htmx reads as it; once, and not beside one that is written.
+@Test func aRefusedOutOfBandSwapOutsideHxSwapsNothing() {
+  let given = Attribute(name: "hx-swap-oob", value: "true")
+  let data = DataAttribute(name: "hx-swap-oob", value: "true")
+  let nothing = "<div id=\"log\" \(swapsNothing)></div>"
+  #expect(Div(id: "log", attributes: [given], children: []).render().html == nothing)
+  #expect(Div(id: "log", attributes: [given, given], children: []).render().html == nothing)
+  #expect(Div(id: "log", dataset: [data], children: []).render().html == nothing)
+  #expect(
+    Div(
+      id: "log", attributes: [Attribute(name: "data-hx-swap-oob", value: "true")], children: []
+    ).render().html == nothing)
+  #expect(
+    Circle(r: 1, id: "log", dataset: [data]).render().html
+      == "<circle r=\"1\" id=\"log\" \(swapsNothing)/>")
+  let written = #"id="log" hx-swap-oob="true""#
+  #expect(
+    Circle(r: 1, id: "log", dataset: [data], attributes: [given, given]).render().html
+      == "<circle r=\"1\" \(written)/>")
+  #expect(
+    Div(id: "log", hx: Hx(swapOOB: .replace), attributes: [given], children: []).render().html
+      == "<div \(written)></div>")
+}
+
+/// A browser lowers `HX-Swap-Oob`, so it is `hx-swap-oob` to htmx; `hxSwapOob` is nothing to it, and was meant for it.
+@Test(
+  arguments: ["HX-Swap-Oob", "hxSwapOob", "data-HX-Swap-Oob", "dataHxSwapOob"] as [StaticString])
+func anOutOfBandSwapUnderANameWithACapitalSwapsNothing(name: StaticString) {
+  let given = Attribute(name: name, value: "true")
+  let div = Div(id: "log", attributes: [given], children: [])
+  #expect(div.check().count == 1)
+  #expect(div.render().html == "<div id=\"log\" \(swapsNothing)></div>")
+  let circle = Circle(r: 1, id: "log", attributes: [given])
+  #expect(circle.check().count == 1)
+  #expect(circle.render().html == "<circle r=\"1\" id=\"log\" \(swapsNothing)/>")
+  let data = Div(id: "log", dataset: [DataAttribute(name: name, value: "true")], children: [])
+  #expect(data.render().html == "<div id=\"log\" \(swapsNothing)></div>")
+  let written = Circle(
+    r: 1, id: "log", attributes: [given, Attribute(name: "hx-swap-oob", value: "beforeend")])
+  #expect(written.render().html == #"<circle r="1" id="log" hx-swap-oob="beforeend"/>"#)
 }
 
 @Test func anOutOfBandSelectorOfWhitespaceIsRefused() {
@@ -1128,5 +1332,83 @@ private func rows(_ hx: Hx) -> Tbody {
     let div = Div(hx: Hx(trigger: [.raw(text), HxTrigger(.keyup)]), children: [])
     #expect(missingRefusal(div, line: line, ending: rule) == nil)
     #expect(div.render().html == #"<div hx-trigger="keyup"></div>"#)
+  }
+}
+
+/// htmx splits hx-sync at each ":" and takes the first two pieces: here the selector "closest form" and the strategy
+/// "not(.busy)", which is none.
+@Test(arguments: [
+  (HxSelector.closest("form:not(.busy)"), "form:not(.busy)"), (.css("form:hover"), "form:hover"),
+])
+func aColonInASyncsSelectorIsRefused(selector: HxSelector, written: String) {
+  for sync in [HxSync(selector), HxSync(selector, strategy: .abort)] {
+    let line = #line + 1
+    let div = Div(hx: Hx(sync: sync), children: [])
+    #expect(
+      div.check().map(\.withValue) == [
+        "AcceptanceTests/HxTests.swift:\(line): div: HxSync selector \"\(written)\": htmx splits hx-sync at each \":\" and reads what follows the first as the strategy: name the element by an id, a class or an attribute that holds none"
+      ])
+  }
+}
+
+private let commaInAName =
+  ": htmx splits hx-params at each comma: give each parameter as a name of its own, and give one whose name holds a comma another name"
+private let blankName =
+  ": it is empty or whitespace, which names no parameter: leave it out of the list"
+private let spacedName =
+  ": htmx takes the whitespace off a name's ends, and this one is then another: write it without"
+
+/// htmx's filterValues splits the list at each comma and trims each piece: a name from data that it reads otherwise is
+/// a parameter sent that was to be left out, or left out that was to be sent.
+@Test(arguments: [
+  ("a,b", commaInAName), ("", blankName), ("\u{FEFF}", blankName), (" a", spacedName),
+  ("a\u{A0}", spacedName),
+])
+func aParametersNameHtmxReadsOtherwiseIsRefused(name: String, rest: String) {
+  for params in [HxParams.only(["id", name]), .not(["id", name])] {
+    let line = #line + 1
+    let div = Div(hx: Hx(params: params), children: [])
+    #expect(
+      div.check().map(\.withValue) == [
+        "AcceptanceTests/HxTests.swift:\(line): div: Hx params name \"\(name)\"\(rest)"
+      ])
+    // Decision 53: "not a,b" would send the parameter "a,b", and "a,b" the parameters "a" and "b".
+    #expect(div.render().html == #"<div hx-params="none"></div>"#)
+  }
+}
+
+/// The whole value is one of htmx's words, or begins with "not ", so the list is read as another. No parameter is sent
+/// then, as to send what the page did not name is what the refusal is there to stop.
+@Test(arguments: [
+  (["*"], "every parameter: write .all"), (["none"], "no parameter: write .noParams"),
+  (["not x", "id"], "a list of the parameters to leave out: write .not([…])"),
+])
+func aListThatHtmxReadsAsItsWordIsRefusedAndSendsNoParameter(names: [String], read: String) {
+  let line = #line + 1
+  let div = Div(hx: Hx(params: .only(names)), children: [])
+  #expect(
+    div.check().map(\.withValue) == [
+      "AcceptanceTests/HxTests.swift:\(line): div: Hx params .only name \"\(names[0])\": htmx reads the list that begins with it as \(read), or give the parameter another name"
+    ])
+  #expect(div.render().html == #"<div hx-params="none"></div>"#)
+}
+
+/// An empty hx-params is no hx-params to htmx, which then sends every parameter.
+@Test func aListOfNoNameSendsNoParameter() {
+  for names in [[], [""]] {
+    #expect(
+      Div(hx: Hx(params: .only(names)), children: []).render().html
+        == #"<div hx-params="none"></div>"#)
+  }
+}
+
+/// htmx compares the whole value with its words, so one of them is a name where another stands before it, and after
+/// "not ".
+@Test func aWordOfHtmxsThatItReadsAsANameIsTaken() {
+  for params in [
+    HxParams.only(["id", "none", "*", "not x"]), .only(["*", "id"]), .not(["*"]), .not(["none"]),
+    .not(["not x"]),
+  ] {
+    #expect(Div(hx: Hx(params: params), children: []).check() == [])
   }
 }

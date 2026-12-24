@@ -107,7 +107,7 @@ struct Emitter {
     case .boolean: "Bool"
     case .keywordPair: "Bool"
     case .integer: "Int"
-    case .url: "URLValue"
+    case .url, .filledURL: "URLValue"
     case .urls: "[URLValue]"
     case .id: "ID"
     case .ids: "[ID]"
@@ -157,7 +157,7 @@ struct Emitter {
     case .keywordPair(let on, let off):
       return "writer.keywordPair(\(name), \(value), on: \"\(on)\", off: \"\(off)\")"
     case .integer: return "writer.integer(\(name), \(value))"
-    case .url: return "writer.url(\(name), \(value))"
+    case .url, .filledURL: return "writer.url(\(name), \(value))"
     case .urls: return "writer.urls(\(name), \(value))"
     case .id: return "writer.reference(\(name), \(value))"
     case .ids: return "writer.references(\(name), \(value))"
@@ -197,7 +197,7 @@ struct Emitter {
     }
     out += "    writer.keyword(\"role\", role)\n"
     out += "    aria?.render(into: &writer)\n"
-    out += "    hx?.render(into: &writer)\n"
+    out += "    hx?.render(ownID: id, into: &writer)\n"
     out += "    for attribute in dataset {\n      attribute.render(into: &writer)\n    }\n"
     out += "    for attribute in attributes {\n      attribute.render(into: &writer)\n    }\n"
     out += "  }\n}\n"
@@ -277,10 +277,13 @@ struct Emitter {
     out += "\n  ) {\n"
     out += "    let site = CallSite(fileID: fileID, line: line)\n"
     out += "    var found = Refusals(site)\n"
+    let hx = element.allowance.allowsARIA ? "hx" : "nil"
     out +=
-      "    let untyped = checkUntyped(attributes, dataset: dataset, element: \"\(typeName)\", into: &found)\n"
+      "    let untyped = checkUntyped(attributes, dataset: dataset, element: \"\(typeName)\", id: id, hx: \(hx), into: &found)\n"
     for attribute in element.attributes + globals {
-      if let check = valueCheck(attribute) { out += "    \(check)\n" }
+      if let check = valueCheck(attribute, of: element.name, typeName: typeName) {
+        out += "    \(check)\n"
+      }
     }
     if element.allowance.allowsARIA {
       out += "    aria?.check(into: &found)\n"
@@ -296,8 +299,11 @@ struct Emitter {
         if field.write == .rawText {
           out +=
             "    let \(name) = checkedRawText(\(name), element: .\(element.name), into: &found)\n"
-        } else if ["Words", "MediaResource"].contains(field.type) {
+        } else if field.type == "Words" {
           out += "    \(name).check(into: &found)\n"
+        } else if field.type == "MediaResource" {
+          out +=
+            "    \(name).check(\"\(typeName)\", orLeaveOut: \"the \(typeName)\", into: &found)\n"
         } else if textChildTypes.contains(field.type) {
           out += "    checkWords(\(name), into: &found)\n"
         }
@@ -324,7 +330,7 @@ struct Emitter {
     out += "    let refused = found.list\n"
     out += "    storage = Storage(\n"
     out += stored.map { field in
-      let label = field.name.replacingOccurrences(of: "`", with: "")
+      let label = withoutBackticks(field.name)
       if children.contains(where: { $0.label == label }) {
         return "      \(label): isTooDeep ? [] : \(field.name)"
       }
@@ -349,6 +355,7 @@ struct Emitter {
     if case .fields(let fields) = content {
       refusals += try fieldRefusals(
         of: typeName, parameters: parameters, fields: fields, elementKinds: elementKinds)
+      refusals += sourceRefusals(of: typeName, parameters: parameters)
       contentParameter = fields.count == 1 ? parameters.last : nil
     }
     if let unlabeled = unlabeledRefusal(of: typeName, content: contentParameter) {
@@ -361,7 +368,9 @@ struct Emitter {
             "children: [any Flow]"
           ],
           message:
-            "\(typeName) takes Phrasing children: put a Flow element beside the \(typeName), or use \(fix)"
+            "\(typeName) takes Phrasing children: put a Flow element beside the \(typeName), or"
+            + (fix == typeName
+              ? ", where Flow may stand, write a Div in place of the \(typeName)" : " use \(fix)")
         ))
     }
     for refusal in refusals {
@@ -569,9 +578,17 @@ struct Emitter {
   }
 
   /// A literal's init cannot take the caller's line, so the element's init checks the value (decision 32).
-  private func valueCheck(_ attribute: Attribute) -> String? {
+  private func valueCheck(
+    _ attribute: Attribute, of element: String, typeName: String
+  ) -> String? {
     let name = identifier(lowerCamel(attribute.name))
     switch attribute.kind {
+    case .filledURL:
+      let leavesElement = attribute.isRequired || elementsOfTheirURL[element] == attribute.name
+      let out = leavesElement ? "the \(typeName)" : "\(lowerCamel(attribute.name)):"
+      let meaning = blankURLMeanings[attribute.name].map { ", meaning: \"\($0)\"" } ?? ""
+      return
+        "\(name)\(attribute.isRequired ? "" : "?").checkFilled(\"\(typeName)\", \"\(lowerCamel(attribute.name))\", orLeaveOut: \"\(out)\"\(meaning), into: &found)"
     case .alt: return "\(name).check(into: &found)"
     case .id, .languageTag, .words, .formName, .command, .url:
       return attribute.isRequired
@@ -627,6 +644,18 @@ struct Emitter {
     }
   }
 }
+
+/// The address of each is optional, but it needs that or a set of them (`srcset`, `imagesrcset`), or takes it only where
+/// input.html's "Image Button state" says that the attribute "must be present", so a blank one's fix is to leave out the
+/// element.
+private let elementsOfTheirURL = ["img": "src", "link": "href", "input": "src"]
+
+/// What leaving the attribute out says, where a blank one was written for it (form-control-infrastructure.html, "The
+/// action of an element").
+private let blankURLMeanings: [String: String] = [
+  "action": " to send the form to the page itself",
+  "formaction": " to send the form to its own action:",
+]
 
 /// An element's type names: two for a transparent element (decision 4), else one.
 func typeNames(_ element: Element) -> [String] {
@@ -684,10 +713,23 @@ extension Field {
   }
 }
 
+/// A name as it is written in a string, where a keyword has no backticks.
+func withoutBackticks(_ name: String) -> String {
+  replacing("`", in: name, with: "")
+}
+
 func swiftLiteral(_ text: String) -> String {
   "\""
-    + text.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
+    + replacing("\"", in: replacing("\\", in: text, with: "\\\\"), with: "\\\"")
     + "\""
+}
+
+/// By scalar, as the compiler reads the source: a mark with a combining one after it is another Character.
+private func replacing(
+  _ mark: Unicode.Scalar, in text: String, with replacement: String
+) -> String {
+  text.unicodeScalars.split(separator: mark, omittingEmptySubsequences: false).map(String.init)
+    .joined(separator: replacement)
 }
 
 extension ValueKind {
