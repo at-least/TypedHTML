@@ -211,6 +211,16 @@ func textOfUnicodeWhitespaceOrNothingVisibleIsBlank(text: String) {
   }
 }
 
+/// `"\(nothing)"` is blank and holds blank words, and is one fault.
+@Test func wordsBlankAsAWholeHaveOneRefusalWhateverTheyWereJoinedFrom() {
+  let nothing: Words = ""
+  for words in ["\(nothing)", "\(nothing) ", "\(nothing)\(nothing)"] as [Words] {
+    let rules = Div(children: [words]).check().map(\.rule)
+    #expect(rules.count == 1, "\(rules)")
+    #expect(rules.first?.hasPrefix("Words are empty") == true, "\(rules)")
+  }
+}
+
 /// A kit's part whose fix of a blank label is another spelling of its own.
 private struct LabeledBox: FlowPart {
   let label: Words

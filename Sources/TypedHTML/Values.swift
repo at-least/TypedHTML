@@ -342,7 +342,8 @@ public struct Words: Phrasing, Hashable, ExpressibleByStringInterpolation {
   }
 
   func check(into found: inout InitRefusals) {
-    if let refusal = wordsRefusal(text) { found.refuse(refusal, at: origin?.site) }
+    // Blank as a whole they have that refusal alone, whatever they were joined from.
+    if let refusal = wordsRefusal(text) { return found.refuse(refusal, at: origin?.site) }
     found.require(
       !holdsBlankWords,
       "Words", .escaped(text),
