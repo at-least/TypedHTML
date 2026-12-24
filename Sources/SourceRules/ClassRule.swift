@@ -107,10 +107,15 @@ private func refusalOfUnread(_ form: ClassLiteral.Form) -> String? {
     return
       "Class: a literal in \"\"\" may carry a name over the end of a line, so its name is not read: write it on one line, as \"card\""
   case .madeByLabel(let label):
-    let call = label == "init" ? "Class.init" : "Class(\(label):)"
+    return refusalOfAnyText(label == "init" ? "Class.init" : "Class(\(label):)")
+  case .madeByImplicitInit(let label):
     return
-      "\(call) takes any text, and one put together or chosen at run time no lint can read in the source: write each class as a literal alone where the declared type is Class or [Class], as class: [\"card\"], let tone: Class = \"card\" or let tones: [Class] = [\"card\", \"wide\"]; a class chosen at run time is a switch over literals"
+      "\(refusalOfAnyText(".init(\(label):)")); where the value is of another type than Class, write that type's name before .init, as Status.init(\(label):)"
   }
+}
+
+private func refusalOfAnyText(_ call: String) -> String {
+  "\(call) takes any text, and one put together or chosen at run time no lint can read in the source: write each class as a literal alone where the declared type is Class or [Class], as class: [\"card\"], let tone: Class = \"card\" or let tones: [Class] = [\"card\", \"wide\"]; a class chosen at run time is a switch over literals"
 }
 
 private func undefined(

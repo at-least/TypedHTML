@@ -1276,7 +1276,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     another, as Swift has it. Whatever else is called on a list or a closure
     (`words.map { .init(stringLiteral: $0) }.uniqued()`), the class
     in it stays refused, and so does an `.init` of a site's own literal type there, a false refusal left (36), which its
-    name written, `Status.init(stringLiteral: $0)`, ends. One whose type is written, as `Class(stringLiteral:)`, stays refused
+    name written, `Status.init(stringLiteral: $0)`, ends, as the refusal says: it quotes the `.init(stringLiteral:)`
+    its reader wrote. One whose type is written, as `Class(stringLiteral:)`, stays refused
     wherever it stands, but for the spellings listed below. `--unstyled` says that no stylesheet defines the target's
     classes, and not that one may be a text put together or chosen at run time, which no lint can read in the source: a
     kit's lint that refuses the kit's own classes in a site's sources finds them there or nowhere. A literal in `"""` is

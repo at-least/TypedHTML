@@ -321,7 +321,7 @@ private func classes(in source: String, kit: String = "") -> [String] {
     switch $0.form {
     case .name(let name): name
     case .severalLines: "several lines at \($0.line)"
-    case .madeByLabel(let label): "\(label) at \($0.line)"
+    case .madeByLabel(let label), .madeByImplicitInit(let label): "\(label) at \($0.line)"
     }
   }
 }
@@ -816,11 +816,13 @@ func classInitIsOfAnyTextWhereNoSourceDeclaresOne(declaration: String) {
   ),
   (
     "let name: Class = .init(unicodeScalarLiteral: text)",
-    madeOfAnyText("Class(unicodeScalarLiteral:)")
+    madeOfAnyText(".init(unicodeScalarLiteral:)")
+      + "; where the value is of another type than Class, write that type's name before .init, as Status.init(unicodeScalarLiteral:)"
   ),
   (
     "let name: Class = .init(extendedGraphemeClusterLiteral: text)",
-    madeOfAnyText("Class(extendedGraphemeClusterLiteral:)")
+    madeOfAnyText(".init(extendedGraphemeClusterLiteral:)")
+      + "; where the value is of another type than Class, write that type's name before .init, as Status.init(extendedGraphemeClusterLiteral:)"
   ),
   (
     "let names = words.map(Class.init)",
@@ -861,7 +863,7 @@ func aClassMadeOfATextNoReaderSeesIsRefused(source: String, refusal: String) thr
 func aClassMadeUnderALiteralsLabelIsRefusedOnceAndCountedOnce(source: String) throws {
   let findings = try run(source + "\n", config: built).findings
   #expect(findings.count == 1)
-  #expect(findings.first?.contains("Class(stringLiteral:) takes any text") == true)
+  #expect(findings.first?.contains("(stringLiteral:) takes any text") == true)
   let unnamed = try run(source + "\n", config: "").findings
   #expect(unnamed.first?.contains("target Site writes classes (1) and no line") == true)
 }

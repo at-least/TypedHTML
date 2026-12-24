@@ -5,11 +5,13 @@ package struct ClassLiteral: Equatable, Sendable {
     case severalLines
     /// `Class(stringLiteral: …)` or another init under a literal protocol's label, which takes any text.
     case madeByLabel(String)
+    /// `.init(stringLiteral: …)`, whose type is the place's: a `Class` as far as the declarations say.
+    case madeByImplicitInit(String)
 
     var isOfAnyText: Bool {
       switch self {
       case .name, .severalLines: false
-      case .madeByLabel: true
+      case .madeByLabel, .madeByImplicitInit: true
       }
     }
   }
@@ -522,9 +524,11 @@ package struct ClassReader {
       var frame = frames[frames.count - 1]
       if frame.whole.shape == .classes, literalLabels.contains(label) {
         // `.init` is of the type of its place, so it is taken back as a literal there is; a type written stays.
-        var origin = depth + 1
-        if case .implicitInit = frame.call { origin = frame.whole.origin }
-        add(.madeByLabel(label), line: tokens[index].line, origin: origin)
+        if case .implicitInit = frame.call {
+          add(.madeByImplicitInit(label), line: tokens[index].line, origin: frame.whole.origin)
+        } else {
+          add(.madeByLabel(label), line: tokens[index].line, origin: depth + 1)
+        }
       }
       switch frame.call {
       case .none, .tuple: return
