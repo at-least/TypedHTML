@@ -813,7 +813,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `Tests/CompileFail`, which holds its code and its first error (15) and is the one list of them. An error names the
     fix when it says what to write, or when the change is plain from it alone: wrap a value in a list, unwrap an
     optional, drop an argument, take a label it names, write the type it names as the given one is written. A fixture
-    whose error cannot says why on its second line. Before the rule 27 of 137 first errors named the fix, and with it
+    whose error cannot says why on its second line. Each text the generator writes for a field given another kind and
+    for a required parameter left out is some fixture's (`eachRefusalOfAFieldOrARequiredParameterHasAFixture`), as an
+    overload added elsewhere may make the compiler give another error first. Before the rule 27 of 137 first errors named the fix, and with it
     130. A misspelled type or label has no fixture, as it tests Swift: the compiler names no candidate, and no
     declaration can stand for every misspelling. Each fix is an unavailable declaration (decision 50's seven are
     deprecated, for its reason), so none is a second way to write anything:
