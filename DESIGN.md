@@ -100,9 +100,10 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     typechecking each bare name beside `import Foundation`. A standard-library name takes none: TypedHTML's `Span`
     shadows the standard library's with no ambiguity, which is `Swift.Span` in a file importing TypedHTML.
 15. **What TypedHTML refuses at compile time is tested**: each `Tests/CompileFail/*.swift` must fail to typecheck
-    against the built modules, its first error ending with the text its first line gives, so a fix lost from it or left
-    out of the line is refused (`scripts/compile-fail.sh`, in the gate). Warnings are errors there, as in a consuming
-    package's build (46), so a deprecated overload naming its fix is a refusal (42).
+    against the built modules, its first error the text its first line gives, whole but for what the compiler writes before
+    a refusal of the library's, so a fix lost from it or left out of the line is refused (`scripts/compile-fail.sh`, in
+    the gate). Warnings are errors there, as in a consuming package's build (46), so a deprecated overload naming its fix
+    is a refusal (42).
 16. **An attribute's keywords are one enum per keyword list**, named for the attribute (`Dir`, `Loading`); with its
     element's name in front when another row of the attributes table defines the same name (`InputType` and
     `ButtonType`) or when Foundation has the bare name (`FormMethod`: `Method` is the Objective-C
@@ -813,9 +814,10 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `Tests/CompileFail`, which holds its code and its first error (15) and is the one list of them. An error names the
     fix when it says what to write, or when the change is plain from it alone: wrap a value in a list, unwrap an
     optional, drop an argument, take a label it names, write the type it names as the given one is written. A fixture
-    whose error cannot says why on its second line. Each text the generator writes for a field given another kind and
-    for a required parameter left out is some fixture's (`eachRefusalOfAFieldOrARequiredParameterHasAFixture`), as an
-    overload added elsewhere may make the compiler give another error first. Before the rule 27 of 137 first errors named the fix, and with it
+    whose error is the compiler's own says on its second line that change (`// plain: `), or why the error names no fix
+    (`// names no fix: `). Each text the generator writes for a field given another kind and for a required parameter
+    left out is some fixture's (`eachRefusalOfAFieldOrARequiredParameterHasAFixture`), as an overload added elsewhere may
+    make the compiler give another error first. Before the rule 27 of 137 first errors named the fix, and with it
     130. A misspelled type or label has no fixture, as it tests Swift: the compiler names no candidate, and no
     declaration can stand for every misspelling. Each fix is an unavailable declaration (decision 50's seven are
     deprecated, for its reason), so none is a second way to write anything:

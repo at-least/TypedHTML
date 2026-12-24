@@ -560,6 +560,6 @@ func readmesCompileErrorsAreTheFixtures(fixture: String) throws {
   let source = try String(
     contentsOf: root.appending(path: "Tests/CompileFail/\(fixture).swift"), encoding: .utf8)
   let first = try #require(source.split(separator: "\n").first)
-  let words = first.replacing(/^\/\/ error: (is unavailable: )?/, with: "")
+  let words = first.dropFirst("// error: ".count)
   #expect(readme.contains("\"\(words)\""), "README.md quotes no \"\(words)\"")
 }

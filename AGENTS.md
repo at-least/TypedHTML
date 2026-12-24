@@ -38,9 +38,9 @@ written for agents.
 - `swift test --filter AcceptanceTests` — the acceptance tests alone: in through what a site calls (an init, `render()`,
   `check()`), the result read back the same way; `SourceRulesTests` holds their imports to a site's. A test
   that needs an internal is a unit test, in another target. The lint's acceptance test is `scripts/plugin.sh`.
-- `scripts/compile-fail.sh` — the refusals: the first error of each `Tests/CompileFail/*.swift` must end with the text
-  its first line gives, and one whose error names no fix says why on its second line (decision 45). A new refusal is
-  added there before the code that makes it.
+- `scripts/compile-fail.sh` — the refusals: the first error of each `Tests/CompileFail/*.swift` must be the text its
+  first line gives, and one whose error is the compiler's own has a second line, which the script's first comment
+  describes (decision 45). A new refusal is added there before the code that makes it.
 
 ## On macOS
 
