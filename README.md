@@ -164,8 +164,11 @@ struct ReplyThread: FlowPart {
 ```
 
 The next level is made as the render reaches it, so no chain of built nodes stands in memory, and the 128 levels bound
-what is written, whatever the rows hold: a thread nested past them is cut there and refused, one whose rows answer each
-other too.
+how deep it is written, whatever the rows hold: a thread nested past them, one whose rows answer each other too, is cut
+there and refused, and the later answers of that thread are left out with it. The levels do not bound how much is
+written: a row that answers several rows is written under each, and forty levels of two rows that share their answers
+are some 2^40 parts, which no render ends. So the site gives each row one parent, as a column of its table does, or
+writes each row once.
 
 A part that stores nodes (`let children: [any Flow]`) is for a slot: what a card or a page's layout is given to hold. The
 128 levels are not counted through it, so a site that nests such a part once for each item of its data, by a loop or by a
