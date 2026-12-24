@@ -61,7 +61,7 @@ private let heldElsewhere: [String: (file: String, test: String)] = [
     page, "aPartBelowAsManyElementsAsThePageTakesIsRefusedWithAListAsTheFix"
   ),
   // The page's question is blank, and it pushes no address.
-  " ask nothing, as htmx reads them as no question and sends the request: ask in other words, or, to ask nothing under an ancestor that asks, leave the question out and give the ancestor's Hx disinherit: .only([.confirm])":
+  " ask nothing, as htmx reads them as no question and sends the request: ask in other words, or, to ask nothing under an ancestor that asks, leave the question out and put this element alone in one whose Hx has disinherit: .only([.confirm])":
     ("Tests/AcceptanceTests/HxWordTests.swift", "aQuestionOfUnsetIsRefusedAndAsked"),
   ": htmx reads it as a word of its own, not as an address: write it after \"./\"": (
     "Tests/AcceptanceTests/HxWordTests.swift",

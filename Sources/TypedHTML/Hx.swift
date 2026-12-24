@@ -273,7 +273,7 @@ extension Words {
     if text.hasBytes(of: unsetWord) {
       found.refuse(
         "Words", .quoted(text),
-        " ask nothing, as htmx reads them as no question and sends the request: ask in other words, or, to ask nothing under an ancestor that asks, leave the question out and give the ancestor's Hx disinherit: .only([.confirm])",
+        " ask nothing, as htmx reads them as no question and sends the request: ask in other words, or, to ask nothing under an ancestor that asks, leave the question out and put this element alone in one whose Hx has disinherit: .only([.confirm])",
         at: origin?.site)
     }
   }

@@ -20,7 +20,7 @@ private let place: StaticString = "Pages/Jobs.swift"
 }
 
 private let asksNothing =
-  "Words \"unset\" ask nothing, as htmx reads them as no question and sends the request: ask in other words, or, to ask nothing under an ancestor that asks, leave the question out and give the ancestor's Hx disinherit: .only([.confirm])"
+  "Words \"unset\" ask nothing, as htmx reads them as no question and sends the request: ask in other words, or, to ask nothing under an ancestor that asks, leave the question out and put this element alone in one whose Hx has disinherit: .only([.confirm])"
 
 /// The question is asked all the same: "unset " is no word of htmx's.
 @Test func aQuestionOfUnsetIsRefusedAndAsked() {
