@@ -356,7 +356,7 @@ public struct A: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "A", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "A", id: id, hx: hx, into: &found)
     href?.check(into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -778,7 +778,7 @@ public struct ABlock: Flow, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "ABlock", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "ABlock", id: id, hx: hx, into: &found)
     href?.check(into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -1155,7 +1155,7 @@ public struct Abbr: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Abbr", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Abbr", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -1471,7 +1471,7 @@ public struct Address: Flow, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Address", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Address", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -1759,7 +1759,7 @@ public struct Area: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Area", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Area", id: id, hx: hx, into: &found)
     href?.check(into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -2109,7 +2109,7 @@ public struct Article: Flow, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Article", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Article", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -2392,7 +2392,7 @@ public struct Aside: Flow, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Aside", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Aside", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -2684,7 +2684,7 @@ public struct Audio: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Audio", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Audio", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -3211,7 +3211,7 @@ public struct B: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "B", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "B", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -3525,7 +3525,7 @@ public struct Base: Metadata, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Base", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Base", id: id, hx: nil, into: &found)
     href?.check(into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -3818,7 +3818,7 @@ public struct Blockquote: Flow, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Blockquote", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Blockquote", id: id, hx: hx, into: &found)
     cite?.check(into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -4144,7 +4144,7 @@ public struct Body: Node, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Body", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Body", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -4425,7 +4425,7 @@ public struct Br: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Br", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Br", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -4696,7 +4696,7 @@ public struct Button: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Button", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Button", id: id, hx: hx, into: &found)
     command?.check(into: &found)
     commandfor?.check(into: &found)
     form?.check(into: &found)
@@ -5395,7 +5395,7 @@ public struct Canvas: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Canvas", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Canvas", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -5730,7 +5730,7 @@ public struct Caption: Node, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Caption", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Caption", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -6012,7 +6012,7 @@ public struct Cite: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Cite", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Cite", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -6328,7 +6328,7 @@ public struct Code: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Code", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Code", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -6640,7 +6640,7 @@ public struct Col: Node, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Col", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Col", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -6882,7 +6882,7 @@ public struct Colgroup: Node, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Colgroup", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Colgroup", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -7181,7 +7181,7 @@ public struct DataElement: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "DataElement", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "DataElement", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -7504,7 +7504,7 @@ public struct Datalist: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Datalist", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Datalist", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -7798,7 +7798,7 @@ public struct Dd: Node, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Dd", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Dd", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -8082,7 +8082,7 @@ public struct Del: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Del", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Del", id: id, hx: hx, into: &found)
     cite?.check(into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -8456,7 +8456,7 @@ public struct DelBlock: Flow, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "DelBlock", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "DelBlock", id: id, hx: hx, into: &found)
     cite?.check(into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -8795,7 +8795,7 @@ public struct Details: Flow, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Details", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Details", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -9161,7 +9161,7 @@ public struct Dfn: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Dfn", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Dfn", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -9478,7 +9478,7 @@ public struct Dialog: Flow, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Dialog", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Dialog", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -9770,7 +9770,7 @@ public struct Div: Flow, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Div", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Div", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -10054,7 +10054,7 @@ public struct DlDiv: Node, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "DlDiv", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "DlDiv", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -10367,7 +10367,7 @@ public struct Dl: Flow, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Dl", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Dl", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -10677,7 +10677,7 @@ public struct Dt: Node, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Dt", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Dt", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -10963,7 +10963,7 @@ public struct Em: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Em", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Em", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -11282,7 +11282,7 @@ public struct Embed: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Embed", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Embed", id: id, hx: hx, into: &found)
     src?.checkFilled("Embed", "src", orLeaveOut: "src:", into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -11616,7 +11616,7 @@ public struct Fieldset: Flow, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Fieldset", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Fieldset", id: id, hx: hx, into: &found)
     form?.check(into: &found)
     name?.check(into: &found)
     id?.check(into: &found)
@@ -12039,7 +12039,7 @@ public struct Figcaption: Node, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Figcaption", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Figcaption", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -12326,7 +12326,7 @@ public struct Figure: Flow, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Figure", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Figure", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -12611,7 +12611,7 @@ public struct Footer: Flow, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Footer", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Footer", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -12901,7 +12901,7 @@ public struct Form: Flow, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Form", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Form", id: id, hx: hx, into: &found)
     action?.checkFilled("Form", "action", orLeaveOut: "action:", meaning: " to send the form to the page itself", into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -13288,7 +13288,7 @@ public struct H1: Flow, Heading, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "H1", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "H1", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -13604,7 +13604,7 @@ public struct H2: Flow, Heading, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "H2", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "H2", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -13920,7 +13920,7 @@ public struct H3: Flow, Heading, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "H3", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "H3", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -14236,7 +14236,7 @@ public struct H4: Flow, Heading, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "H4", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "H4", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -14552,7 +14552,7 @@ public struct H5: Flow, Heading, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "H5", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "H5", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -14868,7 +14868,7 @@ public struct H6: Flow, Heading, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "H6", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "H6", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -15181,7 +15181,7 @@ public struct Head: Node, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Head", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Head", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -15482,7 +15482,7 @@ public struct Header: Flow, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Header", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Header", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -15767,7 +15767,7 @@ public struct Hgroup: Flow, PhrasingOrHeading, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Hgroup", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Hgroup", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -16197,7 +16197,7 @@ public struct Hr: Flow, SelectOption, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Hr", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Hr", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -16451,7 +16451,7 @@ public struct Document: Node, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Document", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Document", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -16830,7 +16830,7 @@ public struct I: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "I", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "I", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -17151,7 +17151,7 @@ public struct Iframe: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Iframe", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Iframe", id: id, hx: hx, into: &found)
     src?.checkFilled("Iframe", "src", orLeaveOut: "src:", into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -17511,7 +17511,7 @@ public struct Img: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Img", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Img", id: id, hx: hx, into: &found)
     alt.check(into: &found)
     src?.checkFilled("Img", "src", orLeaveOut: "the Img", into: &found)
     id?.check(into: &found)
@@ -17972,7 +17972,7 @@ public struct Input: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Input", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Input", id: id, hx: hx, into: &found)
     alt?.check(into: &found)
     form?.check(into: &found)
     formaction?.checkFilled("Input", "formaction", orLeaveOut: "formaction:", meaning: " to send the form to its own action:", into: &found)
@@ -18942,7 +18942,7 @@ public struct Ins: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Ins", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Ins", id: id, hx: hx, into: &found)
     cite?.check(into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -19316,7 +19316,7 @@ public struct InsBlock: Flow, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "InsBlock", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "InsBlock", id: id, hx: hx, into: &found)
     cite?.check(into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -19653,7 +19653,7 @@ public struct Kbd: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Kbd", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Kbd", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -19970,7 +19970,7 @@ public struct Label: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Label", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Label", id: id, hx: hx, into: &found)
     `for`?.check(into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -20330,7 +20330,7 @@ public struct Legend: Node, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Legend", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Legend", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -20645,7 +20645,7 @@ public struct Li: Node, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Li", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Li", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -20945,7 +20945,7 @@ public struct Link: Metadata, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Link", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Link", id: id, hx: nil, into: &found)
     href?.checkFilled("Link", "href", orLeaveOut: "the Link", into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -21306,7 +21306,7 @@ public struct Main: Flow, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Main", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Main", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -21585,7 +21585,7 @@ public struct Mark: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Mark", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Mark", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -21901,7 +21901,7 @@ public struct Menu: Flow, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Menu", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Menu", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -22213,7 +22213,7 @@ public struct Meta: Metadata, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Meta", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Meta", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -22484,7 +22484,7 @@ public struct Meter: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Meter", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Meter", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -22825,7 +22825,7 @@ public struct Nav: Flow, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Nav", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Nav", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -23105,7 +23105,7 @@ public struct Noscript: Flow, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Noscript", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Noscript", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -23378,7 +23378,7 @@ public struct Object: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Object", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Object", id: id, hx: hx, into: &found)
     form?.check(into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -23784,7 +23784,7 @@ public struct Ol: Flow, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Ol", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Ol", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -24108,7 +24108,7 @@ public struct Optgroup: SelectOption, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Optgroup", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Optgroup", id: id, hx: hx, into: &found)
     label.check(into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -24509,7 +24509,7 @@ public struct Option: SelectOption, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Option", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Option", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -24816,7 +24816,7 @@ public struct Output: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Output", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Output", id: id, hx: hx, into: &found)
     for value in `for` {
       value.check(into: &found)
     }
@@ -25275,7 +25275,7 @@ public struct P: Flow, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "P", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "P", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -25591,7 +25591,7 @@ public struct Picture: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Picture", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Picture", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -25965,7 +25965,7 @@ public struct Pre: Flow, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Pre", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Pre", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -26283,7 +26283,7 @@ public struct ProgressElement: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "ProgressElement", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "ProgressElement", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -26615,7 +26615,7 @@ public struct Q: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Q", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Q", id: id, hx: hx, into: &found)
     cite?.check(into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -26976,7 +26976,7 @@ public struct Rp: Node, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Rp", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Rp", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -27257,7 +27257,7 @@ public struct Rt: Node, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Rt", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Rt", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -27578,7 +27578,7 @@ public struct Ruby: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Ruby", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Ruby", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -27942,7 +27942,7 @@ public struct S: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "S", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "S", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -28258,7 +28258,7 @@ public struct Samp: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Samp", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Samp", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -28577,7 +28577,7 @@ public struct Script: Metadata, Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Script", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Script", id: id, hx: nil, into: &found)
     src.checkFilled("Script", "src", orLeaveOut: "the Script", into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -28956,7 +28956,7 @@ public struct InlineScript: Metadata, Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "InlineScript", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "InlineScript", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -29286,7 +29286,7 @@ public struct Search: Flow, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Search", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Search", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -29569,7 +29569,7 @@ public struct Section: Flow, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Section", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Section", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -29858,7 +29858,7 @@ public struct Select: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Select", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Select", id: id, hx: hx, into: &found)
     form?.check(into: &found)
     name?.check(into: &found)
     id?.check(into: &found)
@@ -30309,7 +30309,7 @@ public struct Slot: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Slot", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Slot", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -30617,7 +30617,7 @@ public struct Small: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Small", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Small", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -30935,7 +30935,7 @@ public struct ImageSource: Node, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "ImageSource", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "ImageSource", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -31224,7 +31224,7 @@ public struct MediaSource: Node, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "MediaSource", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "MediaSource", id: id, hx: nil, into: &found)
     src.checkFilled("MediaSource", "src", orLeaveOut: "the MediaSource", into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -31549,7 +31549,7 @@ public struct Span: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Span", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Span", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -31865,7 +31865,7 @@ public struct Strong: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Strong", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Strong", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -32178,7 +32178,7 @@ public struct Style: Metadata, Flow, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Style", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Style", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -32441,7 +32441,7 @@ public struct Sub: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Sub", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Sub", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -32757,7 +32757,7 @@ public struct Summary: Node, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Summary", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Summary", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -33076,7 +33076,7 @@ public struct Sup: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Sup", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Sup", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -33396,7 +33396,7 @@ public struct Table: Flow, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Table", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Table", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -33890,7 +33890,7 @@ public struct Tbody: Node, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Tbody", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Tbody", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -34208,7 +34208,7 @@ public struct Td: TableCell, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Td", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Td", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -34510,7 +34510,7 @@ public struct Template: Metadata, Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Template", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Template", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -34797,7 +34797,7 @@ public struct Textarea: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Textarea", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Textarea", id: id, hx: hx, into: &found)
     form?.check(into: &found)
     name?.check(into: &found)
     id?.check(into: &found)
@@ -35259,7 +35259,7 @@ public struct Tfoot: Node, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Tfoot", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Tfoot", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -35578,7 +35578,7 @@ public struct Th: TableCell, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Th", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Th", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -35891,7 +35891,7 @@ public struct Thead: Node, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Thead", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Thead", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -36208,7 +36208,7 @@ public struct Time: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Time", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Time", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -36534,7 +36534,7 @@ public struct Tr: Node, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Tr", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Tr", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -36848,7 +36848,7 @@ public struct Track: Node, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Track", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Track", id: id, hx: nil, into: &found)
     label?.check(into: &found)
     src.checkFilled("Track", "src", orLeaveOut: "the Track", into: &found)
     id?.check(into: &found)
@@ -37205,7 +37205,7 @@ public struct U: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "U", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "U", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -37521,7 +37521,7 @@ public struct Ul: Flow, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Ul", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Ul", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -37834,7 +37834,7 @@ public struct Var: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Var", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Var", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -38163,7 +38163,7 @@ public struct Video: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Video", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Video", id: id, hx: hx, into: &found)
     poster?.checkFilled("Video", "poster", orLeaveOut: "poster:", into: &found)
     id?.check(into: &found)
     for value in `class` {
@@ -38788,7 +38788,7 @@ public struct Wbr: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Wbr", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Wbr", id: id, hx: hx, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)

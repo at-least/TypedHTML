@@ -802,7 +802,10 @@ func anOutOfBandSwapByAnIDThatHtmxWouldSplitNamesTheElement(id: String, written:
       == #"<col hx-swap-oob="true">"#)
 }
 
-/// The value is the site's own text there, so the site names the element in it, as the message shows.
+private let swapsNothing = #"hx-swap-oob="none::not(*)""#
+
+/// The value is the site's own text there, so the site names the element in it, as the message shows. The element swaps
+/// nothing then, where one with no attribute would go into the reply's own swap.
 @Test func anOutOfBandSwapInAttributesByAnIDThatHtmxWouldSplitIsRefused() {
   let circle = { (id: String, value: String) in
     Circle(
@@ -813,12 +816,65 @@ func anOutOfBandSwapByAnIDThatHtmxWouldSplitNamesTheElement(id: String, written:
     let refused = circle(id, "true")
     #expect(
       refused.check().map(\.withValue) == [
-        ##"Pages/Jobs.swift:42: circle#\##(id): Circle's id "\##(id)" holds a comma, at which htmx splits what it finds the element of hx-swap-oob by, or whitespace, which it takes off its end: name the element in the attribute's value with CSS's escape, as in value: #"outerHTML:#a\00002cb"# for the id "a,b""##
+        ##"Pages/Jobs.swift:42: circle#\##(id): Circle's id "\##(id)" holds a comma, at which htmx splits what it finds the element of hx-swap-oob by, or whitespace, which it takes off its end: name the element in the attribute's value after the style, with CSS's escape, as in value: #"outerHTML:#a\00002cb"# for true and the id "a,b""##
       ])
-    #expect(refused.render().html == "<circle r=\"1\" id=\"\(id)\"/>")
+    #expect(refused.render().html == "<circle r=\"1\" id=\"\(id)\" \(swapsNothing)/>")
   }
   #expect(circle("a,b", #"outerHTML:#a\00002cb"#).check() == [])
   #expect(circle("ab", "true").check() == [])
+}
+
+/// The example keeps the style that stands there. One that is not htmx's own is the page's text, which no refusal shows.
+@Test(arguments: [
+  ("beforeend", "beforeend"), ("outerHTML", "outerHTML"), ("none", "none"),
+  ("morph", "outerHTML"), (":x", "outerHTML"),
+])
+func theFixOfAnOutOfBandSwapInAttributesKeepsTheStyle(given: String, shown: String) {
+  let circle = Circle(
+    r: 1, id: "a,b", attributes: [Attribute(name: "hx-swap-oob", value: given)])
+  let example =
+    ##"as in value: #"\##(shown):#a\00002cb"# for \##(given == shown ? given : "true") and the id "a,b""##
+  #expect(circle.check().map { $0.withValue.hasSuffix(example) } == [true])
+  #expect(circle.render().html == "<circle r=\"1\" id=\"a,b\" \(swapsNothing)/>")
+}
+
+/// `#` and no id is no selector: htmx throws and swaps nothing of the reply.
+@Test(arguments: ["true", "beforeend", ""])
+func anOutOfBandSwapInAttributesByABlankIDSwapsNothing(value: String) {
+  let blank = ""
+  let circle = { (value: String) in
+    Circle(r: 1, id: "\(blank)", attributes: [Attribute(name: "hx-swap-oob", value: value)])
+  }
+  #expect(circle(value).check().map(\.value) == [""])
+  let twice = Attribute(name: "hx-swap-oob", value: value)
+  #expect(Circle(r: 1, id: "\(blank)", attributes: [twice, twice]).check().count == 2)
+  #expect(circle(value).render().html == #"<circle r="1" id="" \#(swapsNothing)/>"#)
+  #expect(
+    circle("innerHTML:p").render().html == #"<circle r="1" id="" hx-swap-oob="innerHTML:p"/>"#)
+}
+
+/// Whatever refuses it, and under each name that htmx reads as it; once, and not beside one that is written.
+@Test func aRefusedOutOfBandSwapOutsideHxSwapsNothing() {
+  let given = Attribute(name: "hx-swap-oob", value: "true")
+  let data = DataAttribute(name: "hx-swap-oob", value: "true")
+  let nothing = "<div id=\"log\" \(swapsNothing)></div>"
+  #expect(Div(id: "log", attributes: [given], children: []).render().html == nothing)
+  #expect(Div(id: "log", attributes: [given, given], children: []).render().html == nothing)
+  #expect(Div(id: "log", dataset: [data], children: []).render().html == nothing)
+  #expect(
+    Div(
+      id: "log", attributes: [Attribute(name: "data-hx-swap-oob", value: "true")], children: []
+    ).render().html == nothing)
+  #expect(
+    Circle(r: 1, id: "log", dataset: [data]).render().html
+      == "<circle r=\"1\" id=\"log\" \(swapsNothing)/>")
+  let written = #"id="log" hx-swap-oob="true""#
+  #expect(
+    Circle(r: 1, id: "log", dataset: [data], attributes: [given, given]).render().html
+      == "<circle r=\"1\" \(written)/>")
+  #expect(
+    Div(id: "log", hx: Hx(swapOOB: .replace), attributes: [given], children: []).render().html
+      == "<div \(written)></div>")
 }
 
 @Test func anOutOfBandSelectorOfWhitespaceIsRefused() {

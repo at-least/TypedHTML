@@ -277,8 +277,9 @@ struct Emitter {
     out += "\n  ) {\n"
     out += "    let site = CallSite(fileID: fileID, line: line)\n"
     out += "    var found = Refusals(site)\n"
+    let hx = element.allowance.allowsARIA ? "hx" : "nil"
     out +=
-      "    let untyped = checkUntyped(attributes, dataset: dataset, element: \"\(typeName)\", id: id, into: &found)\n"
+      "    let untyped = checkUntyped(attributes, dataset: dataset, element: \"\(typeName)\", id: id, hx: \(hx), into: &found)\n"
     for attribute in element.attributes + globals {
       if let check = valueCheck(attribute, of: element.name, typeName: typeName) {
         out += "    \(check)\n"

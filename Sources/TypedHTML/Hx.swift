@@ -994,7 +994,7 @@ public enum HxSwapOOB: Sendable {
 /// Decision 53: a refused swap out of band. The style alone would have htmx look for the element's own id, and end the
 /// swap of the whole reply where that is blank; at an element that it finds htmx takes out the page's `hx-preserve`d
 /// elements of the ids in this one; with no attribute the element would go into the reply's own swap.
-private let swapsNothing = HxSwapOOB.bySelector(.noSwap, findsNothing)
+let swapsNothing = HxSwapOOB.bySelector(.noSwap, findsNothing)
 
 /// Whether htmx, which finds the element of an out-of-band swap by "#" and the CSS.escape of its id, looks for another.
 func htmxSplits(ownID id: ID) -> Bool {

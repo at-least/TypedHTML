@@ -248,7 +248,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     any other: `true` for the id `a,body` replaced the page's body. So beside an id that holds a comma, or whitespace
     past ASCII, which htmx trims, the swap names the element as `.id` does, `outerHTML:#a\00002cbody` for `true`, which
     does the same to that element alone. In the `attributes:` of an element with no `hx:` the value is the page's own
-    text, and is refused beside such an id with the value to write.
+    text, and is refused beside such an id with the value to write, in the style that stands there.
 
     **`sync:` and `params:`** (`Sources/AttributeRules/HtmxLists.swift`). `hx-sync` is split at each `:` and its first
     two pieces are the selector and the strategy, so its selector holds none, but an id's, written as an escape.
@@ -1170,8 +1170,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     An out-of-band swap by a refused selector is `none::not(*)`, for which htmx logs `htmx:oobErrorNoTarget`: at an
     element that it finds, `none` too takes out the page's own `hx-preserve`d elements of the ids that the swapped one
     holds; with no attribute the element would go into the reply's own swap, and `none` alone looks for the element's
-    own id, which may be blank (27). A `.css` that names one id, and an id that holds a space, are written though
-    refused, as htmx finds the element that they name. `HxRefusedSelectorTests` holds it.
+    own id, which may be blank (27). So is one that `attributes:` or `dataset:` refuses, or gives beside a blank id,
+    where `hx:` gives none. A `.css` that names one id, and an id that holds a space, are written though refused, as
+    htmx finds the element that they name. `HxRefusedSelectorTests` holds it.
 
     **A part that holds itself more than once ends too.** The cap bounds how deep the parts stand and not how many: a
     part holding two of itself has some 2^128 of itself down to the cap, and data makes one, a tree of replies whose

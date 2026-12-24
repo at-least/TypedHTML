@@ -63,7 +63,7 @@ public struct SVG: Phrasing, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "SVG", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "SVG", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -296,7 +296,7 @@ public struct G: SVGContent, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "G", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "G", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -442,7 +442,7 @@ public struct Defs: SVGContent, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Defs", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Defs", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -666,7 +666,7 @@ public struct Path: SVGContent, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Path", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Path", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -811,7 +811,7 @@ public struct Circle: SVGContent, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Circle", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Circle", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -974,7 +974,7 @@ public struct Ellipse: SVGContent, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Ellipse", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Ellipse", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -1147,7 +1147,7 @@ public struct Rect: SVGContent, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Rect", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Rect", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -1332,7 +1332,7 @@ public struct Line: SVGContent, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Line", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Line", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -1571,7 +1571,7 @@ public struct Polyline: SVGContent, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Polyline", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Polyline", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -1714,7 +1714,7 @@ public struct Polygon: SVGContent, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Polygon", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Polygon", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -1861,7 +1861,7 @@ public struct Use: SVGContent, WalkedNode {
   ) {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
-    let untyped = checkUntyped(attributes, dataset: dataset, element: "Use", id: id, into: &found)
+    let untyped = checkUntyped(attributes, dataset: dataset, element: "Use", id: id, hx: nil, into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)

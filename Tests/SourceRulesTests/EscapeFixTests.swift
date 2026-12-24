@@ -50,17 +50,21 @@ private func title(ofCSS css: String) throws -> String {
   }
 }
 
-/// The same of a swap out of band that a page writes in `attributes:`.
-@Test func theEscapeOfAnOutOfBandSwapsMessageIsSwiftSourceOfTheIDItNames() throws {
+/// The same of a swap out of band that a page writes in `attributes:`, which `Hx` writes alike.
+@Test(arguments: [("true", HxSwapOOB.replace), ("beforeend", .byID(.beforeend))])
+func theEscapeOfAnOutOfBandSwapsMessageIsSwiftSourceOfTheIDItNames(
+  given: String, swap: HxSwapOOB
+) throws {
   let circle = { (value: String) in
     Circle(r: 1, id: "a,b", attributes: [Attribute(name: "hx-swap-oob", value: value)])
   }
-  let message = try #require(circle("true").check().map(\.withValue).first)
+  let message = try #require(circle(given).check().map(\.withValue).first)
   let example = try #require(
-    message.firstMatch(of: /value: (#".*?"#) for the id "([^"]*)"/), "\(message)")
+    message.firstMatch(of: /value: (#".*?"#) for (.*) and the id "([^"]*)"/), "\(message)")
   let value = try #require(lex(String(example.1)).first).literalSegments().map(\.text).joined()
-  #expect(example.2 == "a,b")
+  #expect(example.2 == given)
+  #expect(example.3 == "a,b")
   #expect(circle(value).check() == [])
-  let hx = Div(id: "a,b", hx: Hx(swapOOB: .replace), children: []).render().html
+  let hx = Div(id: "a,b", hx: Hx(swapOOB: swap), children: []).render().html
   #expect(hx == "<div id=\"a,b\" hx-swap-oob=\"\(value)\"></div>")
 }
