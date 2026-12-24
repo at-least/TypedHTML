@@ -1030,14 +1030,14 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     it was given and escaped, which cannot end a tag or an element, a `noscript` whose content the parser reads as raw
     text included (12): an id holding a space, a blank title, `nan` in SVG. What could break the markup, or would do what the refusal is there to stop, is not stored: an attribute that
     `attributes:` or `dataset:` refuses (a name that could end the tag, one a parameter writes, one whose value runs as
-    script or is a document, one given twice); a URL of the scheme `javascript`, for which `about:invalid` is stored, or nothing for a `Base` (67); a script's or style's source that would end its element or a `noscript` around it (29), stored
+    script or is a document, one given twice); a URL of the scheme `javascript`, for which `about:invalid` is stored, or nothing for a `Base` and `false` for a `pushURL:` (67); a script's or style's source that would end its element or a `noscript` around it (29), stored
     empty; an htmx timing
     refused (negative, part of a millisecond, past a browser timer's 24.8 days), which htmx would misread or a browser wrap; an `HxSwap`'s `scroll:` or `show:` whose selector is blank or holds a space, at which htmx splits `hx-swap`; an
     `HxTrigger` refused whole, as `every 0s` polls with no gap, and what follows a custom event's `[`, or a selector that
     htmx ends early (27), may be a filter, which htmx runs as script; and an element's children when it holds 128 levels (31's cap), so freeing a tree, which recurses,
     fits a 128 KB thread whatever the data its elements nest by, though not where a site's parts hold one another (31). A
-    tree 1,000 deep keeps its top 104 levels, the rest cut where each 128 ended. Its children are the field of a whole content category, by which a tree of any depth nests: a `Video`'s
-    `fallback` and a `Ruby`'s `base` as much as a `Div`'s `children`. Its other fields (a `caption`, a `summary`) are
+    tree 1,000 deep keeps its top 104 levels, the rest cut where each 128 ended. An element's children are the field of a whole content category, by which a tree of any depth nests: a `Video`'s
+    `fallback` and a `Ruby`'s `base` as much as a `Div`'s `children`. The element's other fields (a `caption`, a `summary`) are
     kept, as a required one cannot be left out, and their levels still count, so the element around it is cut in
     turn: counted as one level, a chain of `Figure`s through their captions had no bound. Past the cap the render enters no part's content, which ends a part
     that contains itself.

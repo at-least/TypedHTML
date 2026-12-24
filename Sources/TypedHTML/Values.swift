@@ -432,8 +432,8 @@ public struct FormName: Hashable, Sendable, ExpressibleByStringInterpolation {
 }
 
 /// A URL whose scheme a browser reads as `javascript` is refused by the element that takes it, and `about:invalid` is
-/// written in its place, or no `href` for a `Base` (decision 67). Any other scheme is the site's to judge, before it
-/// makes the value.
+/// written in its place, but for a `Base`, which is written with no `href`, and a `pushURL:`, which is written as
+/// `false` (decision 67). Any other scheme is the site's to judge, before it makes the value.
 public struct URLValue: Hashable, Sendable, ExpressibleByStringLiteral {
   /// What is written.
   let value: String

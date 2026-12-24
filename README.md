@@ -83,7 +83,8 @@ URL (`data`, `ping`, `xlink:href`), or through `Raw` and `InlineScript`, which a
 sees only with `@_spi(Raw) import TypedHTML`.
 
 A `URLValue` of the scheme `javascript:`, which a browser runs as script, is refused where an element takes it, and
-`about:invalid` is written in its place, or no `href` for a `Base`. Every other scheme is the site's to judge: a page that links to an address from
+`about:invalid` is written in its place, but for a `Base`, which is written with no `href`, and a `pushURL:`, which is
+written as `false`. Every other scheme is the site's to judge: a page that links to an address from
 its data lets pass the schemes it means (`https:`, `http:`, `mailto:`) before it makes the `URLValue`, and there writes
 something else for the rest, such as the address as text. A `Script`'s `src:` runs whatever address it is given, so it is
 never one from data.
@@ -152,8 +153,8 @@ It refuses three or more siblings of one shape too, which one part mapped over a
 with the first part it finds in the target or the modules it depends on, `(see <file>:<line>)`. It refuses a type or
 protocol of the site's own declared `Flow`, `Phrasing`, `TableCell` or another of TypedHTML's node protocols directly,
 whose content the page check cannot see (a `FlowPart`, `PhrasingPart` or a function returning the elements gives it),
-and a literal `check()` would refuse: an element's `id:` or `class:` item empty or holding whitespace, an
-`Attribute` name TypedHTML refuses (`aria-label`, `hx-get`, `onclick`), a `DataAttribute` name written with `data-`. A
+and a literal `check()` would refuse: an element's `id:` or `class:` item empty or holding whitespace, a `javascript:`
+URL, an `Attribute` name TypedHTML refuses (`aria-label`, `hx-get`, `onclick`), a `DataAttribute` name written with `data-`. A
 name the site declares itself (its own `Node` or `Attribute`) is its own, unless written `TypedHTML.<name>`. A
 `typedhtml-lint.txt` beside the package's `Package.swift` takes `--exclude <path>=<reason>`, a line per file left out.
 `swift run typedhtml-lint --counts <path>...` prints each body's count. The plugin also refuses a target that does not
