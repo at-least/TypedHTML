@@ -1314,6 +1314,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
       property (`page.tone = .init(…)`) or to `self` in an init of `Class`, or by a closure to a call other than `map`,
       `flatMap` and `compactMap`; one followed by `as Class`; and one in a condition, a key or a searched list, where it
       is taken back though the type there be `Class`.
+    - The second variable of one declaration (`let one: Class = "card", other: Class = "wide"`), as only a reader of
+      Swift's whole grammar tells that comma from the others.
     - An `.init` below a condition that has a line break between `os` and its parenthesis and ends in an uppercase word,
       as `(Linux) || DEBUG` on a line of its own.
 

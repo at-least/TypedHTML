@@ -156,6 +156,9 @@ package struct ClassReader {
     private var value: Stretch?
     private var pattern: Stretch?
     private var head: Stretch?
+    /// The `value` that `head` stands in, as in `let tone: Class = if on, let kind = other { "card" }`: a comma or a
+    /// binding of the head ends or replaces `value`, and the body the head opens gives it again.
+    private var valueAroundHead: Stretch?
 
     init(reader: ClassReader, tokens: [Token]) {
       self.reader = reader
@@ -296,6 +299,7 @@ package struct ClassReader {
         value = Stretch(depth: depth, start: index)
       case "if", "guard", "while", "switch", "for", "catch":
         head = Stretch(depth: depth, start: index)
+        valueAroundHead = value
       case "Class"
       where reader.isClass(type("Class", at: index)) && code(index + 1) == "."
         && code(index + 2) == "init":
@@ -380,8 +384,8 @@ package struct ClassReader {
     }
 
     private mutating func body(at index: Int) -> Place {
-      if let start = head?.start, head?.depth == depth {
-        if let after = value?.start, after > start, value?.depth == depth { value = nil }
+      if head?.depth == depth {
+        value = valueAroundHead
         head = nil
         return declarations.shapes[index].map { Place(shape: $0, origin: depth + 1) } ?? current
       }
