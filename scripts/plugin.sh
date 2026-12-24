@@ -14,7 +14,8 @@
 # Decision 47: a snippet, which SwiftPM makes a target of and no manifest declares, is not told as one the reader missed
 # (Tests/testdata/PluginSnippets).
 # The tool itself builds without TypedHTML, refuses a file it reads that is missing or a folder at its path, and follows
-# links; the plugin leaves a config that is a folder (Tests/testdata/PluginFolder) to the tool.
+# links; the plugin leaves a config that is a folder (Tests/testdata/PluginFolder) to the tool, and stops at a list of its
+# own that it cannot read.
 set -euo pipefail
 (($# == 0)) || {
   echo "plugin: unknown argument \"$1\"; usage: scripts/plugin.sh" >&2; exit 2
@@ -207,6 +208,34 @@ grep -qF "$ran" <<<"$said" && {
   echo "plugin: a build of Styled with nothing changed ran typedhtml-lint again: an input of its command is written at each build" >&2
   exit 1
 }
+# The plugin writes that list anew where it holds something else, bytes that are no UTF-8 too, and stops where it is there
+# and cannot be read, before the tool is run on it.
+list=$(find .build/plugin-fixture -path '*/Styled/*' -name parts-from.txt)
+[[ -f $list ]] || {
+  echo "plugin: not one parts-from.txt of the target Styled is under .build/plugin-fixture, but \"$list\": look at where Plugins/TypedHTMLLint writes it" >&2
+  exit 1
+}
+trap 'rm -rf "$odd" "$list"' EXIT
+cp "$list" "$odd/list"
+printf '\377\n' >"$list"
+styled "whole and its list of files no UTF-8" ""
+cmp "$list" "$odd/list" >&2 || {
+  echo "plugin: the plugin left a parts-from.txt that is no UTF-8 as it was: compare its bytes in Plugins/TypedHTMLLint" >&2
+  exit 1
+}
+unread=", and a list that cannot be read stopped the plugin"
+if ((EUID == 0)); then
+  unread="; not run: a list that cannot be read, as root reads every file"
+else
+  chmod 0 "$list"
+  build "$fixture" plugin-fixture Styled
+  if [[ $code == 0 || $said != *parts-from.txt* || $said == *"parts-from.txt: cannot be read"* ]]; then
+    log=$(kept "$said")
+    echo "plugin: the build of Styled exited $code with a parts-from.txt that cannot be read, where the plugin had to stop with the system's words that name it, before typedhtml-lint ran; its whole output is $log" >&2
+    echo "  look at how Plugins/TypedHTMLLint reads the file: with try, where it exists" >&2
+    exit 1
+  fi
+fi
 # In the scratch folder of another package, whose TypedHTML is this one's. The lint runs where its input is newer.
 snippets="Tests/testdata/PluginSnippets"
 touch "$snippets/Package.swift"
@@ -218,4 +247,4 @@ summary="$(grep -F "typedhtml-lint: 1 files, largest body" <<<"$said" || true)"
   echo "  look at the targets Plugins/TypedHTMLLint names in --uses-typedhtml and --reaches: a snippet is none of them" >&2
   exit 1
 }
-echo "plugin: the fixture's builds said each of the ${#want[@]} refusals wanted once and no other; Styled was refused with its stylesheet missing and without a rule, and built with it whole; the build of a package with a snippet told of no target missed"
+echo "plugin: the fixture's builds said each of the ${#want[@]} refusals wanted once and no other; Styled was refused with its stylesheet missing and without a rule, and built with it whole; the build of a package with a snippet told of no target missed; a list of files that is no UTF-8 was written anew$unread"

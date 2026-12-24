@@ -37,12 +37,14 @@ struct TypedHTMLLint: BuildToolPlugin {
     }
     // By file, as the manifest may leave files of a module's folder out. In a file of its own, as the paths of all a
     // site depends on may be more than a command line holds, and SwiftPM prints the command of a run that refuses.
-    // Written only where it changes, as an input written anew runs the command again.
+    // Written only where it changes, as an input written anew runs the command again. One that is there and cannot be
+    // read stops the plugin with the system's words; its bytes are compared, as what is no UTF-8 is to be written anew.
     let partFiles = dependencies.flatMap { $0.sourceFiles(withSuffix: "swift").map(\.url) }
     let parts = context.pluginWorkDirectoryURL.appending(path: "parts-from.txt")
-    let listed = partFiles.map { $0.path + "\n" }.joined()
-    if (try? String(contentsOf: parts, encoding: .utf8)) != listed {
-      try listed.write(to: parts, atomically: true, encoding: .utf8)
+    let listed = Data(partFiles.map { $0.path + "\n" }.joined().utf8)
+    let isThere = FileManager.default.fileExists(atPath: parts.path)
+    if try !isThere || Data(contentsOf: parts) != listed {
+      try listed.write(to: parts, options: .atomic)
     }
     // Added up by statements: Swift 6.2 ends the build on one sum of these, as one that takes too long to type-check.
     var arguments = ["--manifest", manifest.path, "--target", target.name]
