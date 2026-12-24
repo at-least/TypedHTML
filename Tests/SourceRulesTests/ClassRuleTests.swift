@@ -149,12 +149,21 @@ func anUnstyledTargetsClassMadeOfATextNoReaderSeesIsRefused(call: String, named:
     ])
 }
 
-/// The text of each stands in the source: only a stylesheet tells a misspelt name, and `literalSegments()` gives a
-/// kit's lint the text of a literal in `"""`.
+/// A name in `"""` may stand in two parts, as cui-skip does here, and `literalSegments()` gives a kit's lint a segment
+/// for each line: the kit's own class would be found in neither.
 @Test(arguments: [
-  #"let name: Class = "text-secondry""#, #"let name: Class = "two words""#,
+  "let name: Class = \"\"\"\n  cu\\\n  i-skip\n  \"\"\"",
   "let name: Class = \"\"\"\n  card\n  \"\"\"",
 ])
+func anUnstyledTargetsClassInALiteralOfSeveralLinesIsRefused(source: String) throws {
+  #expect(
+    try run(page + source + "\n", config: "--unstyled Site: none\n").findings == [
+      #"/p/Site/Page.swift:4: error: Class: a literal in """ may carry a name over the end of a line, so its name is not read: write it on one line, as "card""#
+    ])
+}
+
+/// Whether a name is misspelt only a stylesheet can say, and a target of this line has none.
+@Test(arguments: [#"let name: Class = "text-secondry""#, #"let name: Class = "two words""#])
 func anUnstyledTargetsClassWhoseTextIsALiteralPasses(source: String) throws {
   let result = try run(page + source + "\n", config: "--unstyled Site: none\n")
   #expect(result.findings == [])
@@ -539,7 +548,7 @@ func aTypeIsReadAsWhoseItIsWritten(source: String) {
 @Test(arguments: [
   (
     "let name: Class = \"\"\"\n  card\n  \"\"\"",
-    #"Class: a literal in """ is not held to the stylesheet: write it on one line, as "card""#
+    #"Class: a literal in """ may carry a name over the end of a line, so its name is not read: write it on one line, as "card""#
   ),
   (
     "let name = Class(stringLiteral: \"\\(size)\")",

@@ -1215,14 +1215,15 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     with the compiler's syntax tree of that server's two page targets, it found each of their 350 class literals and no
     other string.
 
-    **A class made of any text is refused in an `--unstyled` target too**: one made under a literal protocol's label
-    (`Class(stringLiteral:)`, 50), and `Class.init` passed as a function. `--unstyled` says that no stylesheet defines
-    the target's classes, and not that one may be a text put together or chosen at run time, which no lint can read in
-    the source: a kit's lint that refuses the kit's own classes in a site's sources finds them there or nowhere. This
-    rule lets every other class of such a target pass, a misspelt or an invalid name too. A literal in `"""` is refused
-    under `--stylesheet` alone, as this rule does not read its name: its text stands in the source, where
-    `Token.literalSegments` gives it to a kit's lint, a segment for each line, so a name that a `\` at a line's end
-    carries over to the next is in two.
+    **A class whose name is not read is refused in an `--unstyled` target too**: one made under a literal protocol's
+    label (`Class(stringLiteral:)`, 50), and `Class.init` passed as a function. `--unstyled` says that no stylesheet
+    defines the target's classes, and not that one may be a text put together or chosen at run time, which no lint can
+    read in the source: a kit's lint that refuses the kit's own classes in a site's sources finds them there or nowhere.
+    A literal in `"""` is refused with either line too: a `\` at a line's end carries a name over to the next line,
+    where `Token.literalSegments` gives a kit's lint a segment for each line, so that one looking for `cui-skip` is
+    given `cu` and `i-skip`. This rule lets every other class of such a target pass: a misspelt name, which only a
+    stylesheet tells, and an invalid one, which the lint's rule on literals still refuses as an item of an element's
+    `class:`.
 
     **The stylesheet is an input of the plugin's command**, so one built anew, or one that lost a rule, runs the lint
     again with no source changed (`scripts/plugin.sh`). The plugin does not build it: what does is the project's own (npm,
