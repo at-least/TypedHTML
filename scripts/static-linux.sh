@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
-# Decision 34. Builds the library as a site deploys it, static on musl, for both processors. A Swift SDK builds only
-# with the compiler of its own release, so the SDK is the one of the swift on PATH: where it is not installed, swift.org
-# is asked for its version and checksum, and it is installed for the user, some 290 MB to download.
+# Decision 34. Compiles the library for musl with the Static Linux SDK, for both processors, for a site that deploys a
+# static binary, as most need not. It is a debug build, which is no binary to deploy: what the compiler refuses under
+# that SDK it refuses in either configuration. A Swift SDK builds only with the compiler of its own release, so the SDK
+# is the one of the swift on PATH: where it is not installed, swift.org is asked for its version and checksum, and it is
+# installed for the user, some 290 MB to download.
 set -euo pipefail
 (($# == 0)) || {
   echo "static-linux: unknown argument \"$1\"; usage: scripts/static-linux.sh" >&2; exit 2

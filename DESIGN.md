@@ -404,7 +404,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     inside a new pthread, a `DispatchQueue.global()` block and a `Task.detached`): in the `swift:6.4.2` image, glibc,
     all four 8,388,608 bytes, glibc's default being `ulimit -s` (8,192 KB there); built with the Static Linux SDK 0.1.0
     (musl 1.2.5) and run in `alpine:3` and `ubuntu:24.04`, a new attribute 131,072 and each thread 133,736: **128 KB,
-    the smallest**, and what a deployed site's handlers run on. A site raises it at link time, `swift build -Xlinker
+    the smallest** a site may run on, so the cap below and the frame budgets above are set by it. A site has it where it
+    deploys by that SDK, as it may and most need not. Such a site raises it at link time, `swift build -Xlinker
     -z -Xlinker stack-size=1048576` (or `linkerSettings: [.unsafeFlags(["-Xlinker", "-z", "-Xlinker",
     "stack-size=1048576"])]` in its executable), which musl reads as the default of every new thread: each form seen
     giving all three 1,051,240 bytes. `StackTests` runs its pages on a thread made with 128 KB, so the claim holds in
@@ -528,7 +529,10 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
 34. **Linux is proven by the gate, on Linux.** The gate's steps run there as they do on macOS: the build, the body
     sizes, the whole suite and the lint plugin, under glibc. Two more steps are Linux's alone: `link` (13), and
     `static-linux`, whose `scripts/static-linux.sh` builds the library for `x86_64` and `aarch64` with the Static Linux
-    SDK (the binary a site deploys), into `.build/static-linux`, apart from the build the tests run. An SDK builds only
+    SDK, into `.build/static-linux`, apart from the build the tests run. A site may deploy a static binary and most need
+    not: the step is for those that do. It builds debug: the library has no condition on the configuration, so release
+    would add the optimizer's own faults alone, and it took 74 and 100 s where debug took 15 and 20 (both processors,
+    from nothing, on a loaded machine of 24 cores, 2026-12-24). An SDK builds only
     with the compiler of its own release, so the script takes the SDK of the `swift` it finds, not of a release it
     names, which would fail once GitHub's machine has a newer one. Before, a step on the Mac did all this, with a
     swift.org toolchain beside Xcode's and the suite in Docker's `swift` image. GitHub's Mac has neither, and its Linux

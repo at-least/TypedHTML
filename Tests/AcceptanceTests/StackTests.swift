@@ -4,9 +4,10 @@ import Testing
 import TypedHTML
 
 // Decision 31. Each test makes its thread with the stack it names: a test's own thread has 512 KB on macOS and 8 MB
-// under glibc, not musl's 128 KB a site deploys with.
+// under glibc, not musl's 128 KB.
 
-/// musl's default thread stack (musl 1.2.5 of the Static Linux SDK 0.1.0, decision 31).
+/// musl's default thread stack (musl 1.2.5 of the Static Linux SDK 0.1.0, decision 31): the smallest a site may run on,
+/// as one that deploys by that SDK does, and so what the nesting cap and the frame budgets are set by.
 let muslThreadStack = 131_072
 
 /// A thread cannot be stopped from outside, so one that has not ended runs on beside the other tests until the run ends.

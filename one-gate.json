@@ -84,7 +84,7 @@
         },
         {
           "step": "static-linux",
-          "why": "it is what a site deploys, and the tests above run under glibc (decision 34)",
+          "why": "a site may deploy a binary static on musl, as most need not, and the tests above run under glibc (decision 34)",
           "run": ["scripts/static-linux.sh"],
           "only-on": "linux",
           "says": "static-linux: ",
