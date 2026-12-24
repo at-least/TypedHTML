@@ -167,6 +167,22 @@ private let table: [(first: HxSwapStyle, seconds: String)] = [
   #expect(two.check() == [])
 }
 
+/// Of an id that holds a comma, which the swap then names in its value.
+@Test func theSwapsOfAnIDThatHtmxWouldSplitAreJudgedToo() {
+  let id: ID = "a,b"
+  let reply = [
+    template(swapped(.byID(.beforeend), id: id, line: 1)),
+    template(swapped(.replace, id: id, line: 2)),
+    template(swapped(.byID(.beforeend), id: id, line: 3)),
+  ]
+  #expect(reply.check().map(\.line) == [2])
+  let deleted = [
+    template(swapped(.byID(.delete), id: id, line: 1)),
+    template(swapped(.replace, id: id, line: 2)),
+  ]
+  #expect(deleted.check().map(\.line) == [2])
+}
+
 /// An element with no `hx:` is swapped by the attribute (hx-swap-oob.html's svg circle).
 @Test func aSwapInAttributesIsJudgedToo() {
   let reply = (1...2).map { line in

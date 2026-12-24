@@ -128,8 +128,9 @@ public struct Hx: Sendable {
     )
   }
 
-  func render<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
-    storage.render(into: &writer)
+  /// `ownID` is that of the element that takes this `Hx`.
+  func render<Writer: AttributeWriter & ~Copyable>(ownID: ID?, into writer: inout Writer) {
+    storage.render(ownID: ownID, into: &writer)
   }
 
   /// Decision 31.
@@ -228,7 +229,7 @@ public struct Hx: Sendable {
         refused: self.refused + refused)
     }
 
-    func render<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
+    func render<Writer: AttributeWriter & ~Copyable>(ownID: ID?, into writer: inout Writer) {
       request?.render(into: &writer)
       writer.attribute(HxAttribute.target.name, target?.text)
       writer.namedIDs(HxAttribute.target.name, target.map { $0.ids } ?? [])
@@ -253,7 +254,7 @@ public struct Hx: Sendable {
       writer.attribute(HxAttribute.headers.name, headers.isEmpty ? nil : json(headers))
       writer.attribute(HxAttribute.sync.name, sync?.text)
       writer.namedIDs(HxAttribute.sync.name, sync.map { $0.element.ids } ?? [])
-      writer.attribute(HxAttribute.swapOOB.name, swapOOB?.text)
+      writer.attribute(HxAttribute.swapOOB.name, swapOOB?.text(ownID: ownID))
       writer.attribute(HxAttribute.disinherit.name, disinherit?.text)
     }
 
@@ -934,12 +935,21 @@ public enum HxSwapOOB: Sendable {
   /// Swaps this element's children (itself for `.outerHTML`), by the style, at every element the selector matches.
   case bySelector(HxSwapStyle, CSSSelector)
 
-  var text: String {
+  /// htmx finds the element of a swap by its own id by "#" and the CSS.escape of that id, which is no selector of a blank
+  /// one and is split at a comma: there the element is named as an `HxSelector` names it.
+  func text(ownID: ID?) -> String {
     switch self {
-    case .replace: "true"
-    case .byID(let style): style.rawValue
+    case .replace: textByID(.outerHTML, ownID) ?? "true"
+    case .byID(let style): textByID(style, ownID) ?? style.rawValue
     case .bySelector(let style, let selector): style.rawValue + ":" + markedForHtmx(selector.value)
     }
+  }
+
+  private func textByID(_ style: HxSwapStyle, _ id: ID?) -> String? {
+    guard let id else { return nil }
+    // Decision 53: a refused id.
+    if id.value.isEmpty { return swapsNothing }
+    return htmxSplits(ownID: id) ? "\(style.rawValue):#\(cssIdentifier(id.value))" : nil
   }
 
   /// As the site wrote it, when it names the element by this element's id.
@@ -967,6 +977,15 @@ public enum HxSwapOOB: Sendable {
     case .replace, .byID: break
     }
   }
+}
+
+/// Decision 53: a refused swap out of band. The style alone would have htmx look for the element's own id, and end the swap of
+/// the whole reply where that is blank; with no attribute the element would go into the reply's own swap.
+private let swapsNothing = "none:html"
+
+/// Whether htmx, which finds the element of an out-of-band swap by "#" and the CSS.escape of its id, looks for another.
+func htmxSplits(ownID id: ID) -> Bool {
+  id.value.unicodeScalars.contains { $0 == "," || isHtmxSpace($0) }
 }
 
 /// hx-disinherit.html: `*` or the attributes this element's descendants do not inherit (decision 49).

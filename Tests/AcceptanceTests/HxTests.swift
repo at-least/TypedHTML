@@ -702,6 +702,35 @@ func aTimingPastAnInt64OfSecondsIsRefused(duration: Duration, rest: String) {
       == #"<div hx-swap-oob="beforeend:#table tbody"></div>"#)
 }
 
+/// htmx looks for the element by "#" and the CSS.escape of its id, splits that at each comma and takes the whitespace off
+/// its end, so `true` for the id "a,body" replaced the body.
+@Test(arguments: [
+  ("a,body", #"a\00002cbody"#), ("1,2", #"\000031\00002c2"#),
+  ("a\u{A0}", #"a\0000a0"#),
+])
+func anOutOfBandSwapByAnIDThatHtmxWouldSplitNamesTheElement(id: String, written: String) {
+  for (swap, style) in [
+    (HxSwapOOB.replace, "outerHTML"), (.byID(.innerHTML), "innerHTML"),
+    (.byID(.textContent), "textContent"), (.byID(.beforeend), "beforeend"),
+    (.byID(.delete), "delete"), (.byID(.noSwap), "none"),
+  ] {
+    let div = Div(id: "\(id)", hx: Hx(swapOOB: swap), children: [])
+    #expect(div.check() == [])
+    #expect(
+      div.render().html == "<div id=\"\(id)\" hx-swap-oob=\"\(style):#\(written)\"></div>")
+  }
+}
+
+/// "#" is no selector, at which htmx's swap ends and leaves out the rest of the reply, whatever the style.
+@Test func anOutOfBandSwapByABlankIDSwapsNothing() {
+  let blank = ""
+  for swap in [HxSwapOOB.replace, .byID(.innerHTML), .byID(.noSwap)] {
+    let div = Div(id: "\(blank)", hx: Hx(swapOOB: swap), children: [])
+    #expect(div.check().count == 1)
+    #expect(div.render().html == #"<div id="" hx-swap-oob="none:html"></div>"#)
+  }
+}
+
 @Test func anOutOfBandSwapByItsOwnIDWithNoIDIsRefused() {
   let line = #line + 1
   let div = Tbody(hx: Hx(swapOOB: .replace), rows: [])
@@ -771,6 +800,25 @@ func aTimingPastAnInt64OfSecondsIsRefused(duration: Duration, rest: String) {
   #expect(
     Col(attributes: [Attribute(name: "hx-swap-oob", value: "true")]).render().html
       == #"<col hx-swap-oob="true">"#)
+}
+
+/// The value is the site's own text there, so the site names the element in it, as the message shows.
+@Test func anOutOfBandSwapInAttributesByAnIDThatHtmxWouldSplitIsRefused() {
+  let circle = { (id: String, value: String) in
+    Circle(
+      r: 1, id: "\(id)", attributes: [Attribute(name: "hx-swap-oob", value: value)],
+      fileID: "Pages/Jobs.swift", line: 42)
+  }
+  for id in ["a,b", "a\u{A0}"] {
+    let refused = circle(id, "true")
+    #expect(
+      refused.check().map(\.withValue) == [
+        ##"Pages/Jobs.swift:42: circle#\##(id): Circle's id "\##(id)" holds a comma, at which htmx splits what it finds the element of hx-swap-oob by, or whitespace, which it takes off its end: name the element in the attribute's value with CSS's escape, as in value: #"outerHTML:#a\00002cb"# for the id "a,b""##
+      ])
+    #expect(refused.render().html == "<circle r=\"1\" id=\"\(id)\"/>")
+  }
+  #expect(circle("a,b", #"outerHTML:#a\00002cb"#).check() == [])
+  #expect(circle("ab", "true").check() == [])
 }
 
 @Test func anOutOfBandSelectorOfWhitespaceIsRefused() {

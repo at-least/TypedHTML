@@ -85,7 +85,7 @@ public struct DataAttribute: Sendable {
 /// Decision 28. What it refuses is left out of what it returns, so the render writes no attribute the element refused
 /// (53).
 func checkUntyped(
-  _ attributes: [Attribute], dataset: [DataAttribute], element: StaticString,
+  _ attributes: [Attribute], dataset: [DataAttribute], element: StaticString, id: ID?,
   into found: inout Refusals
 ) -> (attributes: [Attribute], dataset: [DataAttribute]) {
   var names: Set<ByteText> = []
@@ -101,6 +101,15 @@ func checkUntyped(
       name, value: attribute.value, element: element.description)
     {
       refusals.refuse(refusal)
+    }
+    if let id, name.hasBytes(of: swapOOBName),
+      attribute.value?.utf8.contains(UInt8(ascii: ":")) != true,
+      htmxSplits(ownID: id)
+    {
+      refusals.refuse(
+        "\(element)'s id", .quoted(id.value),
+        ##" holds a comma, at which htmx splits what it finds the element of hx-swap-oob by, or whitespace, which it takes off its end: name the element in the attribute's value with CSS's escape, as in value: #"outerHTML:#a\00002cb"# for the id "a,b""##
+      )
     }
     if refusals.list.isEmpty { kept.append(attribute) }
     found.add(refusals.list)

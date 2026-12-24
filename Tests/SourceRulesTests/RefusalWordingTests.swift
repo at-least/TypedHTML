@@ -90,6 +90,12 @@ private let heldElsewhere: [String: (file: String, test: String)] = [
     (
       "Tests/AcceptanceTests/HxTests.swift", "aSelectorOfASwapStartingWithAnHtmxKeywordIsRefused"
     ),
+  // No element of the page is swapped by an attribute of `attributes:`.
+  " holds a comma, at which htmx splits what it finds the element of hx-swap-oob by, or whitespace, which it takes off its end: name the element in the attribute's value with CSS's escape, as in value: #\"outerHTML:#a\\00002cb\"# for the id \"a,b\"":
+    (
+      "Tests/AcceptanceTests/HxTests.swift",
+      "anOutOfBandSwapInAttributesByAnIDThatHtmxWouldSplitIsRefused"
+    ),
   // The page's swap by a selector names one id.
   "Hx swapOOB: .bySelector's selector": (
     "Tests/AcceptanceTests/HxSelectorListTests.swift",

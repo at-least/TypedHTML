@@ -124,7 +124,7 @@ struct SVGEmitter {
     out += "    var found = Refusals(site)\n"
     if element.shared.contains(.attributes) {
       out +=
-        "    let untyped = checkUntyped(attributes, dataset: dataset, element: \"\(name)\", into: &found)\n"
+        "    let untyped = checkUntyped(attributes, dataset: dataset, element: \"\(name)\", id: id, into: &found)\n"
     }
     let shared = SVGShared.renderOrder.filter(element.shared.contains)
     var checks = shared.compactMap(\.tokenCheck)

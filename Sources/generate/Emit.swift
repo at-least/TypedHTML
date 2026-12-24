@@ -197,7 +197,7 @@ struct Emitter {
     }
     out += "    writer.keyword(\"role\", role)\n"
     out += "    aria?.render(into: &writer)\n"
-    out += "    hx?.render(into: &writer)\n"
+    out += "    hx?.render(ownID: id, into: &writer)\n"
     out += "    for attribute in dataset {\n      attribute.render(into: &writer)\n    }\n"
     out += "    for attribute in attributes {\n      attribute.render(into: &writer)\n    }\n"
     out += "  }\n}\n"
@@ -278,7 +278,7 @@ struct Emitter {
     out += "    let site = CallSite(fileID: fileID, line: line)\n"
     out += "    var found = Refusals(site)\n"
     out +=
-      "    let untyped = checkUntyped(attributes, dataset: dataset, element: \"\(typeName)\", into: &found)\n"
+      "    let untyped = checkUntyped(attributes, dataset: dataset, element: \"\(typeName)\", id: id, into: &found)\n"
     for attribute in element.attributes + globals {
       if let check = valueCheck(attribute, of: element.name, typeName: typeName) {
         out += "    \(check)\n"

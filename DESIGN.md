@@ -241,13 +241,19 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     list `.this` is refused, a word only as the whole value, and in `from:`, where it is none: a trigger listens on its
     own element with no `from:`. A `.css` that starts with a word of htmx's (`htmxKeywords`) is refused with the case
     that says it, or told to leave the word out, and so is a selector of `scroll:`, `show:` or `.bySelector`, where htmx
-    looks for its words too. `body` is taken: it is the same element to htmx and to CSS. `sync:`: `hx-sync` is split at each `:` and its first two pieces are the
-    selector and the strategy, so its selector holds none, but an id's, written as an escape. `params:`: `hx-params` is
-    split at each comma and each piece trimmed, so a name holds no comma and no whitespace at its ends and is not blank;
-    and the whole value is first compared with `*`, `none`, `unset` and a beginning `not `, so `.only` is not one of the
-    first three alone and does not begin with the fourth. In `.not`, and beside another name in `.only`, htmx reads
-    those as names, and they are taken. Each list that is refused is written as `none` (53): `not a,b` sends the
-    parameter `a,b`, `x,password` the second too, and an empty `hx-params` every one.
+    looks for its words too. `body` is taken: it is the same element to htmx and to CSS. An out-of-band swap by the
+    element's own id (49) is found by `#` and the `CSS.escape` of that id, a selector as any other: `true` for the id
+    `a,body` replaced the page's body. So beside an id that holds a comma, or whitespace past ASCII, which htmx trims,
+    the swap names the element as `.id` does, `outerHTML:#a\00002cbody` for `true`, which does the same to that element
+    alone, and `ReplySwaps` reads it as the swap by id that it is. Where the attribute is the page's own text, in the
+    `attributes:` of an element with no `hx:`, the init refuses it beside such an id with the value to write. `sync:`:
+    `hx-sync` is split at each `:` and its first two pieces are the selector and the strategy, so its selector holds
+    none, but an id's, written as an escape. `params:`: `hx-params` is split at each comma and each piece trimmed, so a
+    name holds no comma and no whitespace at its ends and is not blank; and the whole value is first compared with `*`,
+    `none`, `unset` and a beginning `not `, so `.only` is not one of the first three alone and does not begin with the
+    fourth. In `.not`, and beside another name in `.only`, htmx reads those as names, and they are taken. Each list that
+    is refused is written as `none` (53): `not a,b` sends the parameter `a,b`, `x,password` the second too, and an empty
+    `hx-params` every one.
     `unset` is what `getClosestAttributeValue` reads as no attribute, for each that is inherited. From a page's data it
     comes in `params:`, in `confirm:`, whose request would be sent unasked (refused, and written with a space after it,
     which is asked, 53), and in `pushURL:`, as an address relative to the page's (refused with `true` and `false`,
@@ -1026,9 +1032,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     it by name (38). Not checked against what the same `Hx` sets: hx-disinherit.html's third example disinherits what an
     ancestor set. `attributes:` refuses both names as it does every name `Hx` writes (28), but takes `hx-swap-oob` on an
     element with no `hx:` (an SVG element, `col`), which the page swaps out of band inside an `svg` in a `template`:
-    there it is an attribute TypedHTML does not type, its value text and its id unchecked as any `attributes:` value is,
-    and `dataset:` names `attributes:` for it. Not taken: `hx-inherit`, which only a page setting
-    `htmx.config.disableInheritance` reads, no site having needed it (38).
+    there it is an attribute TypedHTML does not type, its value text unchecked as any `attributes:` value is, but beside
+    an id that htmx would split (27), and `dataset:` names `attributes:` for it. Not taken: `hx-inherit`, which only a
+    page setting `htmx.config.disableInheritance` reads, no site having needed it (38).
 
     **Two swaps of one id in one reply** are refused by `check()` where one is lost, which htmx says nothing of: two
     parts of a page each hand out the same element, and the second replaces what the first wrote. `ReplySwaps` judges a

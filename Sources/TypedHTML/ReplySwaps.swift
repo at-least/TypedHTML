@@ -9,9 +9,9 @@ struct ReplySwaps: ~Copyable {
 
   /// The refusal of `element` where its swap loses an earlier one's or finds no element left.
   mutating func judge(_ element: CheckedElement) -> Broken? {
-    guard let id = element["id"], let swap = element[swapOOBName].flatMap(SwapEffect.init) else {
-      return nil
-    }
+    guard let id = element["id"], let value = element[swapOOBName],
+      let swap = SwapEffect(style(of: value, ownID: id))
+    else { return nil }
     let before = byID[id] ?? (written: nil, deleted: nil)
     if let deleted = before.deleted {
       return Broken(
@@ -32,6 +32,14 @@ struct ReplySwaps: ~Copyable {
 }
 
 let swapOOBName = HxAttribute.swapOOB.name.description
+
+/// The value of `hx-swap-oob` without the selector that names the element's own id (`HxSwapOOB.text(ownID:)`).
+private func style(of value: ByteText, ownID id: ByteText) -> ByteText {
+  let selector = ":#" + cssIdentifier(id.text)
+  return value.text.utf8.reversed().starts(with: selector.utf8.reversed())
+    ? ByteText(String(decoding: value.text.utf8.dropLast(selector.utf8.count), as: UTF8.self))
+    : value
+}
 
 /// What `swapWithStyle` does to the element that has the id.
 private enum SwapEffect {

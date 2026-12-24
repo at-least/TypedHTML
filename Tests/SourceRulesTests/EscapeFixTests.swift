@@ -49,3 +49,18 @@ private func title(ofCSS css: String) throws -> String {
     }
   }
 }
+
+/// The same of a swap out of band that a page writes in `attributes:`.
+@Test func theEscapeOfAnOutOfBandSwapsMessageIsSwiftSourceOfTheIDItNames() throws {
+  let circle = { (value: String) in
+    Circle(r: 1, id: "a,b", attributes: [Attribute(name: "hx-swap-oob", value: value)])
+  }
+  let message = try #require(circle("true").check().map(\.withValue).first)
+  let example = try #require(
+    message.firstMatch(of: /value: (#".*?"#) for the id "([^"]*)"/), "\(message)")
+  let value = try #require(lex(String(example.1)).first).literalSegments().map(\.text).joined()
+  #expect(example.2 == "a,b")
+  #expect(circle(value).check() == [])
+  let hx = Div(id: "a,b", hx: Hx(swapOOB: .replace), children: []).render().html
+  #expect(hx == "<div id=\"a,b\" hx-swap-oob=\"\(value)\"></div>")
+}
