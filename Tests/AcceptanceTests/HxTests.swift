@@ -953,7 +953,7 @@ func anOutOfBandSwapUnderANameWithACapitalSwapsNothing(name: StaticString) {
         "Div's attributes give hx-disinherit: pass it as hx: Hx(…)") == nil)
 }
 
-/// Only hx-swap-oob is taken on an element with no hx:.
+/// Only hx-swap-oob and hx-preserve are taken on an element with no hx:.
 @Test func disinheritOnAnElementWithoutHxIsRefused() {
   let line = #line + 1
   let div = Col(attributes: [Attribute(name: "hx-disinherit", value: "*")])
@@ -1165,7 +1165,6 @@ func preserveBesideAnIDThatIsANameInCSSIsWritten(id: String) {
   let given = Div(id: "a", attributes: untyped, children: [], line: 1)
   let data = Div(
     id: "a", dataset: [DataAttribute(name: "hx-preserve", value: "true")], children: [], line: 2)
-  let col = Col(attributes: untyped, line: 3)
   #expect(
     missingRefusal(
       given, line: 1, ending: ": Div's attributes give hx-preserve: pass it as hx: Hx(…)") == nil)
@@ -1173,10 +1172,39 @@ func preserveBesideAnIDThatIsANameInCSSIsWritten(id: String) {
     missingRefusal(
       data, line: 2,
       ending: "data-hx-preserve, which htmx reads as hx-preserve: pass it as hx: Hx(…)") == nil)
+}
+
+/// Decision 69: htmx's head-support extension keeps what a head holds by the attribute alone, with no id, and htmx keeps
+/// an SVG shape by its id.
+@Test func anElementWithoutHxIsKeptByTheAttribute() {
+  let kept = [Attribute(name: "hx-preserve", value: "true")]
+  let head = Head(
+    title: "Jobs",
+    children: [
+      Link(href: "/map.css", rel: "stylesheet", attributes: kept),
+      Script(src: "/map.js", attributes: kept), Style(attributes: kept, source: "p{margin:0}"),
+    ])
+  #expect(head.check() == [])
+  #expect(
+    head.render().html.hasSuffix(
+      #"<link href="/map.css" rel="stylesheet" hx-preserve="true"><script src="/map.js" hx-preserve="true"></script><style hx-preserve="true">p{margin:0}</style></head>"#
+    ), "\(head.render().html)")
+  let shapes = SVG(children: [Circle(r: 1, id: "pin", attributes: kept)])
+  #expect(shapes.check() == [])
+  #expect(shapes.render().html.contains(#"id="pin" hx-preserve="true""#))
+  #expect(Col(attributes: kept).render().html == #"<col hx-preserve="true">"#)
+}
+
+@Test func preserveInADatasetOfAnElementWithoutHxNamesAttributes() {
+  let line = #line + 1
+  let col = Col(dataset: [DataAttribute(name: "hx-preserve", value: "true")])
   #expect(
     missingRefusal(
-      col, line: 3,
-      ending: ": Col's attributes give hx-preserve, but Col takes no htmx attributes") == nil)
+      col, line: line,
+      ending:
+        #"Col's dataset gives data-hx-preserve, which htmx reads as hx-preserve: pass it as attributes: [Attribute(name: "hx-preserve", value: …)]"#
+    ) == nil)
+  #expect(!col.render().html.contains("hx-preserve"))
 }
 
 @Test func confirmingAnHxThatAlreadyAsksIsRefused() {

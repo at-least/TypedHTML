@@ -62,6 +62,8 @@ private func lowered(_ name: String, to fix: String) -> String {
   ("Col", "HX-Get", "Col's attributes give HX-Get, but Col takes no htmx attributes"),
   ("Div", "hx-Swap-OOB", "Div's attributes give hx-Swap-OOB: pass it as hx: Hx(…)"),
   ("Col", "hx-Swap-OOB", lowered("hx-Swap-OOB", to: "\"hx-swap-oob\"")),
+  ("Div", "HX-Preserve", "Div's attributes give HX-Preserve: pass it as hx: Hx(…)"),
+  ("Link", "HX-Preserve", lowered("HX-Preserve", to: "\"hx-preserve\"")),
   (
     "Div", "data-userId",
     "Div's attributes give data-userId: pass it as dataset: [DataAttribute(name:value:)], under a name of lowercase ASCII letters, digits, \"-\", \"_\" or \".\" after data-, which begins with no other data-"

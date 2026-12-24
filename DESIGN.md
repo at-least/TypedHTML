@@ -292,7 +292,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     per element: the parameter's label (`http-equiv` names `httpEquiv:`), the other type that takes it (`InlineScript`'s
     `src` names `Script(src:)`), or what writes it instead (`Video`'s `src` names `resource: .src(…)`); the generator
     stops at a refused name it has no fix for. On an element that takes no `aria:` or no `hx:`, a role, `aria-*` or htmx
-    name (in `dataset:` too; `hx-swap-oob` excepted, 49) is refused saying so, naming no parameter the element lacks: `Col's attributes give hx-get, but
+    name (in `dataset:` too; `hx-swap-oob` and `hx-preserve` excepted, 49, 69) is refused saying so, naming no parameter the element lacks: `Col's attributes give hx-get, but
     Col takes no htmx attributes`, and for role and `aria-*` the reason the generator writes per element, ARIA in HTML's
     for HTML's and the subset's for SVG's (30). An element that takes `aria:` and no `role:` (`Body`, 25) has `role` in its
     own row, whose fix is to leave it out. A name with a capital
@@ -1699,13 +1699,15 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     Outside the rule: a text the library or the site's source writes (an element's or a type's name), which is short;
     and the key of `vals:` and `headers:`, which the site's own `Dictionary` hashes before the library is given it, so a
     page makes no key of a text from its data.
-69. **An element that htmx keeps across a swap is `Hx(preserve: true)`, refused where htmx would lose it.** Where a reply
-    holds an element with `hx-preserve`, htmx leaves the page's element of that id where it is to stand, and the reply's
-    goes. A kit's part wrote the attribute through `attributes:`, where nothing said that with no id it does nothing.
-    It is a `Bool`, `false` writing nothing: htmx asks for the attribute alone, so `hx-preserve="false"` keeps the
-    element too. It is not inherited (hx-preserve.html), so `HxInherited` has no case of it. `attributes:` and `dataset:`
-    refuse the name by the table of the names `Hx` writes (28), and an element with no `hx:` has no way to write it: the
-    element around it is kept in its place. What follows is htmx 2.0.11's code, `handlePreservedElements` and
+69. **An element that htmx keeps across a swap is `Hx(preserve: true)`, refused where htmx would lose it.** Where a
+    reply holds an element with `hx-preserve`, htmx leaves the page's element of that id where it is to stand, and the
+    reply's goes. A kit's part wrote the attribute through `attributes:`, where nothing said that with no id it does
+    nothing. It is a `Bool`, `false` writing nothing: htmx asks for the attribute alone, so `hx-preserve="false"` keeps
+    the element too. It is not inherited (hx-preserve.html), so `HxInherited` has no case of it. `attributes:` and
+    `dataset:` refuse the name by the table of the names `Hx` writes (28). On an element with no `hx:` `attributes:`
+    takes it and `dataset:` names `attributes:`, as of `hx-swap-oob` (49): a `Link`, a `Script` or a `Style` in the head
+    is kept by htmx's head-support extension where the value is `true`, with no id, and an SVG shape by htmx and its id.
+    Its value and its id are not judged there. What follows is htmx 2.0.11's code, `handlePreservedElements` and
     `restorePreservedElements`, run in Chromium 156. The element's init refuses, as it alone sees the id and the `Hx`
     whole (49), a swap that a kit's part added (51) with it:
     - no `id:`, by which nothing is kept;

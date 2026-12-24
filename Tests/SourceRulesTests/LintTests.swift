@@ -670,6 +670,7 @@ func aForcedUnwrapCastOrTryIsRefused(expression: String, what: String) {
   "Path(attributes: [Attribute(name: \"tabindex\", value: \"0\")])",
   "Circle(r: 1, attributes: [Attribute(name: \"hx-swap-oob\", value: \"true\")])",
   "[Attribute(name: \"hx-swap-oob\", value: \"true\")]",
+  "Link(href: \"/map.css\", attributes: [Attribute(name: \"hx-preserve\", value: \"true\")])",
   "DataAttribute(name: \"plan\", value: \"pro\")",
   "Div(id: \"jobs\", class: [\"card\", \"wide\"])",
 ])
@@ -923,6 +924,10 @@ func aNameUnsafeIsNoMarker(expression: String) {
   (
     "Circle(r: 1, dataset: [DataAttribute(name: \"hx-swap-oob\", value: \"true\")])",
     "Circle's dataset gives data-hx-swap-oob, which htmx reads as hx-swap-oob: pass it as attributes: [Attribute(name: \"hx-swap-oob\", value: …)]"
+  ),
+  (
+    "Script(src: \"/x.js\", dataset: [DataAttribute(name: \"hx-preserve\", value: \"true\")])",
+    "Script's dataset gives data-hx-preserve, which htmx reads as hx-preserve: pass it as attributes: [Attribute(name: \"hx-preserve\", value: …)]"
   ),
   (
     "Circle(r: 1, dataset: [DataAttribute(name: \"hx-get\", value: \"/x\")])",

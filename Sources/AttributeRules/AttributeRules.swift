@@ -372,9 +372,8 @@ private func attributeRule(_ name: String, as written: String, element: String?)
   }
   let takesHx = takesHx(read?.row)
   if hxAttributeNames.contains(name) {
-    // Decision 49: an element with no hx: is still swapped out of band (hx-swap-oob.html's svg circle), so not
-    // every element refuses the name.
-    if name == swapOOBName && (read == nil || !takesHx) { return nil }
+    // An element with no hx: takes these, so not every element refuses the name.
+    if namesTakenWithoutHx.contains(name) && (read == nil || !takesHx) { return nil }
     guard let read, !takesHx else { return "\(who) give \(written): pass it as hx: Hx(…)" }
     return "\(who) give \(written), but \(read.element) takes no htmx attributes"
   }
@@ -438,7 +437,7 @@ private func datasetRule(
   }
   guard hxAttributeNames.contains(name) else { return nil }
   guard let withoutHx else { return "\(read): pass it as hx: Hx(…)" }
-  return name == swapOOBName
+  return namesTakenWithoutHx.contains(name)
     ? "\(read): pass it as attributes: [Attribute(name: \"\(name)\", value: …)]"
     : "\(read), but \(withoutHx) takes no htmx attributes"
 }
@@ -537,7 +536,7 @@ private let typedByEveryElement: [String: String] = {
 }()
 
 /// The attributes `Hx` writes (decision 27), which `attributes:` and `dataset:` refuse; `attributes:` takes
-/// `hx-swap-oob` on an element with no `hx:` (decision 49).
+/// `namesTakenWithoutHx` on an element with no `hx:`.
 package enum HxAttribute: CaseIterable, Sendable {
   case get, post, put, patch, delete, target, swap, trigger, select, vals, confirm, indicator
   case pushURL, boost, disabledElt, include, params, headers, sync, swapOOB, disinherit, preserve
@@ -572,7 +571,10 @@ package enum HxAttribute: CaseIterable, Sendable {
 
 package let hxAttributeNames: Set<String> = Set(HxAttribute.allCases.map { $0.name.description })
 
-private let swapOOBName = HxAttribute.swapOOB.name.description
+/// What htmx reads on an element with no `hx:` too: an SVG shape is swapped out of band (decision 49), and is kept across
+/// a swap, as is what a page's head holds by htmx's head-support extension (decision 69).
+private let namesTakenWithoutHx = Set(
+  [HxAttribute.swapOOB, .preserve].map { $0.name.description })
 
 /// syntax.html's attribute names, which hold no control, space, quote, ">", "/", "=" or noncharacter; and `<`, which
 /// the syntax takes and no name needs.
