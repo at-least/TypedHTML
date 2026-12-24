@@ -36,6 +36,26 @@ private let asksNothing =
   #expect(Div(hx: Hx(confirm: "unset it?"), children: []).check() == [])
 }
 
+/// htmx asks nothing for an empty hx-confirm and sends the request, and asks for a space, though it says nothing.
+@Test(arguments: [("", " "), (" ", " "), ("\u{200B}", "\u{200B}")])
+func aBlankQuestionIsRefusedAndAsked(blank: Words, written: String) {
+  for hx in [Hx(confirm: blank), Hx().confirming(blank)] {
+    let div = Div(hx: hx, children: [])
+    #expect(div.check().count == 1)
+    #expect(div.render().html == "<div hx-confirm=\"\(written)\"></div>")
+  }
+}
+
+/// htmx takes an empty hx-push-url for none, and pushes an ancestor's, or the request's address.
+@Test func anEmptyAddressToPushIsRefusedAndNotPushed() {
+  let div = Div(hx: Hx(pushURL: .url(""), fileID: place, line: 42), children: [])
+  #expect(
+    div.check().map(\.withValue) == [
+      "Pages/Jobs.swift:42: div: HxPushURL.url(\"\"): htmx reads it as no hx-push-url, and pushes an ancestor's or the request's address: give the address, or write .false to push none"
+    ])
+  #expect(div.render().html == #"<div hx-push-url="false"></div>"#)
+}
+
 /// An address relative to the page's, which htmx compares with its words first.
 @Test(arguments: ["unset", "true", "false"])
 func anAddressToPushThatIsAWordOfHtmxsIsRefusedAndNotPushed(word: String) {

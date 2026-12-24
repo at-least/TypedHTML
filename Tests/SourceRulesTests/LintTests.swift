@@ -939,6 +939,7 @@ func aDatasetItemHtmxReadsIsRefused(expression: String, want: String) {
     ),
     ("Alt.text(\" \")", wordsRefusal(" ")),
     ("TypedHTML.Alt.text(\"\")", wordsRefusal("")),
+    ("Hx(pushURL: .url(\"\"))", hxPushURLRefusal("")),
     ("HxPushURL.url(\"unset\")", hxPushURLRefusal("unset")),
     ("HxPushURL.url(\"javascript:x\")", urlRefusal("javascript:x")),
     (

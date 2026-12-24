@@ -270,9 +270,10 @@ extension Words {
     if let refusal = hxQuestionRefusal(text) { found.refuse(refusal, at: origin?.site) }
   }
 
-  /// Decision 53: a refused question is asked, by a space after it that a dialog does not show.
+  /// Decision 53: a refused question is asked, as the request would be sent without. An empty one and "unset" are none to
+  /// htmx, and are with a space after them, which a dialog does not show.
   fileprivate var questionText: String {
-    hxQuestionRefusal(text) != nil ? text + " " : text
+    text.isEmpty || hxQuestionRefusal(text) != nil ? text + " " : text
   }
 }
 

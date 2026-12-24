@@ -17,6 +17,12 @@ package func hxQuestionRefusal(_ text: String) -> RefusalText? {
 
 /// The address of an `HxPushURL.url`, which htmx compares with its words before it takes it as relative to the page's.
 package func hxPushURLRefusal(_ value: String) -> RefusalText? {
+  if value.isEmpty {
+    return RefusalText(
+      "HxPushURL.url", .argument(value),
+      ": htmx reads it as no hx-push-url, and pushes an ancestor's or the request's address: give the address, or write .false to push none"
+    )
+  }
   return ["true", "false", unsetWord].contains { value.hasBytes(of: $0) }
     ? RefusalText(
       "HxPushURL.url", .argument(value),

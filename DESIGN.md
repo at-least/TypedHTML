@@ -258,8 +258,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     comes in `params:`, in `confirm:`, whose request would be sent unasked, and in `pushURL:`, as an address relative to
     the page's, refused with `true` and `false`, htmx's other two words there. To ask nothing under an ancestor that
     asks takes an element between the two whose `Hx` has `disinherit:`: the ancestor's own would take the question from
-    every other element under it. A refused question is written with a space
-    after it, which is asked, and a refused address as `false` (53). `hxQuestionRefusal` and `hxPushURLRefusal` judge both for the library and the
+    every other element under it. An empty `hx-confirm` asks nothing either, and an empty `hx-push-url` is none, and
+    pushes an ancestor's or the request's address. A refused question is written with a space after it, which is asked,
+    and a refused address as `false` (53). `hxQuestionRefusal` and `hxPushURLRefusal` judge both for the library and the
     lint. It is taken in a `CSSSelector`, whose text is the site's, and which can mean nothing else by it:
     hx-select.html gives it to drop an ancestor's; an id begins with `#`. What the others write is an enum's case, or
     JSON, which begins with `{`.
