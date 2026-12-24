@@ -98,6 +98,10 @@ grep -qxF "typedhtml-lint: $PWD/$folder/typedhtml-lint.txt: a folder, where a fi
   echo "plugin: the build of $folder did not say that its typedhtml-lint.txt is a folder" >&2
   exit 1
 }
+[[ $code != 0 ]] || {
+  echo "plugin: the build of $folder passed, where its typedhtml-lint.txt is a folder: a refusal of typedhtml-lint ends it with a status that is not 0" >&2
+  exit 1
+}
 # kept <the output of a build>: writes it to a file that outlives the run, and prints its path
 kept() {
   local log

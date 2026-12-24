@@ -32,10 +32,14 @@ func swiftFiles(under path: String, around: [String] = []) throws(LintUsageError
   var files: [String] = []
   for entry in entries.sorted() where !entry.hasPrefix(".") {
     let child = path.hasSuffix("/") ? path + entry : path + "/" + entry
-    if try pathKind(child) == .folder {
-      files += try swiftFiles(under: child, around: around + [folder])
-    } else if entry.hasSuffix(".swift") {
-      files.append(child)
+    switch try pathKind(child) {
+    case .folder: files += try swiftFiles(under: child, around: around + [folder])
+    case .file where entry.hasSuffix(".swift"): files.append(child)
+    case .file: break
+    case .missing:
+      // A link whatever its name, as one that led to a folder of sources has no ".swift": the run would pass without
+      // them. What is no link was there when the folder was read, and is gone.
+      if linkTarget(child) != nil { throw missing(child) }
     }
   }
   return files
@@ -47,30 +51,44 @@ func followed(_ path: String) -> String {
 }
 
 /// Missing is what the system says is not there. What it does not tell, as of a file in a folder that cannot be entered,
-/// is an error of its own: to say that such a file is missing would send its reader to build it. A link is followed step
-/// by step, as attributesOfItem says of one that it is a link, and resolvingSymlinksInPath gives one back unfollowed where
-/// it leads to nothing and where it leads to what may not be seen.
+/// is an error of its own: to say that such a file is missing would send its reader to build it.
 func pathKind(_ path: String) throws(LintUsageError) -> LintConfig.PathKind {
   // fileExists(atPath:isDirectory:) takes a pointer, which strict memory safety refuses unmarked (decision 54).
-  var step = path
-  for _ in 0...mostLinks {
-    let type: FileAttributeType?
-    do {
-      type = try FileManager.default.attributesOfItem(atPath: step)[.type] as? FileAttributeType
-    } catch {
-      // ENOTDIR: a path that goes on below a file.
-      if [ENOENT, ENOTDIR].contains(systemError(error)?.code) { return .missing }
-      throw unreadable(path, error)
-    }
-    switch type {
-    case .typeDirectory?: return .folder
-    case .typeSymbolicLink?:
-      guard let target = linkTarget(step) else { return .missing }
-      step = target.hasPrefix("/") ? target : folderAsWritten(of: step) + target
-    default: return .file
-    }
+  let type: FileAttributeType?
+  do {
+    let end = followedLinks(from: path).end
+    type = try FileManager.default.attributesOfItem(atPath: end)[.type] as? FileAttributeType
+  } catch {
+    // ENOTDIR: a path that goes on below a file.
+    if [ENOENT, ENOTDIR].contains(systemError(error)?.code) { return .missing }
+    throw unreadable(path, error)
   }
-  return .missing
+  return switch type {
+  case .typeDirectory?: .folder
+  // The links lead round in a circle.
+  case .typeSymbolicLink?: .missing
+  default: .file
+  }
+}
+
+/// The links from a path to the first place that is none, or that the system does not say is one: what each says it leads
+/// to, and that place as a path. They are followed one by one, as resolvingSymlinksInPath gives a link back unfollowed
+/// where it leads to nothing and where it leads to what may not be seen.
+func followedLinks(from path: String) -> (targets: [String], end: String) {
+  var (targets, end) = ([String](), path)
+  while targets.count <= mostLinks, let target = linkTarget(end) {
+    targets.append(target)
+    end = target.hasPrefix("/") ? target : folderAsWritten(of: end) + target
+  }
+  return (targets, end)
+}
+
+/// How a refusal says that a path is a link, each step of it, as the one that cannot be read may be any; "" where it is
+/// none, and the first step alone of a circle.
+func asLink(_ path: String) -> String {
+  let targets = followedLinks(from: path).targets
+  return targets.prefix(targets.count > mostLinks ? 1 : targets.count)
+    .map { "a link to \($0), " }.joined(separator: "which is ")
 }
 
 /// As many as Linux follows. A path of more leads round in a circle, to no file.
@@ -94,7 +112,8 @@ func systemError(_ error: any Error) -> (code: Int32, words: String)? {
 /// What kept a file or a folder from being read. Foundation's own words may not name it.
 func unreadable(_ path: String, _ error: any Error) -> LintUsageError {
   let system = systemError(error)
-  let subject = "\(path): " + (linkTarget(path).map { "a link to \($0), which " } ?? "")
+  let link = asLink(path)
+  let subject = "\(path): " + (link.isEmpty ? "" : link + "which ")
   if system?.code == EACCES {
     return .commandLine(
       "\(subject)cannot be read: permission denied: give the user that runs this the right to read it and to enter each folder above it"
@@ -116,19 +135,50 @@ func folder(of path: String) -> String {
 }
 
 func missing(_ path: String) -> LintUsageError {
-  guard let target = linkTarget(path) else {
-    return .commandLine("\(path): no such file or directory")
-  }
+  let link = asLink(path)
+  if link.isEmpty { return .commandLine("\(path): no such file or directory") }
+  // What a link led to is told by its name alone, and one of a folder has no extension.
   return .commandLine(
-    "\(path): a link to \(target), where no file is: write that file, or delete the link")
+    "\(path): \(link)"
+      + (URL(fileURLWithPath: path).pathExtension.isEmpty
+        ? "where nothing is: put back what it led to, or delete the link"
+        : "where no file is: write that file, or delete the link"))
+}
+
+/// What a file is to the run, which tells what the reader of a refusal can do with one that is too large.
+enum FileUse {
+  /// A source that the run judges.
+  case source
+  /// A source read for the names it declares, of a module that `target` depends on; `nil` in a run by hand.
+  case dependency(target: String?)
+  case manifest, lintConfig, kitConfig, list
+
+  var fixOfSize: String {
+    switch self {
+    case .source:
+      "divide what it holds among several files, or, where it is data, have the program read it from a resource"
+    case .dependency(let target?):
+      "it is of a module that \(target) depends on, and read for the names it declares: divide it where that module is written, or take the lint's plugin off \(target) and write in typedhtml-lint.txt --unlinted \(target): <reason>"
+    case .dependency(nil):
+      "it is read for the names it declares: divide it where its module is written, or give no --parts-from that holds it"
+    case .manifest:
+      "take out what tells SwiftPM nothing of the package's targets and dependencies, as data or a comment of that length"
+    case .lintConfig:
+      "it holds one line for each file or target it names: look at what wrote so much into it, and keep those lines alone"
+    case .kitConfig:
+      "it names the kit's own lint plugins, a line each, and is the kit's: have it mended there, and depend on a version of the kit from before it grew until then"
+    case .list:
+      "it names the files read for the names they declare, a line each: give the target fewer modules to depend on, or, in a run by hand, write several lists, each with a --parts-from-list of its own"
+    }
+  }
 }
 
 /// A file's text, without the byte order mark that an editor may write before it: no option, name or keyword begins with
 /// one.
-func read(_ path: String) throws(LintUsageError) -> (path: String, text: String) {
+func read(_ path: String, as use: FileUse) throws(LintUsageError) -> (path: String, text: String) {
   guard let bytes = try bytes(of: path) else {
     throw .commandLine(
-      "\(path): is over \(fileLimit >> 20) MB, the most this lint reads of one file: divide what it holds among several, or, where it is data, have the program read it from a resource"
+      "\(path): is over \(fileLimit >> 20) MB, the most this lint reads of one file: \(use.fixOfSize)"
     )
   }
   guard let text = String(validating: withoutByteOrderMark(bytes), as: UTF8.self) else {
@@ -142,7 +192,7 @@ func withoutByteOrderMark(_ bytes: Data) -> Data {
 }
 
 /// The most bytes read of one file, which is read whole: what a run holds grows with its largest file, a source's tokens
-/// to some sixty times its text and a stylesheet to four. A file written by hand is far smaller, and a stylesheet past
+/// to some sixty times its text and a stylesheet to four times. A file written by hand is far smaller, and a stylesheet past
 /// this is another file, or the output of a build that keeps every class there may be.
 let fileLimit = 16 << 20
 
@@ -166,24 +216,27 @@ func bytes(of path: String) throws(LintUsageError) -> Data? {
 func run(_ arguments: [String]) throws -> Int32 {
   let arguments = try LintArguments(arguments)
   let files = try arguments.paths.flatMap(sources)
-  // At "\n" alone, which the plugin writes after each path: whatever else ends a line somewhere may stand in one.
+  // At "\n" alone, which the plugin writes after each path: whatever else ends a line somewhere may stand in one. A "\n"
+  // may too, and such a path is read as two, neither a file's, so that the run is refused at the first.
   let listed = try arguments.partsFromLists.flatMap {
-    try read($0).text.utf8.split(separator: UInt8(ascii: "\n")).map { String(Substring($0)) }
+    try read($0, as: .list).text.utf8.split(separator: UInt8(ascii: "\n")).map {
+      String(Substring($0))
+    }
   }
   let partSources = try (arguments.partsFrom + listed).flatMap(sources)
   let target = try arguments.target.map { target in
-    let manifest = try read(target.manifestPath)
+    let manifest = try read(target.manifestPath, as: .manifest)
     var config = LintConfig.empty
     let written = configPath(manifest: target.manifestPath)
     // A link that leads nowhere is read, and so refused: the lines it was to give are not left out unsaid.
     if try pathKind(written) != .missing || linkTarget(written) != nil {
-      let file = try read(written)
+      let file = try read(written, as: .lintConfig)
       config = try LintConfig(
         file.text, file: file.path, pathKind: pathKind, targets: manifestTargets(manifest.text))
     }
     var plugins: [String: [String]] = [:]
     for (package, path) in arguments.kits {
-      let file = try read(path)
+      let file = try read(path, as: .kitConfig)
       plugins[package] = try kitPlugins(file.text, file: file.path)
     }
     let kitPlugins = arguments.reaches.flatMap { reach in
@@ -217,9 +270,12 @@ func run(_ arguments: [String]) throws -> Int32 {
       usingTypedHTML: arguments.usingTypedHTML, kitPlugins: kitPlugins, kits: kits,
       stylesheets: stylesheets)
   }
+  let judged = Set(files)
   let result = try lint(
     files, partSources: partSources, printsCounts: arguments.printsCounts, target: target
-  ) { path throws(LintUsageError) in try read(path).text }
+  ) { path throws(LintUsageError) in
+    try read(path, as: judged.contains(path) ? .source : .dependency(target: target?.name)).text
+  }
   for line in result.output {
     print(line)
   }

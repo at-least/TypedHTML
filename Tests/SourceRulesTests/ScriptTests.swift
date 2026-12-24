@@ -103,11 +103,9 @@ func eachScriptSaysWhatTheCompilerRefusedOnEitherStream(stream: String) throws {
   }
 }
 
-/// The builds of plugin.sh that come after the tool's own, of the package whose config is a folder and of the fixture,
-/// each made to fail for what the compiler says on one of the streams. The tool is the one the tests are built with.
-@Test(arguments: ["PluginFolder", "PluginFixture"], ["1", "2"])
-func pluginSaysWhatEachBuildOfAFixtureRefusedOnEitherStream(failing: String, stream: String) throws
-{
+/// What plugin.sh ends with and says, where the build of a package whose path holds a key of `builds` runs that shell line.
+/// The tool is the one the tests are built with.
+private func plugin(_ builds: KeyValuePairs<String, String>) throws -> (code: Int32, said: String) {
   let root = FileManager.default.temporaryDirectory.resolvingSymlinksInPath()
     .appending(path: "script-tests-\(UUID())")
   defer { try? FileManager.default.removeItem(at: root) }
@@ -118,12 +116,11 @@ func pluginSaysWhatEachBuildOfAFixtureRefusedOnEitherStream(failing: String, str
   let folder = root.appending(path: "Tests/testdata/PluginFolder/typedhtml-lint.txt").path
   try """
   #!/bin/sh
+  folder="typedhtml-lint: \(folder): a folder, where a file is read"
   case "$*" in
   *--show-bin-path*) echo "\(tool.deletingLastPathComponent().path)" ;;
   *--product*) mkdir -p .build/lint-only ;;
-  *\(failing)*) echo "\(compilersWords)" >&\(stream); exit 1 ;;
-  *PluginFolder*)
-    echo "typedhtml-lint: \(folder): a folder, where a file is read" >&\(stream); exit 1 ;;
+  \(builds.map { "*\($0.key)*) \($0.value) ;;" }.joined(separator: "\n"))
   esac
   """.write(to: stub, atomically: true, encoding: .utf8)
   try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: stub.path)
@@ -138,11 +135,33 @@ func pluginSaysWhatEachBuildOfAFixtureRefusedOnEitherStream(failing: String, str
   process.standardError = written
   try process.run()
   process.waitUntilExit()
-  let said = try String(contentsOf: output, encoding: .utf8)
-  #expect(process.terminationStatus == 1, "\(said)")
-  #expect(said.contains(failing == "PluginFolder" ? "PluginFolder did not say" : "not wanted"))
+  return (process.terminationStatus, try String(contentsOf: output, encoding: .utf8))
+}
+
+/// The builds of plugin.sh that come after the tool's own, of the package whose config is a folder and of the fixture,
+/// each made to fail for what the compiler says on one of the streams.
+@Test(arguments: ["PluginFolder", "PluginFixture"], ["1", "2"])
+func pluginSaysWhatEachBuildOfAFixtureRefusedOnEitherStream(failing: String, stream: String) throws
+{
+  let ended = try plugin([
+    failing: "echo \"\(compilersWords)\" >&\(stream); exit 1",
+    "PluginFolder": "echo \"$folder\" >&\(stream); exit 1",
+  ])
+  #expect(ended.code == 1, "\(ended.said)")
   #expect(
-    said.contains(compilersWords),
-    "scripts/plugin.sh drops what the build of \(failing) says on stream \(stream) and ends saying \"\(said)\": keep both streams of a build"
+    ended.said.contains(failing == "PluginFolder" ? "PluginFolder did not say" : "not wanted"))
+  #expect(
+    ended.said.contains(compilersWords),
+    "scripts/plugin.sh drops what the build of \(failing) says on stream \(stream) and ends saying \"\(ended.said)\": keep both streams of a build"
+  )
+}
+
+/// A tool that says its refusal and ends with 0 fails no build.
+@Test func pluginEndsWhereABuildThatIsToFailPasses() throws {
+  let ended = try plugin(["PluginFolder": "echo \"$folder\" >&2"])
+  #expect(ended.code == 1, "\(ended.said)")
+  #expect(
+    ended.said
+      == "plugin: the build of Tests/testdata/PluginFolder passed, where its typedhtml-lint.txt is a folder: a refusal of typedhtml-lint ends it with a status that is not 0\n"
   )
 }

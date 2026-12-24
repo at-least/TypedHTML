@@ -135,24 +135,61 @@ func aByteOrderMarkBeforeAFileIsNoPartOfIt(path: String) throws {
   #expect(marked.said == plain.said)
 }
 
-/// Every file is read whole, so each has a largest size, and one past it is refused before it is read to its end.
+/// Every file is read whole, so each has a largest size, and one past it is refused before it is read to its end, with
+/// what can be done with that one: a manifest is not divided, and a dependency's source is not the reader's.
 @Test(arguments: [
-  "Page.swift", "Package.swift", "typedhtml-lint.txt", "typedhtml-kit.txt", "module.txt",
+  (
+    "Page.swift",
+    "divide what it holds among several files, or, where it is data, have the program read it from a resource"
+  ),
+  (
+    "Module/Part.swift",
+    "it is of a module that Site depends on, and read for the names it declares: divide it where that module is written, or take the lint's plugin off Site and write in typedhtml-lint.txt --unlinted Site: <reason>"
+  ),
+  (
+    "Package.swift",
+    "take out what tells SwiftPM nothing of the package's targets and dependencies, as data or a comment of that length"
+  ),
+  (
+    "typedhtml-lint.txt",
+    "it holds one line for each file or target it names: look at what wrote so much into it, and keep those lines alone"
+  ),
+  (
+    "typedhtml-kit.txt",
+    "it names the kit's own lint plugins, a line each, and is the kit's: have it mended there, and depend on a version of the kit from before it grew until then"
+  ),
+  (
+    "module.txt",
+    "it names the files read for the names they declare, a line each: give the target fewer modules to depend on, or, in a run by hand, write several lists, each with a --parts-from-list of its own"
+  ),
 ])
-func aFileOverTheLargestSizeIsRefusedWithItsPath(path: String) throws {
+func aFileOverTheLargestSizeIsRefusedWithWhatCanBeDoneWithIt(path: String, fix: String) throws {
   let folder = try Folder()
   try folder.write("Page.swift", "let a = 1\n".utf8)
   try folder.write("Package.swift", manifest.utf8)
   try folder.write("typedhtml-kit.txt", "--plugin CardLint\n".utf8)
-  try folder.write("module.txt", "Page.swift\n".utf8)
+  try folder.write("Module/Part.swift", "struct Part {}\n".utf8)
+  try folder.write("module.txt", "Module/Part.swift\n".utf8)
   try folder.write(path, [UInt8](repeating: 0x20, count: 16 << 20 + 1))
   let run = try folder.lint(
     ofTarget + ["--kit", "cards=typedhtml-kit.txt", "--parts-from-list", "module.txt"])
   #expect(run.code == 2)
   #expect(
     run.said
-      == "typedhtml-lint: \(path): is over 16 MB, the most this lint reads of one file: divide what it holds among several, or, where it is data, have the program read it from a resource\n"
-  )
+      == "typedhtml-lint: \(path): is over 16 MB, the most this lint reads of one file: \(fix)\n")
+}
+
+/// A run by hand has no target to take the plugin off.
+@Test func aFileOverTheLargestSizeGivenForItsNamesByHandIsNamedByItsOption() throws {
+  let folder = try Folder()
+  try folder.write("Page.swift", "let a = 1\n".utf8)
+  try folder.write("Part.swift", [UInt8](repeating: 0x20, count: 16 << 20 + 1))
+  let run = try folder.lint(["Page.swift", "--parts-from", "Part.swift"])
+  #expect(run.code == 2)
+  #expect(
+    run.said.hasSuffix(
+      ": it is read for the names it declares: divide it where its module is written, or give no --parts-from that holds it\n"
+    ))
 }
 
 /// The plugin writes each path and then "\n": a mark that ends a line elsewhere may stand in the name of a file.
@@ -244,10 +281,33 @@ func aLinkIntoAFolderThatCannotBeEnteredIsNotTakenForAMissingFile(path: String) 
   try folder.setPermissions(0o755, of: "closed")
   #expect(closed.code == 2)
   #expect(
-    closed.said == "typedhtml-lint: \(path): a link to links/\(path), which \(unreadable)")
+    closed.said
+      == "typedhtml-lint: \(path): a link to links/\(path), which is a link to ../closed/\(path), which \(unreadable)"
+  )
   try FileManager.default.removeItem(at: folder.url.appending(path: "closed"))
   let missing = try folder.lint(ofTarget)
   #expect(missing.said.contains("no file is"), "\(missing.said)")
+}
+
+/// The run would pass without the files that a link led to. Its name tells nothing of what that was: a folder's has no
+/// ".swift". A name that begins with "." is passed over as any such is, as an editor's lock on a file is a link to none.
+@Test(arguments: [
+  ("Sources/Shared", "nothing is: put back what it led to, or delete the link"),
+  ("Sources/Page.swift", "no file is: write that file, or delete the link"),
+])
+func aLinkThatLeadsNowhereIsRefusedInAFolderThatIsRead(path: String, end: String) throws {
+  let folder = try Folder()
+  try folder.write("Sources/Home.swift", "let a = 1\n".utf8)
+  let link = { (path: String, target: String) in
+    try FileManager.default.createSymbolicLink(
+      atPath: folder.url.appending(path: path).path, withDestinationPath: target)
+  }
+  try link("Sources/.#Home.swift", "someone@here.1")
+  #expect(try folder.lint(["Sources"]).code == 0)
+  try link(path, "../gone")
+  let run = try folder.lint(["Sources"])
+  #expect(run.code == 2)
+  #expect(run.said == "typedhtml-lint: \(path): a link to ../gone, where \(end)\n")
 }
 
 /// Links that lead round in a circle lead to no file.
@@ -279,7 +339,7 @@ func aLinkIntoAFolderThatCannotBeEnteredIsNotTakenForAMissingFile(path: String) 
 
   /// Files are read one after another and of each its names are kept, so a run holds as much for a module of 36 files as
   /// for one, whether it is the target's or one it depends on: here less than the module's text alone. Each file is a
-  /// long comment, whose text would be held, and code, whose tokens take some sixty times its text.
+  /// long comment, whose text would be held, and code, whose tokens take many times its text.
   @Test(
     arguments: [
       (["--parts-from-list", "module.txt", "Page.swift"], 1), (["Module", "Page.swift"], 37),

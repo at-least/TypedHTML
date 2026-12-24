@@ -722,8 +722,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     reads the target's own again, one by one, to judge them: its memory is that of the largest file and the names, not of
     the target and the modules it depends on (`aRunsMemoryDoesNotFollowWhatItReads`). The largest file is bounded too: each
     file the lint reads, of any kind, is read whole up to the one size `fileLimit` names, and one past it is refused, a
-    stylesheet (66) at the line that names it and any other by its path. A source's tokens take some sixty times its
-    text, so one file at that limit, of code alone, took 967 MB in the debug tool, and no run holds two. A target's own
+    stylesheet (66) at the line that names it and any other by its path, with what its reader can do of a file of its use
+    (`FileUse`). `fileLimit` says how much memory a file's text comes to: one source at the limit, of code alone, took
+    967 MB in the debug tool, and no run holds two. A target's own
     file may be written between its two reads, and is then judged by the names it had before: the build, whose input it is,
     runs the command again. A build tool plugin on the command line asks no permission; macOS runs it in a sandbox that may
     read files, one outside the package too. Its one option is a file, `typedhtml-lint.txt` beside the manifest
@@ -735,8 +736,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     is there (an input that is not fails the build), so an edit runs the command again. A line naming no file or a
     folder is refused at that line, as written, and so is the second of two for one file (or, 47, one target); an excluded file the run does not scan is left to the run that does, as
     the plugin runs once a target. What the run cannot read is refused by its path, and never taken for what is not
-    there: a file or a folder the system keeps from it, a source or a manifest that is not UTF-8, and a path under which
-    no Swift file is, whose run would pass with nothing judged. On a failure SwiftPM also prints the command line it ran, the sandbox profile
+    there: a file or a folder the system keeps from it, with each link that led there, a source or a manifest that is not
+    UTF-8, a path under which no Swift file is, whose run would pass with nothing judged, and in a folder it reads a link
+    that leads nowhere, whatever its name, as what it led to may have been a folder of sources. On a failure SwiftPM also prints the command line it ran, the sandbox profile
     included, below the refusals. `scripts/plugin.sh` builds `Tests/testdata/PluginFixture`, a package depending on this
     one by path, and expects each refusal and each pass its files plant, on macOS and on Linux. The executable stays,
     for the gates that run it on paths (this package's own, as its library target holds no plugin: a consumer building
