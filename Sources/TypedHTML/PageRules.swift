@@ -349,16 +349,15 @@ private func columnSpan(_ value: String?) -> Int {
 }
 
 /// common-microsyntaxes.html's rules for parsing non-negative integers: ASCII whitespace, at most one sign, then digits,
-/// however many, and whatever follows them; `nil` for a value absent or an error, as a number below 0 is ("-0" is 0),
-/// and `limit` for a number above it.
+/// however many, and whatever follows them; `nil` for a value absent or an error, and `limit` for a number above it. A "-"
+/// is an error whatever follows, "-0" too, which those rules read as 0: a column span and a select's size come out the
+/// same for either, and a rowspan is written by an `Int` alone, which writes no "-0".
 private func nonNegativeInteger(_ value: String?, upTo limit: Int) -> Int? {
   var rest = (value ?? "").utf8.drop(while: isASCIIWhitespace)
-  let isNegative = rest.first == UInt8(ascii: "-")
-  if isNegative || rest.first == UInt8(ascii: "+") { rest = rest.dropFirst() }
+  if rest.first == UInt8(ascii: "+") { rest = rest.dropFirst() }
   let digits = rest.prefix(while: isASCIIDigit)
   guard !digits.isEmpty else { return nil }
-  let number = digits.reduce(0) { min($0 * 10 + Int($1 - UInt8(ascii: "0")), limit) }
-  return isNegative && number > 0 ? nil : number
+  return digits.reduce(0) { min($0 * 10 + Int($1 - UInt8(ascii: "0")), limit) }
 }
 
 /// Which `th` of `scope: .colgroup` stand in a column of their table's column groups: each table's columns are counted
