@@ -85,6 +85,13 @@ grep -qxF "typedhtml-lint: $PWD/$folder/typedhtml-lint.txt: a folder, where a fi
   echo "plugin: the build of $folder did not say that its typedhtml-lint.txt is a folder" >&2
   exit 1
 }
+# kept <the output of a build>: writes it to a file that outlives the run, and prints its path
+kept() {
+  local log
+  log=$(mktemp "${TMPDIR:-/tmp}/plugin-fixture-build.XXXXXX")
+  printf '%s\n' "$1" >"$log"
+  echo "$log"
+}
 # compare <what was built> <how it ended> <its stderr> <each refusal wanted, its path from the repository's root>…
 # The build says these refusals and no other, each once. Read is every line with "error:" but the two that the build tool
 # ends a failed build with, so a refusal told with another path, or with none, is one not wanted. awk and not grep, which
@@ -96,8 +103,7 @@ compare() {
   wanted=
   (($# == 0)) || wanted=$(printf '%s\n' "${@/#/$PWD/}" | LC_ALL=C sort)
   [[ $said != "$wanted" ]] || return 0
-  log=$(mktemp "${TMPDIR:-/tmp}/plugin-fixture-build.XXXXXX")
-  printf '%s\n' "$output" >"$log"
+  log=$(kept "$output")
   missing=$(LC_ALL=C comm -23 <(echo "$wanted") <(echo "$said") | sed '/^$/d; s/^/not said: /')
   extra=$(LC_ALL=C comm -13 <(echo "$wanted") <(echo "$said") | sed '/^$/d; s/^/not wanted, or said twice: /')
   {
@@ -149,16 +155,22 @@ mkdir -p "$(dirname "$sheet")"
 # styled <what the stylesheet is> <the one refusal the build must say, or nothing where it must pass>
 # It leaves in said all that the build printed, the tool's summary with it.
 styled() {
-  local code=0
+  local code=0 log
   said=$(swift build --package-path "$fixture" --scratch-path .build/plugin-fixture --target Styled 2>"$odd/styled") || code=$?
   said+=$'\n'$(<"$odd/styled")
   compare "the build of the fixture's Styled with its stylesheet $1" "its build exited $code" "$(<"$odd/styled")" \
     ${2:+"$fixture/$2"}
-  [[ -n $2 && $code != 0 || -z $2 && $code == 0 ]] || {
-    cut -c1-400 "$odd/styled" >&2
-    echo "plugin: the build of the fixture's Styled with its stylesheet $1 exited $code, where it had to $([[ -n $2 ]] && echo fail || echo pass)" >&2
+  if [[ -z $2 && $code != 0 ]]; then
+    log=$(kept "$said")
+    echo "plugin: the build of the fixture's Styled with its stylesheet $1 exited $code, where it had to pass, and says no refusal; its whole output is $log" >&2
+    echo "  look at the end of that output for what stopped it: a status over 128 is a build that was killed, and any other the build tool's own failure or one of typedhtml-lint that names no line" >&2
     exit 1
-  }
+  elif [[ -n $2 && $code == 0 ]]; then
+    log=$(kept "$said")
+    echo "plugin: the build of the fixture's Styled with its stylesheet $1 said its refusal and passed, where it had to fail; its whole output is $log" >&2
+    echo "  look at the status Sources/typedhtml-lint/main.swift ends with where it found something, and at the command Plugins/TypedHTMLLint makes of it" >&2
+    exit 1
+  fi
 }
 rm -f "$sheet"
 styled "missing" "typedhtml-lint.txt:6: error: --stylesheet Styled: no file is at .build/styled.css: run scripts/plugin.sh, which builds it, and build again"
