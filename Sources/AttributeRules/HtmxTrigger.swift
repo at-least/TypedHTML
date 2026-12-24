@@ -61,6 +61,16 @@ package let eventNameRule: Wording =
 package let parenthesizedSelectorRule: Wording =
   "htmx reads a selector in parentheses, which one with a space or a comma needs, to its first \")\" or \"}\": give each selector an HxTrigger of its own, or name the elements by a class"
 
+/// A browser converts a timer's delay to a 32-bit integer of milliseconds, so a longer one wraps and fires at once.
+package let longestTimerMilliseconds = 2_147_483_647
+
+/// This rule and the next refuse a time in `HxTrigger.raw`'s text and a `Duration` given to `Hx` alike.
+package let timePastATimerRule: Wording =
+  "a browser's timer waits at most \(longestTimerMilliseconds) ms (about 24.8 days); give a shorter duration"
+
+package let partOfAMillisecondRule: Wording =
+  "htmx reads whole milliseconds; give a multiple of 1 ms"
+
 /// How a "/" that would end htmx's string is written, in JavaScript and in the Swift literal that holds it.
 private let slashInBrackets: Wording =
   "a \"/\" inside a regular expression's brackets as \\/ (/[\\/]/), which a Swift literal writes \"\\\\/\" or #\"\\/\"#"
@@ -141,13 +151,22 @@ private func marks(_ selector: ArraySlice<String>) -> (tokens: [String], escapes
 
 /// `parseInterval`'s number and unit, without one for ms. It reads the number by `parseFloat`, which drops what follows
 /// it, so that "1h" is 1 ms to htmx: nil for what is no number whole, and for one below zero, at which no timer is set.
-private func htmxTime(_ text: String) -> Double? {
-  let unit = ["ms", "s", "m"].first { text.hasSuffix($0) } ?? ""
-  let number = text.dropLast(unit.count)
-  guard number.utf8.allSatisfy({ isASCIIDigit($0) || ".eE+-".utf8.contains($0) }) else {
-    return nil
+/// `refusal`: why a browser does not wait the time.
+private func htmxTime(_ text: String) -> (isZero: Bool, refusal: Wording?)? {
+  let units = [("ms", 1.0), ("s", 1_000.0), ("m", 60_000.0)]
+  let (unit, unitMilliseconds) = units.first { text.hasSuffix($0.0) } ?? ("", 1)
+  let digits = text.dropLast(unit.count)
+  guard digits.utf8.allSatisfy({ isASCIIDigit($0) || ".eE+-".utf8.contains($0) }),
+    let number = Double(digits), number >= 0
+  else { return nil }
+  // The nearest whole number is this one cut off: `rounded()` would call libm (decision 13).
+  let milliseconds = number * unitMilliseconds + 0.5
+  guard milliseconds < Double(longestTimerMilliseconds + 1) else {
+    return (false, timePastATimerRule)
   }
-  return Double(number).flatMap { $0 >= 0 && $0.isFinite ? $0 : nil }
+  // Divided back, as the product is inexact: 1.005 * 1000 is below 1005, and 1005 / 1000 is the Double that "1.005" is.
+  let isWhole = Double(Int(milliseconds)) / unitMilliseconds == number
+  return (number == 0, isWhole ? nil : partOfAMillisecondRule)
 }
 
 private let modifiersWithoutValue = ["once", "changed", "consume"]
@@ -230,10 +249,13 @@ private struct TriggerReader: ~Copyable {
         place = .every
         skipSpace()
         let interval = take { $0 == "," || $0 == "[" || isHtmxSpace($0) }
-        guard let time = htmxTime(interval), time > 0 else {
+        guard let time = htmxTime(interval), !time.isZero else {
           return interval.isEmpty
             ? "htmx reads an interval after every, a number above zero and ms, s or m, and none stands there: write one, such as every 2s"
             : "htmx reads \(code: interval) as the interval of every, which takes a number above zero and ms, s or m: write one there, such as every 2s"
+        }
+        if let refusal = time.refusal, !isBareNumber(interval) || !unitMayFollow {
+          return "in every \(code: interval), \(refusal)"
         }
         previous = isBareNumber(interval) ? .bareNumber(of: event) : .other
         skipSpace()
@@ -351,7 +373,8 @@ private struct TriggerReader: ~Copyable {
     "from:\(code: source) has no selector: \(selectorFix(source))"
   }
 
-  /// What is misread of the value of the modifier `word`: none, a modifier's word, or a time that is no number.
+  /// What is misread of the value of the modifier `word`: none, a modifier's word, or a time that is no number
+  /// or that a browser does not wait.
   private func misreadValue(_ value: String, of word: String) -> Wording? {
     let fix: Wording =
       "write one there, such as \(code: word):\(code: modifiersWithValue[word] ?? "")"
@@ -361,12 +384,25 @@ private struct TriggerReader: ~Copyable {
       return "htmx reads a value right after \(code: word):, and none stands there: \(fix)"
     }
     if times.contains(word) {
-      guard htmxTime(value) == nil else { return nil }
-      return
-        "htmx reads \(code: value) as the value of \(code: word):, which takes a number, zero or more, and ms, s or m: \(fix)"
+      guard let time = htmxTime(value) else {
+        return
+          "htmx reads \(code: value) as the value of \(code: word):, which takes a number, zero or more, and ms, s or m: \(fix)"
+      }
+      if isBareNumber(value) && unitMayFollow { return nil }
+      return time.refusal.map { "in \(code: word):\(code: value), \($0)" }
     }
     guard isModifier(value) else { return nil }
     return "htmx reads \(code: value) as the value of \(code: word):, and no modifier: \(fix)"
+  }
+
+  /// Whether a word that is no modifier comes next, as the "s" of `0.5 s`: after a number with no unit it is told of as
+  /// the unit it may be, before the number is judged as ms.
+  private var unitMayFollow: Bool {
+    guard let word = tokens.first(where: { !$0.unicodeScalars.allSatisfy(isHtmxSpace) }) else {
+      return false
+    }
+    return ![",", "["].contains(word) && !modifiersWithoutValue.contains(word)
+      && modifiersWithValue[word] == nil
   }
 
   private var startsAString: Bool {

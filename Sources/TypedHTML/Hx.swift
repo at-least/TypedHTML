@@ -881,7 +881,8 @@ public struct HxTrigger: Sendable {
 
   /// For what the parameters lack (`intersect`'s options); an event filter is `HxTrigger(_:filter:)` (decision 58). A
   /// literal as that filter is: htmx reads one in this text too, and runs it as script. Refused is a text that is no
-  /// trigger, which would leave the element its default one, and one that htmx reads past, into the trigger after it.
+  /// trigger, which would leave the element its default one, one that htmx reads past, into the trigger after it, and one
+  /// with a time that a browser does not wait.
   public static func raw(
     _ text: StaticString, fileID: StaticString = #fileID, line: UInt = #line
   ) -> HxTrigger {
@@ -1233,18 +1234,13 @@ private func timing(_ duration: Duration, into found: inout InitRefusals) -> Str
     found.refuse("htmx timing", .bare("\(duration)"), ": give a duration of zero or more")
     return nil
   }
-  // A browser converts a timer's delay to a 32-bit integer of milliseconds, so a longer one wraps and fires at once.
-  guard duration <= .milliseconds(2_147_483_647) else {
-    found.refuse(
-      "htmx timing", .bare("\(duration)"),
-      ": a browser's timer waits at most 2147483647 ms (about 24.8 days); give a shorter duration")
+  guard duration <= .milliseconds(longestTimerMilliseconds) else {
+    found.refuse("htmx timing", .bare("\(duration)"), ": \(timePastATimerRule)")
     return nil
   }
   let (seconds, attoseconds) = duration.components
   guard attoseconds % 1_000_000_000_000_000 == 0 else {
-    found.refuse(
-      "htmx timing", .bare("\(duration)"),
-      ": htmx reads whole milliseconds; give a multiple of 1 ms")
+    found.refuse("htmx timing", .bare("\(duration)"), ": \(partOfAMillisecondRule)")
     return nil
   }
   if attoseconds == 0 { return "\(seconds)s" }

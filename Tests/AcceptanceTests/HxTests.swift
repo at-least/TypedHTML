@@ -1342,6 +1342,10 @@ func preserveBesideAnIDThatIsANameInCSSIsWritten(id: String) {
     "click from:([title='a b'])",
     "click from:next  delay:1s", "every 1.5s", "every 2m[a]", "every 500", "click delay:.5s",
     "click throttle:1e3ms delay:0s", "click queue:all, intersect threshold:0.5",
+    "click delay:0 throttle:0ms", "every 1.1s", "every 0.3s", "every 1.005s", "every 2.007s",
+    "every 0.5m",
+    "every 0.00005m", "every 1e3ms", "every 2147483647", "every 2147483647ms",
+    "every 2147483.647s", "every 35791.3941m", "click delay:2147483.647s throttle:2147483647ms",
   ]
   for text in texts {
     let div = Div(hx: Hx(trigger: [.raw(text), HxTrigger(.keyup)]), children: [])
@@ -1376,6 +1380,9 @@ func preserveBesideAnIDThatIsANameInCSSIsWritten(id: String) {
     "write the unit right after the number, such as every 2s, and leave out what else follows"
   let everys =
     " as the interval of every, which takes a number above zero and ms, s or m: write one there, such as every 2s"
+  let tooLong =
+    ", a browser's timer waits at most 2147483647 ms (about 24.8 days); give a shorter duration"
+  let part = ", htmx reads whole milliseconds; give a multiple of 1 ms"
   let whole =
     "write the whole selector in parentheses, such as from:(form .row) or from:closest (form .row)"
   let afterSelector = ", or after the selector " + modifiers
@@ -1442,6 +1449,25 @@ func preserveBesideAnIDThatIsANameInCSSIsWritten(id: String) {
     ("every once", "htmx reads once" + everys), ("every 1h", "htmx reads 1h" + everys),
     ("every 0s", "htmx reads 0s" + everys), ("every -1s", "htmx reads -1s" + everys),
     ("every 2 s", unit), ("every 5 minutes, click", unit), ("every 500 once", unit),
+    ("every 36000m", "\"every 36000m\": in every 36000m" + tooLong),
+    ("every 2147483648", "in every 2147483648" + tooLong),
+    ("every 2147483648ms", "in every 2147483648ms" + tooLong),
+    ("every 2147483.648s", "in every 2147483.648s" + tooLong),
+    // No decimal of minutes is the limit itself, which 3 does not divide: these two are the nearest of whole ms.
+    ("every 35791.39415m", "in every 35791.39415m" + tooLong),
+    ("every 1e999s", "in every 1e999s" + tooLong),
+    ("click delay:36000m", "in delay:36000m" + tooLong),
+    ("click once throttle:36000m, load", "in throttle:36000m" + tooLong),
+    ("every 0.4ms", "in every 0.4ms" + part), ("every 1.5ms [a]", "in every 1.5ms" + part),
+    ("every 0.0005s", "in every 0.0005s" + part), ("every 0.4", "in every 0.4" + part),
+    ("click delay:0.4ms", "in delay:0.4ms" + part),
+    ("click delay:0.5 once", "in delay:0.5" + part),
+    ("click throttle:1.5ms", "in throttle:1.5ms" + part),
+    ("every 0.5 s", unit),
+    (
+      "click delay:0.5 s",
+      "write the unit right after the number, such as delay:500ms, or after the time " + modifiers
+    ),
     (
       "click delay:2 s",
       "write the unit right after the number, such as delay:500ms, or after the time " + modifiers

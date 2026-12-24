@@ -1408,7 +1408,11 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     it: where two stand there, htmx has read none. A value
     is refused that htmx takes for another: none at all, a modifier's word (`delay:once`), and a time that is no number
     whole and htmx's unit, as `parseFloat` drops what follows it (`every 1h` is 1 ms). `every` needs one above zero, or it is
-    an event's name to htmx and never fires. A time without a unit is ms, as htmx reads it. The first
+    an event's name to htmx and never fires. A time without a unit is ms, as htmx reads it. Refused too, after `every`,
+    `delay:` and `throttle:` alike, is a time that a browser does not wait, by the limit and in the words of the typed
+    timings (53): one longer than a browser's timer holds (`every 36000m`), which fires at once, each time, and one that
+    is no whole number of milliseconds (`every 0.4ms`), whose part of one is cut off. A time that is whole milliseconds as
+    it is written is taken, though the product that htmx makes of it may fall just below (`1.005s`). The first
     fault is the one told, before a string with no end further on. `AttributeRules`' `HtmxTrigger.swift` holds htmx's own reading,
     for the inits and the lint, and the refusal names what is misread, in the words of the typed trigger's where that
     refuses the same. So a page's data reaches a trigger only as a custom event's name or a selector, and one from which
