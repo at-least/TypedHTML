@@ -194,9 +194,19 @@ extension HxSelector: ExpressibleByStringLiteral {
 }
 
 @available(
-  *, unavailable, message: "an HxScroll is .top, .bottom, .topOf(\"…\"), .bottomOf(\"…\"), …"
+  *, unavailable, message: "an HxScroll is .top, .bottom, .topOf(\"…\") or .bottomOf(\"…\")"
 )
 extension HxScroll: ExpressibleByStringLiteral {
+  public init(stringLiteral value: String) {
+    fatalError("unavailable")
+  }
+}
+
+@available(
+  *, unavailable,
+  message: "an HxShow is .top, .bottom, .topOf(\"…\"), .bottomOf(\"…\"), .windowTop, …"
+)
+extension HxShow: ExpressibleByStringLiteral {
   public init(stringLiteral value: String) {
     fatalError("unavailable")
   }

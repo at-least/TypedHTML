@@ -241,8 +241,10 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     A `.css` that starts with a word of htmx's (`htmxKeywords`) is refused with the case that says it, and so is a
     selector of a swap's `scroll:` and `show:` and of `.bySelector`, where htmx looks for its words too. Taken are
     `body`, the same element to htmx and to CSS, and `unset`, by which a page drops an ancestor's (hx-select.html).
-    `.this` is a word only as the whole value, so it is refused in a list, and in `from:`, as a trigger listens on its
-    own element without. An escape that a fix gives is Swift source, which `EscapeFixTests` reads out of the message.
+    `window` in `scroll:` moves the element swapped in, not the window, which `show:` alone does, so `HxShow` has the
+    window's two cases and `HxScroll` has neither, nor `none`, by which `scroll:` does nothing. `.this` is a word only
+    as the whole value, so it is refused in a list, and in `from:`, as a trigger listens on its own element without. An
+    escape that a fix gives is Swift source, which `EscapeFixTests` reads out of the message.
 
     **An out-of-band swap by the element's own id** (49) finds it by `#` and the `CSS.escape` of that id, a selector as
     any other: `true` for the id `a,body` replaced the page's body. So beside an id that holds a comma, or whitespace

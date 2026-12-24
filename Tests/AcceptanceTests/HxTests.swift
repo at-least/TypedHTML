@@ -193,6 +193,12 @@ func aTriggersSourceStartingWithAnHtmxKeywordIsRefused(keyword: String, fix: Str
 private let itsOwnCSS =
   ", which is no CSS: give the CSS of the element itself, such as a class or \"main>form\""
 
+/// Of `scroll:`, `show:` and `.bySelector`: `show:` alone moves the window.
+private let theWindowsFixes = [
+  ", and scroll: moves no window: leave scroll: out, and write show: .windowTop or show: .windowBottom",
+  ": use .windowTop or .windowBottom", nil,
+]
+
 /// A swap's scroll and an out-of-band swap's selector are CSS's alone, and htmx looks for its keywords there too.
 @Test(arguments: ["next", "previousElementSibling", "document", "window", "global"])
 func aSelectorOfASwapStartingWithAnHtmxKeywordIsRefused(keyword: String) {
@@ -207,7 +213,7 @@ func aSelectorOfASwapStartingWithAnHtmxKeywordIsRefused(keyword: String) {
     "Hx swapOOB: .bySelector's selector \"\(keyword) tr\"",
   ]
   for (index, hx) in swaps.enumerated() {
-    let fix = keyword == "window" && index < 2 ? ": use .windowTop or .windowBottom" : itsOwnCSS
+    let fix = (keyword == "window" ? theWindowsFixes[index] : nil) ?? itsOwnCSS
     #expect(
       Div(hx: hx, children: []).check().map(\.withValue) == [
         "AcceptanceTests/HxTests.swift:\(line + index): div: \(subjects[index]) starts with htmx's keyword \(keyword)\(fix)"

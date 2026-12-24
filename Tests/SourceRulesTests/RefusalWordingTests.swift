@@ -79,6 +79,10 @@ private let heldElsewhere: [String: (file: String, test: String)] = [
   ": use .windowTop or .windowBottom": (
     "Tests/AcceptanceTests/HxTests.swift", "aSelectorOfASwapStartingWithAnHtmxKeywordIsRefused"
   ),
+  ", and scroll: moves no window: leave scroll: out, and write show: .windowTop or show: .windowBottom":
+    (
+      "Tests/AcceptanceTests/HxTests.swift", "aSelectorOfASwapStartingWithAnHtmxKeywordIsRefused"
+    ),
   ", which is no CSS: give the CSS of the element itself, such as a class or \"main>form\"":
     (
       "Tests/AcceptanceTests/HxTests.swift", "aSelectorOfASwapStartingWithAnHtmxKeywordIsRefused"

@@ -588,7 +588,7 @@ public struct HxSwap: Sendable {
     settleDelay: Duration? = nil,
     ignoreTitle: Bool? = nil,
     scroll: HxScroll? = nil,
-    show: HxScroll? = nil,
+    show: HxShow? = nil,
     focusScroll: Bool? = nil,
     fileID: StaticString = #fileID,
     line: UInt = #line
@@ -601,35 +601,44 @@ public struct HxSwap: Sendable {
       words.append("settle:" + delay)
     }
     if let ignoreTitle { words.append("ignoreTitle:\(ignoreTitle)") }
-    if let scroll, let text = scrollModifier("scroll:", scroll, into: &found) { words.append(text) }
-    if let show, let text = scrollModifier("show:", show, into: &found) { words.append(text) }
+    if let scroll,
+      isRead(
+        scroll.selector, of: "scroll:",
+        window:
+          ", and scroll: moves no window: leave scroll: out, and write show: .windowTop or show: .windowBottom",
+        into: &found)
+    {
+      words.append("scroll:" + scroll.text)
+    }
+    if let show,
+      isRead(
+        show.selector, of: "show:", window: ": use .windowTop or .windowBottom", into: &found)
+    {
+      words.append("show:" + show.text)
+    }
     if let focusScroll { words.append("focus-scroll:\(focusScroll)") }
     text = words.joined(separator: " ")
     refused = found.list
   }
 }
 
-/// nil when refused, and left out (decision 53): htmx 2.0.11 splits `hx-swap` at whitespace and reads what follows it in
-/// a selector as a modifier it does not know, so it scrolls to nothing; at a lone "#" its querySelectorAll throws.
-private func scrollModifier(
-  _ name: StaticString, _ place: HxScroll, into found: inout Refusals
-) -> String? {
-  switch place {
-  case .topOf(let selector), .bottomOf(let selector):
-    guard !selector.value.unicodeScalars.contains(where: isHtmxSpace) else {
-      found.refuse(
-        "HxSwap \(name) selector", .quoted(selector.value),
-        ": htmx splits hx-swap at each space: give a selector holding none, such as the element's id (\"#results\"), a class or \"main>form\""
-      )
-      return nil
-    }
-    let refusedBefore = found.list.count
-    selector.checkInSwap(
-      "HxSwap \(name) selector", window: ": use .windowTop or .windowBottom", into: &found)
-    guard found.list.count == refusedBefore else { return nil }
-  case .top, .bottom, .windowTop, .windowBottom, .noScroll: break
+/// Checks the selector of a modifier. False when it is refused, and the modifier left out (decision 53): htmx 2.0.11
+/// splits `hx-swap` at whitespace and reads what follows it in a selector as a modifier it does not know, so it scrolls
+/// to nothing; at a lone "#" its querySelectorAll throws. `window` is the fix for a selector that is htmx's word.
+private func isRead(
+  _ selector: CSSSelector?, of modifier: StaticString, window: Wording, into found: inout Refusals
+) -> Bool {
+  guard let selector else { return true }
+  guard !selector.value.unicodeScalars.contains(where: isHtmxSpace) else {
+    found.refuse(
+      "HxSwap \(modifier) selector", .quoted(selector.value),
+      ": htmx splits hx-swap at each space: give a selector holding none, such as the element's id (\"#results\"), a class or \"main>form\""
+    )
+    return false
   }
-  return name.description + place.text
+  let refusedBefore = found.list.count
+  selector.checkInSwap("HxSwap \(modifier) selector", window: window, into: &found)
+  return found.list.count == refusedBefore
 }
 
 /// `none` is `noSwap` (decision 26).
@@ -645,8 +654,52 @@ public enum HxSwapStyle: String, Sendable {
   case noSwap = "none"
 }
 
-/// `none` is `noScroll` (decision 26); it turns off the `show:top` a boosted link or form has.
+/// Sets how far an element is scrolled: the one swapped in, or the one that the selector finds.
 public enum HxScroll: Sendable {
+  case top
+  case bottom
+  case topOf(CSSSelector)
+  case bottomOf(CSSSelector)
+
+  @available(
+    *, unavailable,
+    message: "htmx's scroll: moves no window: leave scroll: out, and write show: .windowTop"
+  )
+  public static var windowTop: HxScroll { fatalError("unavailable") }
+
+  @available(
+    *, unavailable,
+    message: "htmx's scroll: moves no window: leave scroll: out, and write show: .windowBottom"
+  )
+  public static var windowBottom: HxScroll { fatalError("unavailable") }
+
+  @available(
+    *, unavailable,
+    message:
+      "scroll:none does nothing in htmx: leave scroll: out, or, to turn off the show:top of a boosted link or form, write show: .noScroll"
+  )
+  public static var noScroll: HxScroll { fatalError("unavailable") }
+
+  var text: String {
+    switch self {
+    case .top: "top"
+    case .bottom: "bottom"
+    case .topOf(let selector): markedForHtmx(selector.value) + ":top"
+    case .bottomOf(let selector): markedForHtmx(selector.value) + ":bottom"
+    }
+  }
+
+  var selector: CSSSelector? {
+    switch self {
+    case .topOf(let selector), .bottomOf(let selector): selector
+    case .top, .bottom: nil
+    }
+  }
+}
+
+/// Brings an element into view: the one swapped in, the one that the selector finds, or, for the window's top and bottom,
+/// the page's body. `none` is `noScroll` (decision 26); it turns off the `show:top` a boosted link or form has.
+public enum HxShow: Sendable {
   case top
   case bottom
   case topOf(CSSSelector)
@@ -664,6 +717,13 @@ public enum HxScroll: Sendable {
     case .windowTop: "window:top"
     case .windowBottom: "window:bottom"
     case .noScroll: "none"
+    }
+  }
+
+  var selector: CSSSelector? {
+    switch self {
+    case .topOf(let selector), .bottomOf(let selector): selector
+    case .top, .bottom, .windowTop, .windowBottom, .noScroll: nil
     }
   }
 }
