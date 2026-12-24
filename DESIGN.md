@@ -303,7 +303,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     is said once, by the element that takes the attribute, as only it knows which parameters it has: `HX-Get` is `hx: Hx(…)` on a `Div`
     and refused on a `Col`, which takes no htmx attributes. `Attribute`'s init and a literal whose element the lint does
     not read say in one step what every element answers alike: of a `data-*`, an `hx-on*`, `srcDoc` and a name each element
-    types, as `className`. Of any other that some element refuses they say the name in lowercase, and that the element says
+    types, as `className`. A `data-*` that `Hx` writes, `dataHxGet`, is said in one step too, `pass it as hx: Hx(…)`, though
+    a `Col` says that it takes no htmx attributes, as every element refuses the name. Of any other that some element refuses they say the name in lowercase, and that the element says
     what to write there, as elements differ: a `Col` takes no `aria:` and no `hx:`, and an event handler is told of `hx:`
     where that is taken (`aNameIsToldInTwoStepsOnlyWhereElementsDifferInIt`); that is what `check()` returns where a `KitRefusal` holds the attribute
     (53). Which attribute a name stands for is looked up, never put together: the name without its "-", ":" and capitals

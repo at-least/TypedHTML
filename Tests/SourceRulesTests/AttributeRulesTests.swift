@@ -210,15 +210,23 @@ func aNameEveryElementRefusesAlikeIsRefusedSoForNoElement(name: String, rest: St
 }
 
 /// Of each name known, with a capital: what is said with no element read is what each element says, and a name told in
-/// two steps, first in lowercase, is one of which elements differ. Of a `data-hx-*` the elements that take no `hx:`
-/// differ, and the name is told as the lowercase one is, as every element refuses it.
+/// two steps, first in lowercase, is one of which elements differ. Of `data-hx-get` the elements that take no `hx:` differ,
+/// and the name is told as the others say it, in one step, as every element refuses it.
 @Test func aNameIsToldInTwoStepsOnlyWhereElementsDifferInIt() {
   let elements = typedAttributes.keys.sorted()
+  let withoutHx = elements.filter { typedAttributes[$0]?.takesHx == false }
   var (alike, inSteps) = (0, 0)
-  for known in Set(knownAttributeNames.values).sorted() + ["data-user-id", "data-hx-ext"] {
+  let names = Set(knownAttributeNames.values).sorted()
+  for known in names + ["data-user-id", "data-hx-ext", "data-hx-get"] {
     let name = raised(known)
+    let differing = known == "data-hx-get" ? withoutHx : []
+    #expect(
+      differing.allSatisfy {
+        attributeNameRefusal(name, value: nil, element: $0)?.withValue
+          .hasSuffix("but \($0) takes no htmx attributes") ?? false
+      })
     let said = Set(
-      elements.map { element -> String? in
+      elements.filter { !differing.contains($0) }.map { element -> String? in
         let text = attributeNameRefusal(name, value: nil, element: element)?.withValue
         return text?.hasPrefix("Attribute name ") == true
           ? nil
