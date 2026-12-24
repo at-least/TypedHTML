@@ -4,7 +4,10 @@ import Testing
 
 /// Decision 45: the generated files hold the text of each unavailable init, and only a fixture holds that the compiler
 /// gives it as the first error of the mistake. So each text of a field given another kind of node, and of a required
-/// parameter left out, is the first line of one.
+/// parameter left out, is the first line of one. Not each of an element of phrasing children given flow ("Em takes
+/// Phrasing children: …"): `P` and `A` stand for them all. The generator writes them in one sentence, on one overload
+/// (`children: [any Flow]`) of the same init, so the compiler comes to each as to `P`'s, and only the fix differs: Span,
+/// or the element's twin that takes flow, as `A`'s ABlock.
 @Test func eachRefusalOfAFieldOrARequiredParameterHasAFixture() throws {
   let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     .deletingLastPathComponent()
@@ -17,7 +20,17 @@ import Testing
       text.contains(/^\w+ (requires|takes) \w+:\s/)
         || text.contains(" takes Phrasing and Heading children: ")
     }
-  #expect(texts.contains("Table takes caption: Caption(children: [...])"), "the texts are not read")
+  // One of each kind the filter lets pass: a kind reworded would else be read as one that has no text.
+  for known in [
+    "Table takes caption: Caption(children: [...])",
+    "Details requires summary: Summary(children: [...]), the line that opens it",
+    "Summary takes Phrasing and Heading children: put a Flow element beside the Summary, or use Span",
+  ] {
+    #expect(
+      texts.contains(known),
+      "Elements.generated.swift has no refusal \"\(known)\": where its kind is worded otherwise now, write the new words here and in the filter above"
+    )
+  }
   let folder = root.appending(path: "Tests/CompileFail")
   let firstLines = try FileManager.default.contentsOfDirectory(atPath: folder.path)
     .filter { $0.hasSuffix(".swift") }
