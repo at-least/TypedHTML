@@ -42,6 +42,18 @@ extension Alt {
   }
 }
 
+/// Decision 50: with it a site's own extension of `Class` by this protocol does not build either.
+@available(
+  *, unavailable,
+  message:
+    "a Class is a whole literal, as \"card\", with nothing interpolated: a class chosen at run time is a switch over whole literals, as [wide ? \"card-wide\" : \"card\"]"
+)
+extension Class: ExpressibleByStringInterpolation {
+  public init(stringInterpolation: DefaultStringInterpolation) {
+    fatalError("unavailable")
+  }
+}
+
 extension HxSelector {
   @available(
     *, unavailable,

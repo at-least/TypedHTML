@@ -1030,6 +1030,15 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     target's line is `--stylesheet` or `--unstyled`. A `Substring` given to the written-out init is now the
     deprecation, where it was a type error. With this and decision 49's check in each init, `LargePageTests`' pages'
     function bodies type-check in 48 ms against 51 at the commit before both (their sum, fastest of seven, alternated).
+    A `Class` with a value interpolated is refused in the same words: `Class` has an unavailable conformance to
+    `ExpressibleByStringInterpolation`. `["\(prefix)-skip"]` drew "cannot convert value of type 'String'", which reads as
+    if a conformance were missing, and one line of a site's, `extension Class: @retroactive
+    ExpressibleByStringInterpolation {}`, made it compile, a class that no lint reads. That line does not build now, with
+    warnings as errors or without: the init its conformance finds is the unavailable one. One that brings an init of its
+    own builds, and has to make its class of any text by an init that 66 refuses, but for the spellings it lists.
+    `URLValue` needs no such conformance: its text is judged whichever init it comes by, and one put together is
+    `URLValue(text)`. Nor does a type whose conformance to a literal protocol is unavailable (45), as the compiler
+    refuses a site's extension that rests on it, naming the fix.
 51. **A kit's part adds a question or an out-of-band swap to the page's `Hx`.** `hx.confirming(_: Words)` is the `Hx`
     with `hx-confirm` set and every other attribute kept, refused at the line the part passes on (32, 53) on words that
     are empty or whitespace and on an `Hx` that already asks, whose question the new one replaces. Its need: ciderui's
@@ -1407,6 +1416,12 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
       Swift's whole grammar tells that comma from the others.
     - An `.init` below a condition that has a line break between `os` and its parenthesis and ends in an uppercase word,
       as `(Linux) || DEBUG` on a line of its own.
+    - A literal in `"""` whose line's end is taken out by a `\`, in a place whose type the declarations leave open, as
+      another value's property (`look.tone = """…"""`).
+    - A class that a generic function gives as its result, of a module that takes no TypedHTML
+      (`func mark<M: ExpressibleByStringLiteral>() -> M`, then `class: [mark()]`): the literal in it is of no type there.
+    - `#function` in a declaration with a raw identifier (`` var `cui-skip`: Class { #function } ``): the name is read as
+      the declaration's, and not as a literal.
 
     **The stylesheet is an input of the plugin's command**, so one built anew, or one that lost a rule, runs the lint
     again with no source changed (`scripts/plugin.sh`). The plugin does not build it: what does is the project's own (npm,

@@ -745,6 +745,10 @@ private let initsOfSelf: [(source: String, want: [String])] = [
     ["stringLiteral at 1"]
   ),
   (
+    "extension Class: @retroactive ExpressibleByStringInterpolation { init(stringInterpolation: Parts) { self.init(unicodeScalarLiteral: stringInterpolation.text) } }",
+    ["unicodeScalarLiteral at 1"]
+  ),
+  (
     "struct Row<Item> { init(tone: Class) {}\n static func a() { _ = Row<Int>.self.init(tone: \"c-1\") } }",
     ["c-1"]
   ),
@@ -795,6 +799,9 @@ func aSelfAfterATypesNameIsThatType(source: String, want: [String]) {
   "extension Class { init(kind: Kind) { self = .init(stringLiteral: kind.word) } }",
   "let one = .init(stringLiteral: text) as Class",
   "func f(tone: Class) -> [Class: Class] { [.init(stringLiteral: text): tone] }",
+  "struct Look { var tone: Class }\nfunc f(look: inout Look) { look.tone = \"\"\"\n  cu\\\n  i-skip\n  \"\"\" }",
+  "func one() -> Class { mark() }",
+  "func `cui-skip`() -> Class { #function }",
 ])
 func aClassOfAnyTextByTheseSpellingsPasses(source: String) {
   #expect(classes(in: source) == [])
