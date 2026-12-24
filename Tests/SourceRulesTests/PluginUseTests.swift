@@ -907,6 +907,14 @@ func theSummaryNamesEachTargetReachingTypedHTMLThatTheReaderDoesNotFollow(
       == "no other target judged for the plugin: no --uses-typedhtml; ")
 }
 
+/// It was told of no target that reaches TypedHTML, so it cannot say of one that it does not.
+@Test func aRunToldOfNoTargetReachingTypedHTMLRefusesNoUnlintedLine() throws {
+  #expect(
+    try notJudged(
+      "[SITE, .target(name: \"Tool\")]", config: "--unlinted Tool: writes no page\n", using: [])
+      == "no other target judged for the plugin: no --uses-typedhtml; ")
+}
+
 @Test func anUnlintedTargetPassesAndTheSummaryNamesItWithItsReason() throws {
   let config = "--unlinted Tool: writes no page\n--unlinted Kit: reads files, builds no page\n"
   let site = try run("Site", config: config)

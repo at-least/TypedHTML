@@ -1407,7 +1407,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     each target of the package whose `recursiveTargetDependencies` hold TypedHTML, through a kit's product too;
     the reporting run refuses only those without the plugin or a line, and refuses an `--unlinted` line naming a
     target outside them at its line ("delete this line"), so the list holds only targets that reach TypedHTML and
-    build no page, and a target that comes to reach it has no line and is refused.
+    build no page, and a target that comes to reach it has no line and is refused. A run given no `--uses-typedhtml`
+    refuses no such line, as it was told of no target that reaches TypedHTML.
 
 60. **A target building with a kit applies the kit's own lint plugin.** A kit's plugin (ciderui's CiderLint) runs only
     on a target that applies it, so a target building pages with the kit and leaving it out went unseen (that

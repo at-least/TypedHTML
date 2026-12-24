@@ -527,8 +527,8 @@ package func lint<Failure: Error>(
       }
       let config = configPath(manifest: manifest.path)
       for (name, line) in target.config.unlinted.sorted(by: { $0.value.line < $1.value.line })
-      where (judging == nil || judgesHere) && !target.usingTypedHTML.contains(name)
-        && targets.contains(where: { $0.name == name })
+      where (judging == nil || judgesHere) && !target.usingTypedHTML.isEmpty
+        && !target.usingTypedHTML.contains(name) && targets.contains(where: { $0.name == name })
       {
         findings.append(
           "\(config):\(line.line): error: --unlinted \(name): \(name)'s dependencies do not reach TypedHTML, so it builds no page and is not judged; delete this line"
