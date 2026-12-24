@@ -6,15 +6,8 @@ written for agents.
 
 ## Commands
 
-- `one-gate test` — the gate, which `one-gate.json` describes: OneGate's standard, the checks, and the test steps whose
-  `reads` hold a change. Run once before a commit. A step that comes to read another path has it added to its `reads`
-  there. `one-gate test --all`, every step of the system it runs on, runs at a push to main: Linux's on GitHub's machine
-  (`.github/workflows/gate.yml`; of the pushes that wait, the newest alone), macOS's on a Mac, by its
-  `one-gate test-main`; and by hand but once before a tag.
-- `one-gate passed [<commit>]` — before a tag: whether that commit passed every step on both systems, from the notes
-  those runs push. `gh run list --workflow gate.yml` lists the runs, and `git notes --ref=gate-failed show <commit>`,
-  once `git fetch origin '+refs/notes/*:refs/notes/*'` has run, says what failed.
-- `one-gate format` — lays out every hand-written file as the standard has it.
+- `one-gate test` — the gate, whose checks and steps are `one-gate.json`'s. Run once before a commit. How OneGate works,
+  its other commands too, is in its own README: https://github.com/at-least/one-gate.
 - `swift run generate` — rewrites each `*.generated.swift` under `Sources` from `spec/` and the tables in
   `Sources/generate`, printing each file it wrote and what it leaves out; a file's first lines say what it is made from.
   A change to a generated file is made in `Sources/generate` or `spec/` and then this; `GenerateTests`
