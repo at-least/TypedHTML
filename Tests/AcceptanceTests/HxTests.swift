@@ -434,6 +434,19 @@ func aTriggerFromASiblingKeepsWhatFollowsIt(sibling: HxSelector, written: String
   #expect(div.check() == [])
 }
 
+@Test func aSwitchOfATriggerOrASwapIsWritten() {
+  #expect(
+    Div(hx: Hx(swap: HxSwap(.innerHTML, transition: false, ignoreTitle: false)), children: [])
+      .render().html == #"<div hx-swap="innerHTML transition:false ignoreTitle:false"></div>"#)
+  #expect(
+    Div(
+      hx: Hx(
+        swap: HxSwap(.innerHTML, ignoreTitle: true),
+        trigger: [HxTrigger(.click, once: true, consume: true)]), children: []
+    ).render().html
+      == #"<div hx-swap="innerHTML ignoreTitle:true" hx-trigger="click once consume"></div>"#)
+}
+
 /// htmx would read "form:top" as a modifier of its own, one it does not know, and scroll to nothing.
 @Test func aScrollSelectorThatIsBlankOrHoldsASpaceIsRefusedAndLeftOut() {
   let line = #line + 1

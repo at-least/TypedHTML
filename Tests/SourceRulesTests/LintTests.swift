@@ -711,19 +711,11 @@ func aLiteralTheRenderTakesOrTheRuleCannotReadPasses(expression: String) throws 
     .target, .swap, .select, .vals, .confirm, .indicator, .pushURL, .boost, .disabledElt,
     .include, .params, .headers, .sync,
   ]
-  let library = pages.deletingLastPathComponent().deletingLastPathComponent()
-    .appending(path: "Sources/TypedHTML/Hx.swift")
-  let tokens = lex(try String(contentsOf: library, encoding: .utf8))
-  let name = try #require(
-    tokens.indices.dropFirst().first {
-      tokens[$0 - 1].code == "enum" && tokens[$0].code == "HxInherited"
-    })
-  let declared = tokens[name...].prefix { $0.code != "var" }.split { $0.code == "case" }
-    .dropFirst().compactMap(\.first?.code)
+  let declared = try declaredCases(ofEnum: "HxInherited", in: "Hx.swift")
   #expect(cases.map { "\($0)" } == declared, "give cases each case HxInherited declares")
   let written = Div(hx: Hx(disinherit: .only(cases)), children: []).render().html
-  let names = written.split(separator: "\"")[1].split(separator: " ").map(String.init)
-  #expect(names.sorted() == inherited.sorted())
+  let names = try #require(written.split(separator: "\"").dropFirst().first, "\(written)")
+  #expect(names.split(separator: " ").map(String.init).sorted() == inherited.sorted())
 }
 
 /// Decision 55: a blank literal where an init takes Words, which the init would refuse.
