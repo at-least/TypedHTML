@@ -180,11 +180,12 @@ private struct CaseCall {
   }
 }
 
-/// `HxSync(.closest(`, `HxSync(HxSelector.css(` or another selector, the first argument of an `HxSync`.
+/// `HxSync(.closest(`, `HxSync(HxSelector.css(` or another selector, the first argument of an `HxSync`. Not `.id(`, whose
+/// text is written with nothing in it that htmx reads (decision 27).
 private func isSyncSelector(at call: Int, in tokens: [Token], open: [OpenBracket]) -> Bool {
   guard open.count >= 2, open[open.count - 2].callee == "HxSync", call >= 3,
     tokens[call - 2].code == ".",
-    ["css", "id", "closest", "find", "next", "previous"].contains(tokens[call - 1].code)
+    ["css", "closest", "find", "next", "previous"].contains(tokens[call - 1].code)
   else { return false }
   let sync = open[open.count - 2].index
   return call - 3 == sync || call - 4 == sync && tokens[call - 3].code == "HxSelector"
@@ -238,7 +239,7 @@ private func literalRefusal(
       return refusal
     }
     if isSyncSelector(at: top.index, in: tokens, open: open) {
-      let keyword = tokens[top.index - 1].code.flatMap { ["css", "id"].contains($0) ? nil : $0 }
+      let keyword = tokens[top.index - 1].code.flatMap { $0 == "css" ? nil : $0 }
       return keyword.flatMap { hxKeywordSelectorRefusal(text, after: $0) }
         ?? hxSyncSelectorRefusal(text)
     }

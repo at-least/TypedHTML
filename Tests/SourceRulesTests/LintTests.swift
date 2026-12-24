@@ -948,7 +948,6 @@ func aDatasetItemHtmxReadsIsRefused(expression: String, want: String) {
       "HxSync(.closest(\"form:not(.busy)\"), strategy: .abort)",
       hxSyncSelectorRefusal("form:not(.busy)")
     ),
-    ("HxSync(HxSelector.id(\"cart:rows\"))", hxSyncSelectorRefusal("cart:rows")),
     (
       "Hx(params: .only([\"id\", \"a,b\"]))",
       hxParamRefusal("a,b", opensOnly: false, isAlone: false)
@@ -992,6 +991,7 @@ func anInvalidValueLiteralIsRefusedAtBuildTime(expression: String, want: Refusal
   "Shelf(include: [.closest(\"a,b\")], params: .only([\"none\"]))",
   "Shelf(.closest(\"a:b\"))",
   "HxSync(.closest(\"form\"), strategy: .abort)",
+  "HxSync(.id(\"cart:rows\"))",
   "Hx(params: .only([\"id\", \"none\"]))",
   "Hx(params: .not([\"none\"]))",
   "A(href: \"/javascript:\", children: [\"x\"])",

@@ -10,7 +10,7 @@ import TypedHTML
 @Test func aTargetByIDIsWrittenAsAnEscapedCSSIDSelector() {
   #expect(
     Div(hx: Hx(request: .get("/a"), target: .id("1st.row")), children: []).render().html
-      == ##"<div hx-get="/a" hx-target="#\31 st\.row"></div>"##)
+      == ##"<div hx-get="/a" hx-target="#\000031st\00002erow"></div>"##)
 }
 
 @Test func theExtendedSelectorsAreHtmxsWords() {
@@ -266,14 +266,13 @@ func aCustomEventsNameIsJudgedAsHtmxReadsIt(name: String) {
     "htmx reads target: up to a space unless the selector is in parentheses")
 }
 
-/// CSS.escape writes a leading digit as "\31 ", whose space would end the modifier.
-@Test func aTriggerFromAnIDWhoseEscapeHoldsASpaceIsParenthesized() {
+@Test func aTriggerFromAnIDNeedsNoParentheses() {
   #expect(
     Div(
       hx: Hx(trigger: [
         HxTrigger(.click, from: .element(.id("1a"))), HxTrigger(.click, from: .element(.id("a1"))),
       ]), children: []
-    ).render().html == ##"<div hx-trigger="click from:(#\31 a), click from:#a1"></div>"##)
+    ).render().html == ##"<div hx-trigger="click from:#\000031a, click from:#a1"></div>"##)
 }
 
 /// hx-trigger.html: triggers are "separated by commas", so a comma in a selector would start another.
@@ -355,13 +354,27 @@ func aTriggerSelectorThatStartsAStringItDoesNotEndIsRefused(selector: String) {
   #expect(div.render().html == "<div></div>")
 }
 
-/// `CSS.escape` writes "a/b" as "a\/b", whose "/" starts a string for htmx all the same.
-@Test func aTriggerFromAnIDHoldingASlashIsRefusedAndLeftOut() {
-  let line = #line + 1
-  let div = Div(hx: Hx(trigger: [HxTrigger(.click, from: .element(.id("a/b")))]), children: [])
+/// An id from a page's data holds what htmx splits a value at, starts a string at or trims: written as six hexadecimal
+/// digits, none of it is there to read, so a list, `sync:` and `from:` take every id, and the digits need no space after
+/// them. querySelector finds the element by each, in a browser too.
+@Test(arguments: [
+  ("a,body", #"a\00002cbody"#), ("a:b", #"a\00003ab"#), ("a/b", #"a\00002fb"#),
+  ("a<b/>", #"a\00003cb\00002f\00003e"#), ("a\"'b", #"a\000022\000027b"#),
+  ("(a)[b]{c}", #"\000028a\000029\00005bb\00005d\00007bc\00007d"#), ("a\\b", #"a\00005cb"#),
+  ("a,\u{301}b", "a\\00002c\u{301}b"), ("a\u{A0}", #"a\0000a0"#), ("\u{FEFF}a", #"\00feffa"#),
+  ("-", #"\00002d"#), ("-1x", #"-\000031x"#), ("--", "--"), ("é_1", "é_1"),
+])
+func anIDIsWrittenSoThatHtmxReadsNothingInIt(id: String, written: String) {
+  let named = HxSelector.id("\(id)")
+  let div = Div(
+    hx: Hx(
+      target: named, trigger: [HxTrigger(.click, once: true, from: .element(named))],
+      include: [named, .css("a")], sync: HxSync(named, strategy: .abort)), children: [])
+  #expect(div.check() == [])
   #expect(
-    missingRefusal(div, line: line, holding: ##"HxTrigger selector "#a\/b": htmx starts"##) == nil)
-  #expect(div.render().html == "<div></div>")
+    div.render().html
+      == "<div hx-target=\"#\(written)\" hx-trigger=\"click once from:#\(written)\" hx-include=\"#\(written), a\" hx-sync=\"#\(written):abort\"></div>"
+  )
 }
 
 @Test func aTriggerSelectorThatBeginsWithABracketIsRefused() {
@@ -490,7 +503,7 @@ func aTriggerFromASiblingKeepsWhatFollowsIt(sibling: HxSelector, written: String
 @Test func anIDStartingWithADashAndADigitIsEscaped() {
   #expect(
     Div(hx: Hx(target: .id("-1x")), children: []).render().html
-      == ##"<div hx-target="#-\31 x"></div>"##, "CSS.escape escapes a digit after a leading dash")
+      == ##"<div hx-target="#-\000031x"></div>"##, "CSS.escape escapes a digit after a leading dash")
 }
 
 @Test func aNegativeTimingIsRefused() {
@@ -1163,7 +1176,7 @@ func aCommaAfterAKeywordOfHtmxsIsRefused(selector: HxSelector, name: String) thr
   }
 }
 
-/// The pieces with no keyword htmx joins with a comma again, so CSS's own lists, and an id's escaped comma, are whole.
+/// The pieces with no keyword htmx joins with a comma again, so CSS's own lists are whole.
 @Test func aCommaInCSSOrAnIDIsWritten() {
   let div = Div(
     hx: Hx(target: .css(":is(form,fieldset)"), include: [.css("form, .field"), .id("a,b")]),
@@ -1171,7 +1184,7 @@ func aCommaAfterAKeywordOfHtmxsIsRefused(selector: HxSelector, name: String) thr
   #expect(div.check() == [])
   #expect(
     div.render().html
-      == ##"<div hx-target=":is(form,fieldset)" hx-include="form, .field, #a\,b"></div>"##)
+      == ##"<div hx-target=":is(form,fieldset)" hx-include="form, .field, #a\00002cb"></div>"##)
 }
 
 /// A piece that begins with a keyword is htmx's, whatever stands before its comma.
@@ -1194,7 +1207,6 @@ func aKeywordOfHtmxsAfterACommaInCSSIsRefused(selector: String, keyword: String,
 /// "not(.busy)", which is none.
 @Test(arguments: [
   (HxSelector.closest("form:not(.busy)"), "form:not(.busy)"), (.css("form:hover"), "form:hover"),
-  (.id("cart:rows"), "cart:rows"),
 ])
 func aColonInASyncsSelectorIsRefused(selector: HxSelector, written: String) {
   for sync in [HxSync(selector), HxSync(selector, strategy: .abort)] {

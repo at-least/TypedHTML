@@ -12,7 +12,7 @@ package func hxKeywordSelectorRefusal(_ selector: String, after keyword: String)
     : nil
 }
 
-/// issueAjaxRequest splits hx-sync at each ":" and takes the first two pieces, an escaped one (`#a\:b`) too.
+/// issueAjaxRequest splits hx-sync at each ":" and takes the first two pieces, one after a "\" too.
 package func hxSyncSelectorRefusal(_ selector: String) -> RefusalText? {
   selector.utf8.contains(UInt8(ascii: ":"))
     ? RefusalText(

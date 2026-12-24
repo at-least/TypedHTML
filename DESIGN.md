@@ -203,22 +203,25 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `none`: it is `presentation`'s synonym, which `Role` has.
 27. **htmx is `Hx`**, the `hx:` of every HTML element that takes `aria:` (no SVG element's, 30), from htmx's pinned
     pages (`spec/htmx/`). One request at most, so the verb and URL are one value, `request: .post("/x")`. An element
-    named by htmx's extended selector is an `HxSelector`: `.id(ID)` writes `#id` escaped as `CSS.escape` does, the
-    element's own value; htmx's bare `next` and `previous` are `.nextSibling` and `.previousSibling`, as Swift refuses
-    `case next` beside `case next(_:)` ("invalid redeclaration"); in a trigger's `from:` they write `nextElementSibling` and
-    `previousElementSibling`, which htmx's code takes as well, as its trigger parser takes what follows a bare `next` for
-    that word's selector. Timings are the standard library's `Duration`.
+    named by htmx's extended selector is an `HxSelector`: `.id(ID)` writes `#id`, the element's own value, in which each
+    character that CSS escapes and each space that htmx trims is a `\` and six hexadecimal digits (`a,b` is
+    `#a\00002cb`), so nothing that htmx splits a value at or starts a string at stands in it, and an id from a page's
+    data is read whole in a list, in `sync:` and in `from:`; six digits need no space after them; htmx's bare `next` and
+    `previous` are `.nextSibling` and `.previousSibling`, as Swift refuses `case next` beside `case next(_:)` ("invalid
+    redeclaration"); in a trigger's `from:` they write `nextElementSibling` and `previousElementSibling`, which htmx's
+    code takes as well, as its trigger parser takes what follows a bare `next` for that word's selector. Timings are the
+    standard library's `Duration`.
     `vals` and `headers` are `[String: String]` written as JSON in the order of their keys' bytes (68), so no value is spliced into JSON by
     hand. What the pages leave open stays `String`: a `CSSSelector`'s text, a `Paint.color`. What `hx-trigger` and `hx-swap` split is
     judged as htmx reads it, by UTF-16 unit and JavaScript's `\s` (U+FEFF among it), so by scalar and never by `Character`: a `[`
     with a scalar that extends it is one `Character` that equals no `[`, and starts a filter all the same. A custom event's
     name holds none of what ends it there (whitespace, a comma, `[`) or starts a string (`/`, a quote), and is not `every`,
     which htmx reads as a poll whose filter starts at the next `[`. The selector of a
-    trigger's `from:` or `target:` is one that htmx reads to its end, in parentheses where it holds whitespace or a comma,
-    and what stands before it in the list ends too (a filter and `raw`'s text by 58), so its text never becomes a modifier, a
-    filter or a trigger of its own; refused are one that needs the parentheses and
-    holds a `)` or a `}`, at which they end, one with a `/` outside quotes or a quote with no partner (an id `a/b` too,
-    which `CSS.escape` writes `a\/b`), and one that begins with `(`, `{` or a quote.
+    trigger's `from:` or `target:` is one that htmx reads to its end, in parentheses where it holds whitespace or a
+    comma, and what stands before it in the list ends too (a filter and `raw`'s text by 58), so its text never becomes a
+    modifier, a filter or a trigger of its own; refused are one that needs the parentheses and holds a `)` or a `}`, at
+    which they end, one with a `/` outside quotes or a quote with no partner, and one that begins with `(`, `{` or a
+    quote.
     What else htmx splits, as its code has it (`dist/htmx.js`), is refused where a piece would be read as another value
     than the one given (`Sources/AttributeRules/HtmxLists.swift`). A selector: `querySelectorAllExt` splits the value at
     each comma, one in CSS's brackets or strings too, before it looks for a keyword in each piece, so `closest
@@ -227,8 +230,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     keyword it joins with commas again, so a comma stands in `.css` and in `.id`, but in a `.css` whose later piece begins
     with a keyword. Not refused, as each is the trimmed or the bare piece alone: whitespace beside a comma in a string
     (`[title="a, b"]`, which is then `"a,b"`), and a piece that is wholly htmx's `body`, `document`, `window`, `root` or
-    `host` (`:is(header, body, main)`, an id `a,body`). `sync:`: `hx-sync` is split at each `:` and its first two pieces
-    are the selector and the strategy, so its selector holds none, an id's escaped one neither. `params:`: `hx-params` is
+    `host` (`:is(header, body, main)`). `sync:`: `hx-sync` is split at each `:` and its first two pieces
+    are the selector and the strategy, so its selector holds none, but an id's, written as an escape. `params:`: `hx-params` is
     split at each comma and each piece trimmed, so a name holds no comma and no whitespace at its ends and is not blank;
     and the whole value is first compared with `*`, `none` and a beginning `not `, so `.only` is not one of the first two
     alone and does not begin with the third. In `.not`, and after another name in `.only`, htmx reads those three as

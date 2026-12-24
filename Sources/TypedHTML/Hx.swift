@@ -438,8 +438,7 @@ public enum HxSelector: Hashable, Sendable {
     }
   }
 
-  /// `parenthesized`: as a trigger modifier's value, the selector its `modifierText`, an id's too, whose escape may
-  /// hold a space.
+  /// `parenthesized`: as a trigger modifier's value, the selector its `modifierText`.
   func text(parenthesized: Bool) -> String {
     let (keyword, selector) = parts
     return keyword + (selector.map { parenthesized ? modifierText($0) : $0 } ?? "")
@@ -971,10 +970,9 @@ public struct HxSync: Sendable {
     element.text + (strategy.map { ":" + $0.rawValue } ?? "")
   }
 
-  /// An id's as given, not as `CSS.escape` writes it. The element's own check is `Hx`'s, with those of its other selectors.
+  /// The element's own check is `Hx`'s, with those of its other selectors.
   func check(into found: inout Refusals) {
-    let selector = element.ids.first?.value ?? element.parts.selector
-    if let refusal = selector.flatMap(hxSyncSelectorRefusal) { found.refuse(refusal) }
+    if let refusal = element.parts.selector.flatMap(hxSyncSelectorRefusal) { found.refuse(refusal) }
   }
 }
 
@@ -1044,24 +1042,28 @@ private func jsonString(_ text: String) -> String {
   return out + "\""
 }
 
-/// CSSOM's `CSS.escape`.
+/// `id` as a CSS identifier that holds nothing htmx reads (decision 27): what CSSOM's `CSS.escape` escapes, and whitespace
+/// past ASCII, which htmx trims, each written as a "\" and six hexadecimal digits, after which CSS needs no space.
 func cssIdentifier(_ id: String) -> String {
-  if id.hasBytes(of: "-") { return "\\-" }
+  if id.hasBytes(of: "-") { return cssEscape("-") }
   var out = ""
-  let bytes = Array(id.utf8)
+  // Where a digit would not begin or go on an identifier.
+  let firstPlaces = id.unicodeScalars.first == "-" ? 0...1 : 0...0
   for (index, scalar) in id.unicodeScalars.enumerated() {
-    let value = scalar.value
-    let isDigit = value >= 0x30 && value <= 0x39
-    if isDigit && (index == 0 || index == 1 && bytes[0] == UInt8(ascii: "-")) {
-      out += "\\" + String(value, radix: 16) + " "
-    } else if value >= 0x80 || isDigit || (value < 0x80 && isCSSNameByte(UInt8(value))) {
-      out.unicodeScalars.append(scalar)
+    let isDigit = scalar >= "0" && scalar <= "9"
+    let isName = scalar.value >= 0x80 || isCSSNameByte(UInt8(scalar.value))
+    if !isName || isHtmxSpace(scalar) || isDigit && firstPlaces.contains(index) {
+      out += cssEscape(scalar)
     } else {
-      out += "\\"
       out.unicodeScalars.append(scalar)
     }
   }
   return out
+}
+
+private func cssEscape(_ scalar: Unicode.Scalar) -> String {
+  let digits = String(scalar.value, radix: 16)
+  return "\\" + String(repeating: "0", count: 6 - digits.count) + digits
 }
 
 private func isCSSNameByte(_ byte: UInt8) -> Bool {
