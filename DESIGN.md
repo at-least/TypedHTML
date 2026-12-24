@@ -241,7 +241,12 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     name (in `dataset:` too; `hx-swap-oob` excepted, 49) is refused saying so, naming no parameter the element lacks: `Col's attributes give hx-get, but
     Col takes no htmx attributes`, and for role and `aria-*` the reason the generator writes per element, ARIA in HTML's
     for HTML's and the subset's for SVG's (30). An element that takes `aria:` and no `role:` (`Body`, 25) has `role` in its
-    own row, whose fix is to leave it out. A capital is refused on SVG's elements too, its fix the name in
+    own row, whose fix is to leave it out. A name with a capital
+    is judged by the attribute it stands for, in lowercase or as `className` stands for `class`, and where that is refused
+    too the refusal is that one, of the name as written, so that no fix leads to a second refusal: `onClick` is refused as
+    an event handler. The name is judged by `Attribute`'s init, which knows no element, so a name some elements type is
+    told with each fix and its elements (`viewBox`: `on SVG, pass it as viewBox:; on any other, write it as "viewbox"`).
+    A capital is refused on SVG's elements too, its fix the name in
     lowercase: the tokenizer lowers every attribute name and gives an SVG element's back its capitals (parsing.html,
     "adjust SVG attributes"), so the lowercase spelling is the same attribute and the one way; an SVG element compares
     its typed names without case, so `preserveaspectratio` on an `SVG` is refused naming `preserveAspectRatio:`. Accepting

@@ -142,13 +142,72 @@ package func attributeNameRefusal(_ name: String) -> RefusalText? {
       "Attribute name \"\(code: written)\": a name holds no space, quote, \"<\", \">\", \"/\", \"=\", control character or noncharacter; write it as the parser reads it"
     )
   }
-  if name.utf8.contains(where: isASCIIUpper) {
-    let lowercase = String(decoding: name.utf8.map(asciiLowercased), as: UTF8.self)
+  return name.utf8.contains(where: isASCIIUpper) ? capitalRefusal(name) : nil
+}
+
+/// The refusal of a name with a capital: where the attribute it stands for is refused as well, that refusal, of the name
+/// as it is written, so no fix leads to a name that is refused in its turn. The init of an `Attribute` knows no element,
+/// so one that some elements type is told with each fix and the elements it is for.
+private func capitalRefusal(_ name: String) -> RefusalText {
+  let meant = nameMeant(by: name)
+  if let rule = attributeRule(meant, as: name, element: nil) {
+    return RefusalText(Wording(code: rule))
+  }
+  let decided = elementsDeciding(meant)
+  guard !decided.isEmpty else {
     return RefusalText(
-      "Attribute name \"\(code: name)\": the HTML parser lowers a name (and gives SVG's its capitals back): write it as \"\(code: lowercase)\""
+      "Attribute name \"\(code: name)\": the HTML parser lowers a name (and gives SVG's its capitals back): write it as \"\(code: meant)\""
     )
   }
-  return nil
+  return RefusalText(
+    "Attribute name \"\(code: name)\": TypedHTML decides it for some elements: \(code: decided); on any other, write it as \"\(code: meant)\""
+  )
+}
+
+/// The names of the DOM's properties that are not their attribute's in other letters, `httpEquiv` apart, which is a
+/// parameter's too. In lowercase each is a name that no browser reads.
+private let attributesOfProperties = [
+  "acceptCharset": "accept-charset", "className": "class", "htmlFor": "for",
+]
+
+/// The attribute a name with a capital stands for: a property's of the DOM, a parameter's (`strokeWidth`,
+/// `stroke-width`), else the name in lowercase, as the HTML parser reads it.
+private func nameMeant(by name: String) -> String {
+  if let attribute = attributesOfProperties[name] { return attribute }
+  let fix = "pass it as \(name):"
+  for row in typedAttributes.values {
+    if let typed = (row.own.first { $0.value == fix } ?? row.globals.first { $0.value == fix }) {
+      return lowercased(typed.key)
+    }
+  }
+  return lowercased(name)
+}
+
+private func lowercased(_ name: String) -> String {
+  String(decoding: name.utf8.map(asciiLowercased), as: UTF8.self)
+}
+
+/// `on Img, pass it as srcset:; on MediaSource, only ImageSource takes it, …`: each fix of a name that some elements
+/// refuse, with those elements; empty where none does.
+private func elementsDeciding(_ name: String) -> String {
+  if name == swapOOBName { return "on an element that takes hx:, pass it as hx: Hx(…)" }
+  var elements: [String: [String]] = [:]
+  for (element, row) in typedAttributes {
+    let own = row.own.first { lowercased($0.key) == name }?.value
+    if let fix = own ?? row.globals[name] { elements[fix, default: []].append(element) }
+  }
+  // The fix of a global attribute is that of nearly every element, whose names would fill a page.
+  let common = htmlTypedGlobals[name].flatMap { elements.removeValue(forKey: $0) == nil ? nil : $0 }
+  var clauses = elements.map { fix, elements in "on \(listed(elements.sorted())), \(fix)" }.sorted()
+  if let common {
+    clauses.append("on every \(clauses.isEmpty ? "" : "other ")HTML element, \(common)")
+  }
+  return clauses.joined(separator: "; ")
+}
+
+private func listed(_ names: [String]) -> String {
+  guard let last = names.last, names.count > 1 else { return names.joined() }
+  return names.dropLast().joined(separator: ", ") + " or " + last
 }
 
 /// Decision 61: a `StaticString`, as `attributeNameRefusal`'s.
@@ -177,11 +236,13 @@ package func attributeRefusal(_ name: String, value: String?, element: String?) 
   {
     return refusal
   }
-  return attributeRule(name, element: element).map { RefusalText(Wording(code: $0)) }
+  return attributeRule(name, as: name, element: element).map { RefusalText(Wording(code: $0)) }
     ?? value.flatMap { attributeURLRefusal(name, value: $0, element: element) }
 }
 
-private func attributeRule(_ name: String, element: String?) -> String? {
+/// `name` is in lowercase, as the HTML parser reads it; `written`, which the refusal quotes, may have capitals, and may
+/// be the name that `nameMeant(by:)` read.
+private func attributeRule(_ name: String, as written: String, element: String?) -> String? {
   let read = element.flatMap { element in
     typedAttributes[element].map { (element: element, row: $0) }
   }
@@ -189,48 +250,52 @@ private func attributeRule(_ name: String, element: String?) -> String? {
   if let read {
     if let svgName = read.row.own.keys.first(where: { $0 != name && $0.lowercased() == name }) {
       return
-        "\(who) give \(name), which the HTML parser reads as SVG's \(svgName): pass it as \(svgName):"
+        "\(who) give \(written), which the HTML parser reads as SVG's \(svgName): pass it as \(svgName):"
     }
     if let fix = read.row.own[name] ?? read.row.globals[name] {
-      return "\(who) give \(name), which TypedHTML decides for \(read.element): \(fix)"
+      return "\(who) give \(written), which TypedHTML decides for \(read.element): \(fix)"
     }
   } else if let fix = typedByEveryElement[name] {
-    return "\(who) give \(name), which TypedHTML decides for every element: \(fix)"
+    return "\(who) give \(written), which TypedHTML decides for every element: \(fix)"
   }
   if name.hasPrefix("aria-") || name == "role" {
-    return read?.row.ariaRefusal.map { "\(who) give \(name), but \($0)" }
-      ?? "\(who) give \(name): pass it as \(name == "role" ? "role:" : "aria: ARIA(…)")"
+    return read?.row.ariaRefusal.map { "\(who) give \(written), but \($0)" }
+      ?? "\(who) give \(written): pass it as \(name == "role" ? "role:" : "aria: ARIA(…)")"
   }
   let takesHx = takesHx(read?.row)
   if hxAttributeNames.contains(name) {
     // Decision 49: an element with no hx: is still swapped out of band (hx-swap-oob.html's svg circle), so not
     // every element refuses the name.
     if name == swapOOBName && (read == nil || !takesHx) { return nil }
-    guard let read, !takesHx else { return "\(who) give \(name): pass it as hx: Hx(…)" }
-    return "\(who) give \(name), but \(read.element) takes no htmx attributes"
+    guard let read, !takesHx else { return "\(who) give \(written): pass it as hx: Hx(…)" }
+    return "\(who) give \(written), but \(read.element) takes no htmx attributes"
   }
   if name == "srcdoc" {
     return
-      "\(who) give srcdoc, a whole document, whose markup and scripts the browser runs: serve the document as a page of its own and give its address, as Iframe(src:)"
+      "\(who) give \(written), a whole document, whose markup and scripts the browser runs: serve the document as a page of its own and give its address, as Iframe(src:)"
   }
   if let rule = evaluatedByHtmx(name, withoutHx: takesHx ? nil : read?.element) {
-    return "\(who) give \(name), \(rule)"
+    return "\(who) give \(written), \(rule)"
   }
   if name.hasPrefix("data-") {
-    let part = String(name.dropFirst("data-".count))
-    if let rule = datasetRule(part, given: "\(who) give", element: read?.element) { return rule }
-    return "\(who) give \(name): pass it as dataset: [DataAttribute(name:value:)]"
+    let part = String(written.dropFirst("data-".count))
+    if let rule = datasetRule(
+      lowercased(part), as: part, given: "\(who) give", element: read?.element)
+    {
+      return rule
+    }
+    return "\(who) give \(written): pass it as dataset: [DataAttribute(name:value:)]"
       + (dataAttributeNameRefusal(part) == nil
         ? ""
         : ", under a name of lowercase ASCII letters, digits, \"-\", \"_\" or \".\" after data-, which begins with no other data-")
   }
   if name.hasPrefix("hx-on") {
-    return "\(who) give \(name), an event handler, which runs inline script: \(hxOnFix(name))"
+    return "\(who) give \(written), an event handler, which runs inline script: \(hxOnFix(written))"
   }
   // HTML's event handler attributes are `on` and the event's name, never `on` alone.
   if name.utf8.count > 2 && name.hasPrefix("on") && name.utf8.dropFirst(2).allSatisfy(isASCIILower)
   {
-    return "\(who) give \(name), an event handler, which runs inline script: "
+    return "\(who) give \(written), an event handler, which runs inline script: "
       + (takesHx ? "use htmx (hx:) or a Script file" : "use a Script file")
   }
   return nil
@@ -240,17 +305,19 @@ private func attributeRule(_ name: String, element: String?) -> String? {
 /// `StaticString`, as `attributeNameRefusal`'s. The value is judged as `attributeRefusal`'s; with no element, it alone is.
 package func datasetRefusal(_ name: String, value: String?, element: String?) -> RefusalText? {
   let given = "\(whose(element, "dataset")) gives"
-  return element.flatMap { datasetRule(name, given: given, element: $0) }
+  return element.flatMap { datasetRule(name, as: name, given: given, element: $0) }
     .map { RefusalText(Wording(code: $0)) }
     ?? value.flatMap { dataURLRefusal(name, value: $0, given: given) }
 }
 
 /// Asked for a `data-*` name of `attributes:` too, whose fix is `dataset:` only where that takes it. `given` begins the
-/// refusal; `element` is nil where it is not read, as `attributeRefusal`'s.
-private func datasetRule(_ name: String, given: String, element: String?) -> String? {
-  let read = "\(given) data-\(name), which htmx reads as \(name)"
+/// refusal; `element` is nil where it is not read, as `attributeRefusal`'s; `written` is as `attributeRule`'s.
+private func datasetRule(
+  _ name: String, as written: String, given: String, element: String?
+) -> String? {
+  let read = "\(given) data-\(written), which htmx reads as \(name)"
   if name.hasPrefix("hx-on") {
-    return "\(read), an event handler, which runs inline script: \(hxOnFix(name))"
+    return "\(read), an event handler, which runs inline script: \(hxOnFix(written))"
   }
   let withoutHx = element.flatMap { takesHx(typedAttributes[$0]) ? nil : $0 }
   if let rule = evaluatedByHtmx(name, withoutHx: withoutHx) {
