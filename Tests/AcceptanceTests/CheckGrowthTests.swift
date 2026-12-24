@@ -26,31 +26,41 @@ private func spanning(_ rowspan: Int) -> Td {
 
 private let shapes: [Shape] = [
   Shape("siblings") { count in Ul(items: (0..<count).map { _ in Li(children: ["x"]) }) },
-  Shape("siblings, each refused", refusals: { $0 - 1 }) { count in
-    Div(children: (0..<count).map { _ in Span(id: "same", children: []) })
-  },
-  Shape("the controls of one label", refusals: { $0 - 1 }) { count in
-    Label(children: ["x"] + (0..<count).map { _ in Input(type: .text) })
-  },
-  Shape("the controls of one id in its label with no words", refusals: { 2 * $0 - 1 }) { count in
-    Document(
-      lang: "en", head: Head(title: "x"),
-      body: Body(children: [
-        Label(for: "same", children: (0..<count).map { _ in Input(type: .text, id: "same") })
-      ]))
-  },
-  Shape("the controls of one id in its label, each with words", refusals: { $0 - 1 }) { count in
-    Label(
-      for: "same",
-      children: (0..<count).map { _ in Select(id: "same", options: [Option(text: "x")]) })
-  },
-  Shape("controls and labels with no words, all of one id", refusals: { 2 * $0 - 1 }) { count in
-    Document(
-      lang: "en", head: Head(title: "x"),
-      body: Body(
-        children: (0..<count).map { _ in Label(for: "same", children: []) }
-          + (0..<count).map { _ in Input(type: .text, id: "same") }))
-  },
+  Shape(
+    "siblings, each refused", refusals: { $0 - 1 },
+    page: { count in
+      Div(children: (0..<count).map { _ in Span(id: "same", children: []) })
+    }),
+  Shape(
+    "the controls of one label", refusals: { $0 - 1 },
+    page: { count in
+      Label(children: ["x"] + (0..<count).map { _ in Input(type: .text) })
+    }),
+  Shape(
+    "the controls of one id in its label with no words", refusals: { 2 * $0 - 1 },
+    page: { count in
+      Document(
+        lang: "en", head: Head(title: "x"),
+        body: Body(children: [
+          Label(for: "same", children: (0..<count).map { _ in Input(type: .text, id: "same") })
+        ]))
+    }),
+  Shape(
+    "the controls of one id in its label, each with words", refusals: { $0 - 1 },
+    page: { count in
+      Label(
+        for: "same",
+        children: (0..<count).map { _ in Select(id: "same", options: [Option(text: "x")]) })
+    }),
+  Shape(
+    "controls and labels with no words, all of one id", refusals: { 2 * $0 - 1 },
+    page: { count in
+      Document(
+        lang: "en", head: Head(title: "x"),
+        body: Body(
+          children: (0..<count).map { _ in Label(for: "same", children: []) }
+            + (0..<count).map { _ in Input(type: .text, id: "same") }))
+    }),
   Shape("rows, each with a th of its column group") { count in
     Table(
       colgroups: [Colgroup(cols: [Col()])],
@@ -61,13 +71,15 @@ private let shapes: [Shape] = [
       colgroups: [Colgroup(cols: (0..<count).map { _ in Col() })],
       rows: .rows([Tr(cells: (0..<count).map { _ in Th(scope: .colgroup, children: []) })]))
   },
-  Shape("rows below a row as wide", refusals: { $0 }) { count in
-    Table(
-      colgroups: [Colgroup(cols: [Col()])],
-      rows: .rows(
-        [Tr(cells: (0..<count).map { _ in spanning(0) })]
-          + (0..<count).map { _ in Tr(cells: [Th(scope: .colgroup, children: [])]) }))
-  },
+  Shape(
+    "rows below a row as wide", refusals: { $0 },
+    page: { count in
+      Table(
+        colgroups: [Colgroup(cols: [Col()])],
+        rows: .rows(
+          [Tr(cells: (0..<count).map { _ in spanning(0) })]
+            + (0..<count).map { _ in Tr(cells: [Th(scope: .colgroup, children: [])]) }))
+    }),
   Shape("the buttons of a disabled fieldset, hidden from assistive technology") { count in
     Fieldset(
       disabled: true,
