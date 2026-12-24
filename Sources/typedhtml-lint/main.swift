@@ -126,8 +126,12 @@ func missing(_ path: String) -> LintUsageError {
 /// A file's text, without the byte order mark that an editor may write before it: no option, name or keyword begins with
 /// one.
 func read(_ path: String) throws(LintUsageError) -> (path: String, text: String) {
-  guard let text = String(validating: withoutByteOrderMark(try bytes(of: path)), as: UTF8.self)
-  else {
+  guard let bytes = try bytes(of: path) else {
+    throw .commandLine(
+      "\(path): is over \(fileLimit >> 20) MB, the most this lint reads of one file: divide what it holds among several, or, where it is data, have the program read it from a resource"
+    )
+  }
+  guard let text = String(validating: withoutByteOrderMark(bytes), as: UTF8.self) else {
     throw .commandLine("\(path): is not UTF-8 text: save it as UTF-8")
   }
   return (path, text)
@@ -137,34 +141,27 @@ func withoutByteOrderMark(_ bytes: Data) -> Data {
   bytes.starts(with: [0xEF, 0xBB, 0xBF]) ? bytes.dropFirst(3) : bytes
 }
 
-func bytes(of path: String) throws(LintUsageError) -> Data {
+/// The most bytes read of one file, which is read whole: what a run holds grows with its largest file, a source's tokens
+/// to some sixty times its text and a stylesheet to four. A file written by hand is far smaller, and a stylesheet past
+/// this is another file, or the output of a build that keeps every class there may be.
+let fileLimit = 16 << 20
+
+/// The bytes of a file, or `nil` where it holds more than `fileLimit`, of which no more is read.
+func bytes(of path: String) throws(LintUsageError) -> Data? {
   switch try pathKind(path) {
   case .missing: throw missing(path)
   case .folder: throw .commandLine("\(path): a folder, where a file is read")
   case .file: break
   }
   do {
-    return try Data(contentsOf: URL(fileURLWithPath: path))
-  } catch {
-    throw unreadable(path, error)
-  }
-}
-
-/// The bytes of a file, or `nil` where it holds more than `limit`, of which no more is read.
-func bytes(of path: String, atMost limit: Int) throws(LintUsageError) -> Data? {
-  do {
     let file = try FileHandle(forReadingFrom: URL(fileURLWithPath: path))
     defer { try? file.close() }
-    let bytes = try file.read(upToCount: limit + 1) ?? Data()
-    return bytes.count > limit ? nil : bytes
+    let bytes = try file.read(upToCount: fileLimit + 1) ?? Data()
+    return bytes.count > fileLimit ? nil : bytes
   } catch {
     throw unreadable(path, error)
   }
 }
-
-/// A stylesheet is read whole, and a run holds some four times its size while it is read. What a page loads is far
-/// smaller, so one past this is another file, or the output of a build that keeps every class there may be.
-let stylesheetLimit = 16 << 20
 
 func run(_ arguments: [String]) throws -> Int32 {
   let arguments = try LintArguments(arguments)
@@ -204,14 +201,15 @@ func run(_ arguments: [String]) throws -> Int32 {
     var stylesheets: [String: Set<String>] = [:]
     if case .stylesheets(let named)? = config.classes[target.name] {
       for sheet in named where try pathKind(sheet.path) == .file {
-        guard let css = try bytes(of: sheet.path, atMost: stylesheetLimit) else {
+        guard let css = try bytes(of: sheet.path) else {
           throw LintUsageError.configLine(
             place: "\(written):\(sheet.line)",
-            "--stylesheet \(target.name): \(sheet.written) is over \(stylesheetLimit >> 20) MB, the most this lint reads of one: name the stylesheet built for these pages alone, or write it as several, each with a line of its own"
+            "--stylesheet \(target.name): \(sheet.written) is over \(fileLimit >> 20) MB, the most this lint reads of one: name the stylesheet built for these pages alone, or write it as several, each with a line of its own"
           )
         }
         // A byte that is no UTF-8 is in no class name a page writes, so it does not stop the run.
-        stylesheets[sheet.path] = stylesheetClasses(String(decoding: withoutByteOrderMark(css), as: UTF8.self))
+        stylesheets[sheet.path] = stylesheetClasses(
+          String(decoding: withoutByteOrderMark(css), as: UTF8.self))
       }
     }
     return LintTarget(

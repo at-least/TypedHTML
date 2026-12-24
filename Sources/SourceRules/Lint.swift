@@ -14,7 +14,7 @@ package enum LintUsageError: Error, Equatable, CustomStringConvertible {
   }
 }
 
-/// No option names the part to show or a file to leave out: `examplePlace` finds the one and the config holds the
+/// No option names the part to show or a file to leave out: `ExamplePart` finds the one and the config holds the
 /// other, so each is given in one place.
 package struct LintArguments: Sendable {
   package let paths: [String]
@@ -512,6 +512,10 @@ package func lint<Failure: Error>(
   var judged: [(path: String, body: [Finding], consumer: [Finding])] = []
   var written: [(path: String, literals: [ClassLiteral])] = []
   for path in scanned {
+    // The second read of these files, as their tokens are not kept. One written between the two is judged as it stands
+    // now, by the names it held before: a name it has just been given may be refused as one nothing declares, or one of
+    // TypedHTML's judged that is the site's own by now. No run is wrong for long: a build runs this again on a file that
+    // changed since it began, as the file is an input of the command.
     let tokens = lex(try read(path))
     let found = bodyRuleFindings(tokens, builders: names.builders, example: example)
     sizes += found.sizes.map { (path, $0) }

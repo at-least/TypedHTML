@@ -135,6 +135,26 @@ func aByteOrderMarkBeforeAFileIsNoPartOfIt(path: String) throws {
   #expect(marked.said == plain.said)
 }
 
+/// Every file is read whole, so each has a largest size, and one past it is refused before it is read to its end.
+@Test(arguments: [
+  "Page.swift", "Package.swift", "typedhtml-lint.txt", "typedhtml-kit.txt", "module.txt",
+])
+func aFileOverTheLargestSizeIsRefusedWithItsPath(path: String) throws {
+  let folder = try Folder()
+  try folder.write("Page.swift", "let a = 1\n".utf8)
+  try folder.write("Package.swift", manifest.utf8)
+  try folder.write("typedhtml-kit.txt", "--plugin CardLint\n".utf8)
+  try folder.write("module.txt", "Page.swift\n".utf8)
+  try folder.write(path, [UInt8](repeating: 0x20, count: 16 << 20 + 1))
+  let run = try folder.lint(
+    ofTarget + ["--kit", "cards=typedhtml-kit.txt", "--parts-from-list", "module.txt"])
+  #expect(run.code == 2)
+  #expect(
+    run.said
+      == "typedhtml-lint: \(path): is over 16 MB, the most this lint reads of one file: divide what it holds among several, or, where it is data, have the program read it from a resource\n"
+  )
+}
+
 /// The plugin writes each path and then "\n": a mark that ends a line elsewhere may stand in the name of a file.
 @Test(arguments: ["\u{2028}", "\u{85}", "\u{C}", "\r"])
 func aListOfFilesIsSplitAtTheLineEndThatThePluginWrites(mark: String) throws {
@@ -308,7 +328,7 @@ func aLinkIntoAFolderThatCannotBeEnteredIsNotTakenForAMissingFile(path: String) 
   }
 #endif
 
-/// A stylesheet is read whole, so one has a largest size.
+/// A stylesheet's is said at the line that names it, where another can be named.
 @Test func aStylesheetOverTheLargestSizeIsRefusedAtItsLine() throws {
   let folder = try Folder()
   try folder.write("Page.swift", "let card = P(class: [\"card\"], children: [])\n".utf8)

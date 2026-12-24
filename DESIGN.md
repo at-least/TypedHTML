@@ -708,8 +708,12 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     after a `touch`). The tool reads the files one after another and keeps of each its names alone (the parts, the types,
     and where a class may stand, by the names of its types, as what those stand for is known once all are read), then
     reads the target's own again, one by one, to judge them: its memory is that of the largest file and the names, not of
-    the target and the modules it depends on (`aRunsMemoryDoesNotFollowWhatItReads`). A stylesheet (66) is read whole, up
-    to the largest size `stylesheetLimit` names, past which its line is refused. A build tool plugin on the command line asks no permission; macOS runs it in a sandbox that may
+    the target and the modules it depends on (`aRunsMemoryDoesNotFollowWhatItReads`). The largest file is bounded too: each
+    file the lint reads, of any kind, is read whole up to the one size `fileLimit` names, and one past it is refused, a
+    stylesheet (66) at the line that names it and any other by its path. A source's tokens take some sixty times its
+    text, so one file at that limit, of code alone, took 967 MB in the debug tool, and no run holds two. A target's own
+    file may be written between its two reads, and is then judged by the names it had before: the build, whose input it is,
+    runs the command again. A build tool plugin on the command line asks no permission; macOS runs it in a sandbox that may
     read files, one outside the package too. Its one option is a file, `typedhtml-lint.txt` beside the manifest
     `--manifest` names, read when it is there: a line each, `--exclude <path>=<reason>`, decision 47's
     `--unlinted <target>: <reason>` or decision 66's `--stylesheet` and `--unstyled`, paths from its folder, compared
