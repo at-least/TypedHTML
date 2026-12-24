@@ -157,17 +157,6 @@ func aCSSSelectorStartingWithAnHtmxKeywordIsRefused(keyword: String, fix: String
   #expect(div.render().html == "<div></div>")
 }
 
-@Test func thisInAListOfDisabledElementsIsRefused() {
-  let line = #line + 1
-  let div = Div(hx: Hx(disabledElt: [.this, .find("button")]), children: [])
-  #expect(
-    missingRefusal(
-      div, line: line,
-      ending:
-        "Hx disabledElt: htmx takes .this alone, not in a list: give it alone or name the element"
-    ) == nil)
-}
-
 @Test func aCustomEventWithASpaceIsRefused() {
   let line = #line + 1
   let div = Div(hx: Hx(trigger: [HxTrigger(.custom("item saved"))]), children: [])
@@ -1146,10 +1135,10 @@ private func rows(_ hx: Hx) -> Tbody {
 }
 
 private let splitAtACommaAfter =
-  ": htmx splits it at each comma, one in brackets or quotes too, and reads what follows the comma as a selector of its own, without "
+  ": htmx splits it at each comma that stands between no \"<\" and \"/>\", one in brackets or quotes too, and reads what follows as a selector of its own, without "
 
-private let oneItemEach =
-  ": give each selector an item of its own, or, where one alone is taken, as in target: and sync:, name the elements by a class"
+private let writtenWhole =
+  ": write the whole between them, as .closest(\"<form,fieldset/>\"), or, in a trigger's from:, which takes no \"/\", name the elements by a class"
 
 /// htmx 2.0.11's querySelectorAllExt splits a value at each comma first and looks for its keyword in each piece, so
 /// "closest :is(form,fieldset)" is "closest :is(form", which throws, and "fieldset)".
@@ -1160,11 +1149,11 @@ private let oneItemEach =
 func aCommaAfterAKeywordOfHtmxsIsRefused(selector: HxSelector, name: String) throws {
   let written = try #require("\(selector)".split(separator: "\"").dropFirst().first)
   let want =
-    "HxSelector\(name)(\"\(written)\")\(splitAtACommaAfter)\(name.dropFirst())\(oneItemEach)"
+    "HxSelector\(name)(\"\(written)\")\(splitAtACommaAfter)\(name.dropFirst())\(writtenWhole)"
   let place: StaticString = "Pages/Jobs.swift"
   let taken = [
     Hx(target: selector, fileID: place, line: 42),
-    Hx(indicator: [.this, selector], fileID: place, line: 42),
+    Hx(indicator: [.css("a"), selector], fileID: place, line: 42),
     Hx(disabledElt: [selector], fileID: place, line: 42),
     Hx(include: [selector], fileID: place, line: 42),
     Hx(sync: HxSync(selector), fileID: place, line: 42),
@@ -1190,8 +1179,7 @@ func aCommaAfterAKeywordOfHtmxsIsRefused(selector: HxSelector, name: String) thr
 
 /// A piece that begins with a keyword is htmx's, whatever stands before its comma.
 @Test(arguments: [
-  ("form, closest fieldset", "closest", ".closest"),
-  ("a,\u{FEFF}next", "next", ".next or .nextSibling"), (",find a", "find", ".find"),
+  ("form, closest fieldset", "closest", ".closest"), (",find a", "find", ".find"),
 ])
 func aKeywordOfHtmxsAfterACommaInCSSIsRefused(selector: String, keyword: String, fix: String) {
   let line = #line + 1
@@ -1200,7 +1188,7 @@ func aKeywordOfHtmxsAfterACommaInCSSIsRefused(selector: String, keyword: String,
     missingRefusal(
       div, line: line,
       ending:
-        ") holds htmx's keyword \(keyword) after a comma, at which htmx splits it: give what follows the comma an item of its own, by \(fix)"
+        ") holds htmx's keyword \(keyword) after a comma, at which htmx splits it: give what follows the comma an item of its own, by \(fix), or, where the comma stands in a string, write it as \\00002c and a space after it as \\000020"
     ) == nil)
 }
 

@@ -1,13 +1,70 @@
 // How htmx 2.0.11 splits the values it takes several things from (DESIGN.md decision 27): querySelectorAllExt,
 // issueAjaxRequest and filterValues of its dist/htmx.js. By scalar, as it reads UTF-16 units.
 
-/// `keyword`: htmx's, which `HxSelector` has a case of. querySelectorAllExt splits the whole value at each comma, those of
-/// CSS's brackets and strings among them, before it looks for a keyword in each piece.
+/// A selector as querySelectorAllExt takes it apart before it looks for a keyword in each piece: at each comma, those of
+/// CSS's brackets and strings among them, but none while more "<" than "/>" stand before it, or fewer.
+package struct HxSelectorPieces {
+  /// Each as normalizeSelector gives it: with no whitespace at its ends, and without the "<" and the "/>" that it stands
+  /// between.
+  package let texts: [String]
+  /// A comma in one of CSS's strings ends a piece and has whitespace beside it, which is taken off with the piece's.
+  package let trimsAString: Bool
+  /// Whether a comma after the selector, in the list that it stands in, splits it from the next.
+  package let endsAtAComma: Bool
+
+  package init(_ selector: String) {
+    let scalars = Array(selector.unicodeScalars)
+    var texts: [String] = []
+    var trimsAString = false
+    var start = 0
+    var marks = 0
+    var quote: Unicode.Scalar?
+    var isEscaped = false
+    for (index, scalar) in scalars.enumerated() {
+      if scalar == "," && marks == 0 {
+        texts.append(normalized(scalars[start..<index]))
+        start = index + 1
+        let beside = [index - 1, index + 1].filter(scalars.indices.contains)
+        if quote != nil && beside.contains(where: { isHtmxSpace(scalars[$0]) }) {
+          trimsAString = true
+        }
+      } else if scalar == "<" {
+        marks += 1
+      } else if scalar == "/" && index + 1 < scalars.count && scalars[index + 1] == ">" {
+        marks -= 1
+      }
+      if isEscaped {
+        isEscaped = false
+      } else if scalar == "\\" {
+        isEscaped = true
+      } else if let open = quote {
+        if scalar == open { quote = nil }
+      } else if scalar == "\"" || scalar == "'" {
+        quote = scalar
+      }
+    }
+    texts.append(normalized(scalars[start...]))
+    self.texts = texts
+    self.trimsAString = trimsAString
+    endsAtAComma = marks == 0
+  }
+}
+
+private func normalized(_ piece: ArraySlice<Unicode.Scalar>) -> String {
+  var trimmed = piece.drop(while: isHtmxSpace)
+  while trimmed.last.map(isHtmxSpace) == true { trimmed.removeLast() }
+  if trimmed.count > 2 && trimmed.first == "<" && trimmed.suffix(2).elementsEqual(["/", ">"]) {
+    trimmed = trimmed.dropFirst().dropLast(2)
+  }
+  return String(String.UnicodeScalarView(trimmed))
+}
+
+/// `keyword`: htmx's, which `HxSelector` has a case of.
 package func hxKeywordSelectorRefusal(_ selector: String, after keyword: String) -> RefusalText? {
-  selector.utf8.contains(UInt8(ascii: ","))
+  HxSelectorPieces(selector).texts.count > 1
     ? RefusalText(
       "HxSelector.\(code: keyword)", .argument(selector),
-      ": htmx splits it at each comma, one in brackets or quotes too, and reads what follows the comma as a selector of its own, without \(code: keyword): give each selector an item of its own, or, where one alone is taken, as in target: and sync:, name the elements by a class"
+      ": htmx splits it at each comma that stands between no \"<\" and \"/>\", one in brackets or quotes too, and reads what follows as a selector of its own, without \(code: keyword): write the whole between them, as .closest(\"<form,fieldset/>\"), or, in a trigger's from:, which takes no \"/\", name the elements by a class"
     )
     : nil
 }

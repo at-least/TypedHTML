@@ -936,7 +936,7 @@ func aDatasetItemHtmxReadsIsRefused(expression: String, want: String) {
     ),
     ("Alt.text(\" \")", wordsRefusal(" ")),
     ("TypedHTML.Alt.text(\"\")", wordsRefusal("")),
-    ("Hx(include: [.this, .find(\"a,b\")])", hxKeywordSelectorRefusal("a,b", after: "find")),
+    ("Hx(include: [.css(\"a\"), .find(\"a,b\")])", hxKeywordSelectorRefusal("a,b", after: "find")),
     ("Hx(disabledElt: [.next(\"a,b\")])", hxKeywordSelectorRefusal("a,b", after: "next")),
     (
       "Hx(indicator: [HxSelector.previous(\"a,b\")])",
@@ -992,6 +992,7 @@ func anInvalidValueLiteralIsRefusedAtBuildTime(expression: String, want: Refusal
   "Shelf(.closest(\"a:b\"))",
   "HxSync(.closest(\"form\"), strategy: .abort)",
   "HxSync(.id(\"cart:rows\"))",
+  "Hx(target: .closest(\"<form,fieldset/>\"))",
   "Hx(params: .only([\"id\", \"none\"]))",
   "Hx(params: .not([\"none\"]))",
   "A(href: \"/javascript:\", children: [\"x\"])",

@@ -5,9 +5,7 @@ internal import AttributeRules
 public struct Hx: Sendable {
   let storage: Storage
 
-  /// Refuses a selector htmx would read otherwise: `.inherit` in `target` or `sync`, `.this` among several
-  /// `disabledElt` (hx-disabled-elt.html: "except for this"), a `.css` that is one id or holds htmx's keyword where htmx
-  /// reads one, a comma after a keyword and a ":" in `sync`; and a name of `params` that htmx would read otherwise.
+  /// Refuses what htmx would read otherwise than it is given (decision 27), among it a `.css` that is one id.
   public init(
     request: HxRequest? = nil,
     target: HxSelector? = nil,
@@ -34,9 +32,9 @@ public struct Hx: Sendable {
       target != .inherit && sync?.element != .inherit,
       "Hx: .inherit names what an ancestor's list names, so it stands only in include, indicator or disabledElt"
     )
-    found.require(
-      disabledElt.count < 2 || !disabledElt.contains(.this),
-      "Hx disabledElt: htmx takes .this alone, not in a list: give it alone or name the element")
+    checkList("indicator", indicator, into: &found)
+    checkList("disabledElt", disabledElt, into: &found)
+    checkList("include", include, into: &found)
     for selector in [target, sync?.element].compactMap({ $0 }) + indicator + disabledElt + include {
       selector.check(into: &found)
     }
@@ -419,6 +417,26 @@ private func endsItsStrings(_ selector: String) -> Bool {
   return quote == nil
 }
 
+/// What an item is refused for beside others: findAttributeTargets of htmx 2.0.11 compares the whole value with "this",
+/// and a comma after an item with a "<" or a "/>" of no partner splits nothing.
+private func checkList(
+  _ label: StaticString, _ list: [HxSelector], into found: inout Refusals
+) {
+  guard list.count > 1 else { return }
+  found.require(
+    !list.contains(.this),
+    "Hx \(label): htmx takes .this alone, not in a list: give it alone or name the element")
+  for item in list {
+    let (keyword, selector) = item.parts
+    guard let selector, !HxSelectorPieces(selector).endsAtAComma else { continue }
+    found.refuse(
+      "HxSelector.\(code: keyword.isEmpty ? "css" : String(keyword.dropLast()))",
+      .argument(selector),
+      " stands in a list and holds a \"<\" with no \"/>\" after it, or a \"/>\" with no \"<\" before it, and htmx then splits the list at no comma after it: write the \"<\" as \\00003c and a space after it as \\000020, or the \"/\" as \\00002f"
+    )
+  }
+}
+
 /// htmx's extended CSS selector.
 public enum HxSelector: Hashable, Sendable {
   case this
@@ -485,24 +503,32 @@ public enum HxSelector: Hashable, Sendable {
 
   private func checkCSS(_ selector: CSSSelector, into found: inout Refusals) {
     selector.check(into: &found)
+    let pieces = HxSelectorPieces(selector.value)
     // The refusal writes the table's keyword, which the selector's first word equals.
-    if let first = htmxWords(selector.value).first,
+    if let first = htmxWords(pieces.texts[0]).first,
       let (keyword, fix) = htmxKeywords.first(where: { first.hasBytes(of: $0.keyword) })
     {
       found.refuse(
         "HxSelector.css", .argument(selector.value),
         " starts with htmx's keyword \(code: keyword): use \(code: fix)")
     }
-    // htmx joins the pieces between commas again, but one that begins with its keyword.
-    let pieces = selector.value.unicodeScalars.split(
-      separator: ",", omittingEmptySubsequences: false)
-    for piece in pieces.dropFirst() {
-      guard let first = htmxWords(String(piece)).first,
-        let (keyword, fix) = htmxKeywords.first(where: { first.hasBytes(of: $0.keyword) })
-      else { continue }
+    // htmx joins the others with a comma again.
+    let words = pieces.texts.dropFirst().compactMap { piece in
+      htmxPieces.first { word, _ in
+        word.utf8.last == UInt8(ascii: " ")
+          ? piece.utf8.starts(with: word.utf8) : piece.hasBytes(of: word)
+      }
+    }
+    for (word, fix) in words {
       found.refuse(
         "HxSelector.css", .argument(selector.value),
-        " holds htmx's keyword \(code: keyword) after a comma, at which htmx splits it: give what follows the comma an item of its own, by \(code: fix)"
+        " holds htmx's keyword \(code: htmxWords(word)[0]) after a comma, at which htmx splits it: give what follows the comma an item of its own, by \(code: fix), or, where the comma stands in a string, write it as \\00002c and a space after it as \\000020"
+      )
+    }
+    if words.isEmpty && pieces.trimsAString {
+      found.refuse(
+        "HxSelector.css", .argument(selector.value),
+        ": htmx splits it at the comma in its string and takes off the whitespace beside it: write that comma as \\00002c, and a space beside it as \\000020"
       )
     }
     if selector.namesOneID {
@@ -516,7 +542,18 @@ public enum HxSelector: Hashable, Sendable {
 private let htmxKeywords: [(keyword: String, fix: String)] = [
   ("this", ".this"), ("closest", ".closest"), ("find", ".find"),
   ("next", ".next or .nextSibling"), ("previous", ".previous or .previousSibling"),
-  ("inherit", ".inherit, which stands only in include, indicator or disabledElt"),
+  ("inherit", inheritFix),
+]
+
+private let inheritFix = ".inherit, which stands only in include, indicator or disabledElt"
+
+/// What a piece after a comma is to htmx and to no CSS: one that begins with a word and its space, or is the word alone.
+private let htmxPieces: [(word: String, fix: String)] = [
+  ("closest ", ".closest"), ("find ", ".find"), ("next ", ".next"), ("previous ", ".previous"),
+  ("next", ".nextSibling"), ("nextElementSibling", ".nextSibling"),
+  ("previous", ".previousSibling"), ("previousElementSibling", ".previousSibling"),
+  ("inherit", inheritFix), ("body", #".css("body")"#), ("document", #".css("document")"#),
+  ("window", #".css("window")"#), ("root", #".css("root")"#), ("host", #".css("host")"#),
 ]
 
 public struct HxSwap: Sendable {

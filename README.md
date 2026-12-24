@@ -78,7 +78,7 @@ htmx's attributes are typed too (`hx: Hx(request: .post("/subscribe"), target: .
 (`aria: ARIA(label: "Close")`, only where ARIA in HTML allows them) and the SVG icon sets draw. An htmx
 trigger's `filter:` and `HxTrigger.raw`, which htmx may run as script, take a literal alone, never a page's data. A value
 that htmx would split into others than were given is refused with its fix: a comma after `closest` (`.closest("form,
-fieldset")`), a `:` in the selector of an `HxSync`, a comma in a name of `params:`. What
+fieldset")`, which `.closest("<form,fieldset/>")` says whole), a `:` in the selector of an `HxSync`, a comma in a name of `params:`. What
 TypedHTML does not type is written through `attributes:`, which refuses what it does type and a name whose value runs as
 script or is a document (`onclick`, `hx-on:click`, `hx-vars`, `srcdoc`), and a `javascript:` address under the name of a
 URL (`data`, `ping`, `xlink:href`), or through `Raw` and `InlineScript`, which a file

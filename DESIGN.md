@@ -224,19 +224,28 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     quote.
     What else htmx splits, as its code has it (`dist/htmx.js`), is refused where a piece would be read as another value
     than the one given (`Sources/AttributeRules/HtmxLists.swift`). A selector: `querySelectorAllExt` splits the value at
-    each comma, one in CSS's brackets or strings too, before it looks for a keyword in each piece, so `closest
-    :is(form,fieldset)` is `closest :is(form`, which throws, and `fieldset)`. So `.closest`, `.find`, `.next` and
-    `.previous` hold no comma, wherever an `HxSelector` stands, a trigger's `from:` and `sync:` too. The pieces with no
-    keyword it joins with commas again, so a comma stands in `.css` and in `.id`, but in a `.css` whose later piece begins
-    with a keyword. Not refused, as each is the trimmed or the bare piece alone: whitespace beside a comma in a string
-    (`[title="a, b"]`, which is then `"a,b"`), and a piece that is wholly htmx's `body`, `document`, `window`, `root` or
-    `host` (`:is(header, body, main)`). `sync:`: `hx-sync` is split at each `:` and its first two pieces
-    are the selector and the strategy, so its selector holds none, but an id's, written as an escape. `params:`:
-    `hx-params` is split at each comma and each piece trimmed, so a name holds no comma and no whitespace at its ends
-    and is not blank; and the whole value is first compared with `*`, `none`, `unset` and a beginning `not `, so `.only`
-    is not one of the first three alone and does not begin with the fourth. In `.not`, and beside another name in
-    `.only`, htmx reads those as names, and they are taken. An `.only` that htmx would read as every parameter or as
-    those to leave out is written as `none` (53): an empty `hx-params` too is every parameter to it.
+    each comma, one in CSS's brackets or strings too, but none between a `<` and a `/>`, before it looks for a keyword
+    in each piece, so `closest :is(form,fieldset)` is `closest :is(form`, which throws, and `fieldset)`. So `.closest`,
+    `.find`, `.next` and `.previous` hold a comma only between those marks, as `.closest("<form,fieldset/>")`, which
+    htmx takes off: the one way to name the nearest of several, which `target:` and `sync:` take as a list does. In a
+    trigger's `from:`, whose parser starts a string at the `/`, there is none but a class. The pieces with no keyword it
+    joins with commas again, so a comma stands in a `.css`, but for three things. A later piece that begins with
+    `closest`, `find`, `next` or `previous` and a space, or is wholly one of those last two, `nextElementSibling`,
+    `previousElementSibling`, `inherit`, `body`, `document`, `window`, `root` or `host`, is htmx's wherever its commas
+    stand: `[title="a,body,b"]` swapped the whole page. So is it in `:is(header, body, main)`, and in `form, body`,
+    where it is the same element, but one rule holds for all. `this` is no word there. Whitespace beside a comma in a
+    CSS string is taken off, and `[title="a, b"]` finds the title `a,b`. The fix of both is an item of its own, or
+    `\00002c`, CSS's escape, for the comma, and `\000020` for a space after it, which CSS would take for the escape's
+    end. In a list, an item with a `<` or a `/>` that has no partner, in a string as `[data-n="a<b"]`, makes one
+    selector of itself and the items after it, and is refused there, where `.this` is too, a word only as the whole
+    value. Not refused, as no text of a page is known to hold it: a piece of a string that stands between a `<` and a
+    `/>` of its own, which htmx takes off. `sync:`: `hx-sync` is split at each `:` and its first two pieces are the
+    selector and the strategy, so its selector holds none, but an id's, written as an escape. `params:`: `hx-params` is
+    split at each comma and each piece trimmed, so a name holds no comma and no whitespace at its ends and is not blank;
+    and the whole value is first compared with `*`, `none`, `unset` and a beginning `not `, so `.only` is not one of the
+    first three alone and does not begin with the fourth. In `.not`, and beside another name in `.only`, htmx reads
+    those as names, and they are taken. An `.only` that htmx would read as every parameter or as those to leave out is
+    written as `none` (53): an empty `hx-params` too is every parameter to it.
     `unset` is what `getClosestAttributeValue` reads as no attribute, for each that is inherited. From a page's data it
     comes in `params:`, in `confirm:`, whose request would be sent unasked (refused, and written with a space after it,
     which is asked, 53), and in `pushURL:`, as an address relative to the page's (refused with `true` and `false`,
