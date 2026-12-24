@@ -473,7 +473,7 @@ package func lint<Failure: Error>(
             "\(manifest.path):\(other.line): error: target \(name) builds without the TypedHTMLLint plugin: \(fixOfAMissingPlugin(on: name, asOn: judging, of: target))"
           )
         } else {
-          notJudged.append("\(name): \(noneJudges)")
+          notJudged.append("\(name): \(noneJudges("TypedHTMLLint"))")
         }
       }
       // A target that reaches TypedHTML and that no call read has the name of.
@@ -502,6 +502,8 @@ package func lint<Failure: Error>(
         switch other.lint {
         case .applied: break
         case .unread(let why): notJudged.append("\(need.target) for \(need.plugin): \(why)")
+        case .omitted where judging == nil:
+          notJudged.append("\(need.target) for \(need.plugin): \(noneJudges(need.plugin))")
         case .omitted:
           findings.append(
             "\(manifest.path):\(other.line): error: target \(need.target) depends on \(need.package), whose kit is checked by its \(need.plugin) plugin: add .plugin(name: \"\(need.plugin)\", package: \"\(need.package)\") to its plugins: (or, where the manifest gives that dependency a name: of its own, that name as the package:)"
@@ -597,8 +599,9 @@ package func lint<Failure: Error>(
 }
 
 /// Of a target without the plugin, where no run is the one that judges the others.
-private let noneJudges =
-  "it has no TypedHTMLLint, and no run refuses it, as the reader finds TypedHTMLLint for sure on no target"
+private func noneJudges(_ plugin: String) -> String {
+  "it has no \(plugin), and no run refuses it, as the reader finds TypedHTMLLint for sure on no target"
+}
 
 /// Decision 47: what mends the target `name`: the plugin to add, with the `package:` the manifest gives it for
 /// `judging`, the target this run is for, or the line of typedhtml-lint.txt that names the target.

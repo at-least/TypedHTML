@@ -1041,7 +1041,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     read as several. It is the run of the first target in manifest order that applies the plugin and is no
     `.testTarget`, as a plain `swift build` builds no test target; of the first test target applying it when no other
     does. Another run says nothing of this rule, nor does a run by hand on another target. The rule holds
-    once one target is read as applying the plugin: with none, no run refuses another target, and each run's passing summary names every target as not judged, one that lacks the plugin too.
+    once one target is read as applying the plugin: with none, no run refuses another target, for a kit's plugin (60)
+    either, and each run's passing summary names every target as not judged, one that lacks the plugin too.
 
     The reader has three answers for a target's `plugins:`, and the same for its `swiftSettings:` (46): it has the item,
     it lacks it, or it is not followed. "Lacks", which refuses, is said only of what is read whole: a literal, an array, a

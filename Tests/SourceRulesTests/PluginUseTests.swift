@@ -774,6 +774,27 @@ func theSummaryNamesEachTargetReachingTypedHTMLThatTheReaderDoesNotFollow(
   )
 }
 
+/// A run for each target that SwiftPM builds refuses nothing of a kit's plugin either where none of them is the one that
+/// judges, and tells it.
+@Test func aRunRefusesNoKitsPluginWhereNoTargetIsReadAsApplyingThePlugin() throws {
+  let text =
+    "let package = Package(name: \"site\", targets: [.target(name: \"Site\", swiftSettings: [.treatAllWarnings(as: .error)], plugins: lint()), .target(name: \"Page\")])"
+  let result = lint(
+    [(path: "/p/Sources/Site/Page.swift", text: "func page() {}\n")], partSources: [],
+    printsCounts: false,
+    target: LintTarget(
+      name: "Site", manifest: (path: "/p/Package.swift", text: text), config: .empty,
+      usingTypedHTML: ["Site", "Page"],
+      kitPlugins: ["Site", "Page"].map {
+        LintTarget.KitPlugin(target: $0, package: "cider-ui", plugin: "CiderLint")
+      }))
+  #expect(result.findings == [])
+  #expect(
+    result.output == [
+      "typedhtml-lint: 1 files, largest body none, limit 100; 4 targets not judged (Site: its plugins: is not followed at line 1: what lint() gives; Page: it has no TypedHTMLLint, and no run refuses it, as the reader finds TypedHTMLLint for sure on no target; Site for CiderLint: its plugins: is not followed at line 1: what lint() gives; Page for CiderLint: it has no CiderLint, and no run refuses it, as the reader finds TypedHTMLLint for sure on no target); target Site builds with warnings as errors"
+    ])
+}
+
 /// A run by hand is told of no target that reaches TypedHTML, and passes over each it reads.
 @Test func aRunToldOfNoTargetReachingTypedHTMLSaysSo() throws {
   #expect(
