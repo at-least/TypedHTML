@@ -59,7 +59,7 @@ public struct Hx: Sendable {
       target: target,
       swap: swap,
       trigger: trigger,
-      select: isSelectRefused ? "\(unsetWord)" : select,
+      select: isSelectRefused ? findsNothing : select,
       vals: vals,
       confirm: confirm?.questionText,
       indicator: indicator,
@@ -421,12 +421,12 @@ private func endsItsStrings(_ selector: String) -> Bool {
   return quote == nil
 }
 
-/// Decision 53: written where every selector of an attribute is refused, as one left out would inherit an ancestor's.
-private let noSelector = HxSelector.css("\(unsetWord)")
+/// Decision 53: CSS that finds nothing, written where every selector of an attribute is refused.
+private let findsNothing: CSSSelector = ":not(*)"
 
 /// A selector that is the whole of its attribute.
 private func writtenAlone(_ item: HxSelector, into found: inout Refusals) -> HxSelector {
-  isRead(item, isLast: true, into: &found) && item != .inherit ? item : noSelector
+  isRead(item, isLast: true, into: &found) && item != .inherit ? item : .css(findsNothing)
 }
 
 /// The items of one attribute without those refused. findAttributeTargets of htmx 2.0.11 compares the whole value with
@@ -450,7 +450,7 @@ private func written(
     }
     if isKept && !(holdsThis && item == .this) { kept.append(item) }
   }
-  return kept.isEmpty && !list.isEmpty ? [noSelector] : kept
+  return kept.isEmpty && !list.isEmpty ? [.css(findsNothing)] : kept
 }
 
 /// Checks an item of an attribute's value. False where htmx would read it otherwise than it is given: where it splits it,
@@ -1068,14 +1068,15 @@ public struct HxSync: Sendable {
     element.text + (strategy.map { ":" + $0.rawValue } ?? "")
   }
 
-  /// Checks it. Decision 53: with a refused element htmx reads no `hx-sync`.
+  /// Checks it. Decision 53: with a refused element it is `unset`, by which htmx reads no `hx-sync`: at a selector that
+  /// finds nothing it throws, and the request is not sent.
   fileprivate func written(into found: inout Refusals) -> HxSync {
-    let written = writtenAlone(element, into: &found)
+    var isKept = writtenAlone(element, into: &found) == element
     if let refusal = element.parts.selector.flatMap(hxSyncSelectorRefusal) {
       found.refuse(refusal)
-      return HxSync(noSelector)
+      isKept = false
     }
-    return written == element ? self : HxSync(written)
+    return isKept ? self : HxSync(.css("\(unsetWord)"))
   }
 }
 

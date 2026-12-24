@@ -1154,12 +1154,23 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     field of a generated element that holds nodes, to the depth each keeps, and
     `eachFieldThatHoldsNodesIsNestedThroughOrFlat` refuses a field that its table lacks.
 
-    Of a list, a refused selector is left out alone. Where an attribute has none left, `unset` is written, as one left
-    out would inherit an ancestor's: a request would go into another target than the page gave, or send another's
-    fields. For an out-of-band swap it is `none:html`, which swaps nothing: with no attribute the element would go into
-    the reply's own swap, and `none` alone looks for the element's own id, which may be blank (27). A `.css` that names
-    one id, and an id that holds a space, are written though refused, as htmx finds the element that they name.
-    `HxRefusedSelectorTests` holds it.
+    Of a list, a refused selector is left out alone. Where an attribute has none left, a selector that finds nothing is
+    written, `:not(*)`: with no attribute an ancestor's would be inherited, and a request would go into another target
+    than the page gave, or send another's fields. For a target htmx reports `htmx:targetError` and sends nothing; for
+    `include:`, `indicator:` and `disabledElt:` the request goes, and a line is logged. For `select:` nothing of the
+    reply is swapped in, so what stood in the target may go with nothing in its place, a boosted page's whole body too,
+    until the page is loaded again; that harms least, as an out-of-band swap of the reply is still done and the request
+    ends as any other. `unset`, htmx's word for an attribute that is not there, harms more in each: the element is its own
+    target, or the body where `hx-boost` is, and loses its content; a descendant's `.inherit` throws and its request is
+    not sent; and by `select:` the whole reply is swapped in, by which a part that loads itself from the page that holds
+    it loads itself again without end. A selector that is no CSS throws after the reply has come, and leaves the element
+    disabled and its indicator shown. `sync:` alone is `unset`, with no strategy, as htmx throws where a selector there
+    finds nothing.
+
+    An out-of-band swap by a refused selector is `none:html`, which swaps nothing: with no attribute the element would
+    go into the reply's own swap, and `none` alone looks for the element's own id, which may be blank (27). A `.css`
+    that names one id, and an id that holds a space, are written though refused, as htmx finds the element that they
+    name. `HxRefusedSelectorTests` holds it.
 
     **A part that holds itself more than once ends too.** The cap bounds how deep the parts stand and not how many: a
     part holding two of itself has some 2^128 of itself down to the cap, and data makes one, a tree of replies whose

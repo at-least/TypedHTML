@@ -14,15 +14,17 @@ private let refused: [HxSelector] = [
   .css("[title='a/>b,c']"), .find("[title='a/>b,c']"), .id(""),
 ]
 
-/// `unset` and no missing attribute, by which an ancestor's would be inherited in its place: a form's target would be
-/// what the page's is.
+/// With a target that nothing is, htmx reports `htmx:targetError` and sends no request. With `unset` the element is its own
+/// target, or the body is under `hx-boost`. An `hx-sync` with a selector that finds nothing throws, and `unset` is none.
 @Test(arguments: refused + [.inherit])
-func aRefusedSelectorThatStandsAloneIsWrittenUnset(selector: HxSelector) {
+func aRefusedTargetFindsNothingAndARefusedSyncIsUnset(selector: HxSelector) {
   let hx = Hx(target: selector, sync: HxSync(selector, strategy: .abort))
   #expect(!Div(hx: hx, children: []).check().isEmpty)
-  #expect(written(hx) == #"<div id="own" hx-target="unset" hx-sync="unset"></div>"#)
+  #expect(written(hx) == #"<div id="own" hx-target=":not(*)" hx-sync="unset"></div>"#)
 }
 
+/// Where none is left the list finds nothing, which htmx logs. At `unset` a descendant's `.inherit` throws, and its
+/// request is not sent.
 @Test(arguments: refused)
 func aRefusedSelectorOfAListIsLeftOutAlone(selector: HxSelector) {
   let list = [HxSelector.css("p"), selector, .find("a,b")]
@@ -33,7 +35,8 @@ func aRefusedSelectorOfAListIsLeftOutAlone(selector: HxSelector) {
   let alone = [selector]
   #expect(
     written(Hx(indicator: alone, disabledElt: alone, include: alone))
-      == #"<div id="own" hx-indicator="unset" hx-disabled-elt="unset" hx-include="unset"></div>"#)
+      == #"<div id="own" hx-indicator=":not(*)" hx-disabled-elt=":not(*)" hx-include=":not(*)"></div>"#
+  )
 }
 
 @Test func aSelectorThatAListAloneRefusesIsLeftOutOfIt() {
@@ -51,10 +54,11 @@ func aRefusedSelectorOfAListIsLeftOutAlone(selector: HxSelector) {
       == #"<div id="own" hx-sync="unset"></div>"#)
 }
 
-/// hx-select.html: "unset" ignores an ancestor's, and the whole reply is swapped.
+/// Nothing of the reply is swapped in. With `unset` the whole reply is, and a part that loads itself from the page that
+/// holds it brings itself in again without end.
 @Test(arguments: ["", "#", "<h1/>"])
-func aRefusedSelectIsWrittenUnset(css: String) {
-  #expect(written(Hx(select: "\(css)")) == #"<div id="own" hx-select="unset"></div>"#)
+func aRefusedSelectFindsNothing(css: String) {
+  #expect(written(Hx(select: "\(css)")) == #"<div id="own" hx-select=":not(*)"></div>"#)
 }
 
 /// The element is swapped nowhere, not by its id and not with the rest of the reply.
