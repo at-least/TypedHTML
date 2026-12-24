@@ -6,7 +6,8 @@ public struct Hx: Sendable {
   let storage: Storage
 
   /// Refuses a selector htmx would read otherwise: `.inherit` in `target` or `sync`, `.this` among several
-  /// `disabledElt` (hx-disabled-elt.html: "except for this"), a `.css` that is one id or starts with htmx's keyword.
+  /// `disabledElt` (hx-disabled-elt.html: "except for this"), a `.css` that is one id or holds htmx's keyword where htmx
+  /// reads one, a comma after a keyword and a ":" in `sync`; and a name of `params` that htmx would read otherwise.
   public init(
     request: HxRequest? = nil,
     target: HxSelector? = nil,
@@ -43,6 +44,7 @@ public struct Hx: Sendable {
     pushURL?.check(into: &found)
     select?.check(into: &found)
     params?.check(into: &found)
+    sync?.check(into: &found)
     swapOOB?.check(into: &found)
     if let confirm {
       var asked = Refusals(CallSite(fileID: fileID, line: line, naming: "Hx confirm"))
@@ -446,11 +448,21 @@ public enum HxSelector: Hashable, Sendable {
   func check(into found: inout Refusals) {
     switch self {
     case .id(let id): id.check(into: &found)
-    case .closest(let selector), .find(let selector), .next(let selector),
-      .previous(let selector):
-      selector.check(into: &found)
+    case .closest(let selector): checkAfter("closest", selector, into: &found)
+    case .find(let selector): checkAfter("find", selector, into: &found)
+    case .next(let selector): checkAfter("next", selector, into: &found)
+    case .previous(let selector): checkAfter("previous", selector, into: &found)
     case .css(let selector): checkCSS(selector, into: &found)
     case .this, .nextSibling, .previousSibling, .inherit: break
+    }
+  }
+
+  private func checkAfter(
+    _ keyword: String, _ selector: CSSSelector, into found: inout Refusals
+  ) {
+    selector.check(into: &found)
+    if let refusal = hxKeywordSelectorRefusal(selector.value, after: keyword) {
+      found.refuse(refusal)
     }
   }
 
@@ -463,6 +475,18 @@ public enum HxSelector: Hashable, Sendable {
       found.refuse(
         "HxSelector.css", .argument(selector.value),
         " starts with htmx's keyword \(code: keyword): use \(code: fix)")
+    }
+    // htmx joins the pieces between commas again, but one that begins with its keyword.
+    let pieces = selector.value.unicodeScalars.split(
+      separator: ",", omittingEmptySubsequences: false)
+    for piece in pieces.dropFirst() {
+      guard let first = htmxWords(String(piece)).first,
+        let (keyword, fix) = htmxKeywords.first(where: { first.hasBytes(of: $0.keyword) })
+      else { continue }
+      found.refuse(
+        "HxSelector.css", .argument(selector.value),
+        " holds htmx's keyword \(code: keyword) after a comma, at which htmx splits it: give what follows the comma an item of its own, by \(code: fix)"
+      )
     }
     if selector.namesOneID {
       found.refuse(
@@ -801,18 +825,36 @@ public enum HxParams: Sendable {
     switch self {
     case .all: "*"
     case .noParams: "none"
-    case .only(let names): names.joined(separator: ",")
+    case .only(let names): onlyText(names.joined(separator: ","))
     case .not(let names): "not " + names.joined(separator: ",")
     }
+  }
+
+  /// No parameter where htmx would read the list as every one, or as those to leave out: an empty hx-params is none to
+  /// it, and each of these is refused (decision 53).
+  private func onlyText(_ names: String) -> String {
+    names.isEmpty || HxParamsWord(names) != nil ? "none" : names
   }
 
   func check(into found: inout Refusals) {
     switch self {
     case .only(let names):
       found.require(!names.isEmpty, "Hx params: .only([]) includes no parameter: use .noParams")
+      check(names, areOnly: true, into: &found)
     case .not(let names):
       found.require(!names.isEmpty, "Hx params: .not([]) excludes no parameter: use .all")
+      check(names, areOnly: false, into: &found)
     case .all, .noParams: break
+    }
+  }
+
+  private func check(_ names: [String], areOnly: Bool, into found: inout Refusals) {
+    for (index, name) in names.enumerated() {
+      if let refusal = hxParamRefusal(
+        name, opensOnly: areOnly && index == 0, isAlone: names.count == 1)
+      {
+        found.refuse(refusal)
+      }
     }
   }
 }
@@ -927,6 +969,12 @@ public struct HxSync: Sendable {
 
   var text: String {
     element.text + (strategy.map { ":" + $0.rawValue } ?? "")
+  }
+
+  /// An id's as given, not as `CSS.escape` writes it. The element's own check is `Hx`'s, with those of its other selectors.
+  func check(into found: inout Refusals) {
+    let selector = element.ids.first?.value ?? element.parts.selector
+    if let refusal = selector.flatMap(hxSyncSelectorRefusal) { found.refuse(refusal) }
   }
 }
 

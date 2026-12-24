@@ -717,6 +717,21 @@ func aLiteralTheRenderTakesOrTheRuleCannotReadPasses(expression: String) throws 
         div(hx: Hx(trigger: [.raw("click[x/2]", fileID: place, line: 2)])),
         "div"
       ),
+      (
+        "hxKeywordSelectorRefusal", hxKeywordSelectorRefusal("a,b", after: "closest"),
+        #"Div(hx: Hx(target: .closest("a,b")))"#,
+        div(hx: Hx(target: .closest("a,b"), fileID: place, line: 2)), "div"
+      ),
+      (
+        "hxSyncSelectorRefusal", hxSyncSelectorRefusal("a:hover"),
+        #"Div(hx: Hx(sync: HxSync(.css("a:hover"), strategy: .abort)))"#,
+        div(hx: Hx(sync: HxSync(.css("a:hover"), strategy: .abort), fileID: place, line: 2)), "div"
+      ),
+      (
+        "hxParamRefusal", hxParamRefusal("none", opensOnly: true, isAlone: true),
+        #"Div(hx: Hx(params: .only(["none"])))"#,
+        div(hx: Hx(params: .only(["none"]), fileID: place, line: 2)), "div"
+      ),
     ]
   for row in rows {
     let text = try #require(row.refusal, "\(row.function) takes the value").withValue
@@ -921,6 +936,27 @@ func aDatasetItemHtmxReadsIsRefused(expression: String, want: String) {
     ),
     ("Alt.text(\" \")", wordsRefusal(" ")),
     ("TypedHTML.Alt.text(\"\")", wordsRefusal("")),
+    ("Hx(include: [.this, .find(\"a,b\")])", hxKeywordSelectorRefusal("a,b", after: "find")),
+    ("Hx(disabledElt: [.next(\"a,b\")])", hxKeywordSelectorRefusal("a,b", after: "next")),
+    (
+      "Hx(indicator: [HxSelector.previous(\"a,b\")])",
+      hxKeywordSelectorRefusal("a,b", after: "previous")
+    ),
+    ("TypedHTML.HxSelector.closest(\"a,b\")", hxKeywordSelectorRefusal("a,b", after: "closest")),
+    ("HxSync(.closest(\"a,b\"))", hxKeywordSelectorRefusal("a,b", after: "closest")),
+    (
+      "HxSync(.closest(\"form:not(.busy)\"), strategy: .abort)",
+      hxSyncSelectorRefusal("form:not(.busy)")
+    ),
+    ("HxSync(HxSelector.id(\"cart:rows\"))", hxSyncSelectorRefusal("cart:rows")),
+    (
+      "Hx(params: .only([\"id\", \"a,b\"]))",
+      hxParamRefusal("a,b", opensOnly: false, isAlone: false)
+    ),
+    ("Hx(params: .not([\"\"]))", hxParamRefusal("", opensOnly: false, isAlone: true)),
+    (
+      "HxParams.only([\"not x\", \"id\"])", hxParamRefusal("not x", opensOnly: true, isAlone: false)
+    ),
     ("HxTrigger(.input, filter: \"\")", hxTriggerFilterRefusal("")),
     ("HxTrigger(.input, filter: \"a]b\")", hxTriggerFilterRefusal("a]b")),
     ("HxTrigger(.input, filter: \"x/2\")", hxTriggerFilterRefusal("x/2")),
@@ -952,6 +988,12 @@ func anInvalidValueLiteralIsRefusedAtBuildTime(expression: String, want: Refusal
   "HxTrigger(.input, filter: \"keys[0]\")",
   "Hx(trigger: [.raw(\"intersect threshold:0.5\"), HxTrigger.raw(\"click[keys[0]]\")])",
   "Shelf(trigger: [.raw(\"\")])",
+  "Hx(target: .css(\"a,b\"), include: [.id(\"a,b\"), .closest(\"form:hover\")])",
+  "Shelf(include: [.closest(\"a,b\")], params: .only([\"none\"]))",
+  "Shelf(.closest(\"a:b\"))",
+  "HxSync(.closest(\"form\"), strategy: .abort)",
+  "Hx(params: .only([\"id\", \"none\"]))",
+  "Hx(params: .not([\"none\"]))",
   "A(href: \"/javascript:\", children: [\"x\"])",
   "Img(alt: .decorative, src: \"data:image/gif;,x\")",
   "Hx(request: .get(\"/a\"), pushURL: .url(\"?u=javascript:x\"))",

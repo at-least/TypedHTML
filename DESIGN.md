@@ -218,6 +218,21 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     filter or a trigger of its own; refused are one that needs the parentheses and
     holds a `)` or a `}`, at which they end, one with a `/` outside quotes or a quote with no partner (an id `a/b` too,
     which `CSS.escape` writes `a\/b`), and one that begins with `(`, `{` or a quote.
+    What else htmx splits, as its code has it (`dist/htmx.js`), is refused where a piece would be read as another value
+    than the one given (`Sources/AttributeRules/HtmxLists.swift`). A selector: `querySelectorAllExt` splits the value at
+    each comma, one in CSS's brackets or strings too, before it looks for a keyword in each piece, so `closest
+    :is(form,fieldset)` is `closest :is(form`, which throws, and `fieldset)`. So `.closest`, `.find`, `.next` and
+    `.previous` hold no comma, wherever an `HxSelector` stands, a trigger's `from:` and `sync:` too. The pieces with no
+    keyword it joins with commas again, so a comma stands in `.css` and in `.id`, but in a `.css` whose later piece begins
+    with a keyword. Not refused, as each is the trimmed or the bare piece alone: whitespace beside a comma in a string
+    (`[title="a, b"]`, which is then `"a,b"`), and a piece that is wholly htmx's `body`, `document`, `window`, `root` or
+    `host` (`:is(header, body, main)`, an id `a,body`). `sync:`: `hx-sync` is split at each `:` and its first two pieces
+    are the selector and the strategy, so its selector holds none, an id's escaped one neither. `params:`: `hx-params` is
+    split at each comma and each piece trimmed, so a name holds no comma and no whitespace at its ends and is not blank;
+    and the whole value is first compared with `*`, `none` and a beginning `not `, so `.only` is not one of the first two
+    alone and does not begin with the third. In `.not`, and after another name in `.only`, htmx reads those three as
+    names, and they are taken. An `.only` that htmx would read as every parameter or as those to leave out is
+    written as `none` (53): an empty `hx-params` too is every parameter to it.
     `hx-on*` is not taken (inline script): `attributes:` refuses it, and `dataset:` `data-hx-on*`, as an event
     handler, its fix a Script file, which `hx:` is not, and the listener the file adds, the attribute's event read
     as hx-on.html writes it (`hx-on::after-request` names `addEventListener("htmx:after-request", …)`). The htmx
@@ -658,7 +673,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     a library init whose label takes `Words` (55), `ID`, `LanguageTag`, `FormName` or `URLValue` (67), or an item of a label's `[ID]` or
     `[Class]` list, read by the generator from each type's inits (`literalParameters`, leaving out a label another init
     of the type takes as another type, a `String` among them), so `Label(for:)`, `Button(commandfor:)` and
-    `ARIA(labelledby: [`'s items are judged as `id:` is; a blank literal in `Alt.text("…")`; a script's URL in `URLValue("…")`, in a case that takes one (`MediaResource.src`, `HxRequest`'s, `HxPushURL.url`) and as the `value:` of an `Attribute` or a `DataAttribute` that names a URL (67), judged with the name, so refused once; an `HxTrigger(_:filter:)` filter and an `HxTrigger.raw("…")` text htmx would not read to its end (58); an `Attribute(name:` the init
+    `ARIA(labelledby: [`'s items are judged as `id:` is; a blank literal in `Alt.text("…")`; a script's URL in `URLValue("…")`, in a case that takes one (`MediaResource.src`, `HxRequest`'s, `HxPushURL.url`) and as the `value:` of an `Attribute` or a `DataAttribute` that names a URL (67), judged with the name, so refused once; an `HxTrigger(_:filter:)` filter and an `HxTrigger.raw("…")` text htmx would not read to its end (58); a comma in an `HxSelector`'s `.closest`, `.find`, `.next` or `.previous`, a `:` in an `HxSync`'s selector and a name of an `HxParams`' list that htmx would read otherwise (27), each where its type is written or `Hx`'s label says it; an `Attribute(name:` the init
     refuses (`attributeNameRefusal`), and one the element's `attributes:` refuses where the call is
     an item of an element's `attributes: [` (the names it types,
     `Sources/AttributeRules/AttributeNames.generated.swift`, from the generator's tables, and `HxAttribute`'s, with
@@ -681,7 +696,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `Opaque`) and write refused literals (`AttributeTests`) to hold its fallback and its refusals. Not an import rule:
     the tests import TypedHTML as a consumer does. The literal rule and the library's refusals call one set of functions
     with their texts, the `AttributeRules` target below both (`idRefusal`, `classRefusal`, `languageTagRefusal`,
-    `formNameRefusal`, `wordsRefusal`, `urlRefusal`, `hxTriggerFilterRefusal`, `hxTriggerRawRefusal`, `attributeNameRefusal`,
+    `formNameRefusal`, `wordsRefusal`, `urlRefusal`, `hxTriggerFilterRefusal`, `hxTriggerRawRefusal`,
+    `hxKeywordSelectorRefusal`, `hxSyncSelectorRefusal`, `hxParamRefusal`, `attributeNameRefusal`,
     `dataAttributeNameRefusal`, `attributeRefusal`, with the element's row of the generated table, and the element's
     `datasetRefusal`), so the build's refusal is the check's (a test runs both on one literal), and the
     plugin builds that target without TypedHTML (a clean build of the tool takes about 5 s; `scripts/plugin.sh`
@@ -1068,7 +1084,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `pushURL:` (67); a script's or style's source that would end its element or a `noscript` around it (29), stored
     empty; an htmx timing refused (negative, part of a millisecond, past a browser timer's 24.8 days), which htmx would
     misread or a browser wrap; an `HxSwap`'s `scroll:` or `show:` whose selector is blank or holds a space, at which
-    htmx splits `hx-swap`; an `HxTrigger` refused whole, as `every 0s` is an event named every to htmx and never fires,
+    htmx splits `hx-swap`; an `HxParams.only` that htmx would read as every parameter or as those to leave out, written as
+    `none` (27); an `HxTrigger` refused whole, as `every 0s` is an event named every to htmx and never fires,
     and what follows a custom event's `[`, or a selector that htmx ends early (27), may be a filter, which htmx runs as
     script; and an element's children when it holds 128 levels (31's cap), so freeing a tree, which recurses, fits a 128
     KB thread whatever the data its elements nest by, though not where a site's parts hold one another (31). A tree

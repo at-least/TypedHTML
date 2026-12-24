@@ -280,9 +280,9 @@ func aCustomEventsNameIsJudgedAsHtmxReadsIt(name: String) {
 @Test func aTriggerSelectorWithACommaIsParenthesized() {
   #expect(
     Div(
-      hx: Hx(trigger: [HxTrigger(.click, from: .element(.closest("th,td")), target: "a,b")]),
+      hx: Hx(trigger: [HxTrigger(.click, from: .element(.css("th,td")), target: "a,b")]),
       children: []
-    ).render().html == #"<div hx-trigger="click from:closest (th,td) target:(a,b)"></div>"#)
+    ).render().html == #"<div hx-trigger="click from:(th,td) target:(a,b)"></div>"#)
 }
 
 private let cutShort =
@@ -1128,5 +1128,141 @@ private func rows(_ hx: Hx) -> Tbody {
     let div = Div(hx: Hx(trigger: [.raw(text), HxTrigger(.keyup)]), children: [])
     #expect(missingRefusal(div, line: line, ending: rule) == nil)
     #expect(div.render().html == #"<div hx-trigger="keyup"></div>"#)
+  }
+}
+
+private let splitAtACommaAfter =
+  ": htmx splits it at each comma, one in brackets or quotes too, and reads what follows the comma as a selector of its own, without "
+
+private let oneItemEach =
+  ": give each selector an item of its own, or, where one alone is taken, as in target: and sync:, name the elements by a class"
+
+/// htmx 2.0.11's querySelectorAllExt splits a value at each comma first and looks for its keyword in each piece, so
+/// "closest :is(form,fieldset)" is "closest :is(form", which throws, and "fieldset)".
+@Test(arguments: [
+  (HxSelector.closest(":is(form,fieldset)"), ".closest"), (.find("a, b"), ".find"),
+  (.next("[title='a,b']"), ".next"), (.previous("a,\u{FF9E}b"), ".previous"),
+])
+func aCommaAfterAKeywordOfHtmxsIsRefused(selector: HxSelector, name: String) throws {
+  let written = try #require("\(selector)".split(separator: "\"").dropFirst().first)
+  let want =
+    "HxSelector\(name)(\"\(written)\")\(splitAtACommaAfter)\(name.dropFirst())\(oneItemEach)"
+  let place: StaticString = "Pages/Jobs.swift"
+  let taken = [
+    Hx(target: selector, fileID: place, line: 42),
+    Hx(indicator: [.this, selector], fileID: place, line: 42),
+    Hx(disabledElt: [selector], fileID: place, line: 42),
+    Hx(include: [selector], fileID: place, line: 42),
+    Hx(sync: HxSync(selector), fileID: place, line: 42),
+    Hx(trigger: [HxTrigger(.click, from: .element(selector), fileID: place, line: 42)]),
+  ]
+  // The first alone: ":is(form,fieldset)" is refused in sync: for its ":" too, and in from: for its ")".
+  for hx in taken {
+    #expect(
+      Div(hx: hx, children: []).check().first?.withValue == "Pages/Jobs.swift:42: div: " + want)
+  }
+}
+
+/// The pieces with no keyword htmx joins with a comma again, so CSS's own lists, and an id's escaped comma, are whole.
+@Test func aCommaInCSSOrAnIDIsWritten() {
+  let div = Div(
+    hx: Hx(target: .css(":is(form,fieldset)"), include: [.css("form, .field"), .id("a,b")]),
+    children: [])
+  #expect(div.check() == [])
+  #expect(
+    div.render().html
+      == ##"<div hx-target=":is(form,fieldset)" hx-include="form, .field, #a\,b"></div>"##)
+}
+
+/// A piece that begins with a keyword is htmx's, whatever stands before its comma.
+@Test(arguments: [
+  ("form, closest fieldset", "closest", ".closest"),
+  ("a,\u{FEFF}next", "next", ".next or .nextSibling"), (",find a", "find", ".find"),
+])
+func aKeywordOfHtmxsAfterACommaInCSSIsRefused(selector: String, keyword: String, fix: String) {
+  let line = #line + 1
+  let div = Div(hx: Hx(include: [.css("\(selector)")]), children: [])
+  #expect(
+    missingRefusal(
+      div, line: line,
+      ending:
+        ") holds htmx's keyword \(keyword) after a comma, at which htmx splits it: give what follows the comma an item of its own, by \(fix)"
+    ) == nil)
+}
+
+/// htmx splits hx-sync at each ":" and takes the first two pieces: here the selector "closest form" and the strategy
+/// "not(.busy)", which is none.
+@Test(arguments: [
+  (HxSelector.closest("form:not(.busy)"), "form:not(.busy)"), (.css("form:hover"), "form:hover"),
+  (.id("cart:rows"), "cart:rows"),
+])
+func aColonInASyncsSelectorIsRefused(selector: HxSelector, written: String) {
+  for sync in [HxSync(selector), HxSync(selector, strategy: .abort)] {
+    let line = #line + 1
+    let div = Div(hx: Hx(sync: sync), children: [])
+    #expect(
+      div.check().map(\.withValue) == [
+        "AcceptanceTests/HxTests.swift:\(line): div: HxSync selector \"\(written)\": htmx splits hx-sync at each \":\" and reads what follows the first as the strategy: name the element by an id, a class or an attribute that holds none"
+      ])
+  }
+}
+
+private let commaInAName =
+  ": htmx splits hx-params at each comma: give each parameter as a name of its own, and give one whose name holds a comma another name"
+private let blankName =
+  ": it is empty or whitespace, which names no parameter: leave it out of the list"
+private let spacedName =
+  ": htmx takes the whitespace off a name's ends, and this one is then another: write it without"
+
+/// htmx's filterValues splits the list at each comma and trims each piece: a name from data that it reads otherwise is
+/// a parameter sent that was to be left out, or left out that was to be sent.
+@Test(arguments: [
+  ("a,b", commaInAName), ("", blankName), ("\u{FEFF}", blankName), (" a", spacedName),
+  ("a\u{A0}", spacedName),
+])
+func aParametersNameHtmxReadsOtherwiseIsRefused(name: String, rest: String) {
+  for params in [HxParams.only(["id", name]), .not(["id", name])] {
+    let line = #line + 1
+    let div = Div(hx: Hx(params: params), children: [])
+    #expect(
+      div.check().map(\.withValue) == [
+        "AcceptanceTests/HxTests.swift:\(line): div: Hx params name \"\(name)\"\(rest)"
+      ])
+  }
+}
+
+/// The whole value is one of htmx's words, or begins with "not ", so the list is read as another. No parameter is sent
+/// then, as to send what the page did not name is what the refusal is there to stop.
+@Test(arguments: [
+  (["*"], "every parameter: write .all"), (["none"], "no parameter: write .noParams"),
+  (["not x", "id"], "a list of the parameters to leave out: write .not([…])"),
+])
+func aListThatHtmxReadsAsItsWordIsRefusedAndSendsNoParameter(names: [String], read: String) {
+  let line = #line + 1
+  let div = Div(hx: Hx(params: .only(names)), children: [])
+  #expect(
+    div.check().map(\.withValue) == [
+      "AcceptanceTests/HxTests.swift:\(line): div: Hx params .only name \"\(names[0])\": htmx reads the list that begins with it as \(read), or give the parameter another name"
+    ])
+  #expect(div.render().html == #"<div hx-params="none"></div>"#)
+}
+
+/// An empty hx-params is no hx-params to htmx, which then sends every parameter.
+@Test func aListOfNoNameSendsNoParameter() {
+  for names in [[], [""]] {
+    #expect(
+      Div(hx: Hx(params: .only(names)), children: []).render().html
+        == #"<div hx-params="none"></div>"#)
+  }
+}
+
+/// htmx compares the whole value with its words, so one of them is a name where another stands before it, and after
+/// "not ".
+@Test func aWordOfHtmxsThatItReadsAsANameIsTaken() {
+  for params in [
+    HxParams.only(["id", "none", "*", "not x"]), .only(["*", "id"]), .not(["*"]), .not(["none"]),
+    .not(["not x"]),
+  ] {
+    #expect(Div(hx: Hx(params: params), children: []).check() == [])
   }
 }

@@ -85,12 +85,15 @@ private func htmx(_ blank: Words, _ slug: String) -> [any Flow] {
       .innerHTML, swapDelay: .seconds(-1), scroll: .topOf("\(slug)"), show: .bottomOf("#"),
       fileID: place, line: 50),
     trigger: triggers(slug), confirm: blank, disabledElt: [.this, .find("a")],
-    include: [.css("closest tr"), .css("next"), .css("previous"), .css("inherit"), .css("#list")],
+    include: [
+      .css("closest tr"), .css("next"), .css("previous"), .css("inherit"), .css("#list"),
+      .css("form, closest \(slug)"), .closest("form,\(slug)"),
+    ],
     params: .only([]), swapOOB: .byID(.outerHTML),
     disinherit: .only([]), fileID: place, line: 51)
   let second = Hx(
-    confirm: "Sure?", params: .not([]), swapOOB: .bySelector(.beforeend, "#log"), fileID: place,
-    line: 52)
+    confirm: "Sure?", params: .not([]), sync: HxSync(.css("tr:hover")),
+    swapOOB: .bySelector(.beforeend, "#log"), fileID: place, line: 52)
   return [
     Div(hx: first, children: [], fileID: place, line: 53),
     Section(
@@ -310,6 +313,8 @@ private let wanted = [
   #"51 | body > div:nth-of-type(2) | HxSelector.css("previous") starts with htmx's keyword previous: use .previous or .previousSibling"#,
   #"51 | body > div:nth-of-type(2) | HxSelector.css("inherit") starts with htmx's keyword inherit: use .inherit, which stands only in include, indicator or disabledElt"#,
   ##"51 | body > div:nth-of-type(2) | HxSelector.css("#list") names one id: use .id with that id, the ID the element's id takes"##,
+  #"51 | body > div:nth-of-type(2) | HxSelector.css("form, closest a b") holds htmx's keyword closest after a comma, at which htmx splits it: give what follows the comma an item of its own, by .closest"#,
+  #"51 | body > div:nth-of-type(2) | HxSelector.closest("form,a b"): htmx splits it at each comma, one in brackets or quotes too, and reads what follows the comma as a selector of its own, without closest: give each selector an item of its own, or, where one alone is taken, as in target: and sync:, name the elements by a class"#,
   #"51 | body > div:nth-of-type(2) | URLValue "javascript:x": a browser runs a javascript: address as script in the page: judge an address from data before making it a URLValue, letting pass the schemes the page means (https:, http:, mailto:), and write its text without a link otherwise; what a click runs goes in a Script file"#,
   "51 | body > div:nth-of-type(2) | Hx params: .only([]) includes no parameter: use .noParams",
   "51 | body > div:nth-of-type(2) | Hx swapOOB: .byID(.outerHTML) is htmx's true: write .replace",
@@ -333,6 +338,7 @@ private let wanted = [
   "51 | body > div:nth-of-type(2) | Hx disinherit: .only([]) disinherits nothing: leave disinherit out",
   "53 | body > div:nth-of-type(2) | Div's hx gives swapOOB: .byID(.outerHTML) with no id: htmx swaps it for the element of the same id, and swaps nothing without one: give Div its id:, or name the element to swap with .bySelector",
   "52 | body > section#jobs | Hx params: .not([]) excludes no parameter: use .all",
+  #"52 | body > section#jobs | HxSync selector "tr:hover": htmx splits hx-sync at each ":" and reads what follows the first as the strategy: name the element by an id, a class or an attribute that holds none"#,
   ##"52 | body > section#jobs | Hx swapOOB: .bySelector(.beforeend, _:)'s selector "#log" names one id: give this element that id as its id:, the ID that element's id takes, and write .byID(.beforeend)"##,
   #"54 | body > section#jobs | Hx confirming("Delete?"): this Hx already asks a question: give the question once, and leave confirm: out of the Hx"#,
   "55 | body > section#jobs | Hx swappingOOB: this Hx already gives a swap out of band: give the swap once, and leave swapOOB: out of the Hx",
