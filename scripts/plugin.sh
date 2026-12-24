@@ -82,9 +82,17 @@ rm "$odd/site/typedhtml-lint.txt"
 ln -s kept.txt "$odd/site/typedhtml-lint.txt"
 refuse 2 "typedhtml-lint: $odd/site/typedhtml-lint.txt: a link to kept.txt, where no file is: write that file, or delete the link" \
   "$odd/Package.swift" --manifest "$odd/site/Package.swift" --target Site
+# build <a package> <its scratch folder> <the target>: leaves in said all that the build printed, and in code how it ended.
+# Both streams, as SwiftPM writes what a build refuses on one or the other by its build system; each in a file of its
+# own, as in one pipe a progress line was once written inside a diagnostic line.
+build() {
+  code=0
+  swift build --package-path "$1" --scratch-path ".build/$2" --target "$3" >"$odd/out" 2>"$odd/err" || code=$?
+  said=$(<"$odd/out")$'\n'$(<"$odd/err")
+}
 # The plugin leaves a config it cannot read to the tool, which says why; the fixture's typedhtml-lint.txt is a folder.
 folder="Tests/testdata/PluginFolder"
-said=$(swift build --package-path "$folder" --scratch-path .build/plugin-folder --target Site 2>&1 >/dev/null) || true
+build "$folder" plugin-folder Site
 grep -qxF "typedhtml-lint: $PWD/$folder/typedhtml-lint.txt: a folder, where a file is read" <<<"$said" || {
   cut -c1-400 <<<"$said" >&2
   echo "plugin: the build of $folder did not say that its typedhtml-lint.txt is a folder" >&2
@@ -97,7 +105,7 @@ kept() {
   printf '%s\n' "$1" >"$log"
   echo "$log"
 }
-# compare <what was built> <how it ended> <its stderr> <each refusal wanted, its path from the repository's root>…
+# compare <what was built> <how it ended> <what it printed> <each refusal wanted, its path from the repository's root>…
 # The build says these refusals and no other, each once. Read is every line with "error:" but the two that the build tool
 # ends a failed build with, so a refusal told with another path, or with none, is one not wanted. awk and not grep, which
 # ends the script here where a build that was killed wrote no such line.
@@ -119,17 +127,15 @@ compare() {
   exit 1
 }
 # One build a target: under Linux's SwiftPM a build stops at the first target that fails, before the next one's lint.
-# Its stderr alone: the progress lines go to stdout, and in one pipe one was once written inside a diagnostic line.
 out=
 exits=
 for target in Site Settled; do
-  code=0
-  built=$(swift build --package-path "$fixture" --scratch-path .build/plugin-fixture --target "$target" 2>&1 >/dev/null) || code=$?
+  build "$fixture" plugin-fixture "$target"
   if [[ $code == 0 ]]; then
     echo "plugin: the fixture's $target built, where it holds refusals" >&2
     exit 1
   fi
-  out+=$built$'\n'
+  out+=$said$'\n'
   exits+="${exits:+, }$target's build exited $code"
 done
 want=(
@@ -158,12 +164,11 @@ compare "the build of the fixture's Site and Settled" "$exits" "$out" "${want[@]
 sheet="$fixture/.build/styled.css"
 mkdir -p "$(dirname "$sheet")"
 # styled <what the stylesheet is> <the one refusal the build must say, or nothing where it must pass>
-# It leaves in said all that the build printed, the tool's summary with it.
+# It leaves in said what build does, the tool's summary with it.
 styled() {
-  local code=0 log
-  said=$(swift build --package-path "$fixture" --scratch-path .build/plugin-fixture --target Styled 2>"$odd/styled") || code=$?
-  said+=$'\n'$(<"$odd/styled")
-  compare "the build of the fixture's Styled with its stylesheet $1" "its build exited $code" "$(<"$odd/styled")" \
+  local log
+  build "$fixture" plugin-fixture Styled
+  compare "the build of the fixture's Styled with its stylesheet $1" "its build exited $code" "$said" \
     ${2:+"$fixture/$2"}
   if [[ -z $2 && $code != 0 ]]; then
     log=$(kept "$said")

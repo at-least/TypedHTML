@@ -5,7 +5,7 @@ import Testing
 // it says of what stands in them is LintTests'.
 
 /// Beside the test's own bundle, in the folder of what the build made.
-private let tool: URL = {
+let tool: URL = {
   let bundle = Bundle(for: Marker.self).bundleURL
   let built = bundle.pathExtension == "xctest" ? bundle.deletingLastPathComponent() : bundle
   return built.appending(path: "typedhtml-lint")

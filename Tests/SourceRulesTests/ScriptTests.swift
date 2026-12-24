@@ -102,3 +102,47 @@ func eachScriptSaysWhatTheCompilerRefusedOnEitherStream(stream: String) throws {
     )
   }
 }
+
+/// The builds of plugin.sh that come after the tool's own, of the package whose config is a folder and of the fixture,
+/// each made to fail for what the compiler says on one of the streams. The tool is the one the tests are built with.
+@Test(arguments: ["PluginFolder", "PluginFixture"], ["1", "2"])
+func pluginSaysWhatEachBuildOfAFixtureRefusedOnEitherStream(failing: String, stream: String) throws
+{
+  let root = FileManager.default.temporaryDirectory.resolvingSymlinksInPath()
+    .appending(path: "script-tests-\(UUID())")
+  defer { try? FileManager.default.removeItem(at: root) }
+  try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false)
+  try FileManager.default.copyItem(
+    at: packageRoot.appending(path: "scripts"), to: root.appending(path: "scripts"))
+  let stub = root.appending(path: "swift")
+  let folder = root.appending(path: "Tests/testdata/PluginFolder/typedhtml-lint.txt").path
+  try """
+  #!/bin/sh
+  case "$*" in
+  *--show-bin-path*) echo "\(tool.deletingLastPathComponent().path)" ;;
+  *--product*) mkdir -p .build/lint-only ;;
+  *\(failing)*) echo "\(compilersWords)" >&\(stream); exit 1 ;;
+  *PluginFolder*)
+    echo "typedhtml-lint: \(folder): a folder, where a file is read" >&\(stream); exit 1 ;;
+  esac
+  """.write(to: stub, atomically: true, encoding: .utf8)
+  try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: stub.path)
+  let output = root.appending(path: "output")
+  try Data().write(to: output)
+  let process = Process()
+  process.executableURL = root.appending(path: "scripts/plugin.sh")
+  let path = ProcessInfo.processInfo.environment["PATH"] ?? "/usr/bin:/bin"
+  process.environment = ["PATH": root.path + ":" + path, "TMPDIR": root.path]
+  let written = try FileHandle(forWritingTo: output)
+  process.standardOutput = written
+  process.standardError = written
+  try process.run()
+  process.waitUntilExit()
+  let said = try String(contentsOf: output, encoding: .utf8)
+  #expect(process.terminationStatus == 1, "\(said)")
+  #expect(said.contains(failing == "PluginFolder" ? "PluginFolder did not say" : "not wanted"))
+  #expect(
+    said.contains(compilersWords),
+    "scripts/plugin.sh drops what the build of \(failing) says on stream \(stream) and ends saying \"\(said)\": keep both streams of a build"
+  )
+}
