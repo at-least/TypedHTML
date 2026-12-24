@@ -2,9 +2,9 @@ internal import AttributeRules
 
 /// What the page check reads of a `Raw`'s markup (decision 36).
 struct RawMarkup {
-  let ids: [String]
+  let ids: [ByteText]
   /// The `for` of each of its labels, which are taken to have words (decision 42).
-  let labelledIDs: [String]
+  let labelledIDs: [ByteText]
   /// The typed elements after it may stand in a label it opens.
   let leavesALabelOpen: Bool
 }
@@ -13,8 +13,8 @@ struct RawMarkup {
 /// character reference beyond the five XML ones is kept as written.
 func rawMarkup(_ html: String) -> RawMarkup {
   let bytes = Array(html.utf8)
-  var ids: [String] = []
-  var labelledIDs: [String] = []
+  var ids: [ByteText] = []
+  var labelledIDs: [ByteText] = []
   var openLabels = 0
   var position = 0
   var templateDepth = 0
@@ -63,13 +63,13 @@ func rawMarkup(_ html: String) -> RawMarkup {
       skip(past: ">")
     } else if starts("</") {
       position += 2
-      let name = asciiLowercasedString(word(until: endsTagName))
+      let name = asciiLowercasedText(word(until: endsTagName))
       if name == "template" { templateDepth = max(0, templateDepth - 1) }
       if name == "label" && templateDepth == 0 { openLabels = max(0, openLabels - 1) }
       skip(past: ">")
     } else if let next = at(1), isASCIILetter(next) {
       position += 1
-      let name = asciiLowercasedString(word(until: endsTagName))
+      let name = asciiLowercasedText(word(until: endsTagName))
       var id: String?
       var labelledID: String?
       while let byte = at(0), byte != UInt8(ascii: ">") {
@@ -80,7 +80,7 @@ func rawMarkup(_ html: String) -> RawMarkup {
         // A name's first byte may be "=" (parsing.html, unexpected-equals-sign-before-attribute-name).
         let first = bytes[position]
         position += 1
-        let attribute = asciiLowercasedString(
+        let attribute = asciiLowercasedText(
           [first] + word(until: { isASCIIWhitespace($0) || [0x2F, 0x3E, 0x3D].contains($0) }))
         skipSpace()
         var value: [UInt8] = []
@@ -104,11 +104,11 @@ func rawMarkup(_ html: String) -> RawMarkup {
       }
       position += 1
       if let id, !id.isEmpty, templateDepth == 0 {
-        ids.append(id)
+        ids.append(ByteText(id))
       }
       if name == "label" && templateDepth == 0 {
         openLabels += 1
-        if let labelledID { labelledIDs.append(labelledID) }
+        if let labelledID { labelledIDs.append(ByteText(labelledID)) }
       }
       if name == "template" {
         templateDepth += 1
@@ -117,7 +117,7 @@ func rawMarkup(_ html: String) -> RawMarkup {
       } else if rawTextElements.contains(name) {
         // "</textarea-end>" is the element's text (parsing.html, the RCDATA and RAWTEXT end tag name states).
         repeat {
-          skip(past: "</" + name, caseInsensitive: true)
+          skip(past: "</" + name.text, caseInsensitive: true)
         } while at(0).map { !endsTagName($0) } ?? false
       }
     } else {
@@ -128,12 +128,12 @@ func rawMarkup(_ html: String) -> RawMarkup {
 }
 
 /// syntax.html's raw text and escapable raw text elements, and those whose text the parser reads as text.
-private let rawTextElements: Set<String> = [
+private let rawTextElements: Set<ByteText> = [
   "script", "style", "textarea", "title", "iframe", "noembed", "noframes", "xmp",
 ]
 
-private func asciiLowercasedString(_ bytes: [UInt8]) -> String {
-  String(decoding: bytes.map(asciiLowercased), as: UTF8.self)
+private func asciiLowercasedText(_ bytes: [UInt8]) -> ByteText {
+  ByteText(String(decoding: bytes.map(asciiLowercased), as: UTF8.self))
 }
 
 /// By UTF-8 byte, as "&", "#" and ";" are ASCII: parsing.html reads code points, so one that its neighbour joins to one

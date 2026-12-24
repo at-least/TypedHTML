@@ -20,6 +20,19 @@ public enum Paint: Hashable, Sendable {
     }
   }
 
+  public static func == (left: Paint, right: Paint) -> Bool {
+    switch (left, right) {
+    case (.noPaint, .noPaint), (.currentColor, .currentColor): true
+    case (.color(let color), .color(let other)): ByteText(color) == ByteText(other)
+    case (.url(let id), .url(let other)): id == other
+    default: false
+    }
+  }
+
+  public func hash(into hasher: inout Hasher) {
+    hasher.combine(ByteText(text))
+  }
+
   var ids: [ID] {
     if case .url(let id) = self { [id] } else { [] }
   }

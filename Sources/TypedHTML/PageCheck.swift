@@ -33,6 +33,17 @@ public struct Refusal: Equatable, Sendable, CustomStringConvertible {
     ruleWithValue = text.withValue
   }
 
+  public static func == (left: Refusal, right: Refusal) -> Bool {
+    left.line == right.line && left.texts == right.texts
+  }
+
+  /// Every text it holds: `ruleWithValue` tells how the value stands in the rule, which has it apart.
+  private var texts: [ByteText?] {
+    [fileID, path, pathWithoutIDs, rule, ruleWithValue, fix, value].map { text in
+      text.map { ByteText($0) }
+    }
+  }
+
   /// `fileID:line: path: rule: fix`, which holds no value a page's data gave (decision 61): what a server logs.
   public var description: String {
     text(pathWithoutIDs, rule)
@@ -346,12 +357,12 @@ final class CheckedElement {
     self.raw = raw
   }
 
-  var ids: [String] {
+  var ids: [ByteText] {
     (raw?.ids ?? []) + (self["id"].map { [$0] } ?? [])
   }
 
-  subscript(attribute: String) -> String? {
-    attributes.values[attribute]
+  subscript(attribute: String) -> ByteText? {
+    attributes.values[attribute].map { ByteText($0) }
   }
 
   func has(_ attribute: String) -> Bool {
@@ -545,7 +556,7 @@ struct Visit {
 struct PageState: ~Copyable {
   let labels: PageLabels
   let judgesNames: Bool
-  var ids: Set<String> = []
+  var ids: Set<ByteText> = []
   var columnGroups = ColumnGroups()
   var visibleMains = 0
   var bases = 0
@@ -557,13 +568,13 @@ struct PathSegment {
   let withoutID: String
 }
 
-private func pathSegment(_ entry: Entry, idCounts: [String: Int]) -> PathSegment {
+private func pathSegment(_ entry: Entry, idCounts: [ByteText: Int]) -> PathSegment {
   let element = entry.element
   let withoutID = element.name + (entry.place.map { ":nth-of-type(\($0))" } ?? "")
   guard let id = element["id"], idCounts[id] == 1 else {
     return PathSegment(withID: withoutID, withoutID: withoutID)
   }
-  return PathSegment(withID: element.name + "#" + id, withoutID: withoutID)
+  return PathSegment(withID: element.name + "#" + id.text, withoutID: withoutID)
 }
 
 let nestingFix = "a page nests tens of elements: build the deep levels as a list of siblings"

@@ -75,7 +75,7 @@ func pageRules(_ visit: Visit, page: inout PageState, isDocument: Bool) -> [Brok
   for id in visit.element.ids where !page.ids.insert(id).inserted {
     broken.append(
       Broken(
-        "id", .quoted(id), " written twice",
+        "id", .quoted(id.text), " written twice",
         fix: "give each element an id of its own, or build it from what makes the element unique"))
   }
   return broken
@@ -175,7 +175,7 @@ private func labelRules(_ visit: Visit, labels: PageLabels) -> [Broken] {
     guard element["id"] != target else { return [] }
     return [
       Broken(
-        "<\(code: element.name)> inside a <label> for another element", .quoted(target), "",
+        "<\(code: element.name)> inside a <label> for another element", .quoted(target.text), "",
         fix: "move the <\(code: element.name)> out of the label, or point the label's for: at it")
     ]
   }
@@ -267,7 +267,7 @@ private func sourceRules(_ picture: CheckedElement) -> [Broken] {
     guard
       following.contains(where: { $0.name == "source" || ($0.name == "img" && $0.has("srcset")) })
     else { continue }
-    let media = Array((source["media"] ?? "").utf8).map(asciiLowercased)
+    let media = Array((source["media"] ?? "").text.utf8).map(asciiLowercased)
     let trimmed = media.drop(while: isASCIIWhitespace).reversed().drop(while: isASCIIWhitespace)
     guard (trimmed.isEmpty || Array(trimmed.reversed()) == Array("all".utf8)) && !source.has("type")
     else { continue }
@@ -281,7 +281,7 @@ private func sourceRules(_ picture: CheckedElement) -> [Broken] {
 
 /// media.html, the track element.
 private func defaultTrackRules(_ media: CheckedElement) -> [Broken] {
-  var seen: Set<String> = []
+  var seen: Set<ByteText> = []
   var broken: [Broken] = []
   for track in media.children where track.name == "track" && track.has("default") {
     let kind = track["kind"] ?? "subtitles"
@@ -291,7 +291,7 @@ private func defaultTrackRules(_ media: CheckedElement) -> [Broken] {
       let kinds = group == "subtitles" ? "subtitles or captions" : group
       broken.append(
         Broken(
-          "a second default <track> of kind \(code: kinds) in one <\(code: media.name)>",
+          "a second default <track> of kind \(code: kinds.text) in one <\(code: media.name)>",
           fix: "mark one of them default"))
     }
   }
@@ -371,7 +371,7 @@ struct ColumnGroups: ~Copyable {
 
 private func groupedColumns(of table: CheckedElement) -> Int {
   table.children.filter { $0.name == "colgroup" }.reduce(0) { total, group in
-    total + max(1, group.children.reduce(0) { $0 + columnSpan($1["span"]) })
+    total + max(1, group.children.reduce(0) { $0 + columnSpan($1["span"]?.text) })
   }
 }
 
@@ -391,8 +391,8 @@ private func columnHeaders(
         if cell["scope"] == "colgroup" { found.insert(ObjectIdentifier(cell)) }
         continue
       }
-      let end = x + columnSpan(cell["colspan"])
-      let rowspan = nonNegativeInteger(cell["rowspan"], upTo: rowspanLimit) ?? 1
+      let end = x + columnSpan(cell["colspan"]?.text)
+      let rowspan = nonNegativeInteger(cell["rowspan"]?.text, upTo: rowspanLimit) ?? 1
       for column in x..<min(end, columns) {
         coveredTo[column] = rowspan == 0 ? Int.max : row + rowspan - 1
       }
@@ -417,9 +417,9 @@ private func htmlARIARule(for element: CheckedElement) -> HTMLARIARule? {
   case "input":
     let type = element["type"] ?? "text"
     let listed = ["text", "search", "tel", "url", "email"].contains(type) && element.has("list")
-    return listed ? htmlARIAInputTextListRule : htmlARIAInputRules[type]
+    return listed ? htmlARIAInputTextListRule : htmlARIAInputRules[type.text]
   case "select":
-    let size = nonNegativeInteger(element["size"], upTo: 2) ?? 1
+    let size = nonNegativeInteger(element["size"]?.text, upTo: 2) ?? 1
     return element.has("multiple") || size > 1
       ? htmlARIASelectMultipleRule : htmlARIAElementRules["select"]
   default:
@@ -443,7 +443,7 @@ private func ariaRules(_ visit: Visit) -> [Broken] {
       ))
   }
   guard let row = htmlARIARule(for: element) else { return broken }
-  let role = element["role"]
+  let role = element["role"]?.text
   if let role {
     switch row.roles {
     case .noRole:
@@ -645,13 +645,13 @@ private func isControlNamedByItsLabel(_ element: CheckedElement) -> Bool {
 
 /// html-aam-1.0.html, 4.1.1, whose elements alone a placeholder names.
 private func hasNameFromPlaceholder(_ element: CheckedElement) -> Bool {
-  let types: Set<String> = ["text", "password", "number", "search", "tel", "email", "url"]
+  let types: Set<ByteText> = ["text", "password", "number", "search", "tel", "email", "url"]
   guard
     element.name == "textarea"
       || element.name == "input" && types.contains(element["type"] ?? "text")
   else { return false }
   return [element["placeholder"], element["aria-placeholder"]].contains {
-    $0.map { !isBlank($0) } ?? false
+    $0.map { !isBlank($0.text) } ?? false
   }
 }
 
@@ -725,21 +725,22 @@ func isRenderedAtLoad(_ path: [CheckedElement]) -> Bool {
 }
 
 /// Whole document. browsing-the-web.html's indicated part.
-func referenceRule(_ visit: Visit, ids: Set<String>) -> [Broken] {
+func referenceRule(_ visit: Visit, ids: Set<ByteText>) -> [Broken] {
   var broken: [Broken] = []
-  for reference in visit.element.attributes.references where !ids.contains(reference.id.value) {
+  for reference in visit.element.attributes.references
+  where !ids.contains(ByteText(reference.id.value)) {
     broken.append(
       Broken(
         "\(code: reference.attribute) names id", .quoted(reference.id.value),
         ", which no element has",
         fix: "give the element it means that id, or drop the reference"))
   }
-  if let href = visit.element["href"], href.unicodeScalars.first == "#" {
+  if let href = visit.element["href"]?.text, href.unicodeScalars.first == "#" {
     let fragment = String(href.unicodeScalars.dropFirst())
     let decoded = percentDecoded(fragment)
     guard
-      !fragment.isEmpty && !ids.contains(fragment) && !ids.contains(decoded)
-        && String(decoding: decoded.utf8.map(asciiLowercased), as: UTF8.self) != "top"
+      !fragment.isEmpty && !ids.contains(ByteText(fragment)) && !ids.contains(ByteText(decoded))
+        && !decoded.utf8.map(asciiLowercased).elementsEqual("top".utf8)
     else { return broken }
     broken.append(
       Broken(

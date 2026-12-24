@@ -3,7 +3,7 @@
 /// The words of a refusal, which hold no value from a page's data: a literal, an interpolated `StaticString` or
 /// number, other `Wording`, or a `String` from the code itself, marked `code:` (an element's or a type's name, a
 /// keyword). A `String` alone does not interpolate, so a value cannot be written into the words by accident.
-package struct Wording: Sendable, Equatable, ExpressibleByStringInterpolation {
+package struct Wording: Sendable, ExpressibleByStringInterpolation {
   package let text: String
 
   package init(stringLiteral text: StaticString) {
@@ -53,7 +53,7 @@ package struct Wording: Sendable, Equatable, ExpressibleByStringInterpolation {
 }
 
 /// A value a refusal names, as given, and how the full text writes it after the subject.
-package struct RefusedValue: Sendable, Equatable {
+package struct RefusedValue: Sendable {
   package let value: String
   let written: String
 
@@ -85,7 +85,7 @@ package struct RefusedValue: Sendable, Equatable {
 
 /// A refusal's subject (what was refused: `Words`, `ID`, `Rect height`), the value it names, if any, and the rest of
 /// its rule, which follows the value (its fix in it). The text without the value is what a log takes; with it, what a test reads.
-package struct RefusalText: Sendable, Equatable {
+package struct RefusalText: Sendable {
   let subject: Wording
   package let value: RefusedValue?
   let rest: Wording

@@ -24,6 +24,19 @@ public enum ButtonCommand: Hashable, Sendable {
     }
   }
 
+  /// By what it writes and whether the page named it: a custom "close", which is refused, is not the keyword.
+  public static func == (left: ButtonCommand, right: ButtonCommand) -> Bool {
+    left.isCustom == right.isCustom && ByteText(left.value) == ByteText(right.value)
+  }
+
+  public func hash(into hasher: inout Hasher) {
+    hasher.combine(ByteText(value))
+  }
+
+  private var isCustom: Bool {
+    if case .custom = self { true } else { false }
+  }
+
   func check(into found: inout Refusals) {
     guard case .custom(let name) = self else { return }
     found.require(

@@ -1,12 +1,14 @@
+internal import AttributeRules
+
 /// The labels of a fragment: what each holds, read in one walk of it, and which name a control by its id. Where one may
 /// stand that the walk cannot read is here too (decision 36).
 struct PageLabels {
   private let firstControls: [ObjectIdentifier: CheckedElement]
   private let words: [ObjectIdentifier: LabelWords]
   /// forms.html, the label element: its for "must be the ID of a labelable element", which it labels.
-  private let byID: [String: LabelsOfID]
+  private let byID: [ByteText: LabelsOfID]
   /// The `for` of each label a `Raw` writes, which is taken to have words.
-  let idsLabelledByRaw: Set<String>
+  let idsLabelledByRaw: Set<ByteText>
   /// A `Raw` leaves a label open, so a typed control after it may stand in that label.
   let mayStandAround: Bool
   /// A node type of a site's own may write a label for any id.
@@ -21,7 +23,7 @@ struct PageLabels {
   init(_ entries: [Entry]) {
     var firstControls: [ObjectIdentifier: CheckedElement] = [:]
     var words: [ObjectIdentifier: LabelWords] = [:]
-    var byID: [String: [(label: CheckedElement, words: LabelWords)]] = [:]
+    var byID: [ByteText: [(label: CheckedElement, words: LabelWords)]] = [:]
     var path: [CheckedElement] = []
     for entry in entries {
       let element = entry.element
@@ -63,7 +65,7 @@ struct PageLabels {
     firstControls[ObjectIdentifier(label)]
   }
 
-  func firstLabel(ofID id: String?) -> CheckedElement? {
+  func firstLabel(ofID id: ByteText?) -> CheckedElement? {
     id.flatMap { byID[$0] }?.first
   }
 

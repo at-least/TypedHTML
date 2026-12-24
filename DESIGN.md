@@ -1445,7 +1445,15 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     selector's with a keyword of htmx's or a form control's name with `isindex` (a release build, by a 16th of the text).
     The library sets no bound on a text's length, so each init and the render take a time that grows as the text does:
     `hasBytes(of:)` compares, `lexicographicallyPrecedes` of two `utf8` sorts, and a scalar is what a specification's
-    whitespace or "[" is judged as (27). It is the right reading too: HTML and htmx compare code points.
+    whitespace or "[" is judged as (27). It is the right reading too: HTML and htmx compare code points, so an id written
+    with U+00E9 and one with an `e` and U+0301 are two, and a label's `for` of the one names no control of the other.
+    `ByteText`, a text equal to one of the same UTF-8 bytes alone, is the one way: `==` and the hash of each public value
+    that is compared by a text go through it (`ID`, `Class`, `LanguageTag`, `FormName`, `Words`, `URLValue`,
+    `CSSSelector`, `ButtonCommand`, `Paint`, `Refusal`, and by one of these `Alt` and `HxSelector`), an element reads
+    its attributes' values as one in `check()`, and the tables there are keyed by it. What HTML compares with ASCII case
+    ignored is lowercased by its bytes first. `CodePointTests` holds each value, each attribute whose reference
+    `check()` judges, and the time of `check()`.
+
     `LongTextTests` builds and renders each place that takes a text with such a one, of two lengths, and compares the two
     times (`Growth`). A time is the thread's own of the processor, so it counts none that another program had, though
     one beside it slows the thread through the caches they share, and a processor may have cores of a fast and a slow
@@ -1453,6 +1461,6 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     than four times from a walk's and from a square's, so that a core up to four times slower than another changes no
     answer.
 
-    Outside the rule: a text the library or the site's source writes (an attribute's name, a type's), which is short; the
-    key of `vals:` and `headers:`, which the site's own `Dictionary` hashes before the library is given it, so a page
-    makes no key of a text from its data; and `check()`, a test's, whose tables have ids and attributes' values as keys.
+    Outside the rule: a text the library or the site's source writes (an element's or a type's name), which is short;
+    and the key of `vals:` and `headers:`, which the site's own `Dictionary` hashes before the library is given it, so a
+    page makes no key of a text from its data.
