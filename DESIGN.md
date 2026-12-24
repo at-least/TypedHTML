@@ -1126,18 +1126,18 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     element (a label used only in one layout) was never refused: `KitRefusal(refusing:)` refuses it where the part
     stands, as the element would (ciderui's sidebar label and empty option group). A refusal is one rule, its fix in it (`Refusal.rule`, `fix` empty), and the value it names apart (61).
 
-    An init stores only what it can write safely, and the render writes what was stored, checking nothing: a value as
-    it was given and escaped, which cannot end a tag or an element, a `noscript` whose content the parser reads as raw
-    text included (12): an id holding a space, a blank title, `nan` in SVG. What could break the markup, or would do
-    what the refusal is there to stop, is not stored: an attribute that `attributes:` or `dataset:` refuses (a name that
-    could end the tag, one a parameter writes, one whose value runs as script or is a document, one given twice); a URL
-    of the scheme `javascript`, for which `about:invalid` is stored, or nothing for a `Base` and `false` for a
-    `pushURL:` (67); a script's or style's source that would end its element or a `noscript` around it (29), stored
-    empty; an htmx timing refused (negative, part of a millisecond, past a browser timer's 24.8 days), which htmx would
-    misread or a browser wrap; an `HxSwap`'s `scroll:` or `show:` whose selector is blank or holds a space, at which
-    htmx splits `hx-swap`; a refused `params:` list, written as `none`, as htmx would send by it what it leaves out
-    (27); an `HxTrigger` refused whole, as `every 0s` is an event named every to htmx and never fires,
-    and what follows a custom event's `[`, or a selector that htmx ends early (27), may be a filter, which htmx runs as
+    An init stores only what it can write safely, and the render writes what was stored, checking nothing: a value as it
+    was given and escaped, which cannot end a tag or an element, a `noscript` whose content the parser reads as raw text
+    included (12): an id holding a space, a blank title, `nan` in SVG. What could break the markup, or would do what the
+    refusal is there to stop, is not stored: an attribute that `attributes:` or `dataset:` refuses (a name that could
+    end the tag, one a parameter writes, one whose value runs as script or is a document, one given twice); a URL of the
+    scheme `javascript`, for which `about:invalid` is stored, or nothing for a `Base` and `false` for a `pushURL:` (67);
+    a script's or style's source that would end its element or a `noscript` around it (29), stored empty; an htmx timing
+    refused (negative, part of a millisecond, past a browser timer's 24.8 days), which htmx would misread or a browser
+    wrap; an `HxSwap`'s `scroll:` or `show:` whose selector is refused; any other selector that htmx would read
+    otherwise than it is given (27); a refused `params:` list, written as `none`, as htmx would send by it what it
+    leaves out (27); an `HxTrigger` refused whole, as `every 0s` is an event named every to htmx and never fires, and
+    what follows a custom event's `[`, or a selector that htmx ends early (27), may be a filter, which htmx runs as
     script; and an element's children when it holds 128 levels (31's cap), so freeing a tree, which recurses, fits a 128
     KB thread whatever the data its elements nest by, though not where a site's parts hold one another (31). A tree
     1,000 deep keeps its top 104 levels, the rest cut where each 128 ended. An element's children are the field of a
@@ -1147,6 +1147,13 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `Figure`s through their captions had no bound. `aTreeNestedThroughAnyFieldIsBounded` nests a tree through every
     field of a generated element that holds nodes, to the depth each keeps, and
     `eachFieldThatHoldsNodesIsNestedThroughOrFlat` refuses a field that its table lacks.
+
+    Of a list, a refused selector is left out alone. Where an attribute has none left, `unset` is written, as one left
+    out would inherit an ancestor's: a request would go into another target than the page gave, or send another's
+    fields. For an out-of-band swap it is `none:html`, which swaps nothing: with no attribute the element would go into
+    the reply's own swap, and `none` alone looks for the element's own id, which may be blank (27). A `.css` that names
+    one id, and an id that holds a space, are written though refused, as htmx finds the element that they name.
+    `HxRefusedSelectorTests` holds it.
 
     **A part that holds itself more than once ends too.** The cap bounds how deep the parts stand and not how many: a
     part holding two of itself has some 2^128 of itself down to the cap, and data makes one, a tree of replies whose

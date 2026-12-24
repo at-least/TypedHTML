@@ -32,22 +32,21 @@ public struct Hx: Sendable {
       target != .inherit && sync?.element != .inherit,
       "Hx: .inherit names what an ancestor's list names, so it stands only in include, indicator or disabledElt"
     )
-    checkItems(target.map { [$0] } ?? [], into: &found)
-    checkItems(sync.map { [$0.element] } ?? [], into: &found)
-    checkList("indicator", indicator, into: &found)
-    checkList("disabledElt", disabledElt, into: &found)
-    checkList("include", include, into: &found)
-    for selector in [target, sync?.element].compactMap({ $0 }) + indicator + disabledElt + include {
-      selector.check(in: .attribute, into: &found)
-    }
+    // Decision 53: each as it is written, without what is refused.
+    let target = target.map { writtenAlone($0, into: &found) }
+    let sync = sync.map { $0.written(into: &found) }
+    let indicator = written(indicator, of: "indicator", into: &found)
+    let disabledElt = written(disabledElt, of: "disabledElt", into: &found)
+    let include = written(include, of: "include", into: &found)
     request?.check(into: &found)
     pushURL?.check(into: &found)
+    let refusedBeforeSelect = found.list.count
     select?.check(into: &found)
+    let isSelectRefused = found.list.count > refusedBeforeSelect
     let refusedBeforeParams = found.list.count
     params?.check(into: &found)
     let isParamsRefused = found.list.count > refusedBeforeParams
-    sync?.check(into: &found)
-    swapOOB?.check(into: &found)
+    let swapOOB = swapOOB.map { $0.written(into: &found) }
     if let confirm {
       var asked = Refusals(CallSite(fileID: fileID, line: line, naming: "Hx confirm"))
       confirm.checkQuestion(into: &asked)
@@ -60,7 +59,7 @@ public struct Hx: Sendable {
       target: target,
       swap: swap,
       trigger: trigger,
-      select: select,
+      select: isSelectRefused ? "\(unsetWord)" : select,
       vals: vals,
       confirm: confirm?.questionText,
       indicator: indicator,
@@ -101,7 +100,7 @@ public struct Hx: Sendable {
     _ swap: HxSwapOOB, fileID: StaticString = #fileID, line: UInt = #line
   ) -> Hx {
     var found = Refusals(CallSite(fileID: fileID, line: line))
-    swap.check(into: &found)
+    let swap = swap.written(into: &found)
     found.require(
       storage.swapOOB == nil,
       "Hx swappingOOB: this Hx already gives a swap out of band: give the swap once, and leave swapOOB: out of the Hx"
@@ -422,34 +421,46 @@ private func endsItsStrings(_ selector: String) -> Bool {
   return quote == nil
 }
 
-/// What the items of one attribute are refused for together: findAttributeTargets of htmx 2.0.11 compares the whole value
-/// with "this", and looks for "inherit" in the whole of it.
-private func checkList(
-  _ label: StaticString, _ list: [HxSelector], into found: inout Refusals
-) {
-  found.require(
-    list.count < 2 || !list.contains(.this),
-    "Hx \(label): htmx takes .this alone, not in a list: give it alone or name the element")
-  checkItems(list, into: &found)
-  for item in list {
-    guard let selector = item.css, holdsInherit(selector.value), !selector.holdsHtmxsMarks else {
-      continue
-    }
-    found.refuse(
-      item.subject, .argument(selector.value),
-      ##" holds the word inherit between two commas, for which htmx adds what an ancestor's \##(label) names: give .inherit as an item of the list where that is meant, or, in a string, write a comma beside the word as CSS's escape, as in .css(#"[title='a\00002cinherit,b']"#) for the title "a,inherit,b""##
-    )
-  }
+/// Decision 53: written where every selector of an attribute is refused, as one left out would inherit an ancestor's.
+private let noSelector = HxSelector.css("\(unsetWord)")
+
+/// A selector that is the whole of its attribute.
+private func writtenAlone(_ item: HxSelector, into found: inout Refusals) -> HxSelector {
+  isRead(item, isLast: true, into: &found) && item != .inherit ? item : noSelector
 }
 
-/// Refuses an item that htmx splits, or takes together with the one after it.
-private func checkItems(_ list: [HxSelector], into found: inout Refusals) {
+/// The items of one attribute without those refused. findAttributeTargets of htmx 2.0.11 compares the whole value with
+/// "this", and looks for "inherit" in the whole of it.
+private func written(
+  _ list: [HxSelector], of label: StaticString, into found: inout Refusals
+) -> [HxSelector] {
+  let holdsThis = list.count > 1 && list.contains(.this)
+  found.require(
+    !holdsThis,
+    "Hx \(label): htmx takes .this alone, not in a list: give it alone or name the element")
+  var kept: [HxSelector] = []
   for (index, item) in list.enumerated() {
-    guard let selector = item.css, !selector.holdsHtmxsMarks,
-      !isOneItem(item.text, isLast: index == list.count - 1)
-    else { continue }
-    found.refuse(item.subject, .argument(selector.value), marksInAString)
+    var isKept = isRead(item, isLast: index == list.count - 1, into: &found)
+    if let selector = item.css, holdsInherit(selector.value), !selector.holdsHtmxsMarks {
+      isKept = false
+      found.refuse(
+        item.subject, .argument(selector.value),
+        ##" holds the word inherit between two commas, for which htmx adds what an ancestor's \##(label) names: give .inherit as an item of the list where that is meant, or, in a string, write a comma beside the word as CSS's escape, as in .css(#"[title='a\00002cinherit,b']"#) for the title "a,inherit,b""##
+      )
+    }
+    if isKept && !(holdsThis && item == .this) { kept.append(item) }
   }
+  return kept.isEmpty && !list.isEmpty ? [noSelector] : kept
+}
+
+/// Checks an item of an attribute's value. False where htmx would read it otherwise than it is given: where it splits it,
+/// or takes it together with the one after it, too.
+private func isRead(_ item: HxSelector, isLast: Bool, into found: inout Refusals) -> Bool {
+  let isRead = item.check(in: .attribute, into: &found)
+  guard let selector = item.css, !selector.holdsHtmxsMarks, !isOneItem(item.text, isLast: isLast)
+  else { return isRead }
+  found.refuse(item.subject, .argument(selector.value), marksInAString)
+  return false
 }
 
 /// htmx's extended CSS selector.
@@ -515,15 +526,32 @@ public enum HxSelector: Hashable, Sendable {
     return "HxSelector.\(code: keyword.isEmpty ? "css" : String(keyword.dropLast()))"
   }
 
-  func check(in place: HxSelectorPlace, into found: inout Refusals) {
+  /// False where htmx would read it otherwise than it is given. It finds the element of an id that is refused, but of a
+  /// blank one, and of a `.css` that names one id.
+  @discardableResult
+  func check(in place: HxSelectorPlace, into found: inout Refusals) -> Bool {
+    let refusedBefore = found.list.count
     switch self {
-    case .id(let id): id.check(into: &found)
+    case .id(let id):
+      id.check(into: &found)
+      return !id.value.isEmpty
     case .closest(let selector), .find(let selector), .next(let selector), .previous(let selector):
       selector.check(into: &found)
-    case .css(let selector): checkCSS(selector, in: place, into: &found)
+    case .css(let selector):
+      selector.check(into: &found)
+      if !selector.holdsHtmxsMarks, let refusal = selector.keywordRefusal(in: place) {
+        found.refuse(subject, .argument(selector.value), refusal)
+      }
     case .this, .nextSibling, .previousSibling, .inherit: break
     }
     if place == .triggerSource { checkPieces(into: &found) }
+    let isRead = found.list.count == refusedBefore
+    if case .css(let selector) = self, selector.namesOneID {
+      found.refuse(
+        subject, .argument(selector.value),
+        " names one id: use .id with that id, the ID the element's id takes")
+    }
+    return isRead
   }
 
   /// In a trigger's `from:`, where no mark holds a comma from splitting it.
@@ -541,21 +569,6 @@ public enum HxSelector: Hashable, Sendable {
         subject, .argument(selector.value),
         " in from: is split by htmx at its commas, one in brackets or in a string too, and what follows one is read without \(code: String(keyword.dropLast())): name the elements by a class, or, \(anEscapedComma)"
       )
-    }
-  }
-
-  private func checkCSS(
-    _ selector: CSSSelector, in place: HxSelectorPlace, into found: inout Refusals
-  ) {
-    selector.check(into: &found)
-    guard !selector.holdsHtmxsMarks else { return }
-    if let refusal = selector.keywordRefusal(in: place) {
-      found.refuse(subject, .argument(selector.value), refusal)
-    }
-    if selector.namesOneID {
-      found.refuse(
-        subject, .argument(selector.value),
-        " names one id: use .id with that id, the ID the element's id takes")
     }
   }
 }
@@ -943,7 +956,7 @@ public enum HxSwapOOB: Sendable {
   private func textByID(_ style: HxSwapStyle, _ id: ID?) -> String? {
     guard let id else { return nil }
     // Decision 53: a refused id.
-    if id.value.isEmpty { return swapsNothing }
+    if id.value.isEmpty { return swapsNothing.text(ownID: id) }
     return htmxSplits(ownID: id) ? "\(style.rawValue):#\(cssIdentifier(id.value))" : nil
   }
 
@@ -956,12 +969,15 @@ public enum HxSwapOOB: Sendable {
     }
   }
 
-  func check(into found: inout Refusals) {
+  /// Checks it. Decision 53: one by a selector that is refused, but for naming one id, swaps nothing.
+  func written(into found: inout Refusals) -> HxSwapOOB {
     switch self {
     case .byID(.outerHTML):
       found.refuse("Hx swapOOB: .byID(.outerHTML) is htmx's true: write .replace")
     case .bySelector(let style, let selector):
+      let refusedBefore = found.list.count
       selector.checkInSwap("Hx swapOOB: .bySelector's selector", into: &found)
+      guard found.list.count == refusedBefore else { return swapsNothing }
       if selector.namesOneID {
         let spelling = style == .outerHTML ? ".replace" : ".byID(.\(style))"
         found.refuse(
@@ -971,12 +987,13 @@ public enum HxSwapOOB: Sendable {
       }
     case .replace, .byID: break
     }
+    return self
   }
 }
 
 /// Decision 53: a refused swap out of band. The style alone would have htmx look for the element's own id, and end the swap of
 /// the whole reply where that is blank; with no attribute the element would go into the reply's own swap.
-private let swapsNothing = "none:html"
+private let swapsNothing = HxSwapOOB.bySelector(.noSwap, "html")
 
 /// Whether htmx, which finds the element of an out-of-band swap by "#" and the CSS.escape of its id, looks for another.
 func htmxSplits(ownID id: ID) -> Bool {
@@ -1051,9 +1068,14 @@ public struct HxSync: Sendable {
     element.text + (strategy.map { ":" + $0.rawValue } ?? "")
   }
 
-  /// The element's own check is `Hx`'s, with those of its other selectors.
-  func check(into found: inout Refusals) {
-    if let refusal = element.parts.selector.flatMap(hxSyncSelectorRefusal) { found.refuse(refusal) }
+  /// Checks it. Decision 53: with a refused element htmx reads no `hx-sync`.
+  fileprivate func written(into found: inout Refusals) -> HxSync {
+    let written = writtenAlone(element, into: &found)
+    if let refusal = element.parts.selector.flatMap(hxSyncSelectorRefusal) {
+      found.refuse(refusal)
+      return HxSync(noSelector)
+    }
+    return written == element ? self : HxSync(written)
   }
 }
 
