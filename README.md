@@ -78,7 +78,8 @@ htmx's attributes are typed too (`hx: Hx(request: .post("/subscribe"), target: .
 (`aria: ARIA(label: "Close")`, only where ARIA in HTML allows them) and the SVG icon sets draw. An htmx
 trigger's `filter:` and `HxTrigger.raw`, which htmx may run as script, take a literal alone, never a page's data. What
 TypedHTML does not type is written through `attributes:`, which refuses what it does type and a name whose value runs as
-script or is a document (`onclick`, `hx-on:click`, `hx-vars`, `srcdoc`), or through `Raw` and `InlineScript`, which a file
+script or is a document (`onclick`, `hx-on:click`, `hx-vars`, `srcdoc`), and a `javascript:` address under the name of a
+URL (`data`, `ping`, `xlink:href`), or through `Raw` and `InlineScript`, which a file
 sees only with `@_spi(Raw) import TypedHTML`.
 
 A `URLValue` of the scheme `javascript:`, which a browser runs as script, is refused where an element takes it, and
