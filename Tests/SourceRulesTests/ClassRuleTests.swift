@@ -134,6 +134,50 @@ func aKitsFolderIsToldFromTheConfigsFolder(folder: String, want: String) {
       == true)
 }
 
+private func madeOfAnyText(_ call: String) -> String {
+  #"\#(call) takes any text, and one put together or chosen at run time no lint can read in the source: write each class as a literal alone where the declared type is Class or [Class], as class: ["card"], let tone: Class = "card" or let tones: [Class] = ["card", "wide"]; a class chosen at run time is a switch over literals"#
+}
+
+/// That no stylesheet defines a target's classes does not let one be made of a text no lint can read: a kit's lint that
+/// refuses the kit's own classes in a site's sources reads them there, whatever the target's line is.
+@Test(arguments: [
+  (#"let name = Class(stringLiteral: "\(set)-message")"#, "Class(stringLiteral:)"),
+  (#"let name = Class(unicodeScalarLiteral: "cu" + "i-skip")"#, "Class(unicodeScalarLiteral:)"),
+  (
+    "let name = Class(extendedGraphemeClusterLiteral: text)",
+    "Class(extendedGraphemeClusterLiteral:)"
+  ),
+  ("let names = words.map(Class.init)", "Class.init"),
+])
+func anUnstyledTargetsClassMadeOfATextNoReaderSeesIsRefused(call: String, named: String) throws {
+  let findings = try run(page + call + "\n", config: "--unstyled Site: none\n").findings
+  #expect(
+    findings == [
+      "/p/Site/Page.swift:4: error: " + madeOfAnyText(named)
+    ])
+}
+
+/// A name in `"""` may stand in two parts, as cui-skip does here, and `literalSegments()` gives a kit's lint a segment
+/// for each line: the kit's own class would be found in neither.
+@Test(arguments: [
+  "let name: Class = \"\"\"\n  cu\\\n  i-skip\n  \"\"\"",
+  "let name: Class = \"\"\"\n  card\n  \"\"\"",
+])
+func anUnstyledTargetsClassInALiteralOfSeveralLinesIsRefused(source: String) throws {
+  #expect(
+    try run(page + source + "\n", config: "--unstyled Site: none\n").findings == [
+      #"/p/Site/Page.swift:4: error: Class: a literal in """ may carry a name over the end of a line, so its name is not read: write it on one line, as "card""#
+    ])
+}
+
+/// Whether a name is misspelt only a stylesheet can say, and a target of this line has none.
+@Test(arguments: [#"let name: Class = "text-secondry""#, #"let name: Class = "two words""#])
+func anUnstyledTargetsClassWhoseTextIsALiteralPasses(source: String) throws {
+  let result = try run(page + source + "\n", config: "--unstyled Site: none\n")
+  #expect(result.findings == [])
+  #expect(result.output.first?.contains("3 classes held to no stylesheet: none") == true)
+}
+
 /// A line for a target that writes no class would let the first one it writes pass unheld.
 @Test func anUnstyledLineForATargetThatWritesNoClassIsRefused() throws {
   #expect(
@@ -502,34 +546,247 @@ func aTypeIsReadAsWhoseItIsWritten(source: String) {
   #expect(classes(in: source) == words.filter { $0.hasPrefix("c-") })
 }
 
+private let implicitInits: [(source: String, want: [String])] = [
+  (
+    #"let tone: Class = state == .init(stringLiteral: "\(raw)") ? "card" : "wide""#,
+    ["card", "wide"]
+  ),
+  (
+    #"let box = Div(class: [state == .init(stringLiteral: raw) ? "card" : "wide"], children: [])"#,
+    ["card", "wide"]
+  ),
+  (#"let map: [ID: Class] = [.init(stringLiteral: "\(k)"): "card"]"#, ["card"]),
+  (
+    #"let tone: Class = [.init(stringLiteral: raw)].contains(state) ? "card" : "wide""#,
+    ["card", "wide"]
+  ),
+  (
+    #"let all: [Class] = words.map { [.init(stringLiteral: $0)].contains(state) }.map { $0 ? "card" : "wide" }"#,
+    ["card", "wide"]
+  ),
+  (
+    #"let all: [Class] = words.map { Set([a, .init(stringLiteral: $0)]).union(b).contains(c) }.map { $0 ? "card" : "wide" }"#,
+    ["card", "wide"]
+  ),
+  (
+    #"let tone: Class = on ? .init(stringLiteral: raw) : .init(unicodeScalarLiteral: raw)"#,
+    ["stringLiteral at 1", "unicodeScalarLiteral at 1"]
+  ),
+  (#"let map: [ID: Class] = ["a": .init(stringLiteral: raw)]"#, ["stringLiteral at 1"]),
+  (
+    #"let tone: Class = Class(stringLiteral: raw) == old ? "card" : "wide""#,
+    ["stringLiteral at 1", "card", "wide"]
+  ),
+  (
+    #"let map: [Class: Class] = [Class.init(stringLiteral: raw): "card"]"#,
+    ["stringLiteral at 1", "card"]
+  ),
+  (
+    #"let tone: Class = [Class(stringLiteral: raw)].contains(old) ? "card" : "wide""#,
+    ["stringLiteral at 1", "card", "wide"]
+  ),
+  (
+    "let tone: Class = Class\n  .init(stringLiteral: raw) == old ? \"card\" : \"wide\"",
+    ["stringLiteral at 2", "card", "wide"]
+  ),
+  (
+    "func f(tone: Class) -> Class { tone == .init(stringLiteral: text) ? \"card\" : \"wide\" }",
+    ["card", "wide"]
+  ),
+  (
+    "func f(tone: Class) -> Class { [.init(stringLiteral: text)].contains(tone) ? \"card\" : \"wide\" }",
+    ["card", "wide"]
+  ),
+  ("let all: [Class] = words.map { .init(stringLiteral: $0) }.uniqued()", ["stringLiteral at 1"]),
+  (
+    "let tone: Class = words.map { .init(stringLiteral: $0) }.first ?? \"card\"",
+    ["stringLiteral at 1", "card"]
+  ),
+  ("let tone: Class = [.init(stringLiteral: x)].first!", ["stringLiteral at 1"]),
+  ("let tone: Class = [.init(stringLiteral: x)][0]", ["stringLiteral at 1"]),
+  ("let tone: Class = .init(stringLiteral: x).darker", ["stringLiteral at 1"]),
+  (
+    "let all: [Class] = words.map { .init(stringLiteral: $0) }.filter { old.contains($0) }.uniqued()",
+    ["stringLiteral at 1"]
+  ),
+]
+
+/// `.init` with no type before it is of the type of its place, so one a condition compares, a dictionary has as its key
+/// or a searched list holds is no class, as a plain literal there is none. It stays one in a list or a closure whatever
+/// else is called on that, and one whose type is written is a class wherever it stands.
+@Test(arguments: implicitInits)
+func anInitWithNoTypeWrittenIsOfTheTypeOfItsPlace(source: String, want: [String]) {
+  #expect(classes(in: source) == want)
+}
+
+private let initsOfSelf: [(source: String, want: [String])] = [
+  (#"extension Class { static let id = ID.self.init(stringLiteral: "\(x)") }"#, []),
+  ("extension Class { static let id = Site.ID<Int>.self.init(stringLiteral: x) }", []),
+  ("extension Class { static let id = ID<Box<Int>>.self.init(stringLiteral: x) }", []),
+  ("extension Class { static let course = School.Class.self.init(stringLiteral: x) }", []),
+  (
+    "struct Badge { init(tone: String) {} }\nstruct Page { let tone: Class\n static let a = Badge.self.init(tone: \"x-1\") }",
+    []
+  ),
+  ("extension Class { static let a = Class.self.init(stringLiteral: x) }", ["stringLiteral at 1"]),
+  (
+    "extension Class { static let a = TypedHTML.Class.self.init(stringLiteral: x) }",
+    ["stringLiteral at 1"]
+  ),
+  ("extension Class { static let a = Self.self.init(stringLiteral: x) }", ["stringLiteral at 1"]),
+  (
+    "typealias Tone = Class\nextension Class { static let a = Tone.self.init(stringLiteral: x) }",
+    ["stringLiteral at 2"]
+  ),
+  (
+    "extension Class { init(kind: Kind) { self.init(stringLiteral: kind.word) } }",
+    ["stringLiteral at 1"]
+  ),
+  (
+    "struct Row<Item> { init(tone: Class) {}\n static func a() { _ = Row<Int>.self.init(tone: \"c-1\") } }",
+    ["c-1"]
+  ),
+]
+
+/// The `self` before an `.init` is the type around it where it stands alone or after that type's own name; after the
+/// name of another it is that one.
+@Test(arguments: initsOfSelf)
+func aSelfAfterATypesNameIsThatType(source: String, want: [String]) {
+  #expect(classes(in: source) == want)
+}
+
+/// What decision 66 lists as passing. `Class.init` beside an init of the sources' own is held by
+/// classInitMayBeOneTheSourcesDeclare, a condition and a searched list by anInitWithNoTypeWrittenIsOfTheTypeOfItsPlace.
+/// A spelling that comes to be read leaves this list and that text.
+@Test(arguments: [
+  "typealias Tone = Class\nlet all = words.map(Tone.init)",
+  "enum Look { typealias Tone = Class }\nlet all = words.map(Look.Tone.init)",
+  "extension Class { static let all = words.map(Self.init) }",
+  "typealias Tone = Class\ntypealias Shade = Tone\nlet one = Shade(stringLiteral: text)",
+  "typealias Tone = Class\ntypealias Shade = Tone\nlet one = Shade(\"card\")",
+  "enum Look { typealias Tone = Class }\nenum Voice { typealias Tone = String }\nlet one = Look.Tone(stringLiteral: text)",
+  "enum Look { typealias Tone = Class }\nenum Voice { typealias Tone = String }\nlet one: Look.Tone = \"card\"",
+  "let one = Kit.Class(stringLiteral: text)",
+  "let one = Class.self.init(stringLiteral: text)",
+  "let make = Class.self\nlet one = make.init(stringLiteral: text)",
+  "let all = words.map { type(of: tone).init(stringLiteral: $0) }",
+  "let one = (Class).init(stringLiteral: text)",
+  "let one = Class\n  .init(stringLiteral: text)",
+  "func made<T: Literal>(_ type: T.Type) -> T { T(stringLiteral: text) }\nlet one = made(Class.self)",
+  "extension Array where Element == Class { static func one() -> Self { [Element(stringLiteral: text)] } }",
+  "extension Shown where Self == Class { static func one() -> Self { Self(stringLiteral: text) } }",
+  "let one = undeclared(.init(stringLiteral: text))",
+  "var one = tone\nfunc f() { one = .init(stringLiteral: text) }",
+  "struct Page { var tone: Class }\nfunc f(page: inout Page) { page.tone = .init(stringLiteral: text) }",
+  "func f() -> Class { locked { .init(stringLiteral: text) } }",
+  "func paint(_ a: Class) {}\nfunc paint(_ a: String) {}\nlet one = paint(.init(stringLiteral: text))",
+  "extension Class { init(kind: Kind) { self = .init(stringLiteral: kind.word) } }",
+  "let one = .init(stringLiteral: text) as Class",
+  "func f(tone: Class) -> [Class: Class] { [.init(stringLiteral: text): tone] }",
+])
+func aClassOfAnyTextByTheseSpellingsPasses(source: String) {
+  #expect(classes(in: source) == [])
+}
+
+/// The init a site writes for `Class` takes what the site says, so `Class.init` passed as a function may be that one,
+/// whichever file of the sources declares it.
+@Test(arguments: [
+  "extension Class { init(_ kind: Kind) { self = kind.tone } }",
+  "extension Class { private init(kind: Kind) { self = kind.tone } }",
+  "extension TypedHTML.Class: Shown {\n static let all = 1\n public init?<K: Kind>(_ kind: K) { return nil }\n}",
+])
+func classInitMayBeOneTheSourcesDeclare(declaration: String) {
+  let use = "let all = kinds.map(Class.init)\nlet same = kinds.map(TypedHTML.Class.init)"
+  #expect(classes(in: declaration + "\n" + use) == [])
+  #expect(classes(in: use, kit: declaration) == [])
+  // Class(stringLiteral:) names the init of any text, so it is refused beside one of the sources' own.
+  #expect(
+    classes(in: declaration + "\nlet one = Class(stringLiteral: text)")
+      .filter { $0.hasPrefix("stringLiteral at ") }.count == 1)
+}
+
+/// An init of another type, one called and one declared in a type nested in the extension give `Class` none.
+@Test(arguments: [
+  "extension Classes { init(_ kind: Kind) {} }", "extension School.Class { init(_ kind: Kind) {} }",
+  "extension Class { static func made() -> Self { self.init(stringLiteral: \"card\") } }",
+  "extension Class { struct Kind { init(_ name: String) {} } }",
+  "extension Class { static let all = 1 }\nstruct Kind { init(_ name: String) {} }",
+])
+func classInitIsOfAnyTextWhereNoSourceDeclaresOne(declaration: String) {
+  #expect(classes(in: "let all = words.map(Class.init)", kit: declaration) == ["init at 1"])
+}
+
 @Test func aSitesOwnClassTypeIsNotTypedHTMLs() {
   let files = [lex("struct Class {}\nlet a: Class = \"x\"\nlet b: TypedHTML.Class = \"c\"")]
   let found = ClassReader(files, declared: ["Class"]).literals(in: files[0])
   #expect(found.map(\.line) == [3])
+  // An init of that type is none of TypedHTML's.
+  let own = [
+    lex("extension Class { init(_ kind: Kind) {} }\nlet all = words.map(TypedHTML.Class.init)")
+  ]
+  #expect(ClassReader(own, declared: ["Class"]).literals(in: own[0]).map(\.line) == [2])
 }
 
 /// What makes a class of a text no reader sees is refused where it is written.
 @Test(arguments: [
   (
     "let name: Class = \"\"\"\n  card\n  \"\"\"",
-    #"Class: a literal in """ is not held to the stylesheet: write it on one line, as "card""#
+    #"Class: a literal in """ may carry a name over the end of a line, so its name is not read: write it on one line, as "card""#
   ),
   (
     "let name = Class(stringLiteral: \"\\(size)\")",
-    #"Class(stringLiteral:) takes any text, which is not held to the stylesheet: write the literal alone, as "card"; a class chosen at run time is a switch over literals"#
+    madeOfAnyText("Class(stringLiteral:)")
   ),
   (
     "let name: Class = .init(unicodeScalarLiteral: text)",
-    #"Class(unicodeScalarLiteral:) takes any text, which is not held to the stylesheet: write the literal alone, as "card"; a class chosen at run time is a switch over literals"#
+    madeOfAnyText("Class(unicodeScalarLiteral:)")
+  ),
+  (
+    "let name: Class = .init(extendedGraphemeClusterLiteral: text)",
+    madeOfAnyText("Class(extendedGraphemeClusterLiteral:)")
   ),
   (
     "let names = words.map(Class.init)",
-    #"Class.init takes any text, which is not held to the stylesheet: write the literal alone, as "card"; a class chosen at run time is a switch over literals"#
+    madeOfAnyText("Class.init")
   ),
 ])
 func aClassMadeOfATextNoReaderSeesIsRefused(source: String, refusal: String) throws {
   #expect(
     try run(source + "\n", config: built).findings == ["/p/Site/Page.swift:1: error: " + refusal])
+}
+
+/// Each form the refusal of a class made of any text names is one the compiler takes, as NameTests.swift writes it, and
+/// one this lint reads.
+@Test func theFormsTheRefusalNamesCompileAndAreRead() throws {
+  let refusal = try #require(
+    try run("let names = words.map(Class.init)\n", config: built).findings.first)
+  let compiled = try String(
+    contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+      .deletingLastPathComponent().appending(path: "AcceptanceTests/NameTests.swift"),
+    encoding: .utf8)
+  let forms = [
+    #"class: ["card"]"#, #"let tone: Class = "card""#, #"let tones: [Class] = ["card", "wide"]"#,
+  ]
+  #expect(refusal.contains(" as \(forms[0]), \(forms[1]) or \(forms[2]); "))
+  #expect(forms.filter { !compiled.contains($0) } == [])
+  #expect(classes(in: "let box = Div(\(forms[0]))") == ["card"])
+  #expect(classes(in: forms[1]) == ["card"])
+  #expect(classes(in: forms[2]) == ["card", "wide"])
+}
+
+/// One call is one class and one refusal, its label's: the name it is given is not held to the stylesheet beside it.
+@Test(arguments: [
+  #"let name = Class(stringLiteral: "crad")"#, #"let name = Class.init(stringLiteral: "crad")"#,
+  #"let name: Class = .init(stringLiteral: "crad")"#,
+  "let name = Class(stringLiteral: \"\"\"\n  crad\n  \"\"\")",
+  #"let name = Class(stringLiteral: on ? "crad" : "two words")"#,
+])
+func aClassMadeUnderALiteralsLabelIsRefusedOnceAndCountedOnce(source: String) throws {
+  let findings = try run(source + "\n", config: built).findings
+  #expect(findings.count == 1)
+  #expect(findings.first?.contains("Class(stringLiteral:) takes any text") == true)
+  let unnamed = try run(source + "\n", config: "").findings
+  #expect(unnamed.first?.contains("target Site writes classes (1) and no line") == true)
 }
 
 /// README.md's lines for the config are read as it says, and its refusal is the tool's.

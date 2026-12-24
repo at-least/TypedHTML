@@ -970,11 +970,11 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     literal, interpolated or not (`Class(stringLiteral: "\(name)")`), the standard library's `unicodeScalarLiteral:` and
     `extendedGraphemeClusterLiteral:` witnesses, and a bare `ID.init` passed as a function still compile, each tried
     with the same pair and resolving to the witness; a lint rule on those labels would refuse a site's own literal type
-    too. Those of a `Class`, where the type is written or declared beside it, are refused by decision 66, which rests on
-    a class being a literal. A `Substring` given to the written-out init is
-    now the deprecation, where it was a type error. With this and decision 49's check in each init, `LargePageTests`'
-    pages' function bodies type-check in 48 ms against 51 at the commit before both (their sum, fastest of seven,
-    alternated).
+    too. Those of a `Class`, where the type is written or declared beside it, and `Class.init` passed as a function are
+    refused by decision 66, which rests on a class being a literal and lists the spellings that pass, whether the
+    target's line is `--stylesheet` or `--unstyled`. A `Substring` given to the written-out init is now the
+    deprecation, where it was a type error. With this and decision 49's check in each init, `LargePageTests`' pages'
+    function bodies type-check in 48 ms against 51 at the commit before both (their sum, fastest of seven, alternated).
 51. **A kit's part adds a question or an out-of-band swap to the page's `Hx`.** `hx.confirming(_: Words)` is the `Hx`
     with `hx-confirm` set and every other attribute kept, refused at the line the part passes on (32, 53) on words that
     are empty or whitespace and on an `Hx` that already asks, whose question the new one replaces. Its need: ciderui's
@@ -1262,8 +1262,45 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     and a name that an `if`, a `while`, a `for` or a `catch` binds in that block alone; and what an expression asks to
     choose a class (`["paid", "sent"].contains(state) ? … : …`) is taken back once its `?` shows what it was. Compared
     with the compiler's syntax tree of that server's two page targets, it found each of their 350 class literals and no
-    other string. A literal in `"""` and a class made under a literal protocol's label (`Class(stringLiteral:)`, 50) are
-    refused where they stand, as their text is not read.
+    other string.
+
+    **A class whose name is not read is refused in an `--unstyled` target too**: one made under a literal protocol's
+    label (`Class(stringLiteral:)`, 50), and `Class.init` passed as a function. Where a source of the target or of a
+    module it depends on declares an init in an extension of `Class`, the function may be that one, as in
+    `kinds.map(Class.init)`, and passes (36): the lint does not read which of the two is meant, and knows the
+    declaration by the extension's head alone, `Class` or `TypedHTML.Class`, whatever the init's access and arguments.
+    An `.init` with no type before it is of the type of its place, so one that a condition compares, that is a
+    dictionary's key or that stands in a searched list (`[…].contains(state)`) is taken back, as a plain literal there
+    is. Whatever else is called on a list or a closure (`words.map { .init(stringLiteral: $0) }.uniqued()`), the class
+    in it stays refused, and so does an `.init` of a site's own literal type there, a false refusal left (36), which its
+    name written, `ID(stringLiteral: $0)`, ends. One whose type is written, as `Class(stringLiteral:)`, stays refused
+    wherever it stands, but for the spellings listed below. `--unstyled` says that no stylesheet defines the target's
+    classes, and not that one may be a text put together or chosen at run time, which no lint can read in the source: a
+    kit's lint that refuses the kit's own classes in a site's sources finds them there or nowhere. A literal in `"""` is
+    refused with either line too: a `\` at a line's end carries a name over to the next line, where
+    `Token.literalSegments` gives a kit's lint a segment for each line, so that one looking for `cui-skip` is given `cu`
+    and `i-skip`. This rule lets every other class of such a target pass: a misspelt name, which only a stylesheet
+    tells, and an invalid one, which the lint's rule on literals still refuses as an item of an element's `class:`.
+
+    What still passes with either line:
+    - `Class.init` passed as a function by another name of the type: a typealias's (`Tone.init`, `Look.Tone.init`), or
+      `Self.init` in an extension of `Class`.
+    - An init called by a typealias of a typealias: with `typealias Tone = Class` and `typealias Shade = Tone`,
+      `Shade(stringLiteral:)`, and the literal of `Shade("card")` too.
+    - A class by a typealias whose last name another typealias gives to another type (`Look.Tone` beside a `Voice.Tone`
+      of `String`), as a typealias is known by its last name alone: one made of any text, and a plain literal in a place
+      declared so too. So does a class by another module's name (`Kit.Class(stringLiteral:)`).
+    - `Class.self.init(stringLiteral:)` outside an extension of `Class`, and an init of a metatype held in a variable
+      (`let make = Class.self`, then `make.init(stringLiteral:)`). One of a metatype that `type(of:)` gives or that
+      stands in parentheses (`(Class).init`), and one of a `Class` that ends the line above its `.init`, is read as an
+      `.init` with no type before it, and passes where the declarations leave the type of its place open.
+    - A generic `T(stringLiteral:)`, whose `T` a caller gives as `Class`, and `Element(stringLiteral:)` or
+      `Self(stringLiteral:)` where a `where` clause says that it is `Class`.
+    - `.init(stringLiteral:)` where the declarations leave the type of its place open, for example given to a function
+      that no source declares or that two declare otherwise, to a variable declared without its type, to another value's
+      property (`page.tone = .init(…)`) or to `self` in an init of `Class`, or by a closure to a call other than `map`,
+      `flatMap` and `compactMap`; one followed by `as Class`; and one in a condition, a key or a searched list, where it
+      is taken back though the type there be `Class`.
 
     **The stylesheet is an input of the plugin's command**, so one built anew, or one that lost a rule, runs the lint
     again with no source changed (`scripts/plugin.sh`). The plugin does not build it: what does is the project's own (npm,

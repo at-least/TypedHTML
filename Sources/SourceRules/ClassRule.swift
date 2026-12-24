@@ -2,7 +2,8 @@ internal import AttributeRules
 
 /// Decision 66: what a target's run says of the classes its sources write.
 struct ClassFindings {
-  /// By file: each class no selector of the target's stylesheets names, and each literal that is not read.
+  /// By file: each class whose name is not read, and each one no selector of the target's stylesheets names; an
+  /// `--unstyled` target has no stylesheet to hold a name to.
   var findings: [String: [Finding]] = [:]
   /// The target's lines in the config, or the lack of one.
   var targetFindings: [String] = []
@@ -28,6 +29,12 @@ func readClasses(
         "\(config):\(line): error: --unstyled \(target.name): \(target.name) writes no class this lint reads; delete this line"
       ]
     } else {
+      // A class whose name is read passes: a misspelt one, which only a stylesheet tells, and an invalid one too.
+      for file in written {
+        result.findings[file.path] = file.literals.compactMap { literal in
+          refusalOfUnread(literal.form).map { Finding(line: literal.line, text: $0) }
+        }
+      }
       result.summary = "\(count) classes held to no stylesheet: \(reason)"
     }
   case .stylesheets(let sheets)?:
@@ -85,18 +92,24 @@ private func kitStylesheetAdvice(for target: LintTarget) -> String {
 private func refusal(
   of form: ClassLiteral.Form, target: String, sheets: [LintConfig.Stylesheet], defined: Set<String>
 ) -> String? {
+  guard case .name(let name) = form else { return refusalOfUnread(form) }
+  if let refusal = classRefusal(name) { return refusal.withValue }
+  return defined.contains(name)
+    ? nil : undefined(name, target: target, sheets: sheets, defined: defined)
+}
+
+/// The refusal of a class whose name this lint does not read, for a reason that holds with a stylesheet and with none;
+/// `nil` for one it reads.
+private func refusalOfUnread(_ form: ClassLiteral.Form) -> String? {
   switch form {
+  case .name: return nil
   case .severalLines:
     return
-      "Class: a literal in \"\"\" is not held to the stylesheet: write it on one line, as \"card\""
+      "Class: a literal in \"\"\" may carry a name over the end of a line, so its name is not read: write it on one line, as \"card\""
   case .madeByLabel(let label):
     let call = label == "init" ? "Class.init" : "Class(\(label):)"
     return
-      "\(call) takes any text, which is not held to the stylesheet: write the literal alone, as \"card\"; a class chosen at run time is a switch over literals"
-  case .name(let name):
-    if let refusal = classRefusal(name) { return refusal.withValue }
-    return defined.contains(name)
-      ? nil : undefined(name, target: target, sheets: sheets, defined: defined)
+      "\(call) takes any text, and one put together or chosen at run time no lint can read in the source: write each class as a literal alone where the declared type is Class or [Class], as class: [\"card\"], let tone: Class = \"card\" or let tones: [Class] = [\"card\", \"wide\"]; a class chosen at run time is a switch over literals"
   }
 }
 

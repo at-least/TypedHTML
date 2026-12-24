@@ -25,6 +25,8 @@ package struct ClassReader {
   /// The type each typealias names; one two declarations name otherwise is left out.
   private var aliases: [String: NamedType] = [:]
   private let readsClass: Bool
+  /// Whether `Class.init` passed as a function may be an init the sources write.
+  private var givesClassAnInit = false
 
   /// `declared` is the types the sources declare: a site's own `Class` is not TypedHTML's.
   package init(_ files: [[Token]], declared: Set<String>) {
@@ -40,6 +42,7 @@ package struct ClassReader {
       let declarations = ClassDeclarations(tokens, names: names)
       for parameter in declarations.parameters { add(parameter) }
       properties += declarations.properties
+      if declarations.givesClassAnInit { givesClassAnInit = true }
     }
     // An init's parameter of the property's name is the one a call gives.
     let given = Set(parameters.keys)
@@ -193,9 +196,17 @@ package struct ClassReader {
 
     /// Takes back what was found from `start` on and is what a bracket of `depth` or one around it declares: the
     /// condition of a conditional, as a comparison's sides are in a class's place, and a list whose method is called.
-    private mutating func takeBack(from start: Int, declaredAt depth: Int) {
+    /// `keepingAnyText` leaves each class made of any text and takes back each literal, one in `"""` too.
+    private mutating func takeBack(
+      from start: Int, declaredAt depth: Int, keepingAnyText: Bool = false
+    ) {
       guard start < found.count else { return }
-      found = found[..<start] + found[start...].filter { $0.origin > depth }
+      found =
+        found[..<start]
+        + found[start...].filter {
+          if keepingAnyText, case .madeByLabel = $0.literal.form { return true }
+          return $0.origin > depth
+        }
     }
 
     private mutating func readString(at index: Int) {
@@ -253,7 +264,7 @@ package struct ClassReader {
         if ["(", ","].contains(code(index - 2)), tokens[index - 1].kind == .word,
           let label = code(index - 1)
         {
-          startArgument(unquoted(label), line: tokens[index - 1].line)
+          startArgument(unquoted(label), at: index - 1)
         }
         startExpression()
       case "=", "+=":
@@ -278,8 +289,8 @@ package struct ClassReader {
       case "Class"
       where reader.isClass(type("Class", at: index)) && code(index + 1) == "."
         && code(index + 2) == "init":
-        // Class.init passed as a function makes a class of any text.
-        if code(index + 3) != "(" {
+        // Class.init passed as a function makes a class of any text, where no init of the site's own may be meant.
+        if code(index + 3) != "(", !reader.givesClassAnInit {
           add(.madeByLabel("init"), line: tokens[index].line, origin: depth + 1)
         }
       default: break
@@ -311,8 +322,28 @@ package struct ClassReader {
       if let stretch = pattern, stretch.depth > depth { pattern = nil }
       if let stretch = head, stretch.depth > depth { head = nil }
       if closed.whole.origin <= depth, !keepsItsItems(after: index) {
-        takeBack(from: closed.start, declaredAt: depth)
+        // A list's method may give any type, and most give the items or one of them: a plain literal passes, and an
+        // .init under a literal's label, which stands in a class's place, is one unless the list is only searched.
+        takeBack(from: closed.start, declaredAt: depth, keepingAnyText: !isSearched(after: index))
       }
+    }
+
+    /// Whether `contains` is among the members called on the bracket that ends at `close`: what it gives is a `Bool`,
+    /// so the items are of any type.
+    private func isSearched(after close: Int) -> Bool {
+      var index = close + 1
+      while let mark = code(index) {
+        if isDot(index) {
+          if code(index + 1) == "contains" { return true }
+          index += 2
+        } else if ["(", "[", "{"].contains(mark), let end = matchingClose(after: index, in: tokens)
+        {
+          index = end + 1
+        } else {
+          return false
+        }
+      }
+      return false
     }
 
     /// Whether the members called on the bracket that ends at `close` give a list of its own items: what
@@ -400,7 +431,7 @@ package struct ClassReader {
           code(name - 2) != "super"
         else { return (.implicitInit, place, place) }
         name -= 2
-        isSelf = ["self", "Self"].contains(code(name))
+        isSelf = code(name) == "Self" || isSelfOfTypeAround(at: name, around: types)
       }
       guard let calleeName = code(name) else { return (.function("", of: .other), other, other) }
       let own = isSelf ? types.first : nil
@@ -428,6 +459,22 @@ package struct ClassReader {
       return (.function(callee, of: type.owner), other, Place(shape: first, origin: depth + 1))
     }
 
+    /// Whether the word at `index` is a `self` of the innermost of the types around it: one alone, or one after that
+    /// type's own name. `ID.self` is the type `ID` in the body of any other. After a bracket, `(Class).self`, whose type
+    /// is not read, it is taken for the type around.
+    private func isSelfOfTypeAround(at index: Int, around types: [String]) -> Bool {
+      guard code(index) == "self", let around = types.first else { return false }
+      // The lexer reads the end of a generic name and its dot as one mark, `>.` or `>>.`.
+      let isGeneric = code(index - 1)?.hasPrefix(">") == true
+      guard isGeneric || isDot(index - 1) else { return true }
+      let name = calleeIndex(before: isGeneric ? index : index - 1, in: tokens)
+      guard tokens[name].kind == .word, let written = code(name), written != "Self" else {
+        return true
+      }
+      let (own, named) = (reader.type([around]), type(written, at: name))
+      return own.name == named.name && reader.isClass(own) == reader.isClass(named)
+    }
+
     /// The function a lowercase name calls, as `parameters` has it.
     private func function(_ callee: String, at name: Int, in types: [String]) -> String? {
       if isDot(name - 1), code(name - 2) != "self" {
@@ -443,17 +490,22 @@ package struct ClassReader {
       return declarations.variable(callee, at: name) == nil ? callee : nil
     }
 
-    private mutating func startArgument(_ label: String, line: Int) {
+    private mutating func startArgument(_ label: String, at index: Int) {
       var frame = frames[frames.count - 1]
       if frame.whole.shape == .classes, literalLabels.contains(label) {
-        add(.madeByLabel(label), line: line, origin: depth + 1)
+        // `.init` is of the type of its place, so it is taken back as a literal there is; a type written stays.
+        var origin = depth + 1
+        if case .implicitInit = frame.call, !isInitOfClassAbove(at: index - 2) {
+          origin = frame.whole.origin
+        }
+        add(.madeByLabel(label), line: tokens[index].line, origin: origin)
       }
       switch frame.call {
       case .none, .tuple: return
       case .uniform:
         // Set(…), Array(repeating:count:), list.append(contentsOf:), and Dictionary(uniqueKeysWithValues:), whose
-        // pairs hold keys too.
-        let isItem = literalLabels.contains(label) || ["repeating", "contentsOf"].contains(label)
+        // pairs hold keys too. The text under a literal's label is that of the class found above, and none of its own.
+        let isItem = ["repeating", "contentsOf"].contains(label)
         frame.place = Place(shape: isItem ? frame.whole.shape : .other, origin: frame.place.origin)
       case .implicitInit:
         let shape: ClassShape =
@@ -466,6 +518,14 @@ package struct ClassReader {
         frame.isLabelled = true
       }
       frames[frames.count - 1] = frame
+    }
+
+    /// Whether the word at `index` is the `init` of a `Class` that ends the line above it.
+    private func isInitOfClassAbove(at index: Int) -> Bool {
+      guard code(index) == "init", isDot(index - 1), let name = code(index - 2) else {
+        return false
+      }
+      return reader.isClass(type(name, at: index - 2))
     }
 
     private mutating func startNextItem() {
