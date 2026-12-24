@@ -119,6 +119,7 @@ struct Emitter {
     case .keywords(let keywords): "[\(enumName(keywords))]"
     case .alt: "Alt"
     case .command: "ButtonCommand"
+    case .autocomplete: "Autocomplete"
     }
   }
 
@@ -166,7 +167,7 @@ struct Emitter {
       return "writer.attribute(\(name), \(value)\(attribute.isRequired ? "" : "?").value)"
     case .words:
       return "writer.attribute(\(name), \(value)\(attribute.isRequired ? "" : "?").text)"
-    case .command:
+    case .command, .autocomplete:
       return "writer.attribute(\(name), \(value)\(attribute.isRequired ? "" : "?").value)"
     case .keyword: return "writer.keyword(\(name), \(value))"
     case .keywords: return "writer.keywords(\(name), \(value))"
@@ -205,14 +206,9 @@ struct Emitter {
   }
 
   private func keywordEnum(name: String, keywords: [String]) -> String {
-    var out = "\npublic enum \(name): String, Sendable {\n"
-    let cases = spec.caseNames[keywords] ?? keywords.map { caseName($0, in: name) }
-    for (keyword, caseName) in zip(keywords, cases) {
-      out += "  case \(identifier(caseName)) = \"\(keyword)\"\n"
-    }
-    out += "}\n"
-    out += keywordLiteralRefusal(enumName: name, firstCase: cases[0], firstKeyword: keywords[0])
-    return out
+    keywordEnumSource(
+      name: name, keywords: keywords,
+      cases: spec.caseNames[keywords] ?? keywords.map { caseName($0, in: name) })
   }
 
   private func elementStruct(
@@ -590,6 +586,9 @@ struct Emitter {
       return
         "\(name)\(attribute.isRequired ? "" : "?").checkFilled(\"\(typeName)\", \"\(lowerCamel(attribute.name))\", orLeaveOut: \"\(out)\"\(meaning), into: &found)"
     case .alt: return "\(name).check(into: &found)"
+    case .autocomplete:
+      let control = element == "input" ? "input(type)" : element
+      return "\(name)?.check(on: .\(control), into: &found)"
     case .id, .languageTag, .words, .formName, .command, .url:
       return attribute.isRequired
         ? "\(name).check(into: &found)" : "\(name)?.check(into: &found)"
@@ -656,6 +655,17 @@ private let blankURLMeanings: [String: String] = [
   "action": " to send the form to the page itself",
   "formaction": " to send the form to its own action:",
 ]
+
+/// `cases` are the names of `keywords`, one each.
+func keywordEnumSource(name: String, keywords: [String], cases: [String]) -> String {
+  var out = "\npublic enum \(name): String, Sendable {\n"
+  for (keyword, caseName) in zip(keywords, cases) {
+    out += "  case \(identifier(caseName)) = \"\(keyword)\"\n"
+  }
+  out += "}\n"
+  out += keywordLiteralRefusal(enumName: name, firstCase: cases[0], firstKeyword: keywords[0])
+  return out
+}
 
 /// An element's type names: two for a transparent element (decision 4), else one.
 func typeNames(_ element: Element) -> [String] {

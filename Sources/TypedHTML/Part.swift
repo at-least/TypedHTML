@@ -94,6 +94,11 @@ public struct KitRefusal: Phrasing {
     self.init(fileID: fileID, line: line) { value.check(into: &$0) }
   }
 
+  /// What an `Autocomplete` is refused for on any control: the one that takes it judges its own type.
+  public init(refusing value: Autocomplete, fileID: StaticString = #fileID, line: UInt = #line) {
+    self.init(fileID: fileID, line: line) { value.check(into: &$0) }
+  }
+
   public init(refusing value: Attribute, fileID: StaticString = #fileID, line: UInt = #line) {
     self.init(fileID: fileID, line: line) {
       if let refused = value.refused { $0.add([refused]) }

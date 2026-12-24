@@ -23,6 +23,8 @@ enum ValueKind: Equatable {
   case alt
   /// Decision 55: the button's command keywords, or a custom command beginning with "--" (`ButtonCommand`).
   case command([String])
+  /// Decision 70.
+  case autocomplete
 }
 
 struct AttributeRow {
@@ -331,6 +333,7 @@ struct Spec {
     let value = value.hasSuffix("*") ? String(value.dropLast()) : value
     if value == "Boolean attribute" { return .boolean }
     if value == "ID" { return .id }
+    if value == "Autofill field name and related tokens" { return .autocomplete }
     if value == "input type keyword" { return .keyword(inputTypes) }
     if value.contains("space-separated tokens") {
       if value.hasSuffix("consisting of IDs") { return .ids }

@@ -40,6 +40,7 @@ func runGenerator(root: String, say: (String) -> Void, complain: (String) -> Voi
 struct Inputs {
   var indices: String
   var input: String
+  var formControls: String
   var groupingContent: String
   var htmlARIA: String
   var waiARIA: String
@@ -62,6 +63,7 @@ struct Inputs {
     }
     indices = try page("indices.html")
     input = try page("input.html")
+    formControls = try page("form-control-infrastructure.html")
     groupingContent = try page("grouping-content.html")
     htmlARIA = try page("html-aria.html")
     waiARIA = try page("wai-aria-1.2.html")
@@ -112,11 +114,15 @@ func generate(_ inputs: Inputs) throws -> Generation {
   let svg = try SVGEmitter(elements: svgElements)
   let elementsSource = try emitter.source
   let literalSources = inputs.librarySources + [elementsSource, aria.source, svg.source]
+  let autofill = try Autofill(formControls: inputs.formControls, input: inputs.input)
   let htmx = try htmxNames(in: inputs.htmxReference)
   let files = [
     GeneratedFile(
       path: elementsGeneratedPath, source: elementsSource,
       report: "wrote \(elementsGeneratedPath): \(spec.elements.count) elements"),
+    GeneratedFile(
+      path: autofillGeneratedPath, source: autofill.source,
+      report: "wrote \(autofillGeneratedPath): \(autofill.fields.count) fields"),
     GeneratedFile(
       path: ariaGeneratedPath, source: aria.source,
       report:
@@ -171,6 +177,7 @@ private func notes(_ spec: Spec) -> [String] {
 }
 
 let elementsGeneratedPath = "Sources/TypedHTML/Elements.generated.swift"
+let autofillGeneratedPath = "Sources/TypedHTML/Autofill.generated.swift"
 let ariaGeneratedPath = "Sources/TypedHTML/ARIA.generated.swift"
 let checkGeneratedPath = "Sources/TypedHTML/Check.generated.swift"
 let elementNamesPath = "Sources/SourceRules/ElementNames.generated.swift"

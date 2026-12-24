@@ -7,7 +7,8 @@ import Testing
   let files = try generate(Inputs(root: packageRoot)).files
   #expect(
     files.map(\.path) == [
-      elementsGeneratedPath, ariaGeneratedPath, checkGeneratedPath, svgGeneratedPath,
+      elementsGeneratedPath, autofillGeneratedPath, ariaGeneratedPath, checkGeneratedPath,
+      svgGeneratedPath,
       elementNamesPath, attributeNamesPath,
     ])
   for file in files {
@@ -220,6 +221,7 @@ private func namesListed(in readme: String) -> [(line: Int, name: String)] {
   #expect(
     reports == [
       "wrote Sources/TypedHTML/Elements.generated.swift: N elements",
+      "wrote Sources/TypedHTML/Autofill.generated.swift: N fields",
       "wrote Sources/TypedHTML/ARIA.generated.swift: N states and properties, N roles",
       "wrote Sources/TypedHTML/Check.generated.swift",
       "wrote Sources/TypedHTML/SVG.generated.swift: N elements",
@@ -405,6 +407,7 @@ func anSVGTableTheEmitterWouldWriteWrongStopsIt(element: SVGElement, want: Strin
   ),
   ("\"close\"; \"show-modal\"; a custom command keyword", .command(["close", "show-modal"])),
   ("Valid floating-point number*", .text),
+  ("Autofill field name and related tokens*", .autocomplete),
   ("\"true\"; \"false\"; the empty string", .keywordPair(on: "true", off: "false")),
   ("\"on\"; \"off\"", .keywordPair(on: "on", off: "off")),
   ("\"yes\"; \"no\"; the empty string", .keywordPair(on: "yes", off: "no")),
@@ -887,12 +890,13 @@ private func run(root: String) -> (code: Int32, said: [String], complained: [Str
     missing.complained.first?.hasPrefix("generate: spec/indices.html: cannot be read (") == true)
 }
 
-/// Each file is told as it is written, so a run that cannot write the third says which two have changed.
+/// Each file is told as it is written, so a run that cannot write one says which have changed.
 @Test func eachFileIsToldAsItIsWritten() throws {
   let root = try copyOfThePackage()
   defer { try? FileManager.default.removeItem(atPath: root) }
   let whole = run(root: root)
-  let reports = try generate(Inputs(root: root)).files.map(\.report)
+  let files = try generate(Inputs(root: root)).files
+  let reports = files.map(\.report)
   #expect(whole.code == 0)
   #expect(whole.complained == [])
   #expect(whole.said.starts(with: reports))
@@ -903,7 +907,7 @@ private func run(root: String) -> (code: Int32, said: [String], complained: [Str
     atPath: root + "/" + checkGeneratedPath + "/kept", withIntermediateDirectories: true)
   let stopped = run(root: root)
   #expect(stopped.code == 1)
-  #expect(stopped.said == Array(reports.prefix(2)))
+  #expect(stopped.said == files.prefix { $0.path != checkGeneratedPath }.map(\.report))
   #expect(stopped.complained.count == 1)
   #expect(
     stopped.complained.first?.hasPrefix("generate: \(checkGeneratedPath): cannot be written (")

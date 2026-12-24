@@ -257,3 +257,87 @@ func aButtonCommandThatIsNotThePagesStopsTheGenerator(
     #expect(text.hasPrefix("spec: htmx/reference.html names \(what) where it did"), "\(text)")
   }
 }
+
+/// Decision 70. The committed page with one text of it changed, all of its places or the first alone.
+@Test(arguments: [
+  (
+    "id=autofill-detail-tokens>", "id=tokens>",
+    "it has no \"autofill detail tokens\" that end with \"webauthn\""
+  ),
+  (
+    "<ul class=brief>", "<ul>", "the detail tokens have 0 lists of tokens, where 4 are read"
+  ),
+  (
+    "id=inappropriate-for-the-control>", "id=inappropriate>",
+    "it says of no field that it is \"inappropriate for a control\""
+  ),
+  (
+    "data-dfn-type=attr-value><code>postal-code</code>",
+    "data-dfn-type=attr-value><code>zip</code>",
+    "the detail tokens and the table of fields name different fields: postal-code, zip"
+  ),
+  (
+    "The groups correspond to controls as follows:", "The groups:",
+    "it does not say which controls a group holds"
+  ),
+  (
+    "<dfn id=control-group-month>Month</dfn>", "<dfn id=control-group-month>Months</dfn>",
+    "cc-exp's control group \"Month\" is none of Date, Months, Multiline, Numeric, Password, Tel, Text, URL, Username"
+  ),
+  (
+    "data-dfn-type=attr-value><code>given-name</code>",
+    "data-dfn-type=attr-value><code>family-name</code>",
+    "the table of fields has two rows of family-name"
+  ),
+  (
+    "\"<code id=autofilling-form-controls:-the-autocomplete-attribute:attr-fe-autocomplete-nickname>",
+    "<code>", "the item \"nickname\"\" of the detail tokens begins with no token"
+  ),
+  (
+    ">\"<dfn data-dfn-for=button/autocomplete,fieldset/autocomplete,input/autocomplete,object/autocomplete,output/autocomplete,select/autocomplete,textarea/autocomplete id=attr-fe-autocomplete-impp ",
+    ">or \"<dfn id=impp ",
+    "the row \"or \"impp\" | URL representing an instant messaging protocol endpoint (for example, \"aim:goim?screenname=example\" or \"xmpp:fred@example.net\") | Valid URL string | irc://example.org/timbl,isuser | URL\" of the table of fields names no field first"
+  ),
+  (
+    ">Telephone</a>", ">Phone</a>", "the group Tel has the state Phone, which input.html lacks"
+  ),
+])
+func anAutofillPageOfAnotherShapeStopsTheGenerator(old: String, new: String, what: String) throws {
+  let inputs = try Inputs(root: packageRoot)
+  #expect(inputs.formControls.contains(old), "the committed page has no \(old) to change")
+  let page = inputs.formControls.replacing(old, with: new)
+  let error = #expect(throws: SpecError.self) {
+    try Autofill(formControls: page, input: inputs.input)
+  }
+  #expect(
+    error?.description
+      == "spec: form-control-infrastructure.html: \(what): the page changed shape; read what it says now in Sources/generate/Autofill.swift"
+  )
+}
+
+@Test func anAutofillGroupWithoutASelectStopsTheGenerator() throws {
+  let inputs = try Inputs(root: packageRoot)
+  let page = inputs.formControls.replacing(#/<a [^>]*>select</a></code> elements/#, with: "menus")
+  let error = #expect(throws: SpecError.self) {
+    try Autofill(formControls: page, input: inputs.input)
+  }
+  #expect(
+    error?.description.contains(
+      "the group Text holds, beside inputs, menus, textarea elements, where a textarea and a select are in each"
+    ) == true, "got \(error?.description ?? "none")")
+}
+
+@Test func theAutofillFieldsAreReadWithTheirContactAndTheirInputTypes() throws {
+  let inputs = try Inputs(root: packageRoot)
+  let autofill = try Autofill(formControls: inputs.formControls, input: inputs.input)
+  #expect(autofill.addresses == ["shipping", "billing"])
+  #expect(autofill.contacts == ["home", "work", "mobile", "fax", "pager"])
+  #expect(
+    autofill.fields.first { $0.name == "cc-exp" }
+      == Autofill.Field(
+        name: "cc-exp", takesContact: false, inputTypes: ["hidden", "text", "search", "month"]))
+  #expect(
+    autofill.fields.first { $0.name == "tel" }
+      == Autofill.Field(
+        name: "tel", takesContact: true, inputTypes: ["hidden", "text", "search", "tel"]))
+}

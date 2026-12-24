@@ -77,6 +77,9 @@ private let places: [Place] = [
       hx: Hx(swap: HxSwap(.innerHTML, scroll: .topOf("\($0)"), show: .bottomOf("\($0) x"))),
       children: [])
   },
+  Place("section: of an Autocomplete") {
+    Input(autocomplete: .field(.email, section: $0))
+  },
   Place("a FormName") { Input(name: "\($0)") },
   Place("a FormName from an ID") { Input(name: FormName(ID(stringLiteral: "\($0)")), id: "\($0)") },
   Place("a LanguageTag") { Div(lang: "\($0)", children: []) },

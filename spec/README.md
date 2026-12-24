@@ -18,10 +18,11 @@ and is not here; its refusal says how an item names a file. What an item says of
 - `forms.html`: the `form` and `label` elements' content models, which the page check holds (decision 33).
 - `dom.html`: the `id` attribute (unique in its tree) and custom data attributes' names, which `DataAttribute` and the
   page check hold (decisions 28 and 33).
-- `input.html`: the `input` element's `type` keyword table.
+- `input.html`: the `input` element's `type` keyword table, whose names of the states the autofill control groups use.
 - `form-elements.html` and `form-control-infrastructure.html`: the form elements' sections, for what an attribute
   requires (the `meter`'s `value`) and the `input` types they link to; form-elements.html also for the content models
-  of `select`, `datalist`, `optgroup`, `option`, `fieldset` and `legend`.
+  of `select`, `datalist`, `optgroup`, `option`, `fieldset` and `legend`, and form-control-infrastructure.html for the
+  autofill fields, what may stand beside each and the control groups, which the generator reads (decision 70).
 - `grouping-content.html`: the `ol` element's `type` keyword table, which the generator reads for the keywords' state
   names, and the content models of the lists, `dl` and `figure`.
 - `tables.html`, `embedded-content.html` (`picture`, `source`), `media.html` (`video`, `audio`, `track`),

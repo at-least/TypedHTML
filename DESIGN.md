@@ -124,7 +124,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     elements but `a`, `ins` and `del` (`canvas`, `object`, `slot`) take and are `Phrasing`; a starred category,
     which holds under a condition (`link` and `meta` are phrasing only in the body), is not typed; `hidden` is a `Bool`
     (its `until-found` is not typed); a value the index gives no keywords or number for (`rel`, `srcset`, `sizes`,
-    `referrerpolicy`, the autofill tokens of `autocomplete`, every floating-point number) is `String`; `img`'s `src`
+    `referrerpolicy`, every floating-point number) is `String`; `img`'s `src`
     is optional, as embedded-content.html requires `src` or `srcset`, which no parameter's type holds yet.
 18. **Decision 3's elements are generated from a table of fields.** `Sources/generate/Structure.swift` gives each its
     fields in document order, beside each entry the pinned section it follows, so each element is in one place,
@@ -969,12 +969,13 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
       `Button("Save")` drew "missing argument label 'id:'" and "'command:'", the first defaulted label, which sent the
       agent the wrong way. A not-flow conformance names the parent's field (`Tr(cells:)`, `Dl(groups: .divs)`).
     - An enum a literal is written for has an unavailable literal conformance naming its cases: each keyword enum
-      (generated) and `Role`, `Alt`, `ButtonCommand`, `Paint`, `PreserveAspectRatio`, `SVGAlignment`, `SVGMeetOrSlice`,
-      `StrokeLinecap`, `StrokeLinejoin`, `SVGLength` (integer and float), `FigureCaption`, the `Hx` enums (`HxSwapOOB`
-      a Boolean literal too, `HxDisinherit` an array literal), `DlGroups`, `TableRows` and `MediaResource` (an array
-      literal). An enum case given the wrong payload has an unavailable
-      static function of its name (`TableRows.rows(_: [any Node])`, `Alt.text(_: String)`, `HxSelector.id(_:
-      String)`). `Attribute` and `DataAttribute` take an unavailable `String` name.
+      (generated) and `Role`, `Alt`, `ButtonCommand`, `Autocomplete`, `Paint`, `PreserveAspectRatio`, `SVGAlignment`,
+      `SVGMeetOrSlice`, `StrokeLinecap`, `StrokeLinejoin`, `SVGLength` (integer and float), `FigureCaption`, the `Hx`
+      enums (`HxSwapOOB` a Boolean literal too, `HxDisinherit` an array literal), `DlGroups`, `TableRows` and
+      `MediaResource` (an array literal). An enum case given the wrong payload has an unavailable static function of its
+      name (`TableRows.rows(_: [any Node])`, `Alt.text(_: String)`, `HxSelector.id(_: String)`), and a case of
+      `AutofillField` written where an `Autocomplete` stands an unavailable property of its name (generated).
+      `Attribute` and `DataAttribute` take an unavailable `String` name.
     - A property that a rule over tokens would read for three things is an unavailable property, whose message names the
       property for each: `Token.text` (35).
     - A type of HTML or of habit with no type here is an unavailable type: `Text` (41), `Title`, `Html`. The compiler
@@ -1713,3 +1714,25 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     replaces the kept element itself (`outerHTML` at its id), or something inside it, which loses both as `.replace`
     does; and one marked element in another, where the inner goes once the page holds both, as the outer keeps all that
     it holds, but is kept while the page has no outer yet.
+70. **A control's `autocomplete:` is an `Autocomplete`, which can write the standard's whole grammar and no more.** It was
+    a `String`, so `"emial"` compiled, passed `check()` and filled nothing. It is `.on`, `.off` or `.field(…)`, whose
+    `section:`, `address:`, `contact:` and `webauthn:` are written in the order that form-control-infrastructure.html's
+    "autofill detail tokens" have, as a browser reads nothing of a list in another; what is left out has a default, so
+    most are `.field(.email)`. The field is a case inside `.field`, not of `Autocomplete` itself, as only a field takes
+    those four. A form's `autocomplete` is on or off alone and stays a `Bool` (24).
+
+    `AutofillField`, `AutofillAddress` and `AutofillContact` are generated (`Sources/generate/Autofill.swift`) from the
+    lists of those tokens, and what each field may stand with from the table after them and the control groups under it.
+    The generator stops where a list, a row or a group is not as it reads it, and where the lists and the table do not
+    name the same fields.
+
+    The init of the control refuses, as it alone sees the type and the value: a `contact:` with a field that takes none;
+    a `webauthn:` on a `Select`, "only valid for input and textarea elements"; `.on` and `.off` on a type of `hidden`,
+    where the attribute says what the value is; a field that the page calls "inappropriate for the control", of an
+    `Input`'s type outside the field's control group, a `Select` and a `Textarea` being in each; and a `section:` that is
+    not one word. The page's grammar takes the token `section-` alone, which `section: ""` would write: it is refused all
+    the same, as it names no group, and leaving `section:` out says that. A refused one is written as it was given (53),
+    as a browser reads nothing of it, or a field that it may still fill.
+
+    Not judged: `.on` and `.off` on a type that the attribute does not apply to (input.html), such as a checkbox. A field
+    is refused there, as no control group has the type.

@@ -354,6 +354,17 @@ extension ButtonCommand: ExpressibleByStringLiteral {
   }
 }
 
+@available(
+  *, unavailable,
+  message:
+    "an Autocomplete is .on, .off or .field(…): \"current-password\" is .field(.currentPassword), and \"section-blue shipping home tel\" is .field(.tel, section: \"blue\", address: .shipping, contact: .home)"
+)
+extension Autocomplete: ExpressibleByStringLiteral {
+  public init(stringLiteral value: String) {
+    fatalError("unavailable")
+  }
+}
+
 @available(*, unavailable, message: "an HxSyncStrategy is a case, as .drop, .abort or .replace")
 extension HxSyncStrategy: ExpressibleByStringLiteral {
   public init(stringLiteral value: String) {

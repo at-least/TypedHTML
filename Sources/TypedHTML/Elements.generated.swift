@@ -17915,7 +17915,7 @@ public struct Input: Phrasing, WalkedNode {
   public init(
     accept: String? = nil,
     alt: Words? = nil,
-    autocomplete: String? = nil,
+    autocomplete: Autocomplete? = nil,
     checked: Bool = false,
     disabled: Bool = false,
     form: ID? = nil,
@@ -17974,6 +17974,7 @@ public struct Input: Phrasing, WalkedNode {
     var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Input", id: id, hx: hx, into: &found)
     alt?.check(into: &found)
+    autocomplete?.check(on: .input(type), into: &found)
     form?.check(into: &found)
     formaction?.checkFilled("Input", "formaction", orLeaveOut: "formaction:", meaning: " to send the form to its own action:", into: &found)
     list?.check(into: &found)
@@ -18056,7 +18057,7 @@ public struct Input: Phrasing, WalkedNode {
   public init(
     accept: String? = nil,
     alt: String,
-    autocomplete: String? = nil,
+    autocomplete: Autocomplete? = nil,
     checked: Bool = false,
     disabled: Bool = false,
     form: ID? = nil,
@@ -18118,7 +18119,7 @@ public struct Input: Phrasing, WalkedNode {
   public init(
     accept: String? = nil,
     alt: Words? = nil,
-    autocomplete: String? = nil,
+    autocomplete: Autocomplete? = nil,
     checked: Bool = false,
     disabled: Bool = false,
     form: String,
@@ -18180,7 +18181,7 @@ public struct Input: Phrasing, WalkedNode {
   public init(
     accept: String? = nil,
     alt: Words? = nil,
-    autocomplete: String? = nil,
+    autocomplete: Autocomplete? = nil,
     checked: Bool = false,
     disabled: Bool = false,
     form: ID? = nil,
@@ -18242,7 +18243,7 @@ public struct Input: Phrasing, WalkedNode {
   public init(
     accept: String? = nil,
     alt: Words? = nil,
-    autocomplete: String? = nil,
+    autocomplete: Autocomplete? = nil,
     checked: Bool = false,
     disabled: Bool = false,
     form: ID? = nil,
@@ -18304,7 +18305,7 @@ public struct Input: Phrasing, WalkedNode {
   public init(
     accept: String? = nil,
     alt: Words? = nil,
-    autocomplete: String? = nil,
+    autocomplete: Autocomplete? = nil,
     checked: Bool = false,
     disabled: Bool = false,
     form: ID? = nil,
@@ -18366,7 +18367,7 @@ public struct Input: Phrasing, WalkedNode {
   public init(
     accept: String? = nil,
     alt: Words? = nil,
-    autocomplete: String? = nil,
+    autocomplete: Autocomplete? = nil,
     checked: Bool = false,
     disabled: Bool = false,
     form: ID? = nil,
@@ -18428,7 +18429,7 @@ public struct Input: Phrasing, WalkedNode {
   public init(
     accept: String? = nil,
     alt: Words? = nil,
-    autocomplete: String? = nil,
+    autocomplete: Autocomplete? = nil,
     checked: Bool = false,
     disabled: Bool = false,
     form: ID? = nil,
@@ -18490,7 +18491,7 @@ public struct Input: Phrasing, WalkedNode {
   public init(
     accept: String? = nil,
     alt: Words? = nil,
-    autocomplete: String? = nil,
+    autocomplete: Autocomplete? = nil,
     checked: Bool = false,
     disabled: Bool = false,
     form: ID? = nil,
@@ -18552,7 +18553,7 @@ public struct Input: Phrasing, WalkedNode {
   public init(
     accept: String? = nil,
     alt: Words? = nil,
-    autocomplete: String? = nil,
+    autocomplete: Autocomplete? = nil,
     checked: Bool = false,
     disabled: Bool = false,
     form: ID? = nil,
@@ -18614,7 +18615,7 @@ public struct Input: Phrasing, WalkedNode {
   public init(
     accept: String? = nil,
     alt: Words? = nil,
-    autocomplete: String? = nil,
+    autocomplete: Autocomplete? = nil,
     checked: Bool = false,
     disabled: Bool = false,
     form: ID? = nil,
@@ -18676,7 +18677,7 @@ public struct Input: Phrasing, WalkedNode {
   public init(
     accept: String? = nil,
     alt: Words? = nil,
-    autocomplete: String? = nil,
+    autocomplete: Autocomplete? = nil,
     checked: Bool = false,
     disabled: Bool = false,
     form: ID? = nil,
@@ -18751,7 +18752,7 @@ public struct Input: Phrasing, WalkedNode {
   final class Storage: Sendable {
     let accept: String?
     let alt: Words?
-    let autocomplete: String?
+    let autocomplete: Autocomplete?
     let checked: Bool
     let disabled: Bool
     let form: ID?
@@ -18787,7 +18788,7 @@ public struct Input: Phrasing, WalkedNode {
     init(
       accept: String?,
       alt: Words?,
-      autocomplete: String?,
+      autocomplete: Autocomplete?,
       checked: Bool,
       disabled: Bool,
       form: ID?,
@@ -18859,7 +18860,7 @@ public struct Input: Phrasing, WalkedNode {
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
       writer.attribute("accept", accept)
       writer.attribute("alt", alt?.text)
-      writer.attribute("autocomplete", autocomplete)
+      writer.attribute("autocomplete", autocomplete?.value)
       writer.boolean("checked", checked)
       writer.boolean("disabled", disabled)
       writer.reference("form", form)
@@ -29822,7 +29823,7 @@ public struct Select: Phrasing, WalkedNode {
   let storage: Storage
 
   public init(
-    autocomplete: String? = nil,
+    autocomplete: Autocomplete? = nil,
     disabled: Bool = false,
     form: ID? = nil,
     multiple: Bool = false,
@@ -29859,6 +29860,7 @@ public struct Select: Phrasing, WalkedNode {
     let site = CallSite(fileID: fileID, line: line)
     var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Select", id: id, hx: hx, into: &found)
+    autocomplete?.check(on: .select, into: &found)
     form?.check(into: &found)
     name?.check(into: &found)
     id?.check(into: &found)
@@ -29912,7 +29914,7 @@ public struct Select: Phrasing, WalkedNode {
 
   @available(*, unavailable, message: "form takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
   public init(
-    autocomplete: String? = nil,
+    autocomplete: Autocomplete? = nil,
     disabled: Bool = false,
     form: String,
     multiple: Bool = false,
@@ -29951,7 +29953,7 @@ public struct Select: Phrasing, WalkedNode {
 
   @available(*, unavailable, message: "name takes a FormName, not a String: write FormName(id) for the name an ID spells, or \"\\(text)\"")
   public init(
-    autocomplete: String? = nil,
+    autocomplete: Autocomplete? = nil,
     disabled: Bool = false,
     form: ID? = nil,
     multiple: Bool = false,
@@ -29990,7 +29992,7 @@ public struct Select: Phrasing, WalkedNode {
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
   public init(
-    autocomplete: String? = nil,
+    autocomplete: Autocomplete? = nil,
     disabled: Bool = false,
     form: ID? = nil,
     multiple: Bool = false,
@@ -30029,7 +30031,7 @@ public struct Select: Phrasing, WalkedNode {
 
   @available(*, unavailable, message: "class takes [Class], not [String]: write each class as a literal, as [\"card\"]; a class chosen at run time is a switch over literals")
   public init(
-    autocomplete: String? = nil,
+    autocomplete: Autocomplete? = nil,
     disabled: Bool = false,
     form: ID? = nil,
     multiple: Bool = false,
@@ -30068,7 +30070,7 @@ public struct Select: Phrasing, WalkedNode {
 
   @available(*, unavailable, message: "lang takes a LanguageTag, not a String: write it as a literal, as \"en\", or \"\\(text)\" for a String known to be a language tag")
   public init(
-    autocomplete: String? = nil,
+    autocomplete: Autocomplete? = nil,
     disabled: Bool = false,
     form: ID? = nil,
     multiple: Bool = false,
@@ -30107,7 +30109,7 @@ public struct Select: Phrasing, WalkedNode {
 
   @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"; where a blank is a fault of the data, guard let words = Words(text) else { throw … } before the page is made, with an error of your own that names the text")
   public init(
-    autocomplete: String? = nil,
+    autocomplete: Autocomplete? = nil,
     disabled: Bool = false,
     form: ID? = nil,
     multiple: Bool = false,
@@ -30146,7 +30148,7 @@ public struct Select: Phrasing, WalkedNode {
 
   @available(*, unavailable, message: "Select takes options: [any SelectOption], each Option(text: \"…\"), Optgroup(label:options:) or Hr()")
   public init(
-    autocomplete: String? = nil,
+    autocomplete: Autocomplete? = nil,
     disabled: Bool = false,
     form: ID? = nil,
     multiple: Bool = false,
@@ -30208,7 +30210,7 @@ public struct Select: Phrasing, WalkedNode {
 
   /// Decision 31.
   final class Storage: Sendable {
-    let autocomplete: String?
+    let autocomplete: Autocomplete?
     let disabled: Bool
     let form: ID?
     let multiple: Bool
@@ -30221,7 +30223,7 @@ public struct Select: Phrasing, WalkedNode {
     let options: [any SelectOption]
 
     init(
-      autocomplete: String?,
+      autocomplete: Autocomplete?,
       disabled: Bool,
       form: ID?,
       multiple: Bool,
@@ -30247,7 +30249,7 @@ public struct Select: Phrasing, WalkedNode {
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
-      writer.attribute("autocomplete", autocomplete)
+      writer.attribute("autocomplete", autocomplete?.value)
       writer.boolean("disabled", disabled)
       writer.reference("form", form)
       writer.boolean("multiple", multiple)
@@ -34757,7 +34759,7 @@ public struct Textarea: Phrasing, WalkedNode {
   let storage: Storage
 
   public init(
-    autocomplete: String? = nil,
+    autocomplete: Autocomplete? = nil,
     cols: Int? = nil,
     disabled: Bool = false,
     form: ID? = nil,
@@ -34798,6 +34800,7 @@ public struct Textarea: Phrasing, WalkedNode {
     let site = CallSite(fileID: fileID, line: line)
     var found = InitRefusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Textarea", id: id, hx: hx, into: &found)
+    autocomplete?.check(on: .textarea, into: &found)
     form?.check(into: &found)
     name?.check(into: &found)
     id?.check(into: &found)
@@ -34856,7 +34859,7 @@ public struct Textarea: Phrasing, WalkedNode {
 
   @available(*, unavailable, message: "form takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
   public init(
-    autocomplete: String? = nil,
+    autocomplete: Autocomplete? = nil,
     cols: Int? = nil,
     disabled: Bool = false,
     form: String,
@@ -34899,7 +34902,7 @@ public struct Textarea: Phrasing, WalkedNode {
 
   @available(*, unavailable, message: "name takes a FormName, not a String: write FormName(id) for the name an ID spells, or \"\\(text)\"")
   public init(
-    autocomplete: String? = nil,
+    autocomplete: Autocomplete? = nil,
     cols: Int? = nil,
     disabled: Bool = false,
     form: ID? = nil,
@@ -34942,7 +34945,7 @@ public struct Textarea: Phrasing, WalkedNode {
 
   @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
   public init(
-    autocomplete: String? = nil,
+    autocomplete: Autocomplete? = nil,
     cols: Int? = nil,
     disabled: Bool = false,
     form: ID? = nil,
@@ -34985,7 +34988,7 @@ public struct Textarea: Phrasing, WalkedNode {
 
   @available(*, unavailable, message: "class takes [Class], not [String]: write each class as a literal, as [\"card\"]; a class chosen at run time is a switch over literals")
   public init(
-    autocomplete: String? = nil,
+    autocomplete: Autocomplete? = nil,
     cols: Int? = nil,
     disabled: Bool = false,
     form: ID? = nil,
@@ -35028,7 +35031,7 @@ public struct Textarea: Phrasing, WalkedNode {
 
   @available(*, unavailable, message: "lang takes a LanguageTag, not a String: write it as a literal, as \"en\", or \"\\(text)\" for a String known to be a language tag")
   public init(
-    autocomplete: String? = nil,
+    autocomplete: Autocomplete? = nil,
     cols: Int? = nil,
     disabled: Bool = false,
     form: ID? = nil,
@@ -35071,7 +35074,7 @@ public struct Textarea: Phrasing, WalkedNode {
 
   @available(*, unavailable, message: "title takes Words, not a String: pass along the Words the text was made as, or write Words(text) ?? \"what shows when it is blank\"; where a blank is a fault of the data, guard let words = Words(text) else { throw … } before the page is made, with an error of your own that names the text")
   public init(
-    autocomplete: String? = nil,
+    autocomplete: Autocomplete? = nil,
     cols: Int? = nil,
     disabled: Bool = false,
     form: ID? = nil,
@@ -35137,7 +35140,7 @@ public struct Textarea: Phrasing, WalkedNode {
 
   /// Decision 31.
   final class Storage: Sendable {
-    let autocomplete: String?
+    let autocomplete: Autocomplete?
     let cols: Int?
     let disabled: Bool
     let form: ID?
@@ -35155,7 +35158,7 @@ public struct Textarea: Phrasing, WalkedNode {
     let text: String
 
     init(
-      autocomplete: String?,
+      autocomplete: Autocomplete?,
       cols: Int?,
       disabled: Bool,
       form: ID?,
@@ -35191,7 +35194,7 @@ public struct Textarea: Phrasing, WalkedNode {
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
-      writer.attribute("autocomplete", autocomplete)
+      writer.attribute("autocomplete", autocomplete?.value)
       writer.integer("cols", cols)
       writer.boolean("disabled", disabled)
       writer.reference("form", form)

@@ -132,6 +132,10 @@ private let heldElsewhere: [String: (file: String, test: String)] = [
   // What a rule says in its middle.
   "a href": (page, "aPageHoldingEveryRefusalIsWrittenAndChecked"),
   "subtitles or captions": (page, "aPageHoldingEveryRefusalIsWrittenAndChecked"),
+  "with no type:, which is .text": (
+    "Tests/AcceptanceTests/AutocompleteTests.swift",
+    "aFieldInappropriateForAnInputsTypeIsRefusedNamingTheTypesThatTakeIt"
+  ),
   // htmx's words, of no refusal.
   "queue first": (
     "Tests/SourceRulesTests/CaseWordsTests.swift", "theWordsOfHxSyncStrategyAreHtmxs"

@@ -181,6 +181,18 @@ private func structures() -> [any Flow] {
         ])
       ])),
     Form(action: " ", children: [], fileID: place, line: 94),
+    Fieldset(children: [
+      Input(
+        autocomplete: .field(.email, section: "a b"), type: .number, aria: ARIA(label: "Email"),
+        fileID: place, line: 95),
+      Textarea(
+        autocomplete: .field(.name, contact: .work), aria: ARIA(label: "Name"), text: "",
+        fileID: place, line: 96),
+      Select(
+        autocomplete: .field(.username, webauthn: true), aria: ARIA(label: "User"),
+        options: [Option(text: "ann")], fileID: place, line: 97),
+      Input(autocomplete: .on, type: .hidden, fileID: place, line: 98),
+    ]),
     (0..<130).reduce(Div(children: [])) { inner, _ in
       Div(children: [inner], fileID: place, line: 88)
     },
@@ -388,6 +400,11 @@ private let wanted = [
   "86 | body > table > tr > th:nth-of-type(1) | <th scope=rowgroup> outside a row group | put its row in a Tbody, Thead or Tfoot, or give it scope: .row",
   "87 | body > table > tr > th:nth-of-type(2) | <th scope=colgroup> outside a column group | give the table a Colgroup over its column, or give it scope: .col",
   #"94 | body > form | Form action " ": it is blank, where HTML takes no blank URL: give its address, or leave action: out to send the form to the page itself"#,
+  #"95 | body > fieldset > input:nth-of-type(1) | Autocomplete section: "a b" is not one word: give one that each control of the group has and no other does, as section: "blue", or leave section: out where the form has one group"#,
+  "95 | body > fieldset > input:nth-of-type(1) | Input's autocomplete: .field(.email) on type: .number: HTML has that field in a Textarea, a Select or an Input of type .hidden, .text, .search or .email alone: write it in one of those, or give the field that this control asks for",
+  "96 | body > fieldset > textarea | Autocomplete.field(.name, contact: .work): contact: stands with .tel and the fields of its parts, .email or .impp alone, and a browser reads nothing of the whole otherwise: leave contact: out",
+  "97 | body > fieldset > select | Select's autocomplete: webauthn: true: a passkey is offered at an Input or a Textarea alone: leave webauthn: out",
+  "98 | body > fieldset > input:nth-of-type(2) | Input's autocomplete: .on on type: .hidden: the user fills in no such input, and what stands there says what its value is: leave autocomplete: out, or write that, as .field(.transactionAmount)",
   "88 | body > div:nth-of-type(5) > div > div | nested deeper than 128 elements: build the deep levels as a list of siblings; what children: holds is left out",
   #"7 | body > h2 | Card title: Words "" are empty or whitespace: words name something, so write them, or leave out the parameter or child they stand in"#,
   ##"61 | body > p:nth-of-type(2) > a:nth-of-type(1) | href "#nowhere" names an id no element has | give the element it means the id it names, percent-decoded, or link elsewhere"##,
