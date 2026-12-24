@@ -454,7 +454,7 @@ package func lint<Failure: Error>(
   /// Decision 47: the targets found to apply the plugin, by the run that judges them.
   var judged: [String] = []
   var knowsNoOther = false
-  /// Decision 47: the target whose run judges the others, where that is not this one.
+  /// Decision 47: whose run judges the others, where that is not this one's.
   var judgedElsewhere: String?
   if let target {
     let manifest = target.manifest
@@ -468,8 +468,13 @@ package func lint<Failure: Error>(
     let judging =
       built.first { $0.kind != .test } ?? built.first ?? applying.first { $0.kind != .test }
       ?? applying.first
-    // With none read as applying the plugin no run is the one that judges: each says so of itself.
-    if judging == nil || judging?.name == target.name {
+    let judgesHere = judging?.name == target.name
+    // The one that applies the plugin is none that SwiftPM names as reaching TypedHTML: it builds no page, and its run
+    // refuses the others all the same, or the manifest declares it for other builds than this. No run can tell which.
+    let mayBeOfNoRun = built.isEmpty && !target.usingTypedHTML.isEmpty
+    // With none read as applying the plugin no run is the one that judges: each says so of itself, as each does where
+    // that run may be none.
+    if judging == nil || judgesHere || mayBeOfNoRun {
       judged = applying.compactMap(\.name).filter(target.usingTypedHTML.contains)
       // Decision 59: a target whose dependencies do not reach TypedHTML builds no page, and is not judged.
       for other in targets where !other.lint.isApplied {
@@ -478,12 +483,12 @@ package func lint<Failure: Error>(
           unlinted.append("\(name): \(line.reason)")
         } else if case .unread(let why) = other.lint {
           notJudged.append((name, why))
-        } else if let judging {
+        } else if let judging, judgesHere {
           findings.append(
             "\(manifest.path):\(other.line): error: target \(name) builds without the TypedHTMLLint plugin: \(fixOfAMissingPlugin(on: name, asOn: judging, of: target))"
           )
         } else {
-          notJudged.append((name, noneJudges("TypedHTMLLint")))
+          notJudged.append((name, notRefused(without: "TypedHTMLLint", judging: judging)))
         }
       }
       // A target that reaches TypedHTML and that no call read has the name of.
@@ -509,8 +514,12 @@ package func lint<Failure: Error>(
         switch other.lint {
         case .applied: break
         case .unread(let why): notJudged.append(("\(need.target) for \(need.plugin)", why))
-        case .omitted where judging == nil:
-          notJudged.append(("\(need.target) for \(need.plugin)", noneJudges(need.plugin)))
+        case .omitted where !judgesHere:
+          notJudged.append(
+            (
+              "\(need.target) for \(need.plugin)",
+              notRefused(without: need.plugin, judging: judging)
+            ))
         case .omitted:
           findings.append(
             "\(manifest.path):\(other.line): error: target \(need.target) depends on \(need.package), whose kit is checked by its \(need.plugin) plugin: add .plugin(name: \"\(need.plugin)\", package: \"\(need.package)\") to its plugins: (or, where the manifest gives that dependency a name: of its own, that name as the package:)"
@@ -519,13 +528,21 @@ package func lint<Failure: Error>(
       }
       let config = configPath(manifest: manifest.path)
       for (name, line) in target.config.unlinted.sorted(by: { $0.value.line < $1.value.line })
-      where !target.usingTypedHTML.contains(name) && targets.contains(where: { $0.name == name }) {
+      where (judging == nil || judgesHere) && !target.usingTypedHTML.contains(name)
+        && targets.contains(where: { $0.name == name })
+      {
         findings.append(
           "\(config):\(line.line): error: --unlinted \(name): \(name)'s dependencies do not reach TypedHTML, so it builds no page and is not judged; delete this line"
         )
       }
-    } else if !target.usingTypedHTML.isEmpty {
-      judgedElsewhere = judging?.name
+    }
+    if let judging, let name = judging.name, !judgesHere, !target.usingTypedHTML.isEmpty {
+      judgedElsewhere =
+        (judging.kind == .test
+          ? "test target \(name), which a plain swift build does not run" : "target \(name)")
+        + (mayBeOfNoRun
+          ? ", where this build has that target, as SwiftPM does not name it as reaching TypedHTML"
+          : "")
     }
     switch warningsAsErrors(manifest: manifest.text, target: target.name) {
     case .set:
@@ -589,7 +606,7 @@ package func lint<Failure: Error>(
         "; \(judged.count) targets judged for the plugin (\(judged.joined(separator: ", ")))"
     }
     if let judgedElsewhere {
-      summary += "; targets judged for the plugin by the run of target \(judgedElsewhere)"
+      summary += "; targets judged for the plugin by the run of \(judgedElsewhere)"
     }
     if !unlinted.isEmpty {
       summary += "; \(unlinted.count) unlinted (\(unlinted.joined(separator: "; ")))"
@@ -628,9 +645,13 @@ private func byReason(_ notJudged: [(target: String, why: String)]) -> [String] 
   }
 }
 
-/// Of a target without the plugin, where no run is the one that judges the others.
-private func noneJudges(_ plugin: String) -> String {
-  "without the \(plugin) plugin, and no run refuses that, as the reader finds TypedHTMLLint for sure on no target"
+/// Of a target without the plugin, in a run that refuses no other: no run does, or that of `judging` alone.
+private func notRefused(without plugin: String, judging: ManifestTarget?) -> String {
+  guard let name = judging?.name else {
+    return
+      "without the \(plugin) plugin, and no run refuses that, as the reader finds TypedHTMLLint for sure on no target"
+  }
+  return "without the \(plugin) plugin, which the run of target \(name) alone refuses"
 }
 
 /// Decision 47: what mends the target `name`: the plugin to add, with the `package:` the manifest gives it for

@@ -727,35 +727,70 @@ func theRefusalOfATargetWithoutThePluginSaysWhosePackageItCouldNotRead(manifest:
     ])
 }
 
+private let inDoubt =
+  ", where this build has that target, as SwiftPM does not name it as reaching TypedHTML; "
+
 /// The run that judges names each target it found to apply the plugin, itself with them; each other run names that run;
-/// and one given no --uses-typedhtml, which judges no other target, says neither.
-@Test(arguments: [
-  ("Site", ["Site", "SiteTests"], "2 targets judged for the plugin (Site, SiteTests); "),
-  ("Site", ["Site"], "1 targets judged for the plugin (Site); "),
-  (
-    "SiteTests", ["Site", "SiteTests"], "targets judged for the plugin by the run of target Site; "
-  ),
-  // SwiftPM does not have Site in this build.
-  ("SiteTests", ["SiteTests"], "1 targets judged for the plugin (SiteTests); "),
-  ("Site", [], "no other target judged for the plugin: no --uses-typedhtml; "),
-  ("SiteTests", [], ""),
-])
+/// and one given no --uses-typedhtml, which judges no other target, says neither. `targets` is the manifest's list, with
+/// SITE for Site with its settings, TESTS for the test target and LINT for the plugin of each.
+@Test(
+  arguments: [
+    (
+      "Site", ["Site", "SiteTests"], "[SITE, TESTS]",
+      "2 targets judged for the plugin (Site, SiteTests); "
+    ),
+    ("Site", ["Site"], "[SITE, TESTS]", "1 targets judged for the plugin (Site); "),
+    (
+      "SiteTests", ["Site", "SiteTests"], "[SITE, TESTS]",
+      "targets judged for the plugin by the run of target Site; "
+    ),
+    // SwiftPM does not have Site in this build.
+    ("SiteTests", ["SiteTests"], "[SITE, TESTS]", "1 targets judged for the plugin (SiteTests); "),
+    ("Site", [], "[SITE, TESTS]", "no other target judged for the plugin: no --uses-typedhtml; "),
+    ("SiteTests", [], "[SITE, TESTS]", ""),
+    // Only the test target is read as applying it.
+    (
+      "Site", ["Site", "SiteTests"], "[UNREAD, TESTS]",
+      "targets judged for the plugin by the run of test target SiteTests, which a plain swift build does not run; "
+    ),
+    // The one that applies it, Extra or SiteTests, is none that SwiftPM names: it may be in this build and it may not.
+    (
+      "Site", ["Site"], "[UNREAD] + (ci ? [.target(name: \"Extra\", plugins: LINT)] : [])",
+      "targets judged for the plugin by the run of target Extra\(inDoubt)1 targets not judged (Site: \(unread)); ADVICE"
+    ),
+    (
+      "Site", ["Site", "Page"], "[UNREAD, .target(name: \"Page\"), TESTS]",
+      "targets judged for the plugin by the run of test target SiteTests, which a plain swift build does not run\(inDoubt)2 targets not judged (Site: \(unread); Page: without the TypedHTMLLint plugin, which the run of target SiteTests alone refuses); ADVICE"
+    ),
+  ] as [(String, [String], String, String)])
 func theSummarySaysWhichTargetsWereJudgedOrWhichRunJudgesThem(
-  target: String, using: [String], said: String
+  target: String, using: [String], targets: String, said: String
 ) throws {
-  let targets = ["target", "testTarget"].map { kind in
-    ".\(kind)(name: \"\(kind == "target" ? "Site" : "SiteTests")\", swiftSettings: [.treatAllWarnings(as: .error)], plugins: [\(lintPlugin)])"
-  }
+  let strict = "swiftSettings: [.treatAllWarnings(as: .error)]"
   let result = try run(
     target,
-    manifest:
-      "let package = Package(name: \"site\", targets: [\(targets.joined(separator: ", "))])",
+    manifest: "let package = Package(name: \"site\", targets: \(targets))"
+      .replacing("SITE", with: ".target(name: \"Site\", \(strict), plugins: LINT)")
+      .replacing("UNREAD", with: ".target(name: \"Site\", \(strict), plugins: lint())")
+      .replacing("TESTS", with: ".testTarget(name: \"SiteTests\", \(strict), plugins: LINT)")
+      .replacing("LINT", with: "[\(lintPlugin)]"),
     using: Set(using))
   #expect(result.findings == [])
-  #expect(
-    result.output == [
-      "typedhtml-lint: 1 files, largest body none, limit 100; \(said)target \(target) builds with warnings as errors"
-    ])
+  let settings = "target \(target) builds with warnings as errors"
+  let rest =
+    said.hasSuffix("ADVICE")
+    ? said.replacing("ADVICE", with: "\(settings); \(advice)") : said + settings
+  #expect(result.output == ["typedhtml-lint: 1 files, largest body none, limit 100; \(rest)"])
+}
+
+private let unread = "plugins: not followed at line 1: what lint() gives"
+
+/// A target that applies the plugin and builds no page is in the build and none of those that SwiftPM names as reaching
+/// TypedHTML: its run refuses the others, so the runs of the others say whose it is.
+@Test func aTargetThatBuildsNoPageRefusesTheTargetsWithoutThePlugin() throws {
+  let text =
+    "let package = Package(name: \"site\", targets: [.target(name: \"Extra\", swiftSettings: [.treatAllWarnings(as: .error)], plugins: [\(lintPlugin)]), .target(name: \"Page\")])"
+  #expect(try run("Extra", manifest: text, using: ["Page"]).findings == [refusal("Page", line: 1)])
 }
 
 private let strictSite =

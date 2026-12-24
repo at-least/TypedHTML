@@ -1050,9 +1050,13 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `.testTarget`, as a plain `swift build` builds no test target; of the first test target applying it when no other
     does; and of one that SwiftPM names as reaching TypedHTML, a test target too, before any it does not, as a manifest
     may declare a target for some builds alone. Another run says of this rule only whose it is, `; targets judged for
-    the plugin by the run of target <T>`, as does a run by hand on another target. The rule holds once one target is
-    read as applying the plugin: with none, no run refuses another target, for a kit's plugin (60) either, and each
-    run's passing summary names every target as not judged, one that lacks the plugin too.
+    the plugin by the run of target <T>`, or of a test target, `which a plain swift build does not run`. Where SwiftPM
+    names none of the targets read as applying the plugin, the judge is one that builds no page, whose run refuses the
+    others all the same (`aTargetThatBuildsNoPageRefusesTheTargetsWithoutThePlugin`), or one that the manifest declares
+    for other builds, which has no run. The other runs cannot tell which: they name it `where this build has that
+    target` and say themselves which targets are not judged. The rule holds once one target is read as applying the
+    plugin: with none, no run refuses another target, for a kit's plugin (60) either, and each run's passing summary
+    names every target as not judged, one that lacks the plugin too.
 
     The reader has three answers for a target's `plugins:`, and the same for its `swiftSettings:` (46): it has the item,
     it lacks it, or it is not followed. It follows a short list, and everything else is not followed, whether that gives
