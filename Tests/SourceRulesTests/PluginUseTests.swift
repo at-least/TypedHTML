@@ -795,6 +795,15 @@ func theSummaryNamesEachTargetReachingTypedHTMLThatTheReaderDoesNotFollow(
     ])
 }
 
+/// The run that judges is one that SwiftPM has: a target declared for some builds alone has none in the others, which
+/// would then judge nothing.
+@Test func aTargetThatThisBuildIsWithoutJudgesNone() throws {
+  #expect(
+    try notJudged(
+      "ci ? [.target(name: \"Extra\", plugins: PLUGINS)] : [SITE, .target(name: \"Page\", dependencies: [])]",
+      plugins: "[\(lintPlugin)]", using: ["Site", "Page"]) == refusal("Page", line: 1))
+}
+
 /// A run by hand is told of no target that reaches TypedHTML, and passes over each it reads.
 @Test func aRunToldOfNoTargetReachingTypedHTMLSaysSo() throws {
   #expect(
