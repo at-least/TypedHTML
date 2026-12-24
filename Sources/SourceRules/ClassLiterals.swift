@@ -474,7 +474,7 @@ package struct ClassReader {
 
     /// Where the type's name before the `.init` at `index` stands: `Badge.init`, `Row<Int>.init`, on the line above it too.
     /// `nil` where none is written, as after `return`, below the condition of an `#if`, or in `a > .init(…)`, whose ">"
-    /// touches no type.
+    /// ends no type.
     private func typeBeforeInit(at index: Int) -> Int? {
       let dot = index - 1
       // The lexer reads the end of a generic name and its dot as one mark.
@@ -488,7 +488,12 @@ package struct ClassReader {
         return touches(dot - 1) || owner.first?.isUppercase == true && !endsACondition(dot - 1)
           ? dot - 1 : nil
       }
-      return owner.hasPrefix(">") && touches(dot - 2) ? calleeIndex(before: dot, in: tokens) : nil
+      guard owner.hasPrefix(">") else { return nil }
+      // The "<" of a type touches its name or its first argument, and one that compares touches neither.
+      let name = calleeIndex(before: dot, in: tokens)
+      let opensAType =
+        code(name + 1)?.hasPrefix("<") == true && (touches(name) || touches(name + 1))
+      return opensAType ? name : nil
     }
 
     /// Whether the token at `index` stands in the condition of an `#if` or an `#elseif`, which Swift takes on one line but
@@ -665,13 +670,20 @@ func withoutInterpolations(_ source: [Token]) -> [Token] {
 }
 
 /// Whether the token at `index`, the last of its line, has the next line go on with its statement: an operator between
-/// two values, an opened bracket or a comma. A mark that touches what stands before it ends a value or a type, as the
-/// `?` of `Class?` and the ">" of `Set<Class>`, but for those that Swift writes so between two parts.
+/// two values, an opened bracket, a comma, or a word that an expression or a type stands after, as `try` and `as?`. A
+/// mark that touches what stands before it ends a value or a type, as the `?` of `Class?` and the ">" of `Set<Class>`,
+/// but for those that Swift writes so between two parts.
 private func continuesAStatement(at index: Int, in tokens: [Token]) -> Bool {
-  guard tokens[index].kind == .symbol, let mark = tokens[index].code,
-    ![")", "]", "}", ";"].contains(mark)
-  else { return false }
-  return !touchesTheNext(index - 1, in: tokens) || ["(", "[", "{", ",", ":", "."].contains(mark)
+  guard let code = tokens[index].code else { return false }
+  if tokens[index].kind == .word {
+    return
+      (keywordsBeforeAnExpression.contains(code) || ["as", "is", "any", "some"].contains(code))
+      && !isName(at: index, in: tokens)
+  }
+  guard tokens[index].kind == .symbol, ![")", "]", "}", ";"].contains(code) else { return false }
+  return !touchesTheNext(index - 1, in: tokens)
+    || ["(", "[", "{", "<", ",", ":", "."].contains(code)
+    || ["?", "!"].contains(code) && ["as", "try"].contains(tokens[index - 1].code)
 }
 
 /// Whether the token at `index`, the first of its line, goes on with the statement above it.
@@ -684,11 +696,11 @@ private func startsAContinuation(at index: Int, in tokens: [Token]) -> Bool {
 }
 
 /// Whether the mark at `index`, the first of its line, is a prefix operator or a key path's "\", which begins an
-/// expression: one that touches what follows it. The dot of a member and the marks between two parts of an expression
-/// or a type touch it too, and are none.
+/// expression: one that touches what follows it. The dot of a member, the "{" of a closure and the marks between two
+/// parts of an expression or a type touch it too, and are none.
 private func isPrefix(at index: Int, in tokens: [Token]) -> Bool {
   guard touchesTheNext(index, in: tokens), let mark = tokens[index].code else { return false }
-  return !mark.hasPrefix(">") && ![".", "?.", "?", ":", ",", "=", "->"].contains(mark)
+  return !mark.hasPrefix(">") && !["{", "<", ".", "?.", "?", ":", ",", "=", "->"].contains(mark)
 }
 
 /// Whether the token at `index` ends where the next one starts.

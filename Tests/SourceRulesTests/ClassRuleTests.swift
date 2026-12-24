@@ -676,6 +676,25 @@ private let statements: [(source: String, want: [String])] = [
     ["stringLiteral at 3", "wide"]
   ),
   ("tones = words.map\n{ .init(stringLiteral: $0) }", ["stringLiteral at 3"]),
+  ("let one: Class = if\n!on { \"crad\" } else { \"wide\" }", ["crad", "wide"]),
+  ("let one: Class = switch\nn { case 1: \"crad\" default: \"wide\" }", ["crad", "wide"]),
+  ("let one: Class = try\nload() ?? \"crad\"", ["crad"]),
+  ("let one: Class = try!\nload() ?? \"crad\"", ["crad"]),
+  ("let one: Class = await\nload() ?? \"crad\"", ["crad"]),
+  ("let one: Class = raw is\nString ? \"crad\" : \"wide\"", ["crad", "wide"]),
+  ("let one: Class = old as?\nClass ?? \"crad\"", ["crad"]),
+  ("let one: Class = old as!\nClass? ?? \"crad\"", ["crad"]),
+  ("let one: Class = old as\nClass? ?? \"crad\"", ["crad"]),
+  ("let one: Class = Row<\nInt\n>(1).tone ?? \"crad\"", ["crad"]),
+  ("let one: Class = Row\n<Int>(1).tone ?? \"crad\"", ["crad"]),
+  ("let one: Class = Row<any\nShown>(1).tone ?? \"crad\"", ["crad"]),
+  ("let one: Class = Status<Int\n>\n.init(stringLiteral: raw).tone", []),
+  ("let one: Class = Status\n<Int>\n.init(stringLiteral: raw).tone", []),
+  (
+    "let one: Class = a < b && old >\n.init(stringLiteral: raw) ? \"card\" : \"wide\"",
+    ["card", "wide"]
+  ),
+  ("tones = words.map\n{.init(stringLiteral: $0)}", ["stringLiteral at 3"]),
 ]
 
 /// A line that begins with a prefix operator, a "(" or a "[" is a statement of its own, as Swift has it, so its `?` and

@@ -1279,7 +1279,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     An `.init` with no type before it is of the type of its place, so one that a condition compares, that is a
     dictionary's key or that stands in a searched list (`[…].contains(state)`) is taken back, as a plain literal there
     is, by what stands in the same statement alone: a line that begins with a prefix operator, a "(" or a "[" begins
-    another, as Swift has it. The type before an `.init` may end the line above it, but the word that ends the condition
+    another, as Swift has it, unless the line above ends in what needs more, an operator, `try` or `as?`. The type before an `.init` may end the line above it, but the word that ends the condition
     of an `#if` or an `#elseif` there is none. Whatever else is called on a list or a closure
     (`words.map { .init(stringLiteral: $0) }.uniqued()`), the class
     in it stays refused, and so does an `.init` of a site's own literal type there, a false refusal left (36), which its
