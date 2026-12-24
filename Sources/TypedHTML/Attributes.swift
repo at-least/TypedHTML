@@ -3,13 +3,14 @@ internal import AttributeRules
 public struct Attribute: Sendable {
   let name: StaticString
   let value: String?
-  /// Decision 53: a name the HTML syntax refuses or with an ASCII capital, SVG's (`pathLength`) included.
+  /// Decision 53: a name the HTML syntax refuses or with an ASCII capital, SVG's (`pathLength`) included, in words for no
+  /// element, which a `KitRefusal` says; `checkUntyped` gives those for the element that takes it (28).
   let refused: Refused?
 
   public init(
     name: StaticString, value: String?, fileID: StaticString = #fileID, line: UInt = #line
   ) {
-    refused = attributeNameRefusal(name.description).map {
+    refused = attributeNameRefusal(name.description, element: nil).map {
       Refused(site: CallSite(fileID: fileID, line: line), text: $0)
     }
     self.name = name
@@ -93,12 +94,16 @@ func checkUntyped(
   for attribute in attributes {
     let name = attribute.name.description
     var refusals = Refusals(found.site)
-    if let refused = attribute.refused { refusals.add([refused]) }
+    // One refusal of a name: where it is refused as written, no other rule reads it.
+    if let refused = attribute.refused {
+      let text = attributeNameRefusal(name, element: element.description) ?? refused.text
+      refusals.add([Refused(site: refused.site, text: text)])
+    }
     refusals.require(
       names.insert(ByteText(name)).inserted,
       "\(element)'s attributes give \(code: name) twice: give it once")
-    if let refusal = attributeRefusal(
-      name, value: attribute.value, element: element.description)
+    if attribute.refused == nil,
+      let refusal = attributeRefusal(name, value: attribute.value, element: element.description)
     {
       refusals.refuse(refusal)
     }

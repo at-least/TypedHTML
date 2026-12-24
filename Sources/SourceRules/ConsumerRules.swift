@@ -223,10 +223,9 @@ private func literalRefusal(
         element: enclosingElement(of: top, listed: "dataset", in: tokens, open: open))
   }
   guard top.callee == "Attribute" else { return nil }
-  return attributeNameRefusal(text)
-    ?? attributeRefusal(
-      text, value: value,
-      element: enclosingElement(of: top, listed: "attributes", in: tokens, open: open))
+  let element = enclosingElement(of: top, listed: "attributes", in: tokens, open: open)
+  return attributeNameRefusal(text, element: element)
+    ?? attributeRefusal(text, value: value, element: element)
 }
 
 /// The element whose `<list>: [` holds the call `top` opens as an item.

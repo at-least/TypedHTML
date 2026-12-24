@@ -248,6 +248,22 @@ func aDataAttributeThatDatasetRefusesIsToldWhatIsTaken(name: StaticString, fix: 
   #expect(div.render().html == "<div></div>")
 }
 
+/// Judged for the element that takes it, and once: what the name's init says for no element is not said beside it.
+@Test func aNameRefusedAsWrittenIsRefusedOnceInItsElementsWords() {
+  let line = #line + 1
+  let col = Col(attributes: [Attribute(name: "aria-Label", value: "Total")])
+  #expect(
+    col.check().map(\.withValue) == [
+      "AcceptanceTests/AttributeTests.swift:\(line): col: Col's attributes give aria-Label, but ARIA in HTML allows Col no role or aria-* attribute"
+    ])
+  let place = #line + 1
+  let div = Div(attributes: [Attribute(name: "aria-a b", value: "x")], children: [])
+  #expect(
+    div.check().map(\.withValue) == [
+      "AcceptanceTests/AttributeTests.swift:\(place): div: Attribute name \"aria-a b\": a name holds no space, quote, \"<\", \">\", \"/\", \"=\", control character or noncharacter; write it as the parser reads it"
+    ])
+}
+
 @Test func aDataNameWithACapitalIsRefusedAndLeftOut() {
   let line = #line + 1
   let div = Div(dataset: [DataAttribute(name: "userId", value: "7")], children: [])

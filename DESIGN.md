@@ -242,10 +242,16 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     Col takes no htmx attributes`, and for role and `aria-*` the reason the generator writes per element, ARIA in HTML's
     for HTML's and the subset's for SVG's (30). An element that takes `aria:` and no `role:` (`Body`, 25) has `role` in its
     own row, whose fix is to leave it out. A name with a capital
-    is judged by the attribute it stands for, in lowercase or as `className` stands for `class`, and where that is refused
-    too the refusal is that one, of the name as written, so that no fix leads to a second refusal: `onClick` is refused as
-    an event handler. The name is judged by `Attribute`'s init, which knows no element, so a name some elements type is
-    told with each fix and its elements (`viewBox`: `on SVG, pass it as viewBox:; on any other, write it as "viewbox"`).
+    is judged by the attribute it stands for, in lowercase or as `className` stands for `class` and `fillRule` for
+    `fill-rule`, and where the element refuses that too the refusal is that one, of the name as written, so that no fix
+    leads to a second refusal: `onClick` is refused as an event handler. It is said once, by the element that takes the
+    attribute, as only it knows which parameters it has: `HX-Get` is `hx: Hx(…)` on a `Div` and refused on a `Col`, which
+    takes no htmx attributes. `Attribute`'s init and a literal whose element the lint does not read say what the name is in
+    lowercase and name no parameter; that is what `check()` returns where a `KitRefusal` holds the attribute (53). Which
+    attribute a name stands for is `nameMeant`'s, by the names browsers read, which the generator takes from the HTML index
+    and from parsing.html's tables: SVG's names with a "-" are in no pinned page, so one of an SVG element that is not in
+    those tables is given a "-" before each capital, a rule that holds as SVG writes a name of two words in one of the two
+    ways (`theFixOfANameWithACapitalIsOneItsElementTakes` follows each fix on each element).
     A capital is refused on SVG's elements too, its fix the name in
     lowercase: the tokenizer lowers every attribute name and gives an SVG element's back its capitals (parsing.html,
     "adjust SVG attributes"), so the lowercase spelling is the same attribute and the one way; an SVG element compares
@@ -1066,7 +1072,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     mistake that slips through larger. So an init records what it refuses (`Refused`: its line and text) in the
     node it makes: an element in its `Storage`, beside its line (31, 32); a value with an init of its own (`Hx`,
     `ARIA`, `HxTrigger`, `HxSwap`, `Attribute`, `DataAttribute`, `Raw`, `ID.extended(by:)`) in itself, and the element
-    taking it keeps that; a kit's own rule (44) as `KitRefusal(_:fileID:line:)` in its part's content, kept on the
+    taking it keeps that, an `Attribute`'s name in its own words (28); a kit's own rule (44) as `KitRefusal(_:fileID:line:)` in its part's content, kept on the
     element it stands in. A value is refused where an element takes it, so a value a part takes and writes into no
     element (a label used only in one layout) was never refused: `KitRefusal(refusing:)` refuses it where the part
     stands, as the element would (ciderui's sidebar label and empty option group). A refusal is one rule, its fix in it (`Refusal.rule`, `fix` empty), and the value it names apart (61).

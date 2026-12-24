@@ -43,6 +43,7 @@ struct Inputs {
   var groupingContent: String
   var htmlARIA: String
   var waiARIA: String
+  var parsing: String
   var htmxReference: String
   var gomponentsElements: String
   var gomponentsAttributes: String
@@ -64,6 +65,7 @@ struct Inputs {
     groupingContent = try page("grouping-content.html")
     htmlARIA = try page("html-aria.html")
     waiARIA = try page("wai-aria-1.2.html")
+    parsing = try page("parsing.html")
     htmxReference = try page("htmx/reference.html")
     gomponentsElements = try page("gomponents/html-elements.go.txt")
     gomponentsAttributes = try page("gomponents/html-attributes.go.txt")
@@ -139,7 +141,9 @@ func generate(_ inputs: Inputs) throws -> Generation {
       source: attributeNamesSource(
         rows: emitter.typedAttributesRows + svg.typedAttributesRows,
         htmlGlobals: emitter.htmlGlobals, svgGlobals: svg.svgGlobals,
-        urls: spec.attributeRows.filter { [.url, .urls].contains($0.kind) }.map(\.name)),
+        urls: spec.attributeRows.filter { [.url, .urls].contains($0.kind) }.map(\.name),
+        read: try spec.attributeRows.map(\.name) + namesTheParserAdjusts(in: inputs.parsing),
+        eventHandlers: try eventHandlerNames(in: inputs.indices)),
       report: "wrote \(attributeNamesPath)"),
   ]
   return Generation(files: files, notes: notes(spec))

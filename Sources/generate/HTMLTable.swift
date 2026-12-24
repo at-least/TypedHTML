@@ -41,17 +41,23 @@ struct SpecError: Error, CustomStringConvertible {
 }
 
 func tableRows(captioned caption: String, in page: String) throws -> [[Cell]] {
-  guard let start = page.range(of: "<caption>" + caption),
-    let end = page.range(of: "</table>", range: start.upperBound..<page.endIndex)
-  else { throw SpecError(description: "spec: no table captioned \"\(caption)\"") }
-  let table = page[start.upperBound..<end.lowerBound]
+  guard let start = page.range(of: "<caption>" + caption) else {
+    throw SpecError(description: "spec: no table captioned \"\(caption)\"")
+  }
+  return try bodyRows(of: page[start.upperBound...], named: caption)
+}
+
+/// The rows of the first table of `text`; `name` is what a refusal calls it.
+func bodyRows(of text: Substring, named name: String) throws -> [[Cell]] {
+  guard let end = text.range(of: "</table>") else {
+    throw SpecError(description: "spec: no table of \"\(name)\"")
+  }
+  let table = text[..<end.lowerBound]
   guard let body = table.range(of: "<tbody>") else {
-    throw SpecError(description: "spec: table \"\(caption)\" has no tbody")
+    throw SpecError(description: "spec: table \"\(name)\" has no tbody")
   }
   return table[body.upperBound...].components(separatedBy: "<tr>").dropFirst().map { row in
-    row.replacingOccurrences(of: "<td>", with: "<th>").components(separatedBy: "<th>").dropFirst()
-      .map {
-        Cell(html: $0)
-      }
+    row.split(separator: /<t[dh](?: [^>]*)?>/, omittingEmptySubsequences: false).dropFirst()
+      .map { Cell(html: String($0)) }
   }
 }
