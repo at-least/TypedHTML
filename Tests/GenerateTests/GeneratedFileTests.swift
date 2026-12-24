@@ -638,9 +638,18 @@ func aMissingARIAInHTMLRowStopsTheGenerator(id: String, want: String) throws {
     "not emitted, attributes: \(attributes.joined(separator: ", "))",
   ]
   let notes = try generate(inputs).notes
-  #expect(notes.filter { !want.contains($0) } == [], "no such thing is left out, or not for that")
-  #expect(want.filter { !notes.contains($0) } == [], "left out, and no note says so")
-  #expect(notes.count == want.count, "a note is given twice")
+  #expect(
+    notes.filter { !want.contains($0) } == [],
+    "the generator notes what the page's rows do not say is left out, or gives another reason: mend the lists its notes are written from (notes, in Sources/generate/Generate.swift), or, where a list says a reason in other words now, the note written out in want here"
+  )
+  #expect(
+    want.filter { !notes.contains($0) } == [],
+    "this is left out and no note says so: have Sources/generate/Generate.swift note it, or have the generator emit it"
+  )
+  #expect(
+    notes.count == want.count,
+    "a note is given twice: find it in what swift run generate prints, and what adds it in Sources/generate/Generate.swift"
+  )
 }
 
 @Test func olTypeKeywordsAreNamedForTheirStates() throws {
