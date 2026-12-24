@@ -99,6 +99,42 @@ func aFileThatIsNotUTF8IsRefusedWithItsPath(path: String) throws {
   #expect(run.said == "typedhtml-lint: \(path): is not UTF-8 text: save it as UTF-8\n")
 }
 
+/// An editor may write the bytes EF BB BF before a UTF-8 text. Each file here begins with a word that would be another
+/// with the mark in it: a run gives what it gives without the mark, whichever file has it.
+@Test(arguments: [
+  "Page.swift", "Package.swift", "typedhtml-lint.txt", "Kit/typedhtml-kit.txt", "module.txt",
+  "site.css",
+])
+func aByteOrderMarkBeforeAFileIsNoPartOfIt(path: String) throws {
+  let files = [
+    "Page.swift": "struct Div {}\nlet card = Div(id: \"a b\", class: Class(\"card\"))\n",
+    "Package.swift": "let name = \"Site\"\n" + manifest.replacing("\"Site\"", with: "name"),
+    "typedhtml-lint.txt": "--stylesheet Site: site.css, built by make css\n",
+    "Kit/typedhtml-kit.txt": "--plugin CardLint\n",
+    "module.txt": "Module/Kept.swift\n",
+    "Module/Kept.swift": "struct Kept {}\n",
+    "site.css": "card, .card {}\n",
+  ]
+  let arguments =
+    ofTarget + [
+      "--kit", "cards=Kit/typedhtml-kit.txt", "--reaches", "Site=cards", "--parts-from-list",
+      "module.txt",
+    ]
+  let folder = try Folder()
+  for (path, text) in files { try folder.write(path, text.utf8) }
+  let plain = try folder.lint(arguments)
+  #expect(plain.code == 1)
+  #expect(
+    plain.said.hasPrefix(
+      "Package.swift:6: error: target Site depends on cards, whose kit is checked by its CardLint plugin: "
+    ))
+  #expect(plain.said.count { $0 == "\n" } == 1, "\(plain.said)")
+  try folder.write(path, [0xEF, 0xBB, 0xBF] + (files[path] ?? "").utf8)
+  let marked = try folder.lint(arguments)
+  #expect(marked.code == plain.code)
+  #expect(marked.said == plain.said)
+}
+
 /// The plugin writes each path and then "\n": a mark that ends a line elsewhere may stand in the name of a file.
 @Test(arguments: ["\u{2028}", "\u{85}", "\u{C}", "\r"])
 func aListOfFilesIsSplitAtTheLineEndThatThePluginWrites(mark: String) throws {

@@ -123,11 +123,18 @@ func missing(_ path: String) -> LintUsageError {
     "\(path): a link to \(target), where no file is: write that file, or delete the link")
 }
 
+/// A file's text, without the byte order mark that an editor may write before it: no option, name or keyword begins with
+/// one.
 func read(_ path: String) throws(LintUsageError) -> (path: String, text: String) {
-  guard let text = String(validating: try bytes(of: path), as: UTF8.self) else {
+  guard let text = String(validating: withoutByteOrderMark(try bytes(of: path)), as: UTF8.self)
+  else {
     throw .commandLine("\(path): is not UTF-8 text: save it as UTF-8")
   }
   return (path, text)
+}
+
+func withoutByteOrderMark(_ bytes: Data) -> Data {
+  bytes.starts(with: [0xEF, 0xBB, 0xBF]) ? bytes.dropFirst(3) : bytes
 }
 
 func bytes(of path: String) throws(LintUsageError) -> Data {
@@ -204,7 +211,7 @@ func run(_ arguments: [String]) throws -> Int32 {
           )
         }
         // A byte that is no UTF-8 is in no class name a page writes, so it does not stop the run.
-        stylesheets[sheet.path] = stylesheetClasses(String(decoding: css, as: UTF8.self))
+        stylesheets[sheet.path] = stylesheetClasses(String(decoding: withoutByteOrderMark(css), as: UTF8.self))
       }
     }
     return LintTarget(
