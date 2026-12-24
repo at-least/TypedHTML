@@ -542,6 +542,79 @@ func aTypeIsReadAsWhoseItIsWritten(source: String) {
   #expect(classes(in: source) == words.filter { $0.hasPrefix("c-") })
 }
 
+private let implicitInits: [(source: String, want: [String])] = [
+  (
+    #"let tone: Class = state == .init(stringLiteral: "\(raw)") ? "card" : "wide""#,
+    ["card", "wide"]
+  ),
+  (
+    #"let box = Div(class: [state == .init(stringLiteral: raw) ? "card" : "wide"], children: [])"#,
+    ["card", "wide"]
+  ),
+  (#"let map: [ID: Class] = [.init(stringLiteral: "\(k)"): "card"]"#, ["card"]),
+  (
+    #"let tone: Class = [.init(stringLiteral: raw)].contains(state) ? "card" : "wide""#,
+    ["card", "wide"]
+  ),
+  (
+    #"let all: [Class] = words.map { [.init(stringLiteral: $0)].contains(state) }.map { $0 ? "card" : "wide" }"#,
+    ["card", "wide"]
+  ),
+  (
+    #"let all: [Class] = words.map { Set([a, .init(stringLiteral: $0)]).union(b).contains(c) }.map { $0 ? "card" : "wide" }"#,
+    ["card", "wide"]
+  ),
+  (
+    #"let tone: Class = on ? .init(stringLiteral: raw) : .init(unicodeScalarLiteral: raw)"#,
+    ["stringLiteral at 1", "unicodeScalarLiteral at 1"]
+  ),
+  (#"let map: [ID: Class] = ["a": .init(stringLiteral: raw)]"#, ["stringLiteral at 1"]),
+  (
+    #"let tone: Class = Class(stringLiteral: raw) == old ? "card" : "wide""#,
+    ["stringLiteral at 1", "card", "wide"]
+  ),
+  (
+    #"let map: [Class: Class] = [Class.init(stringLiteral: raw): "card"]"#,
+    ["stringLiteral at 1", "card"]
+  ),
+  (
+    #"let tone: Class = [Class(stringLiteral: raw)].contains(old) ? "card" : "wide""#,
+    ["stringLiteral at 1", "card", "wide"]
+  ),
+  (
+    "let tone: Class = Class\n  .init(stringLiteral: raw) == old ? \"card\" : \"wide\"",
+    ["stringLiteral at 2", "card", "wide"]
+  ),
+  (
+    "func f(tone: Class) -> Class { tone == .init(stringLiteral: text) ? \"card\" : \"wide\" }",
+    ["card", "wide"]
+  ),
+  (
+    "func f(tone: Class) -> Class { [.init(stringLiteral: text)].contains(tone) ? \"card\" : \"wide\" }",
+    ["card", "wide"]
+  ),
+  ("let all: [Class] = words.map { .init(stringLiteral: $0) }.uniqued()", ["stringLiteral at 1"]),
+  (
+    "let tone: Class = words.map { .init(stringLiteral: $0) }.first ?? \"card\"",
+    ["stringLiteral at 1", "card"]
+  ),
+  ("let tone: Class = [.init(stringLiteral: x)].first!", ["stringLiteral at 1"]),
+  ("let tone: Class = [.init(stringLiteral: x)][0]", ["stringLiteral at 1"]),
+  ("let tone: Class = .init(stringLiteral: x).darker", ["stringLiteral at 1"]),
+  (
+    "let all: [Class] = words.map { .init(stringLiteral: $0) }.filter { old.contains($0) }.uniqued()",
+    ["stringLiteral at 1"]
+  ),
+]
+
+/// `.init` with no type before it is of the type of its place, so one a condition compares, a dictionary has as its key
+/// or a searched list holds is no class, as a plain literal there is none. It stays one in a list or a closure whatever
+/// else is called on that, and one whose type is written is a class wherever it stands.
+@Test(arguments: implicitInits)
+func anInitWithNoTypeWrittenIsOfTheTypeOfItsPlace(source: String, want: [String]) {
+  #expect(classes(in: source) == want)
+}
+
 @Test func aSitesOwnClassTypeIsNotTypedHTMLs() {
   let files = [lex("struct Class {}\nlet a: Class = \"x\"\nlet b: TypedHTML.Class = \"c\"")]
   let found = ClassReader(files, declared: ["Class"]).literals(in: files[0])

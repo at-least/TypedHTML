@@ -193,9 +193,17 @@ package struct ClassReader {
 
     /// Takes back what was found from `start` on and is what a bracket of `depth` or one around it declares: the
     /// condition of a conditional, as a comparison's sides are in a class's place, and a list whose method is called.
-    private mutating func takeBack(from start: Int, declaredAt depth: Int) {
+    /// `keepingAnyText` leaves each class made of any text and takes back each literal, one in `"""` too.
+    private mutating func takeBack(
+      from start: Int, declaredAt depth: Int, keepingAnyText: Bool = false
+    ) {
       guard start < found.count else { return }
-      found = found[..<start] + found[start...].filter { $0.origin > depth }
+      found =
+        found[..<start]
+        + found[start...].filter {
+          if keepingAnyText, case .madeByLabel = $0.literal.form { return true }
+          return $0.origin > depth
+        }
     }
 
     private mutating func readString(at index: Int) {
@@ -253,7 +261,7 @@ package struct ClassReader {
         if ["(", ","].contains(code(index - 2)), tokens[index - 1].kind == .word,
           let label = code(index - 1)
         {
-          startArgument(unquoted(label), line: tokens[index - 1].line)
+          startArgument(unquoted(label), at: index - 1)
         }
         startExpression()
       case "=", "+=":
@@ -311,8 +319,28 @@ package struct ClassReader {
       if let stretch = pattern, stretch.depth > depth { pattern = nil }
       if let stretch = head, stretch.depth > depth { head = nil }
       if closed.whole.origin <= depth, !keepsItsItems(after: index) {
-        takeBack(from: closed.start, declaredAt: depth)
+        // A list's method may give any type, and most give the items or one of them: a plain literal passes, and an
+        // .init under a literal's label, which stands in a class's place, is one unless the list is only searched.
+        takeBack(from: closed.start, declaredAt: depth, keepingAnyText: !isSearched(after: index))
       }
+    }
+
+    /// Whether `contains` is among the members called on the bracket that ends at `close`: what it gives is a `Bool`,
+    /// so the items are of any type.
+    private func isSearched(after close: Int) -> Bool {
+      var index = close + 1
+      while let mark = code(index) {
+        if isDot(index) {
+          if code(index + 1) == "contains" { return true }
+          index += 2
+        } else if ["(", "[", "{"].contains(mark), let end = matchingClose(after: index, in: tokens)
+        {
+          index = end + 1
+        } else {
+          return false
+        }
+      }
+      return false
     }
 
     /// Whether the members called on the bracket that ends at `close` give a list of its own items: what
@@ -443,10 +471,15 @@ package struct ClassReader {
       return declarations.variable(callee, at: name) == nil ? callee : nil
     }
 
-    private mutating func startArgument(_ label: String, line: Int) {
+    private mutating func startArgument(_ label: String, at index: Int) {
       var frame = frames[frames.count - 1]
       if frame.whole.shape == .classes, literalLabels.contains(label) {
-        add(.madeByLabel(label), line: line, origin: depth + 1)
+        // `.init` is of the type of its place, so it is taken back as a literal there is; a type written stays.
+        var origin = depth + 1
+        if case .implicitInit = frame.call, !isInitOfClassAbove(at: index - 2) {
+          origin = frame.whole.origin
+        }
+        add(.madeByLabel(label), line: tokens[index].line, origin: origin)
       }
       switch frame.call {
       case .none, .tuple: return
@@ -466,6 +499,14 @@ package struct ClassReader {
         frame.isLabelled = true
       }
       frames[frames.count - 1] = frame
+    }
+
+    /// Whether the word at `index` is the `init` of a `Class` that ends the line above it.
+    private func isInitOfClassAbove(at index: Int) -> Bool {
+      guard code(index) == "init", isDot(index - 1), let name = code(index - 2) else {
+        return false
+      }
+      return reader.isClass(type(name, at: index - 2))
     }
 
     private mutating func startNextItem() {
