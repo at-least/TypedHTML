@@ -119,8 +119,8 @@ refuses.
 
 Text is written with its `&`, `<` and `>` escaped, and an attribute's value with those and `"`, so neither can end a tag
 or an element, a `noscript` included, whose content a browser reads as raw text. A
-newline that begins the text of a `Textarea` or a `Pre` is written twice, as a browser drops the first, so none is lost
-each time its form is saved.
+newline that begins the text of a `Textarea` or a `Pre` is written twice, as a browser drops the first: a stored text
+would lose one at each save of its form, and a listing its first blank line.
 
 A mistake never stops the server: `render()` writes the page as well as it can, each value as it was given and
 escaped, leaving out only what could break the markup or run what was refused (an attribute `attributes:` refuses, a

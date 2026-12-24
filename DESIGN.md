@@ -77,19 +77,20 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
 12. **Output is UTF-8 bytes** written by `HTMLWriter`, whose initializer and methods are internal: only TypedHTML's
     own types write, so nothing reaches the output unescaped but through `Raw` and the raw text of `InlineScript` and
     `Style`, refused when it would end its element or a `noscript` around it (decision 29). Text has `&`, `<` and `>`
-    escaped, and an attribute's value those and `"`, as parsing.html's "Escaping a string" has it (a U+00A0 is left as it
-    is, which the parser reads the same). Its quotes hold a value in its tag wherever the parser reads tags; it reads none
-    in a `noscript` where scripting is on ("in body"), whose content is raw text to the first `</noscript`, inside a quoted
-    value too. The parser gives `<` and `>` back, so they are escaped in every attribute, and the writer keeps no state of
-    where it stands. No other element built here has children read as raw text: a `textarea`'s and a `title`'s are escaped
-    text, which the parser gives back, and an `iframe` has none. Rendering cannot fail and throws nothing.
+    escaped, and an attribute's value those and `"`, as parsing.html's "Escaping a string" has it (a U+00A0 is left as
+    it is, which the parser reads the same). Its quotes hold a value in its tag wherever the parser reads tags; it reads
+    none in a `noscript` where scripting is on ("in body"), whose content is raw text to the first `</noscript`, inside
+    a quoted value too. The parser gives `<` and `>` back, so they are escaped in every attribute, and the writer need
+    not know whether it stands in a `noscript`. No other element built here has children read as raw text: a
+    `textarea`'s and a `title`'s are escaped text, which the parser gives back, and an `iframe` has none. Rendering
+    cannot fail and throws nothing.
 
     The parser drops one newline that comes right after the start tag of a `textarea` or a `pre` (parsing.html, "in
     body"), so a stored text lost one at each save of its form. Where the first text of either begins with `\n` or `\r`,
-    which the parser reads as a newline too, the writer writes one `\n` before it, as syntax.html requires; no other page
-    has a byte more. It decides as it writes that text, which a part or a `Raw` in the `pre` may hold; one behind a
-    tag, as in `<pre><code>`, is not the token the parser drops. A `Raw` that begins with a newline written as a
-    reference (`&#10;`) still loses it. `FirstNewlineTests` holds it.
+    which the parser reads as a newline too, the writer writes one `\n` before it, as syntax.html requires; no other
+    page has a byte more. It marks where the element's content starts and decides as it writes a text there, which a
+    part or a `Raw` in the `pre` may hold; one behind a tag, as in `<pre><code>`, is not the token the parser drops. A
+    `Raw` that begins with a newline written as a reference (`&#10;`) still loses it. `FirstNewlineTests` holds it.
 13. **No Foundation, no environment.** The library uses the standard library alone, so its names never collide with a
     site's imports and it builds fast on Linux; decision 35's source rules refuse any `import` under
     `Sources/TypedHTML` but `internal import AttributeRules`, a target of this package and no product, itself with no

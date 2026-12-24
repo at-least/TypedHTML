@@ -35,6 +35,7 @@ private struct Listing: PhrasingPart {
 
 private struct Unread: Phrasing {
   func render(into writer: inout HTMLWriter) {
+    Div(children: ["x"]).render(into: &writer)
     Pre(children: ["\na"]).render(into: &writer)
     "\nb".render(into: &writer)
   }
@@ -64,7 +65,9 @@ private let pres: [(children: [any Phrasing], written: String)] = [
       == "<div>\na<pre id=\"p\"></pre>\nb</div>")
 }
 
-/// A node of a site's own renders two nodes in one call, whose start tag's end waits on the writer's stack.
+/// A node of a site's own renders a node after another in one call, so the whole of the `Pre`, the place where its
+/// content starts too, waits on the writer's stack behind the `Div`'s children.
 @Test func aPreANodeOfTheSitesOwnRendersKeepsItsFirstNewline() {
-  #expect(Div(children: ["x", Unread()]).render().html == "<div>x<pre>\n\na</pre>\nb</div>")
+  #expect(
+    Div(children: ["x", Unread()]).render().html == "<div>x<div>x</div><pre>\n\na</pre>\nb</div>")
 }
