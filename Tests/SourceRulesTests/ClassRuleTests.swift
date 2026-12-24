@@ -546,6 +546,10 @@ func aPropertyThatIsNoStructsOwnValueIsNoArgumentOfAnInit(declaration: String) {
   "struct Div { init(class: String) {} }\ntypealias Box = TypedHTML.Div\nlet d = Box(class: [\"c-1\"], children: [])",
   "let a = School.Class(\"x-1\")\nlet b = TypedHTML.Class(\"c-1\")\nlet c = all.map(School.Class.init)",
   "typealias Course = School.Class\nlet a = Course(\"x-1\")",
+  "typealias Div = Kit.Div\nlet d = TypedHTML.Div(class: [\"c-1\"], children: [])\nlet e = Div(class: \"x-1\")",
+  "typealias Div = Kit.Box\nextension TypedHTML.Div { static func made(tone: Class) {} }\nlet d = TypedHTML.Div.made(tone: \"c-1\")",
+  "typealias Class = School.Class\nlet a = TypedHTML.Class(\"c-1\")\nlet b = Class(\"x-1\")",
+  "typealias Class = School.Class\nlet a = [TypedHTML.Class.init(\"c-1\")]\nlet b: TypedHTML.Class = \"c-2\"",
   "typealias Tone = Class\nlet a = Tone(\"c-1\")",
   "let tone: @Kit.Shown () -> Class = { \"c-1\" }",
   "struct `Default` { let tone: Class }\nlet a = Default(tone: \"c-1\")\nlet b = `Default`(tone: \"c-2\")",
@@ -556,6 +560,16 @@ func aPropertyThatIsNoStructsOwnValueIsNoArgumentOfAnInit(declaration: String) {
 func aTypeIsReadAsWhoseItIsWritten(source: String) {
   let words = lex(source).compactMap(\.literal)
   #expect(classes(in: source) == words.filter { $0.hasPrefix("c-") })
+}
+
+/// The false refusal that decision 66 leaves: a qualifier other than TypedHTML does not say whose typealias it is.
+@Test(arguments: [
+  "typealias Box = TypedHTML.Div\nlet d = OtherModule.Box(class: \"a String\")",
+  "typealias Tone = Class\nlet d = School.Tone(\"a String\")",
+])
+func aTypealiasIsKnownByItsLastNameAlone(source: String) {
+  #expect(classes(in: source) == ["a String"])
+  #expect(classes(in: source.replacing("typealias ", with: "typealias My")) == [])
 }
 
 private let implicitInits: [(source: String, want: [String])] = [

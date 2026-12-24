@@ -1592,7 +1592,13 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
       `Shade(stringLiteral:)`, and the literal of `Shade("card")` too.
     - A class by a typealias whose last name another typealias gives to another type (`Look.Tone` beside a `Voice.Tone`
       of `String`), as a typealias is known by its last name alone: one made of any text, and a plain literal in a place
-      declared so too. So does a class by another module's name (`Kit.Class(stringLiteral:)`).
+      declared so too. So does a class by another module's name (`Kit.Class(stringLiteral:)`). `TypedHTML.Div` and
+      `TypedHTML.Class` are the library's whatever a typealias is called. Any other qualifier says nothing, and so a
+      String may be refused as a class, a false refusal left (36): beside a `typealias Box = TypedHTML.Div` and a
+      `typealias Tone = Class` of the target's own, in `OtherModule.Box(class: "…")` and in `School.Tone("…")`. No
+      source says which module it is of, so `OtherModule` cannot be told from a kit that declares the typealias, and a
+      type of the sources may have it from a protocol or a superclass. A name of its own for the target's typealias
+      ends the refusal.
     - `Class.self.init(stringLiteral:)` outside an extension of `Class`, and an init of a metatype held in a variable
       (`let make = Class.self`, then `make.init(stringLiteral:)`). One of a metatype that `type(of:)` gives or that
       stands in parentheses (`(Class).init`) is read as an `.init` with no type before it, and passes where the

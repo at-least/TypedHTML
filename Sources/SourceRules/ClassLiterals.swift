@@ -548,7 +548,7 @@ package struct ClassReader {
     private func function(_ callee: String, at name: Int, in types: [String]) -> String? {
       if isDot(name - 1), code(name - 2) != "self" {
         let owner = code(name - 2) == "Self" ? types.first : code(name - 2)
-        return owner.map { "\(reader.type([unquoted($0)]).name).\(callee)" }
+        return owner.map { "\(type($0, at: name - 2).name).\(callee)" }
       }
       if let method = types.lazy.map({ "\($0).\(callee)" }).first(where: reader.callees.contains) {
         return method
@@ -612,10 +612,11 @@ package struct ClassReader {
     }
   }
 
-  /// The type a path of names stands for, through a typealias of the last.
+  /// The type a path of names stands for, through a typealias of the last; TypedHTML's own, written so, stands for
+  /// itself, as no typealias of the sources is a member of that module.
   private func type(_ path: [String?]) -> NamedType {
     let written = NamedType(path: path)
-    return aliases[written.name] ?? written
+    return written.owner == .typedHTML ? written : aliases[written.name] ?? written
   }
 
   /// Whether the type is TypedHTML's `Class`.
