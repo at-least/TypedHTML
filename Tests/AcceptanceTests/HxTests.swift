@@ -534,7 +534,7 @@ func aTimingPastAnInt64OfSecondsIsRefused(duration: Duration, rest: String) {
     missingRefusal(
       div, line: line,
       holding:
-        "HxTrigger.every(0.0 seconds) polls with no gap between requests: give it an interval of 1 ms or more"
+        "HxTrigger.every(0.0 seconds) never fires, as htmx polls at an interval above zero alone: give it one of 1 ms or more"
     ) == nil)
 }
 

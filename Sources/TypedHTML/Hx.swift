@@ -650,9 +650,9 @@ public struct HxTrigger: Sendable {
     var found = Refusals(CallSite(fileID: fileID, line: line))
     found.require(
       interval != .zero, "HxTrigger.every", .bareArgument("\(interval)"),
-      " polls with no gap between requests: give it an interval of 1 ms or more")
+      " never fires, as htmx polls at an interval above zero alone: give it one of 1 ms or more")
     let text = timing(interval, into: &found).map { "every " + $0 }
-    // Decision 53: a refused trigger is left out, as every 0s polls with no gap.
+    // Decision 53: a refused trigger is left out, as htmx takes every 0s for an event named every.
     return HxTrigger(text: found.list.isEmpty ? text ?? "" : "", refused: found.list)
   }
 
