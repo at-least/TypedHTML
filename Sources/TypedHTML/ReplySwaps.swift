@@ -24,7 +24,7 @@ struct ReplySwaps: ~Copyable {
     guard swap.takesOutWhatStands, let lost = before.written else { return nil }
     return Broken(
       "id", .quoted(id.text),
-      " is swapped again in one reply, and what the swap at \(code: lost.description) put in the element is lost",
+      " is swapped again in one reply, and this swap takes out all that the swap at \(code: lost.description) left in the element",
       fix:
         "swap the element once, with all that it is to hold, or let the one that adds to it, as .byID(.beforeend), run last: htmx runs those in a template after those beside it"
     )

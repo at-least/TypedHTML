@@ -41,7 +41,7 @@ private func refusal(line: Int, of outcome: Outcome, first: Int) -> [String] {
   case .passes: []
   case .losesTheFirst:
     [
-      "Pages/Jobs.swift:\(line): tr#jobs: id \"jobs\" is swapped again in one reply, and what the swap at Pages/Jobs.swift:\(first) put in the element is lost: swap the element once, with all that it is to hold, or let the one that adds to it, as .byID(.beforeend), run last: htmx runs those in a template after those beside it"
+      "Pages/Jobs.swift:\(line): tr#jobs: id \"jobs\" is swapped again in one reply, and this swap takes out all that the swap at Pages/Jobs.swift:\(first) left in the element: swap the element once, with all that it is to hold, or let the one that adds to it, as .byID(.beforeend), run last: htmx runs those in a template after those beside it"
     ]
   case .findsNoElement:
     [
@@ -51,9 +51,7 @@ private func refusal(line: Int, of outcome: Outcome, first: Int) -> [String] {
 }
 
 /// Each row is a first swap, and its columns the second in the order of `styles`: "." passes, "L" loses the first and "N"
-/// finds no element. A swap of the element or of its children, and a delete, take out what stands in the element, which
-/// a swap of either and an add at its beginning or its end put there; an add before or after it stands beside it and
-/// stays; after a delete there is no element; `none` swaps nothing.
+/// finds no element.
 private let table: [(first: HxSwapStyle, seconds: String)] = [
   //                outer inner text before begin end after delete none
   (.outerHTML, "L     L     L    .      .     .   .     L      ."),
@@ -117,6 +115,18 @@ private let table: [(first: HxSwapStyle, seconds: String)] = [
 }
 
 /// A third swap names the first of those it follows.
+/// A swap that clears a slot loses nothing where the next fills it, and one swap does the work of the two: what is said
+/// of the first is true of it too.
+@Test func aSwapThatClearsBeforeOneThatFillsIsRefused() {
+  let reply = [
+    Template(children: [
+      Tr(id: "jobs", hx: Hx(swapOOB: .byID(.innerHTML)), cells: [], fileID: place, line: 1)
+    ]),
+    template(swapped(.byID(.innerHTML), line: 2)),
+  ]
+  #expect(reply.check().map(\.withValue) == refusal(line: 2, of: .losesTheFirst, first: 1))
+}
+
 @Test func aThirdSwapNamesTheFirst() {
   let reply = [
     template(swapped(.replace, line: 1)), template(swapped(.replace, line: 2)),

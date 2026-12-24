@@ -75,9 +75,10 @@ private let heldElsewhere: [String: (file: String, test: String)] = [
   " stands in a list and holds a \"<\" with no \"/>\" after it, or a \"/>\" with no \"<\" before it, and htmx then splits the list at no comma after it: write the \"<\" as \\00003c and a space after it as \\000020, or the \"/\" as \\00002f":
     ("Tests/AcceptanceTests/HxSelectorListTests.swift", "aMarkWithNoPartnerInAListIsRefused"),
   // Two swaps of one id in a reply: the page is a document, in which no swap is read.
-  " is swapped again in one reply, and what the swap at … put in the element is lost": (
-    "Tests/AcceptanceTests/ReplySwapTests.swift", "eachPairOfSwapsOfOneIDIsJudgedAsHtmxRunsIt"
-  ),
+  " is swapped again in one reply, and this swap takes out all that the swap at … left in the element":
+    (
+      "Tests/AcceptanceTests/ReplySwapTests.swift", "eachPairOfSwapsOfOneIDIsJudgedAsHtmxRunsIt"
+    ),
   "swap the element once, with all that it is to hold, or let the one that adds to it, as .byID(.beforeend), run last: htmx runs those in a template after those beside it":
     (
       "Tests/AcceptanceTests/ReplySwapTests.swift", "eachPairOfSwapsOfOneIDIsJudgedAsHtmxRunsIt"
