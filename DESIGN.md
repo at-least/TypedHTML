@@ -487,8 +487,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
       `sourceFindings` in the `SourceRules` product, with the small lexer decision 40's tool shares (not swift-syntax,
       which a consumer would download and build for one test), so a package building parts on TypedHTML applies them to
       its own library from its tests, naming the modules it may import and adding its own rules over the same tokens
-      (any bytes lex, and any tokens are read by the rules, without a trap: strings nested in one another's interpolations
-      wait in a list of the lexer's own, not on the thread's stack). Such a rule asks which mark, keyword or name a token is by `Token.code`, reads
+      (any bytes lex, and any tokens are read by the rules, without a trap: strings nested in one another's interpolations,
+      and elements in one another's lists, wait in a list of the reader's own, not on the thread's stack, and are read in
+      a time that grows as they do; bodies, `{` in `{`, thousands deep take the square of their depth). Such a rule asks which mark, keyword or name a token is by `Token.code`, reads
       what a string or a regex holds by `Token.literal`, and quotes a token by `Token.written`, whose comments say what
       each gives: the string `"{"` is never taken for the brace. `Token.text`, one name for the three, is unavailable
       and names them (45). `code` is `nil` for a literal and not `""`, which a comparison can meet by mistake; and an

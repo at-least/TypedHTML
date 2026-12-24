@@ -76,7 +76,7 @@ func bodyRuleFindings(_ tokens: [Token], builders: Set<String>, example: String?
       Finding(
         line: first.line,
         text:
-          "\(run.count) siblings at \(lines) have one shape (\(tree.shape(run[0]))): write one part and map an array of their values"
+          "\(run.count) siblings at \(lines) have one shape (\(tree.shapeText(run[0]))): write one part and map an array of their values"
           + see(example)))
   }
   return (scanned.sizes, found)
@@ -122,6 +122,8 @@ struct CallTree {
   let calls: [ElementCall]
   private let children: [[Int]]
   private let subtreeSizes: [Int]
+  /// Two calls have one shape where their numbers here are one: the names of the elements, and how they hold each other.
+  private let shapes: [Int]
 
   init(calls: [ElementCall]) {
     self.calls = calls
@@ -130,7 +132,13 @@ struct CallTree {
       if let parent = call.parent { children[parent].append(index) }
     }
     var sizes = Array(repeating: 1, count: calls.count)
+    var shapes = Array(repeating: 0, count: calls.count)
+    var numbers: [Shape: Int] = [:]
     for index in calls.indices.reversed() {
+      // Its children come after it, so theirs are numbered by now.
+      let shape = Shape(name: calls[index].name, children: children[index].map { shapes[$0] })
+      shapes[index] = numbers[shape] ?? numbers.count
+      numbers[shape] = shapes[index]
       guard let parent = calls[index].parent else { continue }
       if parent >= index {
         fatalError("a parent call is recorded before its children: the reverse pass needs it")
@@ -139,6 +147,12 @@ struct CallTree {
     }
     self.children = children
     self.subtreeSizes = sizes
+    self.shapes = shapes
+  }
+
+  private struct Shape: Hashable {
+    let name: String
+    let children: [Int]
   }
 
   func subtreeSize(_ call: Int) -> Int {
@@ -168,9 +182,31 @@ struct CallTree {
     return candidates.min { (-subtreeSizes[$0], $0) < (-subtreeSizes[$1], $1) }
   }
 
-  func shape(_ call: Int) -> String {
-    let inner = children[call].map(shape)
-    return calls[call].name + (inner.isEmpty ? "" : "(" + inner.joined(separator: ", ") + ")")
+  /// The shape as a refusal writes it, `Li(Span, A)`. Written for a refusal alone, and with the calls that wait in a list
+  /// of its own: they may nest as deep as a source does.
+  func shapeText(_ call: Int) -> String {
+    enum Piece {
+      case call(Int)
+      case text(String)
+    }
+    var written = ""
+    var waiting = [Piece.call(call)]
+    while let piece = waiting.popLast() {
+      switch piece {
+      case .text(let text): written += text
+      case .call(let call):
+        written += calls[call].name
+        let inner = children[call]
+        if inner.isEmpty { continue }
+        written += "("
+        waiting.append(.text(")"))
+        for (place, child) in inner.enumerated().reversed() {
+          waiting.append(.call(child))
+          if place > 0 { waiting.append(.text(", ")) }
+        }
+      }
+    }
+    return written
   }
 
   func repeatedShapes() -> [[Int]] {
@@ -184,16 +220,15 @@ struct CallTree {
     }
     var runs: [[Int]] = []
     for key in order {
-      var shapes: [(shape: String, calls: [Int])] = []
+      var alike: [[Int]] = []
       for index in groups[key] ?? [] {
-        let shape = shape(index)
-        if shapes.last?.shape == shape {
-          shapes[shapes.count - 1].calls.append(index)
+        if let last = alike.last?.last, shapes[last] == shapes[index] {
+          alike[alike.count - 1].append(index)
         } else {
-          shapes.append((shape, [index]))
+          alike.append([index])
         }
       }
-      runs += shapes.map(\.calls).filter {
+      runs += alike.filter {
         $0.count >= repeatedShapeMinimum.siblings
           && subtreeSizes[$0[0]] >= repeatedShapeMinimum.elements
       }

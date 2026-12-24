@@ -471,3 +471,36 @@ func aRepeatedShapeNeedsThreeSiblingsOfTwoElementsSideBySide(body: String) {
 func aTuplePatternsInitializerIsOneBodyNamedForThePattern(source: String, body: String) {
   #expect(sizes(source) == ["Page.swift:1: \(body)"])
 }
+
+private func nestedDivs(_ depth: Int) -> String {
+  "let page = " + String(repeating: "Div(children: [", count: depth) + "Hr()"
+    + String(repeating: "])", count: depth) + "\n"
+}
+
+/// `lint` has the source from a file, which may nest elements as deep as it likes: a walk that called itself for each
+/// ended the process. The siblings that are alike are refused with their shape, whose text nests as deep.
+@Test func elementsNestedWithoutEndAreReadOnASmallStack() {
+  let depth = 10_000
+  #expect(onASmallStack { refusals(nestedDivs(depth)) }.count == 1)
+  let row =
+    String(repeating: "Div(children: [", count: depth) + String(repeating: "])", count: depth)
+  let alike = onASmallStack { refusals("let page = Div(children: [\(row), \(row), \(row)])\n") }
+  let shape =
+    String(repeating: "Div(", count: depth - 1) + "Div" + String(repeating: ")", count: depth - 1)
+  #expect(
+    alike.last
+      == "Page.swift:1: error: 3 siblings at line 1 have one shape (\(shape)): write one part and map an array of their values"
+  )
+}
+
+@Test func elementsNestedInOneAnotherAreReadInATimeThatGrowsAsTheyDo() {
+  let growth = Growth(from: 200, of: nestedDivs, walk: { #expect(refusals($0).count <= 1) })
+  #expect(growth.isLinear, "\(growth)")
+}
+
+/// Alike in their names and in how they hold each other: a name moved out of another is another shape.
+@Test func siblingsOfTheSameNamesHeldOtherwiseAreOfOtherShapes() {
+  let rows =
+    "Li(children: [Span(children: [Em(children: [])])]), Li(children: [Span(children: []), Em(children: [])])"
+  #expect(refusals("let list = Ul(items: [\(rows), \(rows), \(rows)])\n") == [])
+}

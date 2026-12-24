@@ -62,8 +62,9 @@ private struct TypeReader {
 
   private mutating func take(_ mark: String) -> Bool {
     guard let whole = rest, whole.hasPrefix(mark) else { return false }
-    rest = whole.dropFirst(mark.count)
-    if whole.count == mark.count { advance() }
+    let left = whole.dropFirst(mark.count)
+    // Asked for its count, a mark of a source's own length, "????…", would be walked for each "?" taken.
+    if left.isEmpty { advance() } else { rest = left }
     return true
   }
 

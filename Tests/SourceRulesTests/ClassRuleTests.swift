@@ -1028,6 +1028,15 @@ func eachClassASelectorNamesIsRead(css: String, want: [String]) {
   #expect(nearestClass(to: "mt-5", in: defined) == "mt-4")
   #expect(nearestClass(to: "grid", in: defined) == nil)
 }
+
+/// The lexer reads "????…" as one mark, of which a type takes each "?".
+@Test func aTypeOfManyMarksIsReadInATimeThatGrowsAsTheyDo() {
+  let growth = Growth(
+    from: 2_000, of: { lex("let tone: Class" + String(repeating: "?", count: $0) + " = \"card\"") },
+    walk: { #expect(ClassReader([$0], declared: []).literals(in: $0).count == 1) })
+  #expect(growth.isLinear, "\(growth)")
+}
+
 /// Whether a list or a closure is only searched is asked of the chain that follows it to its end, and asked of each of
 /// a chain's closures it takes the square of their number.
 @Test func aLongChainOfClosuresIsReadInATimeThatGrowsAsItDoes() {
