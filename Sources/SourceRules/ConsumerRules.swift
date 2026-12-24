@@ -28,7 +28,7 @@ private func forcedFindings(_ tokens: [Token]) -> [Finding] {
 }
 
 let forcedFix =
-  #"it ends the server's process on a value it did not expect, and every request with it: unwrap with if let or ?? (Words(text) ?? "what shows when it is blank"), cast with as?, and catch a throw (TypedHTML's decision 53)"#
+  "it ends the server's process on a value it did not expect, and every request with it: unwrap with if let or ?? (\(wordsOfText)), cast with as?, and catch a throw (TypedHTML's decision 53)"
 
 func declaredTypeNames(_ tokens: [Token]) -> Set<String> {
   Set(declarations(in: tokens).filter { $0.keyword != "extension" }.map(\.name))

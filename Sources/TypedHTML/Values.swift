@@ -245,7 +245,7 @@ public struct Words: Phrasing, Hashable, ExpressibleByStringInterpolation {
   @available(
     *, deprecated,
     message:
-      "Words made at run time are Words(text), nil when it is blank: write Words(text) ?? \"what shows when it is blank\""
+      "Words made at run time are Words(text), nil when it is blank: write Words(text) ?? \"what shows when it is blank\"; where a blank is a fault of the data, guard let words = Words(text) else { throw … } before the page is made, with an error of your own that names the text"
   )
   public init(stringLiteral text: some StringProtocol) {
     self.text = String(text)
@@ -308,7 +308,8 @@ public struct Words: Phrasing, Hashable, ExpressibleByStringInterpolation {
     /// Decision 52.
     @available(
       *, unavailable,
-      message: "a String may be blank: interpolate Words(text) ?? \"what shows when it is blank\""
+      message:
+        "a String may be blank: interpolate Words(text) ?? \"what shows when it is blank\"; where a blank is a fault of the data, guard let words = Words(text) else { throw … } before the page is made, with an error of your own that names the text"
     )
     public mutating func appendInterpolation(_ text: some StringProtocol) {}
 
@@ -316,7 +317,7 @@ public struct Words: Phrasing, Hashable, ExpressibleByStringInterpolation {
     @available(
       *, unavailable,
       message:
-        "a value's description may be blank: interpolate Words(String(describing: value)) ?? \"what shows when it is blank\""
+        "a value's description may be blank: interpolate Words(String(describing: value)) ?? \"what shows when it is blank\"; where a blank is a fault of the data, guard let words = Words(String(describing: value)) else { throw … } before the page is made, with an error of your own that names the text"
     )
     public mutating func appendInterpolation(_ value: some CustomStringConvertible) {}
   }

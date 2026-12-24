@@ -606,7 +606,7 @@ func aForcedUnwrapCastOrTryIsRefused(expression: String, what: String) {
   #expect(
     literalRefusals(expression) == [
       "Page.swift:2: error: \(what): "
-        + #"it ends the server's process on a value it did not expect, and every request with it: unwrap with if let or ?? (Words(text) ?? "what shows when it is blank"), cast with as?, and catch a throw (TypedHTML's decision 53)"#
+        + #"it ends the server's process on a value it did not expect, and every request with it: unwrap with if let or ?? (Words(text) ?? "what shows when it is blank"; where a blank is a fault of the data, guard let words = Words(text) else { throw … } before the page is made, with an error of your own that names the text), cast with as?, and catch a throw (TypedHTML's decision 53)"#
     ])
 }
 

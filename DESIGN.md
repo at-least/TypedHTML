@@ -1071,10 +1071,15 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     (`Head(title: Words(album.name) ?? "Untitled")`), and the interpolation takes `Words` and `some BinaryInteger`,
     whose text is never blank; a `String` (any `StringProtocol`) and any other `CustomStringConvertible` interpolated
     are unavailable, naming `Words(text) ?? "…"` (fixtures `words-interpolating-a-string`, `-a-value`). Each refusal
-    of a `String` where `Words` are taken names the same spelling. A `Words?` parameter (`ARIA(label:)`, `title:`)
-    takes `Words(text)` as it is, a blank leaving the attribute out, which is what the refusal's message advises.
-    `typedhtml-lint` refuses a force unwrap in a site's sources (53), the one spelling that ends the process on a
-    blank. A literal stays `Words` as
+    of a `String` where `Words` are taken names the same spelling, and beside it the one for a blank that is a fault of
+    the data, which no text should stand in for: `guard let title = Words(album.name) else { throw … }` before the page
+    is made, with an error of the site's own that names the text, so the row is found by it. With `??` alone in the
+    message, whoever has no text to show would write a stand-in that hides the fault. `wordsOfText` in
+    `Sources/AttributeRules` holds the two for the generator and the lint; a message of `@available` takes a literal, so
+    those of the library write them out, held to it by `eachMessageOfAStringGivenAsWordsHasBothWaysToWriteIt`. A
+    `Words?` parameter (`ARIA(label:)`, `title:`) takes `Words(text)` as it is, a blank leaving the attribute out, which
+    is what the refusal's message advises. `typedhtml-lint` refuses a force unwrap in a site's sources (53), the one
+    spelling that ends the process on a blank. A literal stays `Words` as
     before, a blank literal still a refusal, as it is the writer's and every test of its line meets it. Not taken:
     `Words(text, ifBlank:)`, a second init beside the failable one, which `??` already is; the same for `ID`,
     `FormName`, `LanguageTag` and `CSSSelector`, whose bad text has no stand-in that is not a second id or name: what

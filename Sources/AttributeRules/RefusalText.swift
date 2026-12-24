@@ -122,3 +122,11 @@ package struct RefusalText: Sendable {
     self.rest = rest
   }
 }
+
+/// Decision 52: what a refusal of a `String` given as `Words`, or of a `Words(text)!`, says to write.
+package let wordsOfText =
+  #"Words(text) ?? "what shows when it is blank"; "# + blankWordsAreAFault
+
+/// The second way of the two, which each `@available` message of the library writes out, as it takes a literal alone.
+package let blankWordsAreAFault =
+  "where a blank is a fault of the data, guard let words = Words(text) else { throw … } before the page is made, with an error of your own that names the text"
