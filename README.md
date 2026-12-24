@@ -108,10 +108,11 @@ Where a blank name is a fault of the data, and nothing should stand in for it, w
 of your own that names the text. Words join into Words, `"\(title) - \(site)"` or `"Page \(number)"`, and are a `data-*`
 value, `DataAttribute(name: "label", value: label)`. A form control's `name` is a `FormName`, from a literal or from its
 id, `Input(name: FormName(email), id: email)`. A kit names a value it was given, `label.named("Card label", fileID:
-fileID, line: line)`, so a refusal names which parameter was wrong and the site's line, and refuses what its own rules
-refuse with `KitRefusal("Tabs: two tabs link to /jobs: give each its own page", fileID: fileID, line: line)` in its
-part's content. A kit's part that holds a request's question adds it to the page's `Hx` with `hx.confirming(question)`,
-and one that hands out an element for a reply to swap out of band adds the swap with `hx.swappingOOB(.replace)`.
+fileID, line: line)`, so a refusal names which parameter was wrong and the site's line, asks `label.isBlank` where its
+fix of a blank one is its own, another spelling of the part, and refuses what its own rules refuse with
+`KitRefusal("Tabs: two tabs link to /jobs: give each its own page", fileID: fileID, line: line)` in its part's content.
+A kit's part that holds a request's question adds it to the page's `Hx` with `hx.confirming(question)`, and one that
+hands out an element for a reply to swap out of band adds the swap with `hx.swappingOOB(.replace)`.
 
 A component is a part: a type conforming to `FlowPart` or `PhrasingPart` whose `content` is the list of nodes it
 writes, one element or siblings of different ones (a field's label, input and help line), each chosen at run time.

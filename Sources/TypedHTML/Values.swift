@@ -325,7 +325,11 @@ public struct Words: Phrasing, Hashable, ExpressibleByStringInterpolation {
     writer.text(text)
   }
 
-  var isBlank: Bool {
+  /// Whether it says nothing, by the measure that the library refuses words by (decision 57). For a kit's part whose fix of
+  /// a blank text is another spelling of the part's own, which the library's refusal cannot name (decision 48). Words
+  /// that join a blank part to others, `"\(blank) - Acme"`, are not blank: they are refused where an element takes them,
+  /// with a fix of their own, so a part that asks this and passes on what is not blank has one refusal of each.
+  public var isBlank: Bool {
     AttributeRules.isBlank(text)
   }
 

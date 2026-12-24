@@ -198,6 +198,41 @@ func textOfUnicodeWhitespaceOrNothingVisibleIsBlank(text: String) {
   #expect(Words(text) == nil)
 }
 
+/// Decision 48: a kit is answered by the rule that the library refuses blank words by.
+@Test func wordsAreBlankWhereTheLibraryRefusesThemAsBlank() {
+  let nothing: Words = ""
+  let blank: [Words] = ["", " ", " \n", "\u{3000}", "\u{200B}", "\(nothing)", "\(nothing) "]
+  let filled: [Words] = ["a", "\u{3000}王", "\(0)", "\(nothing) - Acme"]
+  #expect(blank.map(\.isBlank) == blank.map { _ in true })
+  #expect(filled.map(\.isBlank) == filled.map { _ in false })
+  for words in blank + filled {
+    let rules = Div(children: [words]).check().map(\.rule)
+    #expect(rules.contains { $0.hasPrefix("Words are empty") } == words.isBlank)
+  }
+}
+
+/// A kit's part whose fix of a blank label is another spelling of its own.
+private struct LabeledBox: FlowPart {
+  let label: Words
+
+  var content: [any Flow] {
+    label.isBlank
+      ? [KitRefusal("LabeledBox label: is blank: a box named elsewhere is LabeledBox(ariaLabel:)")]
+      : [Div(children: [label])]
+  }
+}
+
+@Test(
+  arguments: [
+    ("Status", []), ("", ["LabeledBox label"]), ("\u{3000}", ["LabeledBox label"]),
+    ("\("" as Words) - Acme", ["Words hold Words"]),
+  ] as [(Words, [String])])
+func aPartThatAsksWhetherItsWordsAreBlankHasOneRefusalOfEach(label: Words, want: [String]) {
+  let rules = LabeledBox(label: label).check().map(\.rule)
+  #expect(rules.count == want.count, "\(rules)")
+  #expect(zip(rules, want).allSatisfy { $0.hasPrefix($1) }, "\(rules)")
+}
+
 @Test(arguments: ["王", "\u{3000}王\u{3000}", "😀", "é"])
 func textWithAVisibleCharacterIsWords(text: String) {
   #expect(Words(text)?.render().html == text)

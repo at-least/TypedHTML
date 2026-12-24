@@ -646,6 +646,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
       interpolation, `"\(id.value)-error"`, a second way to build one, with the suffix unchecked at the kit's line;
       nothing the kit does needs to read an id, only to derive one, and `ID` is `Equatable`. A control's name from the
       same `ID` is `FormName(id)` (43).
+    - `Words.isBlank` is public, for a part whose fix of a blank text is another spelling of its own (48). The text stays
+      unreadable (42).
     - `DataAttribute` stays unreadable. A part that writes `data-*` takes no `dataset:`; page data a kit needs is a type
       of the kit's own (ciderui's Swift kit's `ConsoleButton.ScriptData(name:value:)`), which refuses a name the part
       writes on that value's line. A getter here would let the kit read the page's attributes after the fact and refuse
@@ -870,10 +872,10 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `ConsolePage` writes `<title>` as the content's title and the sidebar's wordmark ("Jobs - Acme"), and its stacked
     table cell repeats the column's label in `data-label`; each took a `String` it made `Words` of, so a `String`
     variable compiled where the kit's other words do not. Not taken: a public `text`, as `Class.name` is, nor `Words:
-    CustomStringConvertible`, the same getter as `description`: the kit joins and writes words, never reads them, and
-    a getter is a way back to a `String` no check sees. With this and decision 24's `autocorrect`, against the commit
-    before (fastest of five, alternated): `LargePageTests`' pages typecheck in 73, 70 and 373 ms against 71, 64 and
-    369.
+    CustomStringConvertible`, the same getter as `description`: the kit joins and writes words, asks at most whether
+    they are blank (48), and never reads them, and a getter is a way back to a `String` no check sees. With this and
+    decision 24's `autocorrect`, against the commit before (fastest of five, alternated): `LargePageTests`' pages
+    typecheck in 73, 70 and 373 ms against 71, 64 and 369.
 
     A name can also come out empty from parts that are each fine: a link of an icon alone. So the page check refuses an
     `a` with `href`, a `button`, and an `input`, a `select` or a `textarea` whose accessible name computes empty:
@@ -1097,8 +1099,16 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `LanguageTag`, `URLValue` and `Alt` each have `named(_:fileID:line:)`, the value carrying the name the kit gives and the line
     it passes (53), so the element taking it refuses it at that line, its rule after the name (`GlobalNav
     skipLabel: Words are empty or whitespace: …`, the value apart, 61). It is the same check under a name, not a second rule: the text
-    and the rule stay in one place. Equality and hashing read the value alone. Not taken: a public `isBlank` and the like, with which each kit would
-    write the rule's text again.
+    and the rule stay in one place. Equality and hashing read the value alone.
+
+    `named` is for a value whose rule and fix are the library's. Where the fix is the kit's own, another spelling of its
+    part ("a box whose words stand elsewhere is ConsoleCheckbox(ariaLabel:name:)"), the library knows no such spelling,
+    and neither `named` nor `KitRefusal(refusing:)` can say it: a kit asked by making `Words` of the rendered text again.
+    So `Words.isBlank` is public, as `URLValue.isBlank` is (39, 67): the kit asks the library's own rule (57) and refuses
+    with `KitRefusal` in its own words. The text stays unreadable (42). Words that join a blank part to others,
+    `"\(blank) - Acme"`, are not blank: the library refuses them for that part, with another fix, so a part that refuses
+    what is blank and passes on the rest has one refusal of each
+    (`aPartThatAsksWhetherItsWordsAreBlankHasOneRefusalOfEach`).
 49. **An out-of-band swap and what descendants do not inherit are `Hx`'s.** `hx-swap-oob` and `hx-disinherit` went
     through `attributes:`, text no check read: that server's pages (24) wrote the first seven times and the second
     naming two attributes the `Hx` beside it wrote. `swapOOB:` is hx-swap-oob.html's three forms: `.replace` (`true`),
