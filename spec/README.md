@@ -50,8 +50,9 @@ and is not here; its refusal says how an item names a file. What an item says of
   `semantics-other.html`: which elements are "actually disabled", for the same.
 - `popover.html`: a popover is not rendered until it is shown, so the page check judges no accessible name in one
   (decision 42).
-- `common-microsyntaxes.html`: the rules for parsing non-negative integers, by which the page check reads a `col`'s
-  `span` and a cell's `colspan`.
+- `common-microsyntaxes.html`: the rules for parsing non-negative integers, by which the page check reads each attribute
+  it needs a number of: those that `Sources/TypedHTML/PageRules.swift` gives to `nonNegativeInteger`; and an enumerated
+  attribute's keyword, matched with ASCII case ignored, for a `track`'s `kind`.
 - `htmx/`, its provenance and htmx's version in `htmx.date`: htmx's reference and the pages of the attributes `Hx`
   types (decision 27).
 - `gomponents/`: maragu.dev/gomponents' `html` package (`html-elements.go.txt`, `html-attributes.go.txt`), as text, at
