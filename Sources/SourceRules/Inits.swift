@@ -192,7 +192,7 @@ func angles(_ token: Token) -> Int {
 }
 
 /// The tokens as the source writes them, a gap holding space or a comment one space.
-private func written(_ slice: ArraySlice<Token>) -> String {
+func written(_ slice: ArraySlice<Token>) -> String {
   var out = ""
   var end: Int?
   for token in slice {

@@ -7,6 +7,13 @@ import Testing
 private let refusal =
   "target Site must build with warnings as errors (swiftSettings: [.treatAllWarnings(as: .error)]): some of TypedHTML's refusals (a Words in a String interpolation) are only warnings"
 
+private let changedOtherwise =
+  "a change of .swiftSettings other than a plain assignment in a loop over package.targets, at the top level, that takes the target for sure"
+
+private func notFollowed(line: Int, _ what: String) -> WarningsAsErrors {
+  .unread("its swiftSettings: is not followed at line \(line): \(what)")
+}
+
 private func manifest(_ settings: String, before: String = "") -> String {
   """
   // swift-tools-version: 6.2
@@ -50,7 +57,6 @@ func aTargetBuildingWithWarningsAsErrorsPasses(settings: String, before: String)
   ", swiftSettings: [.treatAllWarnings(as: .error), .treatWarning(\"DeprecatedDeclaration\", as: .warning)]",
   ", swiftSettings: [.treatAllWarnings(as: .error), .treatAllWarnings(as: .warning)]",
   ", swiftSettings: [.treatAllWarnings(as: .warning), .treatAllWarnings(as: .error)]",
-  ", swiftSettings: settings()",
 ])
 func aTargetBuildingWithoutWarningsAsErrorsIsRefusedAtItsName(settings: String) {
   #expect(
@@ -58,18 +64,25 @@ func aTargetBuildingWithoutWarningsAsErrorsIsRefusedAtItsName(settings: String) 
       == .refused(line: 9, text: refusal))
 }
 
-/// A setting that some builds are without is refused as one under `.when` is, and one that each branch gives passes.
+/// A setting that each way of a list gives passes. One that some builds are without, or that a call may give, is not
+/// refused, as the reader does not say what holds in a build: it is told.
 @Test(arguments: [
-  ("ci ? [ERROR] : []", false),
-  ("[.define(\"A\")] + (ci ? [] : [ERROR])", false),
-  ("chosen", false),
-  ("added", false),
-  ("[ERROR].filter { _ in ci }", false),
-  ("ci ? [ERROR] : [.define(\"A\"), ERROR]", true),
-  ("[ERROR] + (ci ? [.define(\"A\")] : [])", true),
-  ("[ERROR] + more()", true),
+  ("ci ? [ERROR] : []", notFollowed(line: 10, "the ways of a choice differ")),
+  (
+    "[.define(\"A\")] + (ci ? [] : [ERROR])", notFollowed(line: 10, "the ways of a choice differ")
+  ),
+  ("chosen", notFollowed(line: 3, "the ways of a choice differ")),
+  ("added", notFollowed(line: 4, "added is a var, which may change")),
+  ("settings()", notFollowed(line: 10, "what settings() gives")),
+  (
+    "[ERROR].filter { _ in ci }",
+    notFollowed(line: 10, "what [.treatAllWarnings(as: .error)].filter { _ in ci… gives")
+  ),
+  ("ci ? [ERROR] : [.define(\"A\"), ERROR]", .set),
+  ("[ERROR] + (ci ? [.define(\"A\")] : [])", .set),
+  ("[ERROR] + more()", .set),
 ])
-func aSettingInOneBranchOfAChoiceIsRefused(settings: String, passes: Bool) {
+func aSettingInOneBranchOfAChoiceIsTold(settings: String, answer: WarningsAsErrors) {
   let text = manifest(
     ", swiftSettings: \(settings)",
     before: """
@@ -77,12 +90,7 @@ func aSettingInOneBranchOfAChoiceIsRefused(settings: String, passes: Bool) {
       var added: [SwiftSetting] = []; if ci { added += [ERROR] }
       """
   ).replacingOccurrences(of: "ERROR", with: ".treatAllWarnings(as: .error)")
-  let said =
-    refusal
-    + "; its swiftSettings: hold that setting in one branch of a choice alone, or in what a call or a closure is given: write it where every build has it"
-  #expect(
-    warningsAsErrors(manifest: text, target: "Site")
-      == (passes ? .set : .refused(line: 10, text: said)))
+  #expect(warningsAsErrors(manifest: text, target: "Site") == answer)
 }
 
 /// Another target's settings, declared before the target or after it, are not the target's.
@@ -156,20 +164,30 @@ func anotherTargetsSettingsDoNotCount(settings: String, kit: String) {
 @Test func aTargetDowngradingWarningsIsNotSavedByALoop() {
   let text =
     manifest(", swiftSettings: [.treatAllWarnings(as: .warning)]")
-    + "\nfor target in package.targets {\n  target.swiftSettings = [.treatAllWarnings(as: .error)]\n}\n"
+    + "\nfor target in package.targets {\n  target.swiftSettings = (target.swiftSettings ?? []) + [.treatAllWarnings(as: .error)]\n}\n"
   #expect(warningsAsErrors(manifest: text, target: "Site") == .refused(line: 9, text: refusal))
 }
 
-/// A loop whose `where` excludes the target, whose body holds an `if`, or over another list does not count.
-@Test(arguments: [
-  "for target in package.targets where target.name == \"Kit\" {\n  target.swiftSettings = [.treatAllWarnings(as: .error)]\n}",
-  "for target in package.targets {\n  if target.name == \"Kit\" { target.swiftSettings = [.treatAllWarnings(as: .error)] }\n}",
-  "for target in other.targets {\n  target.swiftSettings = [.treatAllWarnings(as: .error)]\n}",
-])
-func aLoopOverSomeTargetsDoesNotCount(loop: String) {
+/// A loop whose `where` leaves the target out sets nothing of it; one that may take it, by an `if` or over another list,
+/// is told.
+@Test(
+  arguments: [
+    (
+      "for target in package.targets where target.name == \"Kit\" {\n  target.swiftSettings = [.treatAllWarnings(as: .error)]\n}",
+      .refused(line: 9, text: refusal)
+    ),
+    (
+      "for target in package.targets {\n  if target.name == \"Kit\" { target.swiftSettings = [.treatAllWarnings(as: .error)] }\n}",
+      notFollowed(line: 13, changedOtherwise)
+    ),
+    (
+      "for target in other.targets {\n  target.swiftSettings = [.treatAllWarnings(as: .error)]\n}",
+      notFollowed(line: 13, changedOtherwise)
+    ),
+  ] as [(String, WarningsAsErrors)])
+func aLoopOverSomeTargetsDoesNotCount(loop: String, answer: WarningsAsErrors) {
   #expect(
-    warningsAsErrors(manifest: manifest("") + "\n" + loop + "\n", target: "Site")
-      == .refused(line: 9, text: refusal))
+    warningsAsErrors(manifest: manifest("") + "\n" + loop + "\n", target: "Site") == answer)
 }
 
 @Test func aDependencyNamedByTargetIsNotItsDeclaration() {
@@ -198,7 +216,7 @@ func aLoopOverSomeTargetsDoesNotCount(loop: String) {
   #expect(result.findings == ["/p/Package.swift:9: error: " + refusal])
 }
 
-/// A target declared other than as `.target(name: "<target>"` is let pass, and the summary says its settings went
+/// A target declared where the reader does not follow is let pass, and the summary says its settings went
 /// unread.
 @Test func aPassingRunSaysWhenItCouldNotReadTheTargetsSettings() {
   let unread = lint(
@@ -212,7 +230,7 @@ func aLoopOverSomeTargetsDoesNotCount(loop: String) {
       ), config: .empty, usingTypedHTML: ["Site"]))
   #expect(
     unread.output == [
-      "typedhtml-lint: 1 files, largest body none, limit 100; 1 targets not judged (/p/Package.swift:9: its name: is no literal the reader follows); under a name: that is not read the manifest declares Site; target Site's settings not read (/p/Package.swift): the manifest declares it other than as .target(name: \"Site\", …)"
+      "typedhtml-lint: 1 files, largest body none, limit 100; 1 targets not judged (Site: the reader does not follow where the manifest declares it; a name: it does not follow is at line 9); target Site's settings not read (/p/Package.swift): the reader does not follow where the manifest declares it"
     ])
 }
 
@@ -248,7 +266,8 @@ func aLoopOverSomeTargetsDoesNotCount(loop: String) {
   let text =
     manifest("")
     + "\npackage.targets.forEach {\n  $0.swiftSettings = [.treatAllWarnings(as: .error)]\n}\n"
-  #expect(warningsAsErrors(manifest: text, target: "Site") == .refused(line: 9, text: refusal))
+  #expect(
+    warningsAsErrors(manifest: text, target: "Site") == notFollowed(line: 13, changedOtherwise))
 }
 
 @Test func aTargetUnderIfIsNotRead() {
@@ -256,7 +275,9 @@ func aLoopOverSomeTargetsDoesNotCount(loop: String) {
     of: "    .target(\n      name: \"Site\"",
     with: "    #if os(Linux)\n    .target(\n      name: \"Site\""
   ).replacingOccurrences(of: "\n  ]\n)", with: "\n    #endif\n  ]\n)")
-  #expect(warningsAsErrors(manifest: text, target: "Site") == .unread("it is declared under #if"))
+  #expect(
+    warningsAsErrors(manifest: text, target: "Site")
+      == notFollowed(line: 10, "the target is declared under #if"))
 }
 
 /// A loop the reader does not follow that changes swiftSettings may undo the target's own: its settings are not read.
@@ -267,10 +288,7 @@ func aLoopOverSomeTargetsDoesNotCount(loop: String) {
 func anUnfollowedLoopChangingSwiftSettingsLeavesTheTargetUnread(loop: String) {
   let text = manifest(", swiftSettings: [.treatAllWarnings(as: .error)]") + "\n" + loop + "\n"
   #expect(
-    warningsAsErrors(manifest: text, target: "Site")
-      == .unread(
-        "a loop over package.targets changes its swiftSettings in a way the reader does not follow")
-  )
+    warningsAsErrors(manifest: text, target: "Site") == notFollowed(line: 13, changedOtherwise))
 }
 
 /// A loop whose `where` leaves the target out changes nothing of it.
@@ -311,7 +329,7 @@ func aConditionalWarningDowngradeIsRefused(settings: String) {
 func aLoopUnderIfDoesNotSetWarningsAsErrors(loop: String) {
   #expect(
     warningsAsErrors(manifest: manifest("") + "\n" + loop + "\n", target: "Site")
-      == .refused(line: 9, text: refusal))
+      == notFollowed(line: 14, changedOtherwise))
 }
 
 /// Every prefix of a manifest, cut anywhere, is read without trapping, as a source is: the compiler, not the lint, says

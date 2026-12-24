@@ -451,8 +451,6 @@ package func lint<Failure: Error>(
   var settings: String?
   var unlinted: [String] = []
   var notJudged: [String] = []
-  // The targets reaching TypedHTML that a call whose `name:` is not read may declare.
-  var unnamed: [String] = []
   var knowsNoOther = false
   if let target {
     let manifest = target.manifest
@@ -465,9 +463,8 @@ package func lint<Failure: Error>(
     if judging == nil || judging?.name == target.name {
       // Decision 59: a target whose dependencies do not reach TypedHTML builds no page, and is not judged.
       for other in targets where !other.lint.isApplied {
-        if let name = other.name, !target.usingTypedHTML.contains(name) { continue }
-        let name = other.name ?? "\(manifest.path):\(other.line)"
-        if let line = other.name.flatMap({ target.config.unlinted[$0] }) {
+        guard let name = other.name, target.usingTypedHTML.contains(name) else { continue }
+        if let line = target.config.unlinted[name] {
           unlinted.append("\(name): \(line.reason)")
         } else if case .unread(let why) = other.lint {
           notJudged.append("\(name): \(why)")
@@ -476,23 +473,20 @@ package func lint<Failure: Error>(
             "\(manifest.path):\(other.line): error: target \(name) builds without the TypedHTMLLint plugin: \(fixOfAMissingPlugin(on: name, asOn: judging, of: target))"
           )
         } else {
-          notJudged.append(
-            "\(name): the reader finds the TypedHTMLLint plugin neither on it nor on another target, whose run would refuse this one"
-          )
+          notJudged.append("\(name): \(noneJudges)")
         }
       }
       // A target that reaches TypedHTML and that no call read has the name of.
-      let names = Set(targets.compactMap(\.name))
-      for name in target.usingTypedHTML.subtracting(names).sorted() {
+      let unnamed = targets.filter { $0.name == nil }.map { "\($0.line)" }
+      let places =
+        unnamed.isEmpty
+        ? "" : "; a name: it does not follow is at line \(unnamed.joined(separator: ", "))"
+      for name in target.usingTypedHTML.subtracting(targets.compactMap(\.name)).sorted() {
         if let line = target.config.unlinted[name] {
           unlinted.append("\(name): \(line.reason)")
         } else {
-          unnamed.append(name)
+          notJudged.append("\(name): \(declaredWhereNotFollowed)\(places)")
         }
-      }
-      if !targets.contains(where: { $0.name == nil }) {
-        notJudged += unnamed.map { "\($0): \(declaredOtherwise($0))" }
-        unnamed = []
       }
       if target.usingTypedHTML.isEmpty { knowsNoOther = true }
       // Decision 60: a target building with a kit applies the kit's own plugin, as it applies this one.
@@ -502,7 +496,7 @@ package func lint<Failure: Error>(
           kitTargets[need.plugin] ?? manifestTargets(manifest.text, plugin: need.plugin)
         kitTargets[need.plugin] = parsed
         guard let other = parsed.first(where: { $0.name == need.target }) else {
-          notJudged.append("\(need.target) for \(need.plugin): \(declaredOtherwise(need.target))")
+          notJudged.append("\(need.target) for \(need.plugin): \(declaredWhereNotFollowed)")
           continue
         }
         switch other.lint {
@@ -585,10 +579,6 @@ package func lint<Failure: Error>(
     if !notJudged.isEmpty {
       summary += "; \(notJudged.count) targets not judged (\(notJudged.joined(separator: "; ")))"
     }
-    if !unnamed.isEmpty {
-      summary +=
-        "; under a name: that is not read the manifest declares \(unnamed.joined(separator: ", "))"
-    }
     if knowsNoOther {
       summary += "; no other target judged for the plugin: no --uses-typedhtml"
     }
@@ -606,10 +596,9 @@ package func lint<Failure: Error>(
   return LintResult(output: output, findings: findings.map(inDependencyCheckout))
 }
 
-/// Why a target that SwiftPM has is not read: no call that `manifestTargets` finds has its name.
-func declaredOtherwise(_ name: String) -> String {
-  "the manifest declares it other than as .target(name: \"\(name)\", …)"
-}
+/// Of a target without the plugin, where no run is the one that judges the others.
+private let noneJudges =
+  "it has no TypedHTMLLint, and no run refuses it, as the reader finds TypedHTMLLint for sure on no target"
 
 /// Decision 47: what mends the target `name`: the plugin to add, with the `package:` the manifest gives it for
 /// `judging`, the target this run is for, or the line of typedhtml-lint.txt that names the target.
