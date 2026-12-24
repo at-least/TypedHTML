@@ -2060,7 +2060,7 @@ public struct Area: Phrasing, WalkedNode {
     }
 
     func render(into writer: inout HTMLWriter) {
-      writer.startTag("area")
+      writer.markup("<area")
       renderAttributes(into: &writer)
       writer.markup(">")
     }
@@ -3684,7 +3684,7 @@ public struct Base: Metadata, WalkedNode {
     }
 
     func render(into writer: inout HTMLWriter) {
-      writer.startTag("base")
+      writer.markup("<base")
       renderAttributes(into: &writer)
       writer.markup(">")
     }
@@ -4549,7 +4549,7 @@ public struct Br: Phrasing, WalkedNode {
     }
 
     func render(into writer: inout HTMLWriter) {
-      writer.startTag("br")
+      writer.markup("<br")
       renderAttributes(into: &writer)
       writer.markup(">")
     }
@@ -6749,7 +6749,7 @@ public struct Col: Node, WalkedNode {
     }
 
     func render(into writer: inout HTMLWriter) {
-      writer.startTag("col")
+      writer.markup("<col")
       renderAttributes(into: &writer)
       writer.markup(">")
     }
@@ -11479,7 +11479,7 @@ public struct Embed: Phrasing, WalkedNode {
     }
 
     func render(into writer: inout HTMLWriter) {
-      writer.startTag("embed")
+      writer.markup("<embed")
       renderAttributes(into: &writer)
       writer.markup(">")
     }
@@ -16321,7 +16321,7 @@ public struct Hr: Flow, SelectOption, WalkedNode {
     }
 
     func render(into writer: inout HTMLWriter) {
-      writer.startTag("hr")
+      writer.markup("<hr")
       renderAttributes(into: &writer)
       writer.markup(">")
     }
@@ -17810,7 +17810,7 @@ public struct Img: Phrasing, WalkedNode {
     }
 
     func render(into writer: inout HTMLWriter) {
-      writer.startTag("img")
+      writer.markup("<img")
       renderAttributes(into: &writer)
       writer.markup(">")
     }
@@ -18807,7 +18807,7 @@ public struct Input: Phrasing, WalkedNode {
     }
 
     func render(into writer: inout HTMLWriter) {
-      writer.startTag("input")
+      writer.markup("<input")
       renderAttributes(into: &writer)
       writer.markup(">")
     }
@@ -21174,7 +21174,7 @@ public struct Link: Metadata, WalkedNode {
     }
 
     func render(into writer: inout HTMLWriter) {
-      writer.startTag("link")
+      writer.markup("<link")
       renderAttributes(into: &writer)
       writer.markup(">")
     }
@@ -22349,7 +22349,7 @@ public struct Meta: Metadata, WalkedNode {
     }
 
     func render(into writer: inout HTMLWriter) {
-      writer.startTag("meta")
+      writer.markup("<meta")
       renderAttributes(into: &writer)
       writer.markup(">")
     }
@@ -31089,7 +31089,7 @@ public struct ImageSource: Node, WalkedNode {
     }
 
     func render(into writer: inout HTMLWriter) {
-      writer.startTag("source")
+      writer.markup("<source")
       renderAttributes(into: &writer)
       writer.markup(">")
     }
@@ -31413,7 +31413,7 @@ public struct MediaSource: Node, WalkedNode {
     }
 
     func render(into writer: inout HTMLWriter) {
-      writer.startTag("source")
+      writer.markup("<source")
       renderAttributes(into: &writer)
       writer.markup(">")
     }
@@ -37069,7 +37069,7 @@ public struct Track: Node, WalkedNode {
     }
 
     func render(into writer: inout HTMLWriter) {
-      writer.startTag("track")
+      writer.markup("<track")
       renderAttributes(into: &writer)
       writer.markup(">")
     }
@@ -38820,7 +38820,7 @@ public struct Wbr: Phrasing, WalkedNode {
     }
 
     func render(into writer: inout HTMLWriter) {
-      writer.startTag("wbr")
+      writer.markup("<wbr")
       renderAttributes(into: &writer)
       writer.markup(">")
     }

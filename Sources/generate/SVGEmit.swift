@@ -179,7 +179,11 @@ struct SVGEmitter {
       renderAttributes += "    \(parameter.write)\n"
     }
     if !element.shared.isEmpty { renderAttributes += "    common.render(into: &writer)\n" }
-    var render = "    writer.startTag(\"\(element.tag)\")\n"
+    let start =
+      if case .nothing = element.content { "markup(\"<\(element.tag)\")" } else {
+        "startTag(\"\(element.tag)\")"
+      }
+    var render = "    writer.\(start)\n"
     render += "    renderAttributes(into: &writer)\n"
     var walk = "    var attributes = ElementAttributes()\n"
     walk += "    renderAttributes(into: &attributes)\n"

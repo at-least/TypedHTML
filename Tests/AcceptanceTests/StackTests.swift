@@ -107,6 +107,11 @@ private func nested(_ depth: Int) -> any Flow {
 
 /// How deep the elements of `html` nest, whose void elements are `meta` alone.
 private func depth(_ html: String) -> Int {
+  elements(in: html).deepest
+}
+
+/// The most elements of `html` open at one place, and those open at its end.
+private func elements(in html: String) -> (deepest: Int, open: Int) {
   var open = 0
   var deepest = 0
   for tag in html.split(separator: "<").dropFirst(html.hasPrefix("<") ? 0 : 1)
@@ -114,7 +119,7 @@ private func depth(_ html: String) -> Int {
     open += tag.hasPrefix("/") ? -1 : 1
     deepest = max(deepest, open)
   }
-  return deepest
+  return (deepest, open)
 }
 
 /// A tree of one element nested by one field, which an init has to count.
@@ -129,44 +134,70 @@ private struct Nesting: Sendable {
   /// 129 has no children to leave out but a field that is kept; less where the whole nest is left out at 129.
   let deepest: Int
   let tree: @Sendable (_ count: Int) -> any Node
+  /// One level of the nest around a part, as that part's own content.
+  let around: @Sendable (NestedPart) -> any Flow
 
   init(
     _ field: String, _ form: String = "", cut: String = "children:", deepest: Int,
     nest: @escaping @Sendable (any Flow) -> any Flow
   ) {
-    self.init(field, form, cut: cut, deepest: deepest) { count in
-      (0..<count).reduce("leaf") { tree, _ in nest(tree) }
-    }
+    self.init(
+      field, form, cut: cut, deepest: deepest,
+      tree: { count in (0..<count).reduce("leaf") { tree, _ in nest(tree) } },
+      around: { nest($0) })
   }
 
   init(
     _ field: String, cut: String = "children:", deepest: Int,
     phrasing nest: @escaping @Sendable (any Phrasing) -> any Phrasing
   ) {
-    self.init(field, "", cut: cut, deepest: deepest) { count in
-      (0..<count).reduce("leaf") { tree, _ in nest(tree) }
-    }
+    self.init(
+      field, "", cut: cut, deepest: deepest,
+      tree: { count in (0..<count).reduce("leaf") { tree, _ in nest(tree) } },
+      around: { nest($0) })
   }
 
   init(
     _ field: String, deepest: Int,
     svg nest: @escaping @Sendable (any SVGContent) -> any SVGContent
   ) {
-    self.init(field, "", cut: "children:", deepest: deepest) { count in
-      (0..<count).reduce(G()) { tree, _ in nest(tree) }
-    }
+    self.init(
+      field, "", cut: "children:", deepest: deepest,
+      tree: { count in (0..<count).reduce(G()) { tree, _ in nest(tree) } },
+      around: { SVG(children: [nest($0)]) })
   }
 
   private init(
     _ field: String, _ form: String, cut: String, deepest: Int,
-    tree: @escaping @Sendable (_ count: Int) -> any Node
+    tree: @escaping @Sendable (_ count: Int) -> any Node,
+    around: @escaping @Sendable (NestedPart) -> any Flow
   ) {
     self.field = field
     self.form = form
     self.cut = cut
     self.deepest = deepest
     self.tree = tree
+    self.around = around
   }
+}
+
+/// A part that holds the next of `count` through the field of one nesting, and the last of them a text. Phrasing and an
+/// SVG's content as well, so that it stands in each field.
+private struct NestedPart: FlowPart, Phrasing, SVGContent {
+  let count: Int
+  let around: @Sendable (NestedPart) -> any Flow
+
+  var content: [any Flow] {
+    [count == 0 ? "leaf" : around(NestedPart(count: count - 1, around: around))]
+  }
+}
+
+/// A table with each of its other fields given, which stand before and after the one that nests.
+private func wholeTable(
+  caption: Caption = Caption(children: []), head: Thead = Thead(rows: []),
+  rows: TableRows = .rows([]), foot: Tfoot = Tfoot(rows: [])
+) -> Table {
+  Table(caption: caption, head: head, rows: rows, foot: foot)
 }
 
 /// The fields of any content, and those a tree of replies nests by: a list, a description list, a table.
@@ -192,26 +223,26 @@ private let nestings: [Nesting] = [
       ]))
   },
   Nesting("rows: TableRows", ".rows", deepest: 129) {
-    Table(rows: .rows([Tr(cells: [Td(children: [$0])])]))
+    wholeTable(rows: .rows([Tr(cells: [Td(children: [$0])])]))
   },
   Nesting("rows: [Tr]", "in .bodies", deepest: 128) {
-    Table(rows: .bodies([Tbody(rows: [Tr(cells: [Td(children: [$0])])])]))
+    wholeTable(rows: .bodies([Tbody(rows: [Tr(cells: [Td(children: [$0])])])]))
   },
   Nesting("cells: [any TableCell]", "a Th", deepest: 129) {
-    Table(rows: .rows([Tr(cells: [Th(children: [$0])])]))
+    wholeTable(rows: .rows([Tr(cells: [Th(children: [$0])])]))
   },
 ]
 
 /// The fields of one element.
 private let nestingsByOneElement: [Nesting] = [
   Nesting("head: Thead?", deepest: 128) {
-    Table(head: Thead(rows: [Tr(cells: [Td(children: [$0])])]), rows: .rows([]))
+    wholeTable(head: Thead(rows: [Tr(cells: [Td(children: [$0])])]))
   },
   Nesting("foot: Tfoot?", deepest: 128) {
-    Table(rows: .rows([]), foot: Tfoot(rows: [Tr(cells: [Td(children: [$0])])]))
+    wholeTable(foot: Tfoot(rows: [Tr(cells: [Td(children: [$0])])]))
   },
   Nesting("caption: Caption?", deepest: 128) {
-    Table(caption: Caption(children: [$0]), rows: .rows([]))
+    wholeTable(caption: Caption(children: [$0]))
   },
   Nesting("caption: FigureCaption?", ".first", deepest: 128) {
     Figure(caption: .first(Figcaption(children: [$0])))
@@ -294,6 +325,86 @@ func aTreeNestedThroughAnyFieldIsBounded(index: Int) throws {
   #expect(
     refusals.allSatisfy { $0.hasSuffix("; what \(nesting.cut) holds is left out") },
     "\(nesting.field) \(nesting.form): \(refusals)")
+}
+
+/// The nesting refusals of the render and of `check()`, and whether the page's innermost text is written.
+private struct Cut: Equatable, Sendable {
+  let rendered: Int
+  let checked: Int
+  let isWhole: Bool
+
+  init(_ page: any Node) {
+    func nesting(_ refusals: [Refusal]) -> Int {
+      refusals.count { $0.rule.hasPrefix("nested deeper than 128 elements and parts") }
+    }
+    let written = page.render()
+    rendered = nesting(written.refusals)
+    checked = nesting(page.check())
+    isWhole = written.html.contains("leaf")
+  }
+
+  private init(_ refusals: Int, isWhole: Bool) {
+    rendered = refusals
+    checked = refusals
+    self.isWhole = isWhole
+  }
+
+  static let none = Cut(0, isWhole: true)
+  static let innermost = Cut(1, isWhole: false)
+}
+
+/// Decision 53: the render and the check count the same elements open around a part, those whose start tag is written
+/// and whose end tag is not, whatever the element around it writes after the field it stands in. The innermost part
+/// stands at the cap, where neither refuses it, and with one element more around the tree, where both do.
+@Test(.timeLimit(.minutes(1)), arguments: everyNesting.indices)
+func thePartsThroughAnyFieldAreCutByTheRenderAndTheCheckAtOneDepth(index: Int) throws {
+  let nesting = everyNesting[index]
+  let (atTheCap, pastIt) = try onThread(stackSize: 524_288) {
+    let one = NestedPart(count: 1, around: nesting.around).render().html
+    let levels = elements(in: one.components(separatedBy: "leaf")[0]).open + 1
+    let count = 127 / levels
+    func page(elementsAround: Int) -> any Node {
+      (0..<elementsAround).reduce(NestedPart(count: count, around: nesting.around) as any Flow) {
+        tree, _ in Div(children: [tree])
+      }
+    }
+    let elementsAround = 127 - count * levels
+    return (
+      Cut(page(elementsAround: elementsAround)), Cut(page(elementsAround: elementsAround + 1))
+    )
+  }
+  #expect(atTheCap == .none, "\(nesting.field) \(nesting.form)")
+  #expect(pastIt == .innermost, "\(nesting.field) \(nesting.form)")
+}
+
+/// A node of a site's own that writes two nodes of the library's by itself, one after the other.
+private struct Pair: Flow {
+  let first: any Flow
+  let second: any Flow
+
+  func render(into writer: inout HTMLWriter) {
+    first.render(into: &writer)
+    second.render(into: &writer)
+  }
+}
+
+/// What the second writes is not open around the first, an element or a part.
+@Test func whatASitesNodeWritesAfterANodeIsNotCountedAroundIt() {
+  let leaf = Shell(inner: "leaf")
+  for (first, second) in [
+    (Div(children: [leaf]), Div(children: ["after"])), (Shell(inner: leaf), Shell(inner: "after")),
+  ] as [(any Flow, any Flow)] {
+    var tree: any Flow = Pair(first: first, second: second)
+    for _ in 0..<126 { tree = Div(children: [tree]) }
+    let rendered = tree.render()
+    #expect(rendered.refusals == [])
+    #expect(rendered.html.contains("leaf"))
+    #expect(rendered.html.contains("after"))
+    let deeper = Div(children: [tree]).render()
+    #expect(deeper.refusals.count == 1)
+    #expect(!deeper.html.contains("leaf"))
+    #expect(deeper.html.contains("after"))
+  }
 }
 
 /// Each field a generated element walks nodes of, as its `Storage` declares it.

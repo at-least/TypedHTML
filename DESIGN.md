@@ -1084,9 +1084,12 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     times alone, and the `holdLimit`th time it is held back until the run ends: where a type holds itself and then the
     next, as in a tree of blocks (a section, a list, a quote), the next would start afresh under each of the 128 open
     parts of the one before, a power of the number of types. So cycles are walked down to the cap at most that often for
-    each type, and a run has a bound. `OpenParts` holds the rule, one for the render and the check, which so enter the
-    same parts. A type that stands once is not held back: a badge at a leaf past the cap is left out there and written
-    elsewhere.
+    each type, and a run has a bound. `OpenParts` holds the rule, one for the render and the check, and both give it the
+    same count, the elements whose start tag is written and whose end tag is not, so they enter the same parts: an end
+    tag that waits on the render's stack for an element whose start tag waits there too, a table's foot while its rows
+    are written, is no level yet. `thePartsThroughAnyFieldAreCutByTheRenderAndTheCheckAtOneDepth` nests parts through
+    every field that holds nodes to the last level that both write and the first that both refuse. A type that stands
+    once is not held back: a badge at a leaf past the cap is left out there and written elsewhere.
 
     What it costs: data that nests a tree past the cap and has an end is not told from a cycle. What follows the deep
     path is left out where it is of a type repeated on it, a kit's card around each reply as much as the reply, for as
