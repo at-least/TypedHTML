@@ -11,6 +11,8 @@
 # is built, loses a rule or gets it back, as it is an input of the command; on one that is missing, with what builds it.
 # A target with no line for its classes is told the folder of the kit it reaches, as the path by which the line of
 # another target finds a stylesheet in that folder.
+# Decision 47: a snippet, which SwiftPM makes a target of and no manifest declares, is not told as one the reader missed
+# (Tests/testdata/PluginSnippets).
 # The tool itself builds without TypedHTML, refuses a file it reads that is missing or a folder at its path, and follows
 # links; the plugin leaves a config that is a folder (Tests/testdata/PluginFolder) to the tool.
 set -euo pipefail
@@ -205,4 +207,15 @@ grep -qF "$ran" <<<"$said" && {
   echo "plugin: a build of Styled with nothing changed ran typedhtml-lint again: an input of its command is written at each build" >&2
   exit 1
 }
-echo "plugin: the fixture's builds said each of the ${#want[@]} refusals wanted once and no other; Styled was refused with its stylesheet missing and without a rule, and built with it whole"
+# In the scratch folder of another package, whose TypedHTML is this one's. The lint runs where its input is newer.
+snippets="Tests/testdata/PluginSnippets"
+touch "$snippets/Package.swift"
+build "$snippets" plugin-folder Site
+summary="$(grep -F "typedhtml-lint: 1 files, largest body" <<<"$said" || true)"
+[[ $code == 0 && $summary == *", limit 100; target Site builds with warnings as errors" ]] || {
+  log=$(kept "$said")
+  echo "plugin: the build of $snippets exited $code, its lint's summary \"$summary\", where nothing stands between the limit and target Site's settings; its whole output is $log" >&2
+  echo "  look at the targets Plugins/TypedHTMLLint names in --uses-typedhtml and --reaches: a snippet is none of them" >&2
+  exit 1
+}
+echo "plugin: the fixture's builds said each of the ${#want[@]} refusals wanted once and no other; Styled was refused with its stylesheet missing and without a rule, and built with it whole; the build of a package with a snippet told of no target missed"

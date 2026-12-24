@@ -15,17 +15,21 @@ struct TypedHTMLLint: BuildToolPlugin {
     }
     let manifest = context.package.directoryURL.appending(path: "Package.swift")
     let config = context.package.directoryURL.appending(path: "typedhtml-lint.txt")
-    // Decision 59: the targets whose dependencies reach TypedHTML, through a kit's product too, are the ones judged. A
-    // macro builds no page, and the tool, which reads none in the manifest, would take its name for one it missed.
-    let using = context.package.targets.compactMap(\.sourceModule).filter {
-      $0.kind != .macro && $0.recursiveTargetDependencies.contains { $0.name == "TypedHTML" }
+    // A macro builds no page, and a snippet, which SwiftPM makes a target of for each file in Snippets/, is in no manifest:
+    // the tool, which reads neither there, would take its name for one it missed.
+    let modules = context.package.targets.compactMap(\.sourceModule).filter {
+      $0.kind != .macro && $0.kind != .snippet
+    }
+    // Decision 59: the targets whose dependencies reach TypedHTML, through a kit's product too, are the ones judged.
+    let using = modules.filter {
+      $0.recursiveTargetDependencies.contains { $0.name == "TypedHTML" }
     }
     // Decision 60: a package depended on that holds typedhtml-kit.txt is a kit with its own lint plugin.
     let kits = context.package.dependencies.map(\.package).compactMap { kit in
       let file = kit.directoryURL.appending(path: "typedhtml-kit.txt")
       return FileManager.default.fileExists(atPath: file.path) ? (package: kit, file: file) : nil
     }
-    let reaches = context.package.targets.compactMap(\.sourceModule).flatMap { module in
+    let reaches = modules.flatMap { module in
       kits.filter { kit in
         let ids = Set(kit.package.targets.map(\.id))
         return module.recursiveTargetDependencies.contains { ids.contains($0.id) }

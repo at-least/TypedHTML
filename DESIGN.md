@@ -1067,7 +1067,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     the lines of the names it does not read. A run given no `--uses-typedhtml`, as one by hand may be, judges no other
     target and says `; no other target judged for the plugin: no --uses-typedhtml`. What a target depends on is never read
     from the manifest, so a `dependencies:` of any shape is judged. `.plugin(`, `.macro(`, `.binaryTarget(` and
-    `.systemLibrary(` targets build no page and are not read, and the plugin names no macro as reaching TypedHTML.
+    `.systemLibrary(` targets build no page and are not read, and the plugin names no macro as reaching TypedHTML, nor a
+    snippet, as SwiftPM makes a target of each file in `Snippets/` and no manifest declares one
+    (`Tests/testdata/PluginSnippets`).
 
 48. **A kit checks a value it was given under its own parameter's name.** A value made from a literal is checked where an
     element takes it (32), at the line a part passes on: the site's call of the part. A part taking several values of
