@@ -81,26 +81,43 @@ public struct Autocomplete: Sendable {
 
   func check(on control: AutofillControl, into found: inout InitRefusals) {
     check(into: &found)
+    if let refused = refusal(on: control) {
+      found.refuse("\(unlessNamed("\(refused.element)'s autocomplete: "))\(refused.rule)", at: site)
+    }
+  }
+
+  /// Whether HTML has this for an `Input` of `type`, nil being one with no `type:`, by the rule that the `Input` refuses it
+  /// by (decision 70): a field on a type outside its control group, `.on` and `.off` on `.hidden`. For a kit's part whose
+  /// fix is a spelling of its own, which the library's refusal cannot name (decision 48). It leaves out a `section:` that is
+  /// not one word and a `contact:` that the field does not take: they are wrong on every type, and the `Input` refuses
+  /// them with a fix of their own. So a part that refuses what is not appropriate and passes on what is has one refusal of
+  /// each; where it passes nothing on, `KitRefusal(refusing:)` beside its own refuses those two.
+  public func isAppropriate(forInputOf type: InputType?) -> Bool {
+    refusal(on: .input(type)) == nil
+  }
+
+  /// What is refused for the control that takes this, whose name begins it.
+  private func refusal(on control: AutofillControl) -> (element: StaticString, rule: Wording)? {
     switch (choice, control) {
     case (.on, .input(.hidden)), (.off, .input(.hidden)):
-      found.refuse(
-        "\(unlessNamed("Input's autocomplete: ")).\(code: value) on type: .hidden: the user fills in no such input, and what stands there says what its value is: leave autocomplete: out, or write that, as .field(.transactionAmount)",
-        at: site
+      return (
+        "Input",
+        ".\(code: value) on type: .hidden: the user fills in no such input, and what stands there says what its value is: leave autocomplete: out, or write that, as .field(.transactionAmount)"
       )
     case (.field(_, _, _, _, webauthn: true), .select):
-      found.refuse(
-        "\(unlessNamed("Select's autocomplete: "))webauthn: true: a passkey is offered at an Input or a Textarea alone: leave webauthn: out",
-        at: site
+      return (
+        "Select",
+        "webauthn: true: a passkey is offered at an Input or a Textarea alone: leave webauthn: out"
       )
     case (.field(let field, _, _, _, let isWebauthn), .input(let type))
     where !field.inputTypes.contains(type ?? .text):
       let given: Wording =
         type.map { "on type: .\(code: "\($0)")" } ?? "with no type:, which is .text"
-      found.refuse(
-        "\(unlessNamed("Input's autocomplete: ")).field(.\(code: "\(field)")) \(given): \(whatTakes(field, isWebauthn: isWebauthn, insteadOf: type ?? .text))",
-        at: site
+      return (
+        "Input",
+        ".field(.\(code: "\(field)")) \(given): \(whatTakes(field, isWebauthn: isWebauthn, insteadOf: type ?? .text))"
       )
-    default: break
+    default: return nil
     }
   }
 }

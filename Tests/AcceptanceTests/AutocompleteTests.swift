@@ -293,3 +293,60 @@ private func anAutocompleteAKitNamesIsRefusedNamingItsParameterInPlaceOfTheEleme
   #expect(named.check() == [])
   #expect(Div(children: [KitRefusal(refusing: value.named("Field autocomplete"))]).check() == [])
 }
+
+/// Each value on each type, and on an `Input` with none: the question is answered as the init refuses. A `section:` and a
+/// `contact:` that are wrong on every type are refused under other words, and the question leaves them out.
+@Test func anAutocompleteIsAppropriateForTheInputsThatDoNotRefuseItForTheirType() {
+  let all = fields.flatMap(\.fields)
+  let values: [Autocomplete] =
+    [.on, .off] + all.map { .field($0) } + all.map { .field($0, webauthn: true) }
+    + all.map { .field($0, section: "a b", address: .billing, contact: .work) }
+  var answers: [Bool: Int] = [:]
+  for value in values {
+    for type in [nil] + types.map(Optional.some) {
+      let isRefused = refusals(input(value, type: type)).contains {
+        $0.hasPrefix("Input's autocomplete: ")
+      }
+      let isAppropriate = value.isAppropriate(forInputOf: type)
+      #expect(isAppropriate != isRefused, "\(value) on \(String(describing: type))")
+      #expect(value.named("Field").isAppropriate(forInputOf: type) == isAppropriate)
+      answers[isAppropriate, default: 0] += 1
+    }
+  }
+  #expect(answers.count == 2, "\(answers)")
+}
+
+/// A kit's part whose fix of a field that HTML does not have for its type is another part of its own.
+private struct NumberField: FlowPart {
+  let autocomplete: Autocomplete
+
+  var content: [any Flow] {
+    let named = autocomplete.named("NumberField autocomplete")
+    let label = ARIA(label: "Amount")
+    return named.isAppropriate(forInputOf: .number)
+      ? [Input(autocomplete: named, type: .number, aria: label)]
+      : [
+        KitRefusal("NumberField autocomplete is no number: write a TextField(digits: true)"),
+        KitRefusal(refusing: named), Input(type: .number, aria: label),
+      ]
+  }
+}
+
+private let kitsOwn = "NumberField autocomplete is no number"
+private let sections = "NumberField autocomplete: section: is not one word"
+private let contacts = "NumberField autocomplete: .field("
+
+@Test(
+  arguments: [
+    (.on, []), (.field(.bdayYear), []), (.field(.ccNumber), [kitsOwn]),
+    (.field(.bdayYear, section: "a b"), [sections]),
+    (.field(.bdayYear, contact: .home), [contacts]),
+    (.field(.ccNumber, section: "a b", contact: .home), [kitsOwn, sections, contacts]),
+  ] as [(Autocomplete, [String])])
+func aPartThatAsksWhetherAnAutocompleteIsAppropriateHasOneRefusalOfEach(
+  value: Autocomplete, want: [String]
+) {
+  let rules = Div(children: [NumberField(autocomplete: value)]).check().map(\.rule)
+  #expect(rules.count == want.count, "\(rules)")
+  #expect(zip(rules, want).allSatisfy { $0.hasPrefix($1) }, "\(rules)")
+}

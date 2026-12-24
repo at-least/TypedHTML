@@ -1133,6 +1133,17 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `"\(blank) - Acme"`, are not blank: the library refuses them for that part, with another fix, so a part that refuses
     what is blank and passes on the rest has one refusal of each
     (`aPartThatAsksWhetherItsWordsAreBlankHasOneRefusalOfEach`).
+
+    So is `Autocomplete.isAppropriate(forInputOf:)`, for the same reason: the refusal of a field that HTML does not have
+    for an `Input`'s type (70) says `type: .text`, `inputmode:` or `.hidden`, which a kit's part may spell otherwise or
+    not have. The init and the question read one function, so they cannot differ
+    (`anAutocompleteIsAppropriateForTheInputsThatDoNotRefuseItForTheirType` holds it for each field on each type). It
+    says nothing of a bad `section:` or `contact:`: each is wrong on every type, with a fix that is the same in a kit,
+    so a part that was told no for one would refuse it by the words it has for the type. A part that refuses what is not
+    appropriate with `KitRefusal` and passes on the rest has one refusal of each; one that then hands the value to no
+    `Input` puts `KitRefusal(refusing:)` beside its own, which refuses those two alone
+    (`aPartThatAsksWhetherAnAutocompleteIsAppropriateHasOneRefusalOfEach`). A `Select` and a `Textarea` take every
+    field, so there is no such question of them; `webauthn:` on a `Select` has the one fix, to leave it out.
 49. **An out-of-band swap and what descendants do not inherit are `Hx`'s.** `hx-swap-oob` and `hx-disinherit` went
     through `attributes:`, text no check read: that server's pages (24) wrote the first seven times and the second
     naming two attributes the `Hx` beside it wrote. `swapOOB:` is hx-swap-oob.html's three forms: `.replace` (`true`),
@@ -1774,8 +1785,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     most are `.field(.email)`. The field is a case inside `.field`, not of `Autocomplete` itself, as only a field takes
     those four. A form's `autocomplete` is on or off alone and stays a `Bool` (24). The three are static members of a
     struct and no enum's cases, which have no room beside them for the name that a kit gives the value (48). They are
-    written the same; what is lost is a `switch` over an `Autocomplete`, which nothing needs: a kit makes one or hands on
-    the page's.
+    written the same; what is lost is a `switch` over an `Autocomplete`, which nothing needs: a kit makes one, hands on the
+    page's or asks whether an `Input` of its type takes it (48).
 
     `AutofillField`, `AutofillAddress` and `AutofillContact` are generated (`Sources/generate/Autofill.swift`) from the
     lists of those tokens, and what each field may stand with from the table after them and the control groups under it.
