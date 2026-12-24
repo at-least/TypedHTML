@@ -207,16 +207,21 @@ func anARIAInHTMLRowIdWithoutElStopsTheGenerator(id: String) {
 
 /// Decision 55: a keyword the enum misspells or lacks stops the generator, as does one the page gains.
 @Test(arguments: [
-  ("case .showModal: \"show-modal\"", "case .showModal: \"show-modals\""),
-  ("    case .showModal: \"show-modal\"\n", ""),
+  (
+    "case .showModal: \"show-modal\"", "case .showModal: \"show-modals\"",
+    #""show-modals", "#
+  ),
+  ("    case .showModal: \"show-modal\"\n", "", ""),
 ])
-func aButtonCommandThatIsNotThePagesStopsTheGenerator(written: String, changed: String) throws {
+func aButtonCommandThatIsNotThePagesStopsTheGenerator(
+  written: String, changed: String, keywords: String
+) throws {
   var inputs = try Inputs(root: packageRoot)
   let file = try #require(inputs.librarySources.firstIndex { $0.contains(written) })
   inputs.librarySources[file].replace(written, with: changed)
   let error = #expect(throws: SpecError.self) { try generate(inputs) }
   #expect(
-    error?.description.hasPrefix(
-      #"spec: indices.html's command keywords are ["close", "hide-popover", "request-close", "show-modal", "show-popover", "toggle-popover"], where Sources/TypedHTML/ButtonCommand.swift writes ["close", "hide-popover", "request-close", "show-"#
-    ) == true, "\(String(describing: error))")
+    error?.description
+      == #"spec: indices.html's command keywords are ["close", "hide-popover", "request-close", "show-modal", "show-popover", "toggle-popover"], where Sources/TypedHTML/ButtonCommand.swift writes ["close", "hide-popover", "request-close", \#(keywords)"show-popover", "toggle-popover"]: give the enum a case for each, written as the page has it"#
+  )
 }
