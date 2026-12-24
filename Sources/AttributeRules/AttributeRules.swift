@@ -2,8 +2,7 @@
 // decisions 13, 28 and 40).
 
 extension String {
-  /// Decision 68: byte for byte, in the time of the shorter, where `==` first brings each text to one Unicode form, which takes
-  /// the square of the length of a run of combining marks.
+  /// Decision 68: byte for byte, in the time of the shorter, where `==` first brings each text to one Unicode form.
   package func hasBytes(of other: String) -> Bool {
     utf8.elementsEqual(other.utf8)
   }

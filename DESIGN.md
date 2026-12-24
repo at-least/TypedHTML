@@ -1457,12 +1457,10 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `hasBytes(of:)` compares, `lexicographicallyPrecedes` of two `utf8` sorts, and a scalar is what a specification's
     whitespace or "[" is judged as (27). It is the right reading too: HTML and htmx compare code points, so an id written
     with U+00E9 and one with an `e` and U+0301 are two, and a label's `for` of the one names no control of the other.
-    `ByteText`, a text equal to one of the same UTF-8 bytes alone, is the one way: `==` and the hash of each public value
-    that is compared by a text go through it (`ID`, `Class`, `LanguageTag`, `FormName`, `Words`, `URLValue`,
-    `CSSSelector`, `ButtonCommand`, `Paint`, `Refusal`, and by one of these `Alt` and `HxSelector`), an element reads
-    its attributes' values as one in `check()`, and the tables there are keyed by it. What HTML compares with ASCII case
-    ignored is lowercased by its bytes first. `CodePointTests` holds each value, each attribute whose reference
-    `check()` judges, and the time of `check()`.
+    `ByteText`, a text equal to one of the same UTF-8 bytes alone, is the one way: `==` and the hash of each public
+    value that is compared by a text go through it, an element reads its attributes' values as one in `check()`, and the
+    tables there are keyed by it. What HTML compares with ASCII case ignored is lowercased by its bytes first.
+    `CodePointTests` holds each value, each attribute whose reference `check()` judges, and the time of `check()`.
 
     `LongTextTests` builds and renders each place that takes a text with such a one, of two lengths, and compares the two
     times (`Growth`). A time is the thread's own of the processor, so it counts none that another program had, though
