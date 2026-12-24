@@ -727,6 +727,14 @@ func aLiteralTheRenderTakesOrTheRuleCannotReadPasses(expression: String) throws 
         #"Div(hx: Hx(params: .only(["none"])))"#,
         div(hx: Hx(params: .only(["none"]), fileID: place, line: 2)), "div"
       ),
+      (
+        "hxQuestionRefusal", hxQuestionRefusal("unset"), #"Div(hx: Hx(confirm: "unset"))"#,
+        div(hx: Hx(confirm: "unset", fileID: place, line: 2)), "div: Hx confirm"
+      ),
+      (
+        "hxPushURLRefusal", hxPushURLRefusal("true"), #"Div(hx: Hx(pushURL: .url("true")))"#,
+        div(hx: Hx(pushURL: .url("true"), fileID: place, line: 2)), "div"
+      ),
     ]
   for row in rows {
     let text = try #require(row.refusal, "\(row.function) takes the value").withValue
@@ -931,6 +939,8 @@ func aDatasetItemHtmxReadsIsRefused(expression: String, want: String) {
     ),
     ("Alt.text(\" \")", wordsRefusal(" ")),
     ("TypedHTML.Alt.text(\"\")", wordsRefusal("")),
+    ("HxPushURL.url(\"unset\")", hxPushURLRefusal("unset")),
+    ("HxPushURL.url(\"javascript:x\")", urlRefusal("javascript:x")),
     (
       "HxSync(.closest(\"form:not(.busy)\"), strategy: .abort)",
       hxSyncSelectorRefusal("form:not(.busy)")
@@ -981,6 +991,8 @@ func anInvalidValueLiteralIsRefusedAtBuildTime(expression: String, want: Refusal
   "HxSync(.id(\"cart:rows\"))",
   "HxSync(.closest(\"form,fieldset\"))",
   "Hx(params: .only([\"id\", \"none\"]))",
+  "Hx(confirm: \"unset it?\", pushURL: .url(\"./true\"))",
+  "Head(title: \"unset\")",
   "Hx(params: .not([\"none\"]))",
   "A(href: \"/javascript:\", children: [\"x\"])",
   "Img(alt: .decorative, src: \"data:image/gif;,x\")",

@@ -264,22 +264,16 @@ public struct Hx: Sendable {
   }
 }
 
-/// What getClosestAttributeValue of htmx 2.0.11 reads as an attribute that is not there.
-let unsetWord = "unset"
-
 extension Words {
   fileprivate func checkQuestion(into found: inout Refusals) {
     check(into: &found)
-    if text.hasBytes(of: unsetWord) {
-      found.refuse(
-        "Words", .quoted(text),
-        " ask nothing, as htmx reads them as no question and sends the request: ask in other words, or, to ask nothing under an ancestor that asks, leave the question out and put this element alone in one whose Hx has disinherit: .only([.confirm])",
-        at: origin?.site)
-    }
+    if let refusal = hxQuestionRefusal(text) { found.refuse(refusal, at: origin?.site) }
   }
 
   /// Decision 53: a refused question is asked, by a space after it that a dialog does not show.
-  fileprivate var questionText: String { text.hasBytes(of: unsetWord) ? text + " " : text }
+  fileprivate var questionText: String {
+    hxQuestionRefusal(text) != nil ? text + " " : text
+  }
 }
 
 public enum HxRequest: Sendable {
@@ -882,7 +876,7 @@ public enum HxPushURL: Sendable {
     switch self {
     case .true: "true"
     case .false: "false"
-    case .url(let url): url.isRefused || url.isPushWord ? "false" : url.value
+    case .url(let url): url.isPushed ? url.value : "false"
     }
   }
 }

@@ -142,7 +142,7 @@ private struct CaseCall {
       callees: ["Hx"]
     ) { text, _ in urlRefusal(text) },
     CaseCall(type: "HxPushURL", cases: ["url"], labels: ["pushURL"], callees: ["Hx"]) { text, _ in
-      urlRefusal(text)
+      urlRefusal(text) ?? hxPushURLRefusal(text)
     },
   ]
 
@@ -249,6 +249,11 @@ private func literalRefusal(
   let label = tokens[index - 2].code
   let isArgument =
     previous == ":" && ["(", ","].contains(tokens[index - 3].code) && [",", ")"].contains(next)
+  if isArgument, top.label == nil, top.callee == "Hx", label == "confirm",
+    let refusal = hxQuestionRefusal(text)
+  {
+    return refusal
+  }
   if isArgument, top.label == nil, let label,
     let kind = literalParameters[top.callee ?? ""]?[label]
   {

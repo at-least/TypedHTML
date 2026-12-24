@@ -1,5 +1,28 @@
-// How htmx 2.0.11 splits the values it takes several things from (DESIGN.md decision 27): issueAjaxRequest and
-// filterValues of its dist/htmx.js. By scalar, as it reads UTF-16 units.
+// How htmx 2.0.11 splits the values it takes several things from, and the words it reads before it takes a value as it
+// is given (DESIGN.md decision 27): getClosestAttributeValue, issueAjaxRequest and filterValues of its dist/htmx.js. By
+// scalar, as it reads UTF-16 units.
+
+/// What htmx reads as an attribute that is not there, for each that is inherited.
+package let unsetWord = "unset"
+
+/// The words of an hx-confirm that are not blank.
+package func hxQuestionRefusal(_ text: String) -> RefusalText? {
+  text.hasBytes(of: unsetWord)
+    ? RefusalText(
+      "Words", .quoted(text),
+      " ask nothing, as htmx reads them as no question and sends the request: ask in other words, or, to ask nothing under an ancestor that asks, leave the question out and put this element alone in one whose Hx has disinherit: .only([.confirm])"
+    )
+    : nil
+}
+
+/// The address of an `HxPushURL.url`, which htmx compares with its words before it takes it as relative to the page's.
+package func hxPushURLRefusal(_ value: String) -> RefusalText? {
+  return ["true", "false", unsetWord].contains { value.hasBytes(of: $0) }
+    ? RefusalText(
+      "HxPushURL.url", .argument(value),
+      ": htmx reads it as a word of its own, not as an address: write it after \"./\"")
+    : nil
+}
 
 /// issueAjaxRequest splits hx-sync at each ":" and takes the first two pieces, one after a "\" too.
 package func hxSyncSelectorRefusal(_ selector: String) -> RefusalText? {
@@ -52,7 +75,7 @@ private enum HxParamsWord {
       self = .all
     } else if written.hasBytes(of: "none") {
       self = .noParams
-    } else if written.hasBytes(of: "unset") {
+    } else if written.hasBytes(of: unsetWord) {
       self = .unset
     } else if written.utf8.starts(with: "not ".utf8) {
       self = .not

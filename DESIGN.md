@@ -255,12 +255,14 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     is refused is written as `none` (53): `not a,b` sends the parameter `a,b`, `x,password` the second too, and an empty
     `hx-params` every one.
     `unset` is what `getClosestAttributeValue` reads as no attribute, for each that is inherited. From a page's data it
-    comes in `params:`, in `confirm:`, whose request would be sent unasked (refused, and written with a space after it,
-    which is asked, 53), and in `pushURL:`, as an address relative to the page's (refused with `true` and `false`,
-    htmx's other two words there). To ask nothing under an ancestor that asks takes an element between the two whose
-    `Hx` has `disinherit:`: the ancestor's own would take the question from every other element under it. It is taken in
-    a `CSSSelector`, whose text is the site's, and which can mean nothing else by it: hx-select.html gives it to drop an
-    ancestor's; an id begins with `#`. What the others write is an enum's case, or JSON, which begins with `{`.
+    comes in `params:`, in `confirm:`, whose request would be sent unasked, and in `pushURL:`, as an address relative to
+    the page's, refused with `true` and `false`, htmx's other two words there. To ask nothing under an ancestor that
+    asks takes an element between the two whose `Hx` has `disinherit:`: the ancestor's own would take the question from
+    every other element under it. A refused question is written with a space
+    after it, which is asked, and a refused address as `false` (53). `hxQuestionRefusal` and `hxPushURLRefusal` judge both for the library and the
+    lint. It is taken in a `CSSSelector`, whose text is the site's, and which can mean nothing else by it:
+    hx-select.html gives it to drop an ancestor's; an id begins with `#`. What the others write is an enum's case, or
+    JSON, which begins with `{`.
     `hx-on*` is not taken (inline script): `attributes:` refuses it, and `dataset:` `data-hx-on*`, as an event
     handler, its fix a Script file, which `hx:` is not, and the listener the file adds, the attribute's event read
     as hx-on.html writes it (`hx-on::after-request` names `addEventListener("htmx:after-request", …)`). The htmx

@@ -514,18 +514,13 @@ public struct URLValue: Hashable, Sendable, ExpressibleByStringLiteral {
     }
   }
 
-  /// Relative to the page's address, but a word of `hx-push-url` to htmx, which compares the text first (decision 27).
-  var isPushWord: Bool {
-    ["true", "false", unsetWord].contains { value.hasBytes(of: $0) }
-  }
+  /// Whether an `HxPushURL` writes it.
+  var isPushed: Bool { !isRefused && hxPushURLRefusal(value) == nil }
 
   /// Of an `HxPushURL`.
   func checkPushed(into found: inout Refusals) {
     check(into: &found)
-    found.require(
-      !isPushWord, "HxPushURL.url", .argument(value),
-      ": htmx reads it as a word of its own, not as an address: write it after \"./\"",
-      at: origin?.site)
+    if let refusal = hxPushURLRefusal(value) { found.refuse(refusal, at: origin?.site) }
   }
 
   /// Of an attribute whose value HTML says is a "Valid non-empty URL potentially surrounded by spaces" (indices.html). The

@@ -60,13 +60,6 @@ private let heldElsewhere: [String: (file: String, test: String)] = [
   "a page nests tens of elements: build the deep levels as a list of siblings": (
     page, "aPartBelowAsManyElementsAsThePageTakesIsRefusedWithAListAsTheFix"
   ),
-  // The page's question is blank, and it pushes no address.
-  " ask nothing, as htmx reads them as no question and sends the request: ask in other words, or, to ask nothing under an ancestor that asks, leave the question out and put this element alone in one whose Hx has disinherit: .only([.confirm])":
-    ("Tests/AcceptanceTests/HxWordTests.swift", "aQuestionOfUnsetIsRefusedAndAsked"),
-  ": htmx reads it as a word of its own, not as an address: write it after \"./\"": (
-    "Tests/AcceptanceTests/HxWordTests.swift",
-    "anAddressToPushThatIsAWordOfHtmxsIsRefusedAndNotPushed"
-  ),
   // The page's selectors start with words that a case says, in no trigger and in no swap.
   "…, which no case of HxSelector says: leave it out, and name an element of the page": (
     "Tests/AcceptanceTests/HxTests.swift", "aCSSSelectorStartingWithAnHtmxKeywordIsRefused"
