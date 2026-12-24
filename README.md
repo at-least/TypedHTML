@@ -108,8 +108,22 @@ never one from data. A blank address (`""`, `" "`) is a link to the page itself,
 takes none, as in the `src:` of an `Img` or a form's `action:`, it is refused, with what to leave out.
 
 Text that names something is `Words` (an `aria-label`, a `title`, an image's alt text, the page's title, a kit's
-label), never empty: `ARIA(label: "")` is refused at its line. Text made at run time becomes Words by `Words(text)`,
-which is `nil` when the text is blank, so the page says what stands in: `Head(title: Words(album.name) ?? "Untitled")`.
+label), never empty: `ARIA(label: "")` is refused at its line. A text that the program itself holds is declared as
+`Words`, and goes into a `Words` with others by interpolation. It needs no `Words(text) ?? "…"`, whose fallback nobody
+could ever see:
+
+```swift
+import TypedHTML
+
+let copyLabel: Words = "Copy link"
+
+func copyButton(for title: Words) -> Button {
+  Button(type: .button, aria: ARIA(label: "\(copyLabel) to \(title)"), children: [copyLabel])
+}
+```
+
+Text made at run time, a `String`, becomes Words by `Words(text)`, which is `nil` when the text is blank, so the page
+says what stands in: `Head(title: Words(album.name) ?? "Untitled")`.
 Where a blank name is a fault of the data, and nothing should stand in for it, write
 `guard let title = Words(album.name) else { throw BlankName(album: album.id) }` before the page is made, with an error
 of your own that names the text. Words join into Words, `"\(title) - \(site)"` or `"Page \(number)"`, and are a `data-*`

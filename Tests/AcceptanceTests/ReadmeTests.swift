@@ -23,6 +23,18 @@ import TypedHTML
   #expect(readme.contains("```swift\n\(replies)```\n"))
 }
 
+@Test func readmesConstantWordsAreReadmeWordsSwift() throws {
+  let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    .deletingLastPathComponent().path
+  let readme = try String(contentsOfFile: root + "/README.md", encoding: .utf8)
+  let words = try String(
+    contentsOfFile: root + "/Tests/AcceptanceTests/ReadmeWords.swift", encoding: .utf8)
+  #expect(readme.contains("```swift\n\(words)```\n"))
+  #expect(
+    copyButton(for: "Jobs").render().html
+      == #"<button type="button" aria-label="Copy link to Jobs">Copy link</button>"#)
+}
+
 @Test func readmesExampleWritesThePageItShows() {
   #expect(
     html
