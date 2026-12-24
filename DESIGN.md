@@ -844,9 +844,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     fix when it says what to write, or when the change is plain from it alone: wrap a value in a list, unwrap an
     optional, drop an argument, take a label it names, write the type it names as the given one is written. A fixture
     whose error is the compiler's own says on its second line that change (`// plain: `), or why the error names no fix
-    (`// names no fix: `). Each text the generator writes for a field given another kind and for a required parameter
-    left out is some fixture's (`eachRefusalOfAFieldOrARequiredParameterHasAFixture`), as an overload added elsewhere may
-    make the compiler give another error first. Before the rule 27 of 137 first errors named the fix, and with it
+    (`// names no fix: `). Of the texts the generator writes, `eachRefusalOfAFieldOrARequiredParameterHasAFixture` says
+    which have a fixture each, and which one fixture stands for, and holds it, as an overload added elsewhere may make the
+    compiler give another error first. Before the rule 27 of 137 first errors named the fix, and with it
     130. A misspelled type or label has no fixture, as it tests Swift: the compiler names no candidate, and no
     declaration can stand for every misspelling. Each fix is an unavailable declaration (decision 50's seven are
     deprecated, for its reason), so none is a second way to write anything:
