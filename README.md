@@ -159,10 +159,12 @@ file's folder and the command that builds it:
 ```
 
 A second stylesheet is a second line, one written by hand has its path alone, and `--unstyled` is for a target whose
-classes no stylesheet defines, with the reason. A stylesheet a kit ships, for pages made of the kit's parts, has its path
-alone too, in the folder the build has the kit in, as `--stylesheet Site: .build/checkouts/cider-ui/dist/site.css`; the
-kit's README says which of its stylesheets a page loads. Then each class the target's sources write has to be named by a
-selector of one of its stylesheets, so a misspelt one fails the build:
+classes no stylesheet defines, with the reason. A class whose name the plugin does not read (`Class(stringLiteral: …)`,
+`Class.init` passed as a function, a literal in `"""`) is refused with either line. A stylesheet a kit ships, for pages
+made of the kit's parts, has its path alone too, in the folder the build has the kit in, as
+`--stylesheet Site: .build/checkouts/cider-ui/dist/site.css`; the kit's README says which of its stylesheets a page
+loads. Then each class the target's sources write has to be named by a selector of one of its stylesheets, so a misspelt
+one fails the build:
 
 ```
 /work/site/Sources/Site/Jobs.swift:14: error: Class "text-secondry": no selector of public/site.css names it: if it is new, run npm run css and build again; if it is refused again, it is misspelt (the nearest there is "text-secondary"), or a mark no rule reads: delete it, or write what a script or a test finds the element by as an id: or a dataset: attribute; a class a script styles has its rule in a stylesheet typedhtml-lint.txt names
@@ -182,7 +184,9 @@ It does not catch:
   and lets pass what they leave open, for example what is given to a name whose type is not written (`.init(tone: …)`,
   `.tinted("card")`), to a function, a method or a type that shares its name with one that takes a `String` there, to a
   closure after a call, or to a method of the system's (`names.union(["card"])`); what is given to a variable declared
-  without its type, or to another value's property; and the keys of a dictionary.
+  without its type, or to another value's property; and the keys of a dictionary;
+- a class made of any text in some spellings, for example by `Tone.init` of a typealias passed as a function, by a
+  metatype in a variable, or by a generic `T(stringLiteral: …)`.
 
 A class in a file that a stylesheet takes by `@import` is in that file alone: name it with a line of its own.
 

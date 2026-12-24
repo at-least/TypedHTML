@@ -143,6 +143,10 @@ private func madeOfAnyText(_ call: String) -> String {
 @Test(arguments: [
   (#"let name = Class(stringLiteral: "\(set)-message")"#, "Class(stringLiteral:)"),
   (#"let name = Class(unicodeScalarLiteral: "cu" + "i-skip")"#, "Class(unicodeScalarLiteral:)"),
+  (
+    "let name = Class(extendedGraphemeClusterLiteral: text)",
+    "Class(extendedGraphemeClusterLiteral:)"
+  ),
   ("let names = words.map(Class.init)", "Class.init"),
 ])
 func anUnstyledTargetsClassMadeOfATextNoReaderSeesIsRefused(call: String, named: String) throws {
@@ -651,6 +655,39 @@ func aSelfAfterATypesNameIsThatType(source: String, want: [String]) {
   #expect(classes(in: source) == want)
 }
 
+/// What decision 66 lists as passing. `Class.init` beside an init of the sources' own is held by
+/// classInitMayBeOneTheSourcesDeclare, a condition and a searched list by anInitWithNoTypeWrittenIsOfTheTypeOfItsPlace.
+/// A spelling that comes to be read leaves this list and that text.
+@Test(arguments: [
+  "typealias Tone = Class\nlet all = words.map(Tone.init)",
+  "enum Look { typealias Tone = Class }\nlet all = words.map(Look.Tone.init)",
+  "extension Class { static let all = words.map(Self.init) }",
+  "typealias Tone = Class\ntypealias Shade = Tone\nlet one = Shade(stringLiteral: text)",
+  "typealias Tone = Class\ntypealias Shade = Tone\nlet one = Shade(\"card\")",
+  "enum Look { typealias Tone = Class }\nenum Voice { typealias Tone = String }\nlet one = Look.Tone(stringLiteral: text)",
+  "enum Look { typealias Tone = Class }\nenum Voice { typealias Tone = String }\nlet one: Look.Tone = \"card\"",
+  "let one = Kit.Class(stringLiteral: text)",
+  "let one = Class.self.init(stringLiteral: text)",
+  "let make = Class.self\nlet one = make.init(stringLiteral: text)",
+  "let all = words.map { type(of: tone).init(stringLiteral: $0) }",
+  "let one = (Class).init(stringLiteral: text)",
+  "let one = Class\n  .init(stringLiteral: text)",
+  "func made<T: Literal>(_ type: T.Type) -> T { T(stringLiteral: text) }\nlet one = made(Class.self)",
+  "extension Array where Element == Class { static func one() -> Self { [Element(stringLiteral: text)] } }",
+  "extension Shown where Self == Class { static func one() -> Self { Self(stringLiteral: text) } }",
+  "let one = undeclared(.init(stringLiteral: text))",
+  "var one = tone\nfunc f() { one = .init(stringLiteral: text) }",
+  "struct Page { var tone: Class }\nfunc f(page: inout Page) { page.tone = .init(stringLiteral: text) }",
+  "func f() -> Class { locked { .init(stringLiteral: text) } }",
+  "func paint(_ a: Class) {}\nfunc paint(_ a: String) {}\nlet one = paint(.init(stringLiteral: text))",
+  "extension Class { init(kind: Kind) { self = .init(stringLiteral: kind.word) } }",
+  "let one = .init(stringLiteral: text) as Class",
+  "func f(tone: Class) -> [Class: Class] { [.init(stringLiteral: text): tone] }",
+])
+func aClassOfAnyTextByTheseSpellingsPasses(source: String) {
+  #expect(classes(in: source) == [])
+}
+
 /// The init a site writes for `Class` takes what the site says, so `Class.init` passed as a function may be that one,
 /// whichever file of the sources declares it.
 @Test(arguments: [
@@ -703,6 +740,10 @@ func classInitIsOfAnyTextWhereNoSourceDeclaresOne(declaration: String) {
   (
     "let name: Class = .init(unicodeScalarLiteral: text)",
     madeOfAnyText("Class(unicodeScalarLiteral:)")
+  ),
+  (
+    "let name: Class = .init(extendedGraphemeClusterLiteral: text)",
+    madeOfAnyText("Class(extendedGraphemeClusterLiteral:)")
   ),
   (
     "let names = words.map(Class.init)",
