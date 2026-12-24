@@ -1,0 +1,29 @@
+https://github.com/at-least/typed-html/actions/runs/51492985782
+-- Linux
+typedhtml: build failed after 52s: all it printed: /home/runner/.cache/one-gate/failures/gate-3898-86f0aa40/typed-html-2026-12-24-024057-D607.txt
+one-gate test --all --note ended with exit status 1
+the whole output of each program that failed, whose path a line of this note names under /home/runner/.cache/one-gate/failures, is in this run's artifact failures-Linux
+-- its last lines
+ed-html/Tests/AcceptanceTests/Growth.swift failed with a nonzero exit code. Command line:     cd /home/runner/work/typed-html
+/home/runner/work/typed-html/typed-html/Tests/AcceptanceTests/Growth.swift:49:24: error: property 'tv_sec' is not available due to missing import of defining module 'SwiftOverlayShims' [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/member-import-visibility\MemberImportVisibility]8;;\]
+   |                        `- error: property 'tv_sec' is not available due to missing import of defining module 'SwiftOverlayShims' [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/member-import-visibility\MemberImportVisibility]8;;\]
+/home/runner/work/typed-html/typed-html/Tests/AcceptanceTests/Growth.swift:49:24: error: property 'tv_sec' is not available due to missing import of defining module 'SwiftOverlayShims' [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/member-import-visibility\MemberImportVisibility]8;;\]
+   |                        `- error: property 'tv_sec' is not available due to missing import of defining module 'SwiftOverlayShims' [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/member-import-visibility\MemberImportVisibility]8;;\]
+/home/runner/work/typed-html/typed-html/Tests/AcceptanceTests/Growth.swift:49:52: error: property 'tv_nsec' is not available due to missing import of defining module 'SwiftOverlayShims' [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/member-import-visibility\MemberImportVisibility]8;;\]
+   |                                                    `- error: property 'tv_nsec' is not available due to missing import of defining module 'SwiftOverlayShims' [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/member-import-visibility\MemberImportVisibility]8;;\]
+/home/runner/work/typed-html/typed-html/Tests/AcceptanceTests/Growth.swift:49:52: error: property 'tv_nsec' is not available due to missing import of defining module 'SwiftOverlayShims' [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/member-import-visibility\MemberImportVisibility]8;;\]
+   |                                                    `- error: property 'tv_nsec' is not available due to missing import of defining module 'SwiftOverlayShims' [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/member-import-visibility\MemberImportVisibility]8;;\]
+/home/runner/work/typed-html/typed-html/Tests/AcceptanceTests/Growth.swift:47:14: error: initializer 'init()' is not available due to missing import of defining module 'SwiftOverlayShims' [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/member-import-visibility\MemberImportVisibility]8;;\]
+46 | private func threadProcessorTime() -> Duration {
+47 |   var time = timespec()
+   |              `- error: initializer 'init()' is not available due to missing import of defining module 'SwiftOverlayShims' [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/member-import-visibility\MemberImportVisibility]8;;\]
+48 |   unsafe clock_gettime(CLOCK_THREAD_CPUTIME_ID, &time)
+49 |   return .seconds(time.tv_sec) + .nanoseconds(time.tv_nsec)
+
+[#MemberImportVisibility]: <https://docs.swift.org/compiler/documentation/diagnostics/member-import-visibility>
+Failed frontend command:
+/usr/bin/swift-frontend -frontend -c -primary-file /home/runner/work/typed-html/typed-html/.build/out/Intermediates.noindex/TypedHTML.build/Debug-linux-x86_64/AcceptanceTests-p.build/DerivedSources/test_anchor.swift -primary-file /home/runner/work/typed-html/typed-html/Tests/AcceptanceTests/ARIATests.swift -primary-file /home/runner/work/typed-html/typed-html/Tests/AcceptanceTests/AttributeTests.s
+error: Build failed
+swift build --build-tests ended with exit status 1: the package does not build: mend the errors above
+gate: stopped at typedhtml/build
+gate: its times are noted on d5bb6186c5a6, refs/notes/gate-times/linux: one-gate times compares them
