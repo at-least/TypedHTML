@@ -228,9 +228,17 @@ func aDataAttributeThatDatasetRefusesIsToldWhatIsTaken(name: StaticString, fix: 
 @Test func anAttributeGivenTwiceIsRefused() {
   let line = #line + 1
   let div = Div(
-    attributes: [Attribute(name: "x-data", value: "{}"), Attribute(name: "x-data", value: "{}")],
+    dataset: [
+      DataAttribute(name: "plan", value: "pro"), DataAttribute(name: "plan", value: "free"),
+    ],
+    attributes: [Attribute(name: "x-data", value: "{}"), Attribute(name: "x-data", value: "[]")],
     children: [])
-  #expect(missingRefusal(div, line: line, holding: "x-data twice") == nil)
+  #expect(
+    div.check().map(\.withValue) == [
+      "AcceptanceTests/AttributeTests.swift:\(line): div: Div's attributes give x-data twice: give it once",
+      "AcceptanceTests/AttributeTests.swift:\(line): div: Div's dataset gives data-plan twice: give it once",
+    ])
+  #expect(div.render().html == #"<div data-plan="pro" x-data="{}"></div>"#)
 }
 
 @Test func anAttributeNameWithACapitalIsRefusedAndLeftOut() {
