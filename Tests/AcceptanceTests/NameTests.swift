@@ -206,3 +206,13 @@ func aButtonOrLinkWithUnicodeBlankTextHasNoAccessibleName(text: String) {
   let link = A(href: "/x", children: [text])
   #expect(link.check().contains { $0.rule == "<a href> with no accessible name" })
 }
+
+/// Decision 66: the forms typedhtml-lint's refusal of a class made of any text names, held to its words by
+/// ClassRuleTests.
+@Test func aClassIsALiteralWhereItsTypeIsDeclared() {
+  let tone: Class = "card"
+  let tones: [Class] = ["card", "wide"]
+  #expect(Div(class: ["card"]).render().html == #"<div class="card"></div>"#)
+  #expect(Div(class: [tone]).render().html == #"<div class="card"></div>"#)
+  #expect(Div(class: tones).render().html == #"<div class="card wide"></div>"#)
+}

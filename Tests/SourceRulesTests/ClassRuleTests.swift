@@ -134,6 +134,10 @@ func aKitsFolderIsToldFromTheConfigsFolder(folder: String, want: String) {
       == true)
 }
 
+private func madeOfAnyText(_ call: String) -> String {
+  #"\#(call) takes any text, and one put together or chosen at run time no lint can read in the source: write each class as a literal alone where the declared type is Class or [Class], as class: ["card"], let tone: Class = "card" or let tones: [Class] = ["card", "wide"]; a class chosen at run time is a switch over literals"#
+}
+
 /// That no stylesheet defines a target's classes does not let one be made of a text no lint can read: a kit's lint that
 /// refuses the kit's own classes in a site's sources reads them there, whatever the target's line is.
 @Test(arguments: [
@@ -145,7 +149,7 @@ func anUnstyledTargetsClassMadeOfATextNoReaderSeesIsRefused(call: String, named:
   let findings = try run(page + call + "\n", config: "--unstyled Site: none\n").findings
   #expect(
     findings == [
-      "/p/Site/Page.swift:4: error: \(named) takes any text, one put together or chosen at run time too, which no lint can read in the source: write the literal alone, as \"card\"; a class chosen at run time is a switch over literals"
+      "/p/Site/Page.swift:4: error: " + madeOfAnyText(named)
     ])
 }
 
@@ -552,20 +556,39 @@ func aTypeIsReadAsWhoseItIsWritten(source: String) {
   ),
   (
     "let name = Class(stringLiteral: \"\\(size)\")",
-    #"Class(stringLiteral:) takes any text, one put together or chosen at run time too, which no lint can read in the source: write the literal alone, as "card"; a class chosen at run time is a switch over literals"#
+    madeOfAnyText("Class(stringLiteral:)")
   ),
   (
     "let name: Class = .init(unicodeScalarLiteral: text)",
-    #"Class(unicodeScalarLiteral:) takes any text, one put together or chosen at run time too, which no lint can read in the source: write the literal alone, as "card"; a class chosen at run time is a switch over literals"#
+    madeOfAnyText("Class(unicodeScalarLiteral:)")
   ),
   (
     "let names = words.map(Class.init)",
-    #"Class.init takes any text, one put together or chosen at run time too, which no lint can read in the source: write the literal alone, as "card"; a class chosen at run time is a switch over literals"#
+    madeOfAnyText("Class.init")
   ),
 ])
 func aClassMadeOfATextNoReaderSeesIsRefused(source: String, refusal: String) throws {
   #expect(
     try run(source + "\n", config: built).findings == ["/p/Site/Page.swift:1: error: " + refusal])
+}
+
+/// Each form the refusal of a class made of any text names is one the compiler takes, as NameTests.swift writes it, and
+/// one this lint reads.
+@Test func theFormsTheRefusalNamesCompileAndAreRead() throws {
+  let refusal = try #require(
+    try run("let names = words.map(Class.init)\n", config: built).findings.first)
+  let compiled = try String(
+    contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+      .deletingLastPathComponent().appending(path: "AcceptanceTests/NameTests.swift"),
+    encoding: .utf8)
+  let forms = [
+    #"class: ["card"]"#, #"let tone: Class = "card""#, #"let tones: [Class] = ["card", "wide"]"#,
+  ]
+  #expect(refusal.contains(" as \(forms[0]), \(forms[1]) or \(forms[2]); "))
+  #expect(forms.filter { !compiled.contains($0) } == [])
+  #expect(classes(in: "let box = Div(\(forms[0]))") == ["card"])
+  #expect(classes(in: forms[1]) == ["card"])
+  #expect(classes(in: forms[2]) == ["card", "wide"])
 }
 
 /// README.md's lines for the config are read as it says, and its refusal is the tool's.
