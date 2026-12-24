@@ -1759,7 +1759,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
       element aside, in one after the body, and finds the place for it by "#" and the id as it stands. For `2026` or `a.b`
       that throws after the reply is in: the element is left where it was put aside, what came in is not made ready, and
       each later swap of the page throws at the same element, until the page is loaded again; for `a,body` it takes out
-      the page's body. A browser without `moveBefore` keeps the element under any id, so some browsers alone show it;
+      the page's body. A browser without `moveBefore` keeps the element under any id, so some browsers alone show it.
+      The id is at fault here, so one that a kit named is refused under that name and at its line, as `Toast id: ID
+      "2026" stands beside …`, and not as the element's (48). The other three have no value at fault and name the element;
     - a swap out of band that replaces the element of the same id, `.replace`: the page's element is put in place of the
       reply's and then swapped for itself, and none is left. The refusal says first to leave the whole element out of
       the reply: without the swap alone it is a part of the reply's own swap, by which htmx takes the page's from where

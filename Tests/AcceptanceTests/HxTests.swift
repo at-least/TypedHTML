@@ -1109,6 +1109,42 @@ func preserveBesideAnIDThatIsNoNameInCSSIsRefusedAndLeftOut(id: String) {
   #expect(player.render().html == "<div id=\"\(id)\"></div>")
 }
 
+/// Decision 48: the id is at fault, so one that a kit named is refused under its name, at its line, with no element that
+/// the page never wrote. One extended from the page's id has no line of its own but under a name given to the whole.
+@Test func preserveBesideANamedIDThatIsNoNameInCSSIsRefusedNamingTheKitsParameter() {
+  let rule =
+    ##" stands beside hx: Hx(preserve: true), and CSS takes it for no name: htmx looks by "#" and the id as it is for the place of the element it keeps, finds none or another, and leaves the kept one after the page's body, where each later swap fails too: give an id of letters, digits, "-" and "_" that begins with a letter, as "player-1", the same in the page and in the reply"##
+  let id: ID = "2026"
+  let named = Div(
+    id: id.named("Toast id", fileID: "Pages/Home.swift", line: 12), hx: Hx(preserve: true),
+    children: [], fileID: "Kit/Toast.swift", line: 1)
+  #expect(
+    named.check().map(\.withValue) == [
+      #"Pages/Home.swift:12: div#2026: Toast id: ID "2026""# + rule
+    ])
+  #expect(named.render().html == #"<div id="2026"></div>"#)
+  let extended = Div(
+    id: id.extended(by: "-box"), hx: Hx(preserve: true), children: [],
+    fileID: "Kit/Toast.swift", line: 1)
+  #expect(
+    extended.check().map(\.withValue) == [
+      #"Kit/Toast.swift:1: div#2026-box: Div's id "2026-box""# + rule
+    ])
+}
+
+/// What no value is at fault for names the element, under a name of the id too.
+@Test func aNamedIDLeavesTheOtherRefusalsOfPreserveTheElements() {
+  let id: ID = "log"
+  let both = Div(
+    id: id.named("Toast id", fileID: "Pages/Home.swift", line: 12),
+    hx: Hx(swapOOB: .replace, preserve: true), children: [], fileID: "Kit/Toast.swift", line: 1)
+  #expect(both.check().count == 1)
+  #expect(
+    missingRefusal(
+      both, line: 1, holding: ": Div's hx gives both preserve: true, ", fileID: "Kit/Toast.swift")
+      == nil)
+}
+
 /// A name in CSS is no matter of ASCII, and U+00A0 is no whitespace there.
 @Test(arguments: ["a", "player-1", "_x", "--x", "-a", "播放器", "e\u{301}", "a\u{A0}b"])
 func preserveBesideAnIDThatIsANameInCSSIsWritten(id: String) {

@@ -136,9 +136,12 @@ public struct Hx: Sendable {
     }
     // An id that holds a space, or is empty, has its own refusal.
     if idRefusal(id.value) == nil, !isCSSIdentifier(id.value) {
+      // The id is at fault, so one that a kit named is refused under that name (48), with no element of the kit's.
+      let site = id.origin?.site
       found.refuse(
-        "\(element)'s id", .quoted(id.value),
-        " stands beside hx: Hx(preserve: true), and CSS takes it for no name: htmx looks by \"#\" and the id as it is for the place of the element it keeps, finds none or another, and leaves the kept one after the page's body, where each later swap fails too: give an id of letters, digits, \"-\" and \"_\" that begins with a letter, as \"player-1\", the same in the page and in the reply"
+        site == nil ? "\(element)'s id" : "ID", .quoted(id.value),
+        " stands beside hx: Hx(preserve: true), and CSS takes it for no name: htmx looks by \"#\" and the id as it is for the place of the element it keeps, finds none or another, and leaves the kept one after the page's body, where each later swap fails too: give an id of letters, digits, \"-\" and \"_\" that begins with a letter, as \"player-1\", the same in the page and in the reply",
+        at: site
       )
     }
     switch storage.swapOOB?.styleAtElement(of: id) {
