@@ -704,7 +704,7 @@ func withoutInterpolations(_ source: [Token]) -> [Token] {
 /// two values, an opened bracket, a comma, or a word that an expression or a type stands after, as `try` and `as?`. A
 /// mark that touches what stands before it ends a value or a type, as the `?` of `Class?` and the ">" of `Set<Class>`,
 /// but for those that Swift writes so between two parts.
-private func continuesAStatement(at index: Int, in tokens: [Token]) -> Bool {
+func continuesAStatement(at index: Int, in tokens: [Token]) -> Bool {
   guard let code = tokens[index].code else { return false }
   if tokens[index].kind == .word {
     return

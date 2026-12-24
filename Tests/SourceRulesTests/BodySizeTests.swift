@@ -115,6 +115,12 @@ func aWordThatOpensNoBlockLeavesTheClosureAfterIt(statement: String) {
   #expect(sizes(source).map { $0.drop { $0 != " " } } == [" a closure in list: 2"])
 }
 
+/// So is a closure given to what the line below a variable named `actor` calls.
+@Test func aClosureBelowAVariableNamedActorIsABodyOfItsOwn() {
+  let source = "func list() {\n let lead = actor\n render { Li(children: [Hr()]) }\n}"
+  #expect(sizes(source) == ["Page.swift:3: a closure in list: 2"])
+}
+
 /// The closure in a closure whose parameter is named `actor` is a body of its own.
 @Test func aClosureTakingAnActorLeavesTheOneInItAClosure() {
   let source = """
