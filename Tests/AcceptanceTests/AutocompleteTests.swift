@@ -74,21 +74,17 @@ func anAutocompleteWritesItsTokensInTheStandardsOrder(value: Autocomplete, want:
   #expect(control.check() == [])
 }
 
-/// A field of each control group on the types that the group has beside `hidden`, `text` and `search`, which have each
-/// but the group of more than one line.
-@Test(
-  arguments: [
-    (.name, []), (.username, [.email]), (.email, [.email]), (.oneTimeCode, [.password]),
-    (.url, [.url]), (.impp, [.url]), (.tel, [.tel]), (.telNational, []), (.ccExp, [.month]),
-    (.ccExpYear, [.number]), (.bday, [.date]), (.bdayDay, [.number]),
-  ] as [(AutofillField, [InputType])])
-func aFieldIsTakenByTheInputsOfItsControlGroupAlone(field: AutofillField, own: [InputType]) {
-  let types: [InputType] = [
-    .hidden, .text, .search, .tel, .url, .email, .password, .date, .month, .week, .time,
-    .datetimeLocal, .number, .range, .color,
-  ]
-  let taken = types.filter { input(.field(field), type: $0).check().isEmpty }
-  #expect(taken == types.filter { [.hidden, .text, .search].contains($0) || own.contains($0) })
+@Test func aFieldIsTakenByTheInputsOfItsControlGroupAlone() {
+  #expect(Set(types.map(\.rawValue)).count == 22)
+  #expect(Set(fields.flatMap(\.fields).map(\.rawValue)).count == 54)
+  for (own, fields) in fields {
+    for field in fields {
+      let taken = types.filter { type in
+        !refusals(input(.field(field), type: type)).contains { $0.contains("autocomplete") }
+      }
+      #expect(taken == types.filter { $0 == .hidden || own.contains($0) }, "\(field)")
+    }
+  }
 }
 
 /// No control group has a type that `autocomplete` does not apply to, so a field is inappropriate there; whether `.on`
@@ -104,14 +100,11 @@ func aTypeOfNoControlGroupTakesOnAndOffAndNoField(type: InputType) {
 }
 
 @Test func aSelectAndATextareaTakeEachField() {
-  let fields: [AutofillField] = [.streetAddress, .email, .currentPassword, .bday, .ccExpMonth]
-  for field in fields {
-    let select = Select(
-      autocomplete: .field(field), aria: ARIA(label: "Value"), options: [Option(text: "a")])
+  for field in fields.flatMap(\.fields) {
+    let select = select(.field(field))
     #expect(select.check() == [])
     #expect(select.render().html.contains(" autocomplete=\"\(field.rawValue)\""))
-    let textarea = Textarea(
-      autocomplete: .field(field, webauthn: true), aria: ARIA(label: "Value"), text: "")
+    let textarea = textarea(.field(field, webauthn: true))
     #expect(textarea.check() == [])
     #expect(textarea.render().html.contains(" autocomplete=\"\(field.rawValue) webauthn\""))
   }

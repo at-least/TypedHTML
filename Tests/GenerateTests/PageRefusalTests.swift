@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import generate
@@ -327,17 +328,52 @@ func anAutofillPageOfAnotherShapeStopsTheGenerator(old: String, new: String, wha
     ) == true, "got \(error?.description ?? "none")")
 }
 
+/// The keywords of the types that the page has each field for, without the generator's reading: the page is text with no
+/// tag in it, a row or a group a line, and the keyword of a state is written out here.
+private func fieldsByTheTestsOwnReading(of page: String) throws -> [String: [String]] {
+  let keywords = [
+    "Hidden": "hidden", "Text": "text", "Search": "search", "Telephone": "tel", "URL": "url",
+    "Email": "email", "Password": "password", "Date": "date", "Month": "month", "Number": "number",
+  ]
+  let lines = { (from: String, to: String, mark: String) in
+    let start = try #require(page.range(of: from)).upperBound
+    let end = try #require(page.range(of: to, range: start..<page.endIndex)).lowerBound
+    return page[start..<end].components(separatedBy: mark).dropFirst().map {
+      $0.replacing(#/<td[^>]*>/#, with: "\t").replacing(#/<[^>]*>/#, with: "")
+        .replacing(#/ *\n */#, with: " ").trimmingCharacters(in: .whitespaces)
+    }
+  }
+  var types: [String: [String]] = [:]
+  for group in try lines("The groups correspond to controls as follows:", "</dl>", "<dt>") {
+    let name = try #require(group.prefixMatch(of: #/[A-Z][A-Za-z]*/#))
+    types[String(name.output)] = try group.matches(of: #/in the ([A-Za-z-]+) state/#).map {
+      try #require(keywords[String($0.output.1)], "\($0.output.1)")
+    }
+  }
+  var fields: [String: [String]] = [:]
+  for row in try lines("id=inappropriate-for-the-control>", "</table>", "<tr>") {
+    guard let name = row.firstMatch(of: #/"([a-z0-9-]+)"/#)?.output.1 else { continue }
+    let group = try #require(row.split(separator: "\t").last).trimmingCharacters(in: .whitespaces)
+    let taking: [String] = try #require(types[group], "\(name): \(group)")
+    fields[String(name)] = taking
+  }
+  return fields
+}
+
 @Test func theAutofillFieldsAreReadWithTheirContactAndTheirInputTypes() throws {
   let inputs = try Inputs(root: packageRoot)
   let autofill = try Autofill(formControls: inputs.formControls, input: inputs.input)
   #expect(autofill.addresses == ["shipping", "billing"])
   #expect(autofill.contacts == ["home", "work", "mobile", "fax", "pager"])
+  let want = try fieldsByTheTestsOwnReading(of: inputs.formControls)
+  #expect(want.count == 54)
+  #expect(autofill.fields.map(\.name).sorted() == want.keys.sorted())
   #expect(
-    autofill.fields.first { $0.name == "cc-exp" }
-      == Autofill.Field(
-        name: "cc-exp", takesContact: false, inputTypes: ["hidden", "text", "search", "month"]))
-  #expect(
-    autofill.fields.first { $0.name == "tel" }
-      == Autofill.Field(
-        name: "tel", takesContact: true, inputTypes: ["hidden", "text", "search", "tel"]))
+    autofill.fields.filter(\.takesContact).map(\.name) == [
+      "tel", "tel-country-code", "tel-national", "tel-area-code", "tel-local", "tel-local-prefix",
+      "tel-local-suffix", "tel-extension", "email", "impp",
+    ])
+  for field in autofill.fields {
+    #expect(field.inputTypes == want[field.name], "\(field.name)")
+  }
 }
