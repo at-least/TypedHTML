@@ -474,6 +474,11 @@ public struct URLValue: Hashable, Sendable, ExpressibleByStringLiteral {
     self.init(String(text))
   }
 
+  /// Whether a browser reads nothing of it: every byte is 0x20 or below, and url.html's basic URL parser takes each C0
+  /// control and space off both ends, so `""` and `" "` are the same link, to the page itself. For a kit that shows
+  /// something else where an address is missing (decision 39); `A` takes a blank one, as such a link is legal.
+  public var isBlank: Bool { value.utf8.allSatisfy { $0 <= 0x20 } }
+
   var isRefused: Bool { origin?.refused != nil }
 
   /// For a `Base`, whose `about:invalid` each relative address of its page would be resolved against (decision 67).
@@ -506,6 +511,19 @@ public struct URLValue: Hashable, Sendable, ExpressibleByStringLiteral {
     if let refusal = origin?.refused.flatMap(urlRefusal) {
       found.refuse(refusal, at: origin?.site)
     }
+  }
+
+  /// Of an attribute whose value HTML says is a "Valid non-empty URL potentially surrounded by spaces" (indices.html). The
+  /// fix ends with what to leave out, the attribute's parameter or the element (`part`), and what that means.
+  func checkFilled(
+    _ element: StaticString, _ attribute: StaticString, orLeaveOut part: StaticString,
+    meaning: StaticString = "", into found: inout Refusals
+  ) {
+    check(into: &found)
+    found.require(
+      !isBlank, "\(element) \(attribute)", .escaped(value),
+      ": it is blank, where HTML takes no blank URL: give its address, or leave \(part) out\(meaning)",
+      at: origin?.site)
   }
 }
 

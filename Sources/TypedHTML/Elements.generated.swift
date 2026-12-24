@@ -2694,7 +2694,7 @@ public struct Audio: Phrasing, WalkedNode {
     aria?.check(into: &found)
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Audio", into: &found)
-    resource.check(into: &found)
+    resource.check("Audio", orLeaveOut: "the Audio", into: &found)
     checkWords(fallback, into: &found)
     let levels = max(resource.levels, nestedLevels(tracks), nestedLevels(fallback)) + 1
     let isTooDeep = levels > nestingLimit
@@ -4616,7 +4616,7 @@ public struct Button: Phrasing, WalkedNode {
     command?.check(into: &found)
     commandfor?.check(into: &found)
     form?.check(into: &found)
-    formaction?.check(into: &found)
+    formaction?.checkFilled("Button", "formaction", orLeaveOut: "formaction:", meaning: " to send the form to its own action:", into: &found)
     name?.check(into: &found)
     popovertarget?.check(into: &found)
     id?.check(into: &found)
@@ -11199,7 +11199,7 @@ public struct Embed: Phrasing, WalkedNode {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Embed", into: &found)
-    src?.check(into: &found)
+    src?.checkFilled("Embed", "src", orLeaveOut: "src:", into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -12818,7 +12818,7 @@ public struct Form: Flow, WalkedNode {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Form", into: &found)
-    action?.check(into: &found)
+    action?.checkFilled("Form", "action", orLeaveOut: "action:", meaning: " to send the form to the page itself", into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -17068,7 +17068,7 @@ public struct Iframe: Phrasing, WalkedNode {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Iframe", into: &found)
-    src?.check(into: &found)
+    src?.checkFilled("Iframe", "src", orLeaveOut: "src:", into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -17429,7 +17429,7 @@ public struct Img: Phrasing, WalkedNode {
     var found = Refusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Img", into: &found)
     alt.check(into: &found)
-    src?.check(into: &found)
+    src?.checkFilled("Img", "src", orLeaveOut: "the Img", into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -17891,11 +17891,11 @@ public struct Input: Phrasing, WalkedNode {
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Input", into: &found)
     alt?.check(into: &found)
     form?.check(into: &found)
-    formaction?.check(into: &found)
+    formaction?.checkFilled("Input", "formaction", orLeaveOut: "formaction:", meaning: " to send the form to its own action:", into: &found)
     list?.check(into: &found)
     name?.check(into: &found)
     popovertarget?.check(into: &found)
-    src?.check(into: &found)
+    src?.checkFilled("Input", "src", orLeaveOut: "src:", into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -20862,7 +20862,7 @@ public struct Link: Metadata, WalkedNode {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Link", into: &found)
-    href?.check(into: &found)
+    href?.checkFilled("Link", "href", orLeaveOut: "the Link", into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -28494,7 +28494,7 @@ public struct Script: Metadata, Phrasing, WalkedNode {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Script", into: &found)
-    src.check(into: &found)
+    src.checkFilled("Script", "src", orLeaveOut: "the Script", into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -31141,7 +31141,7 @@ public struct MediaSource: Node, WalkedNode {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "MediaSource", into: &found)
-    src.check(into: &found)
+    src.checkFilled("MediaSource", "src", orLeaveOut: "the MediaSource", into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -36766,7 +36766,7 @@ public struct Track: Node, WalkedNode {
     var found = Refusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Track", into: &found)
     label?.check(into: &found)
-    src.check(into: &found)
+    src.checkFilled("Track", "src", orLeaveOut: "the Track", into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -38080,7 +38080,7 @@ public struct Video: Phrasing, WalkedNode {
     let site = CallSite(fileID: fileID, line: line)
     var found = Refusals(site)
     let untyped = checkUntyped(attributes, dataset: dataset, element: "Video", into: &found)
-    poster?.check(into: &found)
+    poster?.checkFilled("Video", "poster", orLeaveOut: "poster:", into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)
@@ -38090,7 +38090,7 @@ public struct Video: Phrasing, WalkedNode {
     aria?.check(into: &found)
     hx?.check(into: &found)
     hx?.checkSwapOOB(id: id, element: "Video", into: &found)
-    resource.check(into: &found)
+    resource.check("Video", orLeaveOut: "the Video", into: &found)
     checkWords(fallback, into: &found)
     let levels = max(resource.levels, nestedLevels(tracks), nestedLevels(fallback)) + 1
     let isTooDeep = levels > nestingLimit

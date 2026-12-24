@@ -89,7 +89,8 @@ A `URLValue` of the scheme `javascript:`, which a browser runs as script, is ref
 written as `false`. Every other scheme is the site's to judge: a page that links to an address from
 its data lets pass the schemes it means (`https:`, `http:`, `mailto:`) before it makes the `URLValue`, and there writes
 something else for the rest, such as the address as text. A `Script`'s `src:` runs whatever address it is given, so it is
-never one from data.
+never one from data. A blank address (`""`, `" "`) is a link to the page itself, and `url.isBlank` tells it; where HTML
+takes none, as in the `src:` of an `Img` or a form's `action:`, it is refused, with what to leave out.
 
 Text that names something is `Words` (an `aria-label`, a `title`, an image's alt text, the page's title, a kit's
 label), never empty: `ARIA(label: "")` is refused at its line. Text made at run time becomes Words by `Words(text)`,

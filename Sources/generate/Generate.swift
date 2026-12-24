@@ -111,7 +111,7 @@ func generate(_ inputs: Inputs) throws -> Generation {
       source: attributeNamesSource(
         rows: emitter.typedAttributesRows + svg.typedAttributesRows,
         htmlGlobals: emitter.htmlGlobals, svgGlobals: svg.svgGlobals,
-        urls: spec.attributeRows.filter { [.url, .urls].contains($0.kind) }.map(\.name)),
+        urls: spec.attributeRows.filter { [.url, .filledURL, .urls].contains($0.kind) }.map(\.name)),
       report: "wrote \(attributeNamesPath)"),
   ]
   return Generation(files: files, notes: notes(spec))

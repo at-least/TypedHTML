@@ -46,7 +46,8 @@ private func values(_ blank: Words, _ slug: String, _ number: Double) -> [any Fl
     P(children: [
       Img(alt: .text(blank), src: "javascript:x", fileID: place, line: 15),
       Input(name: "", id: "\(slug)", hidden: true, fileID: place, line: 16),
-      Button(command: .custom(slug), children: ["Save"], fileID: place, line: 17),
+      Button(
+        command: .custom(slug), formaction: "", children: ["Save"], fileID: place, line: 17),
       Raw(reason: blank, html: "<x-badge></x-badge>", fileID: place, line: 18),
     ]),
     SVG(
@@ -173,6 +174,7 @@ private func structures() -> [any Flow] {
           Th(scope: .colgroup, children: [], fileID: place, line: 87),
         ])
       ])),
+    Form(action: " ", children: [], fileID: place, line: 94),
     (0..<130).reduce(Div(children: [])) { inner, _ in
       Div(children: [inner], fileID: place, line: 88)
     },
@@ -298,6 +300,7 @@ private let wanted = [
   #"16 | body > p:nth-of-type(1) > input#a b | FormName "": a form control's name is not empty and not isindex; write the name its form submits, such as "email""#,
   #"16 | body > p:nth-of-type(1) > input#a b | ID "a b": an id is one token, not empty and without whitespace; write it as one word such as "email-field""#,
   #"17 | body > p:nth-of-type(1) > button | ButtonCommand.custom("a b"): a custom command begins with "--", as in "--save-draft", and holds no whitespace"#,
+  #"17 | body > p:nth-of-type(1) > button | Button formaction "": it is blank, where HTML takes no blank URL: give its address, or leave formaction: out to send the form to its own action:"#,
   #"18 | body > p:nth-of-type(1) > Raw | Words "" are empty or whitespace: words name something, so write them, or leave out the parameter or child they stand in"#,
   #"20 | body > svg | ID "a b": an id is one token, not empty and without whitespace; write it as one word such as "email-field""#,
   "20 | body > svg | SVG width nan: give a finite number",
@@ -372,6 +375,7 @@ private let wanted = [
   #"89 | body > p:nth-of-type(4) > video > track:nth-of-type(1) | <track> of kind subtitles without srclang | give it attributes: [Attribute(name: "srclang", value: "en")]"#,
   "86 | body > table > tr > th:nth-of-type(1) | <th scope=rowgroup> outside a row group | put its row in a Tbody, Thead or Tfoot, or give it scope: .row",
   "87 | body > table > tr > th:nth-of-type(2) | <th scope=colgroup> outside a column group | give the table a Colgroup over its column, or give it scope: .col",
+  #"94 | body > form | Form action " ": it is blank, where HTML takes no blank URL: give its address, or leave action: out to send the form to the page itself"#,
   "88 | body > div:nth-of-type(5) > div > div | nested deeper than 128 elements: build the deep levels as a list of siblings; what children: holds is left out",
   #"7 | body > h2 | Card title: Words "" are empty or whitespace: words name something, so write them, or leave out the parameter or child they stand in"#,
   ##"61 | body > p:nth-of-type(2) > a:nth-of-type(1) | href "#nowhere" names an id no element has | give the element it means the id it names, percent-decoded, or link elsewhere"##,

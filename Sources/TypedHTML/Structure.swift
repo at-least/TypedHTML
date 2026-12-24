@@ -117,8 +117,12 @@ public enum MediaResource: Sendable {
   case src(URLValue)
   case sources([MediaSource])
 
-  func check(into found: inout Refusals) {
-    if case .src(let src) = self { src.check(into: &found) }
+  func check(
+    _ element: StaticString, orLeaveOut part: StaticString, into found: inout Refusals
+  ) {
+    if case .src(let src) = self {
+      src.checkFilled(element, "src", orLeaveOut: part, into: &found)
+    }
   }
 
   func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {

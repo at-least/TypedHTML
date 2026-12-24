@@ -566,7 +566,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     - No `ARIA.joined(with:)`: no part takes the page's `ARIA` beside ARIA it wires itself; one that would takes the
       properties it does not wire as parameters of its own, so a conflict does not compile.
     - `Class.name` is public: ciderui's Swift kit cannot refuse a site's class in its own namespace (`cui-`) without
-      reading it. `URLValue` stays unreadable: a URL is compared with `==`, which is all the kit does with one.
+      reading it. `URLValue` stays unreadable: a URL is compared with `==`, and `isBlank` says whether it leads anywhere
+      (67), which is all a kit does with one.
     - `ID.extended(by:)` is the page's id followed by the kit's suffix (`email` and `"-error"` give `email-error`),
       refused at the caller's line (32, 53) when either part is not an id's one token. Its need: ciderui's Swift parts
       build their lines' ids from the page's, so they take the page's `ID`, the one value its `Label(for:)` and
@@ -1480,6 +1481,19 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `attributes:` refuses it under `data-hx-replace-url`, whose own refusal would lead to `dataset:`. An attribute has one
     refusal: under a name that is refused, the value is not judged, as it is where the fix leads. `Raw`
     is the site's own markup (10). A literal is refused by `typedhtml-lint` (40) with the same words.
+
+    **A blank URL** is `isBlank`: every byte is 0x20 or below. url.html's basic URL parser takes each C0 control and space
+    off both ends, so `""` and `" "` are one link, to the page itself, which `==` tells apart; a kit that shows a card with
+    no link where a row has no address asks it. It is legal in a link (`A`, `Area`), a `Base` and a `cite:`, and htmx sends a
+    request to the page's own address, so each takes one. Where indices.html's table says "Valid non-empty URL potentially
+    surrounded by spaces" it is an error of the page, and the element's init refuses it, by the generator (`filledURL`;
+    `MediaResource.src` for the `src` that `Audio` and `Video` write by hand (20)): the `src` of a picture, a script, a
+    frame, an embed, a track, a source and an image button, a `poster`, a `Link`'s `href`, and `action` and `formaction`.
+    It is written as given (53): a browser gives up all but the last two, which it sends to the page itself. The fix says
+    what to leave out, the parameter, or the element that needs its address, and what that means: with no `action:` a form is
+    sent to the page itself, and with no `formaction:` to its own `action:`, so a button that is to send its form
+    to the page itself gives the page's address. SVG's `Use` is not judged, as no pinned table lists its `href`; nor is a
+    literal by `typedhtml-lint`, which reads a parameter's type and not the table.
 
     **Asking before the page is built**: a page that wants to show something else for such an address judges the text
     before it makes the `URLValue`, letting pass the schemes it means, which is more than this refusal does; whether

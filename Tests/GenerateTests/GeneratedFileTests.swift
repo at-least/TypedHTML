@@ -396,7 +396,7 @@ func anSVGTableTheEmitterWouldWriteWrongStopsIt(element: SVGElement, want: Strin
   ("Boolean attribute", ValueKind.boolean),
   ("ID*", .id),
   ("Unordered set of unique space-separated tokens consisting of IDs*", .ids),
-  ("Valid non-empty URL potentially surrounded by spaces", .url),
+  ("Valid non-empty URL potentially surrounded by spaces", .filledURL),
   ("Set of space-separated tokens consisting of valid non-empty URLs", .urls),
   ("Valid non-negative integer greater than zero", .integer),
   (
