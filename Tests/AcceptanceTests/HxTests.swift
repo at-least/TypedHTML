@@ -1368,7 +1368,8 @@ func preserveBesideAnIDThatIsANameInCSSIsWritten(id: String) {
 
 @Test func aRawTriggerThatHtmxReadsToItsEndIsWritten() {
   let texts: [StaticString] = [
-    "click[ctrlKey]", "intersect threshold:0.5 root:(main .list)", "every 2s [keys[0]]",
+    "click[ctrlKey]", "click[ ctrlKey ]", "intersect threshold:0.5 root:(main .list)",
+    "every 2s [keys[0]]",
     "click[x/2>1/3] once, keyup from:closest (form main) delay:1s",
     "click from:nextElementSibling", "click from:next .row", "input changed", "every 1s, click",
     "click from:next  once", "click from:next (once b)", "click from:closest tr:not(.a) once",
@@ -1400,6 +1401,8 @@ func preserveBesideAnIDThatIsANameInCSSIsWritten(id: String) {
   let selector =
     "close it, or name a selector's elements by a class, or by an attribute selector with its value in quotes, such as [id=\"a/b\"]"
   let filter = "htmx reads a filter to the \"]\" that closes its \"[\", and none does: close it"
+  let blank =
+    " is empty or whitespace: write the condition, such as [this.value!==''], or leave the brackets out"
   let event =
     "htmx reads an event's name first in each trigger: write one before a \"[\", and a comma only between two triggers"
   let next = "write one after it, or the sibling as from:nextElementSibling"
@@ -1429,6 +1432,12 @@ func preserveBesideAnIDThatIsANameInCSSIsWritten(id: String) {
   let texts: [(StaticString, String)] = [
     ("click[event.clientX/2>1]", openString),
     ("click from:a/b", selector), ("click target:'a", selector), ("click[a", filter),
+    ("click[ ]", "\"click[ ]\": the filter after click" + blank),
+    ("every 1s [\t]", "the filter after every" + blank),
+    ("click[\u{3000}\u{FEFF}] once", "the filter after click" + blank),
+    ("click[\u{200B}]", "the filter after click" + blank),
+    ("click[]", "the filter after click" + blank),
+    ("click[a], keyup[ ] from:a/b", "the filter after keyup" + blank),
     ("click]b [", "htmx has no modifier [" + dropped),
     ("click from:(form main", "to the next \")\" or \"}\", and none follows: close it"),
     ("click from:next", next), ("click from:previous", previous), ("click,", event),

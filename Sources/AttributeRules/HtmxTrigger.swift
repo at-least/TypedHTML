@@ -16,7 +16,7 @@ package func hxTriggerFilterRefusal(_ text: String) -> RefusalText? {
   }
   if isBlank(text) {
     return refusal(
-      "it is empty or whitespace: write the condition, such as \"this.value!==''\", or leave filter: out"
+      "it \(blankFilterRule), such as \"this.value!==''\", or leave filter: out"
     )
   }
   let (tokens, endsItsStrings) = htmxTokens(text)
@@ -80,6 +80,11 @@ private let openString: Wording =
 
 private let modifierFix: Wording =
   "once, changed, consume, delay:, throttle:, from:, target:, queue:, root: or threshold:, or a comma before another trigger"
+
+/// `HxTrigger(_:filter:)`'s and `raw`'s. By `isBlank` for both: of what that takes, JavaScript makes a syntax error, and of
+/// the four fillers of Hangul, letters to it (U+115F, U+1160, U+3164, U+FFA0), a name that a page has nothing under. All
+/// that JavaScript takes for whitespace is among it. Of nothing at all htmx makes `true`, a filter that lets each event by.
+private let blankFilterRule: Wording = "is empty or whitespace: write the condition"
 
 /// The "]" of a regular expression's brackets, after a "/" in them, closes the filter.
 private let filterEndFix: Wording = "write \(slashInBrackets)"
@@ -260,9 +265,15 @@ private struct TriggerReader: ~Copyable {
         previous = isBareNumber(interval) ? .bareNumber(of: event) : .other
         skipSpace()
       }
-      if tokens.first == "[" { place = .filter }
-      guard skipFilter() else {
-        return "htmx reads a filter to the \"]\" that closes its \"[\", and none does: close it"
+      if tokens.first == "[" {
+        place = .filter
+        guard let filter = takeFilter() else {
+          return "htmx reads a filter to the \"]\" that closes its \"[\", and none does: close it"
+        }
+        if isBlank(filter) {
+          return
+            "the filter after \(code: event) \(blankFilterRule), such as [this.value!==''], or leave the brackets out"
+        }
       }
       skipSpace()
       if event == "every", let word = tokens.first, word != "," {
@@ -286,16 +297,17 @@ private struct TriggerReader: ~Copyable {
       "htmx reads a selector that begins with \"(\" or \"{\" to the next \")\" or \"}\", and none follows: close it"
   }
 
-  /// `maybeGenerateConditional`: false where its "[" has no end.
-  private mutating func skipFilter() -> Bool {
-    guard tokens.first == "[" else { return true }
+  /// `maybeGenerateConditional`, at a "[": what stands between it and the "]" that closes it, nil where none does.
+  private mutating func takeFilter() -> String? {
+    var filter = ""
     var depth = 0
     while let token = tokens.popFirst() {
-      if token == "[" { depth += 1 }
       if token == "]" { depth -= 1 }
-      if depth == 0 { return true }
+      if depth == 0 && token == "]" { return filter }
+      if depth > 0 { filter += token }
+      if token == "[" { depth += 1 }
     }
-    return false
+    return nil
   }
 
   /// What is misread of the modifier `word` begins, or nil: htmx reports a word it has no modifier for, and drops the token

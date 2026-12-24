@@ -1012,6 +1012,7 @@ func aDatasetItemHtmxReadsIsRefused(expression: String, want: String) {
       "Hx(trigger: [HxTrigger(.click), .raw(\"click from:next\")])",
       hxTriggerRawRefusal("click from:next")
     ),
+    ("HxTrigger.raw(\"click[ ]\")", hxTriggerRawRefusal("click[ ]")),
     ("HxTrigger.raw(\"every 36000m\")", hxTriggerRawRefusal("every 36000m")),
     ("HxTrigger.raw(\"input delay:0.4ms\")", hxTriggerRawRefusal("input delay:0.4ms")),
     ("HxTrigger(.input, filter: #\"a\\b]c\"#)", hxTriggerFilterRefusal("a\\b]c")),
