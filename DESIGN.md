@@ -1722,16 +1722,18 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
       it stood into the target, which is right only where it stands inside what the reply swaps in;
     - a swap out of band that deletes it, `.byID(.delete)`: htmx deletes the page's element. A swap of what the element
       holds, as `.byID(.beforeend)`, reads no `hx-preserve` of the element's own, and one by a selector puts the page's
-      element at another place, which hx-preserve.html describes; both are taken, but for `.bySelector` of the element's
-      own id.
+      element at another place, which hx-preserve.html describes; both are taken. A `.bySelector` of either style is
+      refused where its selector is "#" and the element's id alone. `div#log`, `[id=log]` or a list that holds `#log`
+      finds the same element and loses it, and passes: it is not read, as no selector's meaning is.
 
     A refused one is not written (53): the element is then the reply's, as in any swap. An id that stands twice is
     refused by `check()` whatever its elements do (33). Not judged, as it hangs on what one reply or one page does not
     show: a page without the element, where the reply's own is put in, as at the first load; a reply without it, or with
-    it but not marked, by which the page's goes; a swap of the style `none`, or as text, which loses it; a swap that
-    replaces the kept element itself (`outerHTML` at its id), or something inside it, which loses both as `.replace`
-    does; and one marked element in another, where the inner goes once the page holds both, as the outer keeps all that
-    it holds, but is kept while the page has no outer yet.
+    it but not marked, by which the page's goes; a swap of the style `none` or `delete`, which loses it; one of
+    `textContent`, which never reads `hx-preserve`, so that the element goes where it stands in the target, and only
+    there; a swap that replaces the kept element itself (`outerHTML` at its id), or something inside it, which loses
+    both as `.replace` does; and one marked element in another, of which, where the browser has `moveBefore`, the outer
+    comes back empty and the inner is lost, and both are kept where it has not.
 70. **A control's `autocomplete:` is an `Autocomplete`, which can write the standard's whole grammar and no more.** It was
     a `String`, so `"emial"` compiled, passed `check()` and filled nothing. It is `.on`, `.off` or `.field(…)`, whose
     `section:`, `address:`, `contact:` and `webauthn:` are written in the order that form-control-infrastructure.html's
