@@ -95,6 +95,10 @@ private func pathKind(_ path: String) -> LintConfig.PathKind {
     "--exclude Site=generated\n",
     "/p/typedhtml-lint.txt:1: error: --exclude Site is a folder; name each file"
   ),
+  (
+    "--exclude Site/Big.swift=a measurement\n\n--exclude ./Site//Big.swift=generated\n",
+    "/p/typedhtml-lint.txt:3: error: --exclude ./Site//Big.swift: line 1 leaves that file out too, and one reason would be lost; delete one of the two"
+  ),
 ])
 func aConfigLineIsRefusedAtItsPlace(text: String, refusal: String) {
   let error = #expect(throws: LintUsageError.self) {

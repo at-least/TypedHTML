@@ -568,6 +568,10 @@ func theRefusalOfATargetWithoutThePluginSaysWhosePackageItCouldNotRead(manifest:
     "/p/typedhtml-lint.txt:2: error: --unlinted Gone: the manifest declares no .target, .executableTarget or .testTarget named Gone, which alone are checked; delete this line"
   ),
   (
+    "--unlinted Tool: writes no page\n--unlinted Kit: reads files\n--unlinted Tool: writes text\n",
+    "/p/typedhtml-lint.txt:3: error: --unlinted Tool: line 1 names Tool too, and one reason would be lost; delete one of the two"
+  ),
+  (
     "--unlinted Bin: prebuilt\n",
     "/p/typedhtml-lint.txt:1: error: --unlinted Bin: the manifest declares no .target, .executableTarget or .testTarget named Bin, which alone are checked; delete this line"
   ),

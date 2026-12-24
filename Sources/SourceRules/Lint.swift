@@ -180,6 +180,7 @@ package struct LintConfig: Equatable, Sendable {
   ) throws(LintUsageError) {
     let folder = file.lastIndex(of: "/").map { String(file[...$0]) } ?? ""
     var excluded: [String: String] = [:]
+    var excludingLines: [String: Int] = [:]
     var unlinted: [String: Unlinted] = [:]
     var classes: [String: ClassSource] = [:]
     for line in configLines(text) {
@@ -195,6 +196,12 @@ package struct LintConfig: Equatable, Sendable {
       }
       if line.option == "--unlinted" {
         let (name, reason) = try unlintedLine(value, place: place, targets: targets)
+        if let first = unlinted[name] {
+          throw .configLine(
+            place: place,
+            "--unlinted \(name): line \(first.line) names \(name) too, and one reason would be lost; delete one of the two"
+          )
+        }
         unlinted[name] = Unlinted(reason: reason, line: line.number)
         continue
       }
@@ -224,6 +231,12 @@ package struct LintConfig: Equatable, Sendable {
       let path = folder + written
       switch try pathKind(path) {
       case .file:
+        if let first = excludingLines.updateValue(line.number, forKey: standardized(path)) {
+          throw .configLine(
+            place: place,
+            "--exclude \(written): line \(first) leaves that file out too, and one reason would be lost; delete one of the two"
+          )
+        }
         excluded[standardized(path)] = String(value[value.index(after: equals)...])
       case .folder:
         throw .configLine(place: place, "--exclude \(written) is a folder; name each file")

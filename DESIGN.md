@@ -707,7 +707,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `Sources` name one file). A file and not the manifest, as a build tool plugin takes no arguments from its use site;
     and not a command-line option too, so a file left out is said in one place. The plugin declares it an input when it
     is there (an input that is not fails the build), so an edit runs the command again. A line naming no file or a
-    folder is refused at that line, as written; an excluded file the run does not scan is left to the run that does, as
+    folder is refused at that line, as written, and so is the second of two for one file (or, 47, one target); an excluded file the run does not scan is left to the run that does, as
     the plugin runs once a target. What the run cannot read is refused by its path, and never taken for what is not
     there: a file or a folder the system keeps from it, a source or a manifest that is not UTF-8, and a path under which
     no Swift file is, whose run would pass with nothing judged. On a failure SwiftPM also prints the command line it ran, the sandbox profile
