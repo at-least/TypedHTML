@@ -358,12 +358,26 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     they hold 128, so no tree is taller than the cap but by the level or few that fields add (a `Details` over a
     `Summary` at the cap, a `Table` over a cell), a tree of elements from data of any depth included.
 
-    **A part that holds nodes already built is not counted through.** It is a site's own type, whose nodes an init cannot
-    see, so it is one level to the element that takes it, and a chain of such parts, each in the next, is as tall as the
-    site builds it. The render and the check stop at the cap; freeing the chain recurses, and ends the process where
-    the stack ends. A chain of parts that each hold the next in an array, freed on Linux x86-64, release and debug alike:
-    861 and not 892 on a thread of 128 KB, 3,520 and not 3,675 on 512 KB, 57,882 and not 59,444 on 8 MB (2026-12-24). A
-    site that nests a part once for each item of its data bounds the depth itself, as README.md says.
+    **A part that holds nodes already built is not counted through.** It is a site's own type, whose nodes an init
+    cannot see, so it is one level to the element that takes it, and a chain of such parts, each in the next, is as tall
+    as the site builds it. The render and the check stop at the cap; freeing the chain recurses, and ends the process
+    where the stack ends. The parts freed, on Linux x86-64 under glibc (2026-12-24), debug and then release: with an
+    element between each two, as a loop of `Div(children: [Card(children: [node])])` has it, 276 and 339 on a thread of
+    128 KB, 1,152 and 1,404 on 512 KB; with none, `Card(children: [node])`, 864 and 876, 3,584 and 3,600. A function
+    that calls itself for each level dies of its own frames first in debug (at 107 and 171 levels on 128 KB); in release
+    it builds 824 with an element between, more than are freed. So a site makes no such chain: a part that nests by data
+    keeps its row and makes the next level in its `content`, as README.md shows, and the cap bounds it
+    (`aLongChainOfRowsIsCutAndFreedOnMuslsThreadStack`); a part that stores nodes is for a slot.
+
+    Weighed and not taken: a public type in which a part keeps its nodes, which counts their levels as it is made and
+    is cut at the cap as an element's children are, with a protocol by which an element asks a part for it. It bounded
+    both chains in a prototype. But it holds only where every part that stores nodes uses it, a second way to write a
+    slot that a lint would have to hold in every kit; it makes building an element around a part take two to three times
+    as long; and it does not reach what else recurses with such a chain, the frames of the function that builds it and
+    the freeing of the site's own nested rows, which takes as much stack as a chain of parts with no element between.
+    Nor were these: a list of releases outside the node, for an element's children or in such a type, needs state of
+    each thread's own, kept outside every value, and nodes taken out of a class while it is freed, both of which
+    decision 35 refuses, and an element's alone does not reach a chain with no element between.
 
     **So the render and the check stop at 128 levels**, an element and a part each a level (`nestingLimit`). Real
     pages are far below: ciderui's 74 example fragments nest at most 8 deep (console-table/selected, footer/directory),

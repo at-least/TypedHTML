@@ -14,6 +14,15 @@ import TypedHTML
   #expect(block == example)
 }
 
+@Test func readmesPartThatNestsByDataIsReadmeRepliesSwift() throws {
+  let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    .deletingLastPathComponent().path
+  let readme = try String(contentsOfFile: root + "/README.md", encoding: .utf8)
+  let replies = try String(
+    contentsOfFile: root + "/Tests/AcceptanceTests/ReadmeReplies.swift", encoding: .utf8)
+  #expect(readme.contains("```swift\n\(replies)```\n"))
+}
+
 @Test func readmesExampleWritesThePageItShows() {
   #expect(
     html

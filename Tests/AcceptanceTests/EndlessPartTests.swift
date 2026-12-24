@@ -108,11 +108,11 @@ private struct Answers: FlowPart {
 /// The replies of a site's rows, by the row they answer: 1 and 2 answer each other, two rows a level.
 private let answering = [1: [2, 2], 2: [1, 1]]
 
-private struct ReplyRow: FlowPart {
+private struct Answer: FlowPart {
   let row: Int
 
   var content: [any Flow] {
-    [Div(children: (answering[row] ?? []).map { ReplyRow(row: $0) })]
+    [Div(children: (answering[row] ?? []).map { Answer(row: $0) })]
   }
 }
 
@@ -125,15 +125,15 @@ private struct Foot: FlowPart {
 
 @Test(.timeLimit(.minutes(1))) func whatStandsAfterAnEndlessPartIsWrittenAndChecked() throws {
   let got = try walked {
-    Body(children: [ReplyRow(row: 1), P(children: ["after"]), Foot()])
+    Body(children: [Answer(row: 1), P(children: ["after"]), Foot()])
   }
   #expect(got.html.hasPrefix("<body><div><div>"))
   #expect(
     got.html.hasSuffix(#"</div><p>after</p><footer id="foot"><a href="/"></a></footer></body>"#),
     "the page ends in \(got.html.suffix(80))")
-  #expect(got.refusals == [pastTheCap("ReplyRow")])
+  #expect(got.refusals == [pastTheCap("Answer")])
   #expect(got.found.count == 2, "check() found \(got.found)")
-  #expect(got.found.first?.contains("ReplyRow contains itself") == true, "\(got.found)")
+  #expect(got.found.first?.contains("Answer contains itself") == true, "\(got.found)")
   #expect(got.found.last?.contains(": body > footer#foot > a: ") == true, "\(got.found)")
 }
 

@@ -304,3 +304,23 @@ private struct Shell: FlowPart {
       ": Shell contains itself; give its content a case that holds no Shell") == true,
     "check() found \(found)")
 }
+
+/// README.md's part that nests by data: each row answers the one before it, a chain far longer than the stack could free
+/// were it one of built nodes. Decision 31's cap cuts it.
+@Test(.timeLimit(.minutes(1))) func aLongChainOfRowsIsCutAndFreedOnMuslsThreadStack() throws {
+  let (rendered, found) = try onThread(stackSize: muslThreadStack) {
+    let rows = (0..<100_000).map { ReplyRow(id: $0, text: "\($0)") }
+    let answers = Dictionary(uniqueKeysWithValues: rows.dropFirst().map { ($0.id - 1, [$0]) })
+    let page = Main(children: [
+      ReplyThread(reply: rows[0], answers: answers), P(children: ["after"]),
+    ])
+    return (page.render(), page.check().map(\.withValue))
+  }
+  // main, then a part and an article for each row: the 64th article is level 129.
+  #expect(
+    rendered.html == "<main>" + (0..<64).map { "<article><p>\($0)</p>" }.joined()
+      + String(repeating: "</article>", count: 64) + "<p>after</p></main>")
+  #expect(rendered.refusals.count == 1, "the render refused \(rendered.refusals)")
+  #expect(found.count == 1, "check() found \(found)")
+  #expect(found.first?.contains("ReplyThread contains itself") == true, "check() found \(found)")
+}
