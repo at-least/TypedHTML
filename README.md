@@ -118,7 +118,9 @@ init refused: words that are empty, an id that is not one token, a `javascript:`
 refuses.
 
 Text is written with its `&`, `<` and `>` escaped, and an attribute's value with those and `"`, so neither can end a tag
-or an element, a `noscript` included, whose content a browser reads as raw text.
+or an element, a `noscript` included, whose content a browser reads as raw text. A newline that begins the text of a
+`Textarea` or a `Pre` is written twice, as a browser drops the first: a stored text would lose one at each save of its
+form, and a listing its first blank line.
 
 A mistake never stops the server: `render()` writes the page as well as it can, each value as it was given and
 escaped, leaving out only what could break the markup or run what was refused (an attribute `attributes:` refuses, a
@@ -134,9 +136,45 @@ for refusal in page.refusals { log.error("\(refusal)") }
 respond(page.html)
 ```
 
-One thing the site bounds itself: the 128 levels are not counted through a part that holds nodes already built. A site
-that nests such a part once for each item of its data (a chain of replies) stops at a depth of its own, as freeing some
-800 of them, one in the other, ends the process on a thread of 128 KB, and some 3,500 on one of 512 KB.
+A part that nests by a page's data, a reply and the replies to it, keeps its row and makes the next level in its
+`content`:
+
+```swift
+import TypedHTML
+
+struct ReplyRow: Sendable {
+  let id: Int
+  let text: String
+}
+
+struct ReplyThread: FlowPart {
+  let reply: ReplyRow
+  /// The rows that answer each, by its id.
+  let answers: [Int: [ReplyRow]]
+
+  var content: [any Flow] {
+    [
+      Article(children: [
+        P(children: [reply.text]),
+        (answers[reply.id] ?? []).map { ReplyThread(reply: $0, answers: answers) },
+      ])
+    ]
+  }
+}
+```
+
+The next level is made as the render reaches it, so no chain of built nodes stands in memory, and the 128 levels bound
+how deep it is written, whatever the rows hold: a thread nested past them, one whose rows answer each other too, is cut
+there and refused, and the later answers of that thread are left out with it. The levels do not bound how much is
+written: a row that answers several rows is written under each, and forty levels of two rows that share their answers
+are some 2^40 parts, which no render ends. So the site gives each row one parent, as a column of its table does, or
+writes each row once.
+
+A part that stores nodes (`let children: [any Flow]`) is for a slot: what a card or a page's layout is given to hold. The
+128 levels are not counted through it, so a site that nests such a part once for each item of its data, by a loop or by a
+function that calls itself, bounds the depth itself. Freeing the chain goes as deep as it does and ends the process where
+the thread's stack ends: on one of 128 KB past 276 to 339 such parts with an element between each two (a debug and a
+release build), and past some 860 with none.
 
 A page's test renders it from rows of blank and odd text, as data can hold, and expects `check()` to return `[]`.
 

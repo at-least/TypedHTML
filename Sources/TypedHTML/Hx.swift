@@ -288,6 +288,14 @@ public enum HxRequest: Sendable {
 public struct CSSSelector: Hashable, Sendable, ExpressibleByStringInterpolation {
   let value: String
 
+  public static func == (left: CSSSelector, right: CSSSelector) -> Bool {
+    ByteText(left.value) == ByteText(right.value)
+  }
+
+  public func hash(into hasher: inout Hasher) {
+    hasher.combine(ByteText(value))
+  }
+
   @_disfavoredOverload
   public init(stringLiteral value: String) {
     self.value = value

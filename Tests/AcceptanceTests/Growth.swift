@@ -8,8 +8,8 @@ import Foundation
 struct Growth: CustomStringConvertible {
   static let factor = 32
   /// Between a time that grows as the length does, 32 times, and one that grows as its square, 1,024 times. The thread
-  /// may walk one length on a slow kind of core and the other on a fast one, so the bound stands more than four times
-  /// from what each was measured to take: 23 to 33 times, and 707 to 862 with a square put back.
+  /// may walk one length on a slow kind of core and the other on a fast one, up to four times slower, so the bound
+  /// stands more than four times from both.
   static let linearBound = 160.0
   static let samples = 3
 

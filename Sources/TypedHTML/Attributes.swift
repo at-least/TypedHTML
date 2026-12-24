@@ -88,14 +88,14 @@ func checkUntyped(
   _ attributes: [Attribute], dataset: [DataAttribute], element: StaticString,
   into found: inout Refusals
 ) -> (attributes: [Attribute], dataset: [DataAttribute]) {
-  var names: Set<String> = []
+  var names: Set<ByteText> = []
   var kept: [Attribute] = []
   for attribute in attributes {
     let name = attribute.name.description
     var refusals = Refusals(found.site)
     if let refused = attribute.refused { refusals.add([refused]) }
     refusals.require(
-      names.insert(name).inserted,
+      names.insert(ByteText(name)).inserted,
       "\(element)'s attributes give \(code: name) twice: give it once")
     if let refusal = attributeRefusal(
       name, value: attribute.value, element: element.description)
@@ -105,13 +105,13 @@ func checkUntyped(
     if refusals.list.isEmpty { kept.append(attribute) }
     found.add(refusals.list)
   }
-  var dataNames: Set<String> = []
+  var dataNames: Set<ByteText> = []
   var keptData: [DataAttribute] = []
   for attribute in dataset {
     let name = attribute.name.description
     var refusals = Refusals(found.site)
     refusals.require(
-      dataNames.insert(name).inserted,
+      dataNames.insert(ByteText(name)).inserted,
       "\(element)'s dataset gives data-\(code: name) twice: give it once")
     if let refusal = datasetRefusal(name, value: attribute.value, element: element.description) {
       refusals.refuse(refusal)

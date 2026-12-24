@@ -392,9 +392,15 @@ struct Emitter {
     if let beforeTag = structure?.beforeTag {
       render += "    writer.markup(\(swiftLiteral(beforeTag)))\n"
     }
-    render += "    writer.startTag(\"\(element.name)\")\n"
+    let isVoid = voidElements.contains(element.name)
+    render +=
+      isVoid
+      ? "    writer.markup(\"<\(element.name)\")\n" : "    writer.startTag(\"\(element.name)\")\n"
     render += "    renderAttributes(into: &writer)\n"
     render += "    writer.markup(\">\")\n"
+    if newlineDroppingElements.contains(element.name) {
+      render += "    writer.keepFirstNewline()\n"
+    }
     if let firstContent = structure?.firstContent {
       render += "    writer.markup(\(swiftLiteral(firstContent)))\n"
     }
@@ -408,7 +414,7 @@ struct Emitter {
     case .fields(let fields):
       render += fieldWrites(fields)
     }
-    if !voidElements.contains(element.name) {
+    if !isVoid {
       render += "    writer.endTag(\"\(element.name)\")\n"
     }
     var walk = "    var attributes = ElementAttributes()\n"

@@ -772,7 +772,7 @@ public struct Path: SVGContent, WalkedNode {
     }
 
     func render(into writer: inout HTMLWriter) {
-      writer.startTag("path")
+      writer.markup("<path")
       renderAttributes(into: &writer)
       writer.markup("/>")
     }
@@ -934,7 +934,7 @@ public struct Circle: SVGContent, WalkedNode {
     }
 
     func render(into writer: inout HTMLWriter) {
-      writer.startTag("circle")
+      writer.markup("<circle")
       renderAttributes(into: &writer)
       writer.markup("/>")
     }
@@ -1105,7 +1105,7 @@ public struct Ellipse: SVGContent, WalkedNode {
     }
 
     func render(into writer: inout HTMLWriter) {
-      writer.startTag("ellipse")
+      writer.markup("<ellipse")
       renderAttributes(into: &writer)
       writer.markup("/>")
     }
@@ -1294,7 +1294,7 @@ public struct Rect: SVGContent, WalkedNode {
     }
 
     func render(into writer: inout HTMLWriter) {
-      writer.startTag("rect")
+      writer.markup("<rect")
       renderAttributes(into: &writer)
       writer.markup("/>")
     }
@@ -1534,7 +1534,7 @@ public struct Line: SVGContent, WalkedNode {
     }
 
     func render(into writer: inout HTMLWriter) {
-      writer.startTag("line")
+      writer.markup("<line")
       renderAttributes(into: &writer)
       writer.markup("/>")
     }
@@ -1677,7 +1677,7 @@ public struct Polyline: SVGContent, WalkedNode {
     }
 
     func render(into writer: inout HTMLWriter) {
-      writer.startTag("polyline")
+      writer.markup("<polyline")
       renderAttributes(into: &writer)
       writer.markup("/>")
     }
@@ -1820,7 +1820,7 @@ public struct Polygon: SVGContent, WalkedNode {
     }
 
     func render(into writer: inout HTMLWriter) {
-      writer.startTag("polygon")
+      writer.markup("<polygon")
       renderAttributes(into: &writer)
       writer.markup("/>")
     }
@@ -2022,7 +2022,7 @@ public struct Use: SVGContent, WalkedNode {
     }
 
     func render(into writer: inout HTMLWriter) {
-      writer.startTag("use")
+      writer.markup("<use")
       renderAttributes(into: &writer)
       writer.markup("/>")
     }

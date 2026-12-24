@@ -13,11 +13,11 @@ public struct ID: Hashable, Sendable, ExpressibleByStringInterpolation {
   }
 
   public static func == (left: ID, right: ID) -> Bool {
-    left.value == right.value
+    ByteText(left.value) == ByteText(right.value)
   }
 
   public func hash(into hasher: inout Hasher) {
-    hasher.combine(value)
+    hasher.combine(ByteText(value))
   }
 
   @_disfavoredOverload
@@ -92,11 +92,11 @@ public struct Class: Hashable, Sendable, ExpressibleByStringLiteral {
   }
 
   public static func == (left: Class, right: Class) -> Bool {
-    left.name == right.name
+    ByteText(left.name) == ByteText(right.name)
   }
 
   public func hash(into hasher: inout Hasher) {
-    hasher.combine(name)
+    hasher.combine(ByteText(name))
   }
 
   @_disfavoredOverload
@@ -154,11 +154,11 @@ public struct LanguageTag: Hashable, Sendable, ExpressibleByStringInterpolation 
   }
 
   public static func == (left: LanguageTag, right: LanguageTag) -> Bool {
-    left.value == right.value
+    ByteText(left.value) == ByteText(right.value)
   }
 
   public func hash(into hasher: inout Hasher) {
-    hasher.combine(value)
+    hasher.combine(ByteText(value))
   }
 
   @_disfavoredOverload
@@ -226,11 +226,11 @@ public struct Words: Phrasing, Hashable, ExpressibleByStringInterpolation {
   }
 
   public static func == (left: Words, right: Words) -> Bool {
-    left.text == right.text && left.holdsBlankWords == right.holdsBlankWords
+    ByteText(left.text) == ByteText(right.text) && left.holdsBlankWords == right.holdsBlankWords
   }
 
   public func hash(into hasher: inout Hasher) {
-    hasher.combine(text)
+    hasher.combine(ByteText(text))
     hasher.combine(holdsBlankWords)
   }
 
@@ -371,11 +371,11 @@ public struct FormName: Hashable, Sendable, ExpressibleByStringInterpolation {
   }
 
   public static func == (left: FormName, right: FormName) -> Bool {
-    left.value == right.value
+    ByteText(left.value) == ByteText(right.value)
   }
 
   public func hash(into hasher: inout Hasher) {
-    hasher.combine(value)
+    hasher.combine(ByteText(value))
   }
 
   @_disfavoredOverload
@@ -479,18 +479,17 @@ public struct URLValue: Hashable, Sendable, ExpressibleByStringLiteral {
   /// For a `Base`, whose `about:invalid` each relative address of its page would be resolved against (decision 67).
   var unlessRefused: URLValue? { isRefused ? nil : self }
 
-  /// The text it was made from, by its bytes: two refused texts are two URLs still.
-  private var given: String.UTF8View {
-    (origin?.refused ?? value).utf8
+  /// The text it was made from: two refused texts are two URLs still.
+  private var given: ByteText {
+    ByteText(origin?.refused ?? value)
   }
 
   public static func == (left: URLValue, right: URLValue) -> Bool {
-    left.given.elementsEqual(right.given)
+    left.given == right.given
   }
 
   public func hash(into hasher: inout Hasher) {
-    hasher.combine(given.count)
-    for byte in given { hasher.combine(byte) }
+    hasher.combine(given)
   }
 
   /// Decision 48: this value, refused where an element takes it under `name` (a kit's part and parameter, as

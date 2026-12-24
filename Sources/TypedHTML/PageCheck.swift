@@ -33,6 +33,17 @@ public struct Refusal: Equatable, Sendable, CustomStringConvertible {
     ruleWithValue = text.withValue
   }
 
+  public static func == (left: Refusal, right: Refusal) -> Bool {
+    left.line == right.line && left.texts == right.texts
+  }
+
+  /// Every text it holds: `ruleWithValue` tells how the value stands in the rule, which has it apart.
+  private var texts: [ByteText?] {
+    [fileID, path, pathWithoutIDs, rule, ruleWithValue, fix, value].map { text in
+      text.map { ByteText($0) }
+    }
+  }
+
   /// `fileID:line: path: rule: fix`, which holds no value a page's data gave (decision 61): what a server logs.
   public var description: String {
     text(pathWithoutIDs, rule)
@@ -136,10 +147,10 @@ struct PageWalker: ~Copyable {
     [(name: String, attributes: CheckedAttributes, site: CallSite, refused: [Refused])] = []
   private var openChildren: [[CheckedElement]] = []
   private var openContent: [(hasText: Bool, isOpaque: Bool)] = []
-  private var openParts: [(part: any Node, elements: Int)] = []
+  private var openParts = OpenParts()
   private var stack: [Step] = []
   private var deferredFrom = 0
-  /// The first level past the cap. The walk enters no part's content past it, as the render writes none: a part that
+  /// The first level past the cap. The walk enters the parts the render writes, by one rule (`OpenParts`): a part that
   /// contains itself has no end. A built element past it ends, and is walked (decision 53).
   private(set) var nestingRefusal: Refusal?
   /// A kit's refusals that stand in no element.
@@ -170,7 +181,7 @@ struct PageWalker: ~Copyable {
       case .enter(let name, let attributes, let site, let refused):
         enter(name, attributes, at: site, refused: refused)
       case .exit: exit()
-      case .partEnd: openParts.removeLast()
+      case .partEnd: openParts.leave()
       case .text(let value): text(value)
       case .raw(let markup, let site, let refused): raw(markup, at: site, refused: refused)
       case .refuse(let refused): refuse(refused)
@@ -203,12 +214,8 @@ struct PageWalker: ~Copyable {
 
   private mutating func enterPart(_ part: any Node, content: [any Node]) {
     guard !content.isEmpty else { return }
-    openParts.append((part, open.count))
-    guard open.count + openParts.count <= nestingLimit else {
-      checkNesting()
-      openParts.removeLast()
-      return
-    }
+    let type = type(of: part)
+    guard openParts.enter(type, elements: open.count) else { return checkNesting(at: type) }
     visitAll(content)
     stack.append(.partEnd)
   }
@@ -242,20 +249,23 @@ struct PageWalker: ~Copyable {
     checkNesting()
   }
 
-  private mutating func checkNesting() {
-    guard nestingRefusal == nil, open.count + openParts.count > nestingLimit else { return }
+  /// `part`: the one just refused, which stands on no path.
+  private mutating func checkNesting(at part: Any.Type? = nil) {
+    let level = open.count + openParts.path.count + (part == nil ? 0 : 1)
+    guard nestingRefusal == nil, level > nestingLimit else { return }
+    let path = openParts.path + (part.map { [(type: $0, elements: open.count)] } ?? [])
     var levels: [String] = []
-    var parts = openParts[...]
+    var parts = path[...]
     for (index, element) in open.enumerated() {
       while let part = parts.first, part.elements == index {
-        levels.append(String(describing: type(of: part.part)))
+        levels.append(String(describing: part.type))
         parts = parts.dropFirst()
       }
       levels.append("\(element.name) (\(element.site))")
     }
-    levels += parts.map { String(describing: type(of: $0.part)) }
+    levels += parts.map { String(describing: $0.type) }
     var repeated: [String] = []
-    let partNames = openParts.map { String(describing: type(of: $0.part)) }
+    let partNames = path.map { String(describing: $0.type) }
     for name in partNames
     where !repeated.contains(name) && partNames.count(where: { $0 == name }) > 1 {
       repeated.append(name)
@@ -267,12 +277,12 @@ struct PageWalker: ~Copyable {
       default:
         "\(repeated.joined(separator: " and ")) contain each other; give one's content a case that holds none of them"
       }
-    let path = (levels.prefix(3) + ["…"] + levels.suffix(4)).joined(separator: " > ")
+    let shown = (levels.prefix(3) + ["…"] + levels.suffix(4)).joined(separator: " > ")
     // A part records no line (it is a site's own type): with no element open, the refusal names the part.
     let site = open.last?.site
     nestingRefusal = Refusal(
-      fileID: site?.fileID.description ?? partNames.last ?? "", line: site?.line ?? 0, path: path,
-      pathWithoutIDs: path, text: RefusalText(nestedPastTheCap), fix: fix)
+      fileID: site?.fileID.description ?? partNames.last ?? "", line: site?.line ?? 0, path: shown,
+      pathWithoutIDs: shown, text: RefusalText(nestedPastTheCap), fix: fix)
   }
 
   mutating func exit() {
@@ -347,29 +357,16 @@ final class CheckedElement {
     self.raw = raw
   }
 
-  var ids: [String] {
+  var ids: [ByteText] {
     (raw?.ids ?? []) + (self["id"].map { [$0] } ?? [])
   }
 
-  subscript(attribute: String) -> String? {
-    attributes.values[attribute]
+  subscript(attribute: String) -> ByteText? {
+    attributes.values[attribute].map { ByteText($0) }
   }
 
   func has(_ attribute: String) -> Bool {
     attributes.values[attribute] != nil
-  }
-
-  /// Not a template's contents: they are a fragment of their own.
-  var descendants: [CheckedElement] {
-    var found: [CheckedElement] = []
-    var pending = Array(children.reversed())
-    while let element = pending.popLast() {
-      found.append(element)
-      if element.name != "template" {
-        pending += element.children.reversed()
-      }
-    }
-    return found
   }
 }
 
@@ -431,65 +428,41 @@ private func checkFragments(_ roots: [CheckedElement], isDocument: Bool) -> [Ref
   return refusals
 }
 
-private struct Entry {
+struct Entry {
   let element: CheckedElement
   let depth: Int
-  let siblings: [CheckedElement]
+  /// Its number among its siblings of the same name, from 1, or nil where it is the one.
+  let place: Int?
 }
 
-/// The labels of a fragment that name their control by its id, and where one may stand that the walk cannot read.
-struct PageLabels {
-  /// forms.html, the label element: its for "must be the ID of a labelable element", which it labels.
-  private let byID: [String: [(label: CheckedElement, isRendered: Bool)]]
-  /// The `for` of each label a `Raw` writes, which is taken to have words.
-  let idsLabelledByRaw: Set<String>
-  /// A `Raw` leaves a label open, so a typed control after it may stand in that label.
-  let mayStandAround: Bool
-  /// A node type of a site's own may write a label for any id.
-  let mayNameAnyID: Bool
-
-  fileprivate init(_ entries: [Entry]) {
-    var byID: [String: [(label: CheckedElement, isRendered: Bool)]] = [:]
-    var path: [CheckedElement] = []
-    for entry in entries {
-      path.removeLast(path.count - entry.depth)
-      path.append(entry.element)
-      if entry.element.name == "label", let id = entry.element["for"] {
-        byID[id, default: []].append((entry.element, isRenderedAtLoad(path.reversed())))
-      }
+/// Each name is counted once for all the siblings, so a long list takes a step for each.
+private func entries(_ siblings: [CheckedElement], depth: Int) -> [Entry] {
+  let counts = Dictionary(siblings.map { ($0.name, 1) }, uniquingKeysWith: +)
+  var places: [String: Int] = [:]
+  return siblings.map { element in
+    guard let count = counts[element.name], count > 1 else {
+      return Entry(element: element, depth: depth, place: nil)
     }
-    self.byID = byID
-    let raws = entries.compactMap(\.element.raw)
-    idsLabelledByRaw = Set(raws.flatMap(\.labelledIDs))
-    mayStandAround = raws.contains(where: \.leavesALabelOpen)
-    mayNameAnyID = entries.contains {
-      $0.element.name != "template" && $0.element.content.isOpaque
-    }
-  }
-
-  func ofID(_ id: String?) -> [(label: CheckedElement, isRendered: Bool)] {
-    id.flatMap { byID[$0] } ?? []
+    let place = places[element.name, default: 0] + 1
+    places[element.name] = place
+    return Entry(element: element, depth: depth, place: place)
   }
 }
 
 private func checkFragment(
   _ roots: [CheckedElement], isDocument: Bool, isTemplate: Bool
 ) -> (refusals: [Refusal], templates: [CheckedElement]) {
-  var entries: [Entry] = []
-  var pending = roots.reversed().map { Entry(element: $0, depth: 0, siblings: roots) }
+  var fragment: [Entry] = []
+  var pending = Array(entries(roots, depth: 0).reversed())
   while let entry = pending.popLast() {
-    entries.append(entry)
-    let element = entry.element
-    if element.name != "template" {
-      let children = element.children
-      pending += children.reversed().map {
-        Entry(element: $0, depth: entry.depth + 1, siblings: children)
-      }
+    fragment.append(entry)
+    if entry.element.name != "template" {
+      pending += entries(entry.element.children, depth: entry.depth + 1).reversed()
     }
   }
   let idCounts = Dictionary(
-    entries.flatMap(\.element.ids).map { ($0, 1) }, uniquingKeysWith: +)
-  var page = PageState(labels: PageLabels(entries), judgesNames: !isTemplate)
+    fragment.flatMap(\.element.ids).map { ($0, 1) }, uniquingKeysWith: +)
+  var page = PageState(labels: PageLabels(fragment), judgesNames: !isTemplate)
   let ids = Set(idCounts.keys)
   var refusals: [Refusal] = []
   var referenceRefusals: [Refusal] = []
@@ -498,7 +471,7 @@ private func checkFragment(
   var ruledAncestors: [CheckedElement] = []
   var ruledDepths: [Int] = []
   var segments: [PathSegment] = []
-  for entry in entries {
+  for entry in fragment {
     ancestors.removeLast(ancestors.count - entry.depth)
     while let depth = ruledDepths.last, depth >= entry.depth {
       ruledDepths.removeLast()
@@ -508,7 +481,7 @@ private func checkFragment(
     segments.append(
       isDocument && entry.depth == 0
         ? PathSegment(withID: "html", withoutID: "html")
-        : pathSegment(entry.element, siblings: entry.siblings, idCounts: idCounts))
+        : pathSegment(entry, idCounts: idCounts))
     do {
       // A document's path starts at head or body: every path would start with html.
       let visit = Visit(
@@ -583,7 +556,8 @@ struct Visit {
 struct PageState: ~Copyable {
   let labels: PageLabels
   let judgesNames: Bool
-  var ids: Set<String> = []
+  var ids: Set<ByteText> = []
+  var columnGroups = ColumnGroups()
   var visibleMains = 0
   var bases = 0
 }
@@ -594,20 +568,13 @@ struct PathSegment {
   let withoutID: String
 }
 
-private func pathSegment(
-  _ element: CheckedElement, siblings: [CheckedElement], idCounts: [String: Int]
-) -> PathSegment {
-  let same = siblings.filter { $0.name == element.name }
-  let placed =
-    same.count > 1
-    ? same.firstIndex(where: { $0 === element }).map { index in
-      element.name + ":nth-of-type(\(index + 1))"
-    } : nil
-  let withoutID = placed ?? element.name
+private func pathSegment(_ entry: Entry, idCounts: [ByteText: Int]) -> PathSegment {
+  let element = entry.element
+  let withoutID = element.name + (entry.place.map { ":nth-of-type(\($0))" } ?? "")
   guard let id = element["id"], idCounts[id] == 1 else {
     return PathSegment(withID: withoutID, withoutID: withoutID)
   }
-  return PathSegment(withID: element.name + "#" + id, withoutID: withoutID)
+  return PathSegment(withID: element.name + "#" + id.text, withoutID: withoutID)
 }
 
 let nestingFix = "a page nests tens of elements: build the deep levels as a list of siblings"

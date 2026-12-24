@@ -105,41 +105,341 @@ private func nested(_ depth: Int) -> any Flow {
   #expect(refusals == 1)
 }
 
-/// How deep the elements of `html`, which holds no void element, nest.
+/// How deep the elements of `html` nest, whose void elements are `meta` alone.
 private func depth(_ html: String) -> Int {
+  elements(in: html).deepest
+}
+
+/// The most elements of `html` open at one place, and those open at its end.
+private func elements(in html: String) -> (deepest: Int, open: Int) {
   var open = 0
   var deepest = 0
-  for tag in html.split(separator: "<").dropFirst(html.hasPrefix("<") ? 0 : 1) {
+  for tag in html.split(separator: "<").dropFirst(html.hasPrefix("<") ? 0 : 1)
+  where !tag.hasPrefix("!") && !tag.hasPrefix("meta") {
     open += tag.hasPrefix("/") ? -1 : 1
     deepest = max(deepest, open)
   }
-  return deepest
+  return (deepest, open)
 }
 
-/// An element of fields nested by each field that holds others: `Div`'s children are the plain case.
-/// `cut` is the field left out past the cap: nested through its annotation, a ruby's `Rt` is the one cut here.
-private let nestings:
-  [(name: String, cut: String, nest: @Sendable (any Phrasing) -> any Phrasing)] = [
-    ("video fallback", "fallback:", { Video(resource: .src("/v"), fallback: [$0]) }),
-    ("audio fallback", "fallback:", { Audio(resource: .src("/a"), fallback: [$0]) }),
-    ("ruby base", "base:", { Ruby(base: [$0], annotation: Rt()) }),
-    ("ruby annotation", "children:", { Ruby(base: [], annotation: Rt(children: [$0])) }),
-  ]
+/// A tree of one element nested by one field, which an init has to count.
+private struct Nesting: Sendable {
+  /// The field as the element's `Storage` declares it, which `eachFieldThatHoldsNodesIsNestedThroughOrFlat` compares.
+  let field: String
+  /// Which of the field's forms, where it has more than one.
+  let form: String
+  /// The field left out past the cap: nested through a field that is kept, as a ruby's annotation, one further in.
+  let cut: String
+  /// How deep the deepest of its trees is written. 128 where a level of the nest ends there; 129 where the element at
+  /// 129 has no children to leave out but a field that is kept; less where the whole nest is left out at 129.
+  let deepest: Int
+  let tree: @Sendable (_ count: Int) -> any Node
+  /// One level of the nest around a part, as that part's own content.
+  let around: @Sendable (NestedPart) -> any Flow
 
-/// Decision 53: whichever field holds the deep tree, it is refused, and what is kept is the cap and the one level a
-/// field that is kept adds, at most. The refusal names the field left out.
-@Test(.timeLimit(.minutes(1)), arguments: nestings.map(\.name))
-func aTreeNestedThroughAnyFieldIsBounded(name: String) throws {
-  let (_, cut, nest) = try #require(nestings.first { $0.name == name })
-  let (rendered, refusals) = try onThread(stackSize: muslThreadStack) {
-    var tree: any Phrasing = "leaf"
-    for _ in 0..<200 { tree = nest(tree) }
-    let rendered = tree.render()
-    return (rendered.html, rendered.refusals.map(\.rule))
+  init(
+    _ field: String, _ form: String = "", cut: String = "children:", deepest: Int,
+    nest: @escaping @Sendable (any Flow) -> any Flow
+  ) {
+    self.init(
+      field, form, cut: cut, deepest: deepest,
+      tree: { count in (0..<count).reduce("leaf") { tree, _ in nest(tree) } },
+      around: { nest($0) })
   }
-  #expect(depth(rendered) <= 129)
-  #expect(!refusals.isEmpty)
-  #expect(refusals.allSatisfy { $0.hasSuffix("; what \(cut) holds is left out") }, "\(refusals)")
+
+  init(
+    _ field: String, cut: String = "children:", deepest: Int,
+    phrasing nest: @escaping @Sendable (any Phrasing) -> any Phrasing
+  ) {
+    self.init(
+      field, "", cut: cut, deepest: deepest,
+      tree: { count in (0..<count).reduce("leaf") { tree, _ in nest(tree) } },
+      around: { nest($0) })
+  }
+
+  init(
+    _ field: String, deepest: Int,
+    svg nest: @escaping @Sendable (any SVGContent) -> any SVGContent
+  ) {
+    self.init(
+      field, "", cut: "children:", deepest: deepest,
+      tree: { count in (0..<count).reduce(G()) { tree, _ in nest(tree) } },
+      around: { SVG(children: [nest($0)]) })
+  }
+
+  private init(
+    _ field: String, _ form: String, cut: String, deepest: Int,
+    tree: @escaping @Sendable (_ count: Int) -> any Node,
+    around: @escaping @Sendable (NestedPart) -> any Flow
+  ) {
+    self.field = field
+    self.form = form
+    self.cut = cut
+    self.deepest = deepest
+    self.tree = tree
+    self.around = around
+  }
+}
+
+/// A part that holds the next of `count` through the field of one nesting, and the last of them a text. Phrasing and an
+/// SVG's content as well, so that it stands in each field.
+private struct NestedPart: FlowPart, Phrasing, SVGContent {
+  let count: Int
+  let around: @Sendable (NestedPart) -> any Flow
+
+  var content: [any Flow] {
+    [count == 0 ? "leaf" : around(NestedPart(count: count - 1, around: around))]
+  }
+}
+
+/// A table with each of its other fields given, which stand before and after the one that nests.
+private func wholeTable(
+  caption: Caption = Caption(children: []), head: Thead = Thead(rows: []),
+  rows: TableRows = .rows([]), foot: Tfoot = Tfoot(rows: [])
+) -> Table {
+  Table(caption: caption, head: head, rows: rows, foot: foot)
+}
+
+/// The fields of any content, and those a tree of replies nests by: a list, a description list, a table.
+private let nestings: [Nesting] = [
+  Nesting("children: [any Flow]", deepest: 128) { Div(children: [$0]) },
+  Nesting("children: [any Phrasing]", deepest: 128, phrasing: { Span(children: [$0]) }),
+  Nesting("children: [any PhrasingOrHeading]", deepest: 129) {
+    Details(summary: Summary(children: [Template(children: [$0])]))
+  },
+  Nesting("children: [any Node]", deepest: 128) { Template(children: [$0]) },
+  Nesting("children: [any SVGContent]", deepest: 128, svg: { G(children: [$0]) }),
+  Nesting("items: [Li]", deepest: 128) { Ul(items: [Li(children: [$0])]) },
+  Nesting("groups: DlGroups", ".bare, a detail", deepest: 128) {
+    Dl(groups: .bare([DlGroup(term: Dt(children: []), detail: Dd(children: [$0]))]))
+  },
+  Nesting("groups: DlGroups", ".bare, a term", deepest: 128) {
+    Dl(groups: .bare([DlGroup(term: Dt(children: [$0]), detail: Dd(children: []))]))
+  },
+  Nesting("group: DlGroup", "in .divs", deepest: 129) {
+    Dl(
+      groups: .divs([
+        DlDiv(group: DlGroup(term: Dt(children: []), detail: Dd(children: [$0])))
+      ]))
+  },
+  Nesting("rows: TableRows", ".rows", deepest: 129) {
+    wholeTable(rows: .rows([Tr(cells: [Td(children: [$0])])]))
+  },
+  Nesting("rows: [Tr]", "in .bodies", deepest: 128) {
+    wholeTable(rows: .bodies([Tbody(rows: [Tr(cells: [Td(children: [$0])])])]))
+  },
+  Nesting("cells: [any TableCell]", "a Th", deepest: 129) {
+    wholeTable(rows: .rows([Tr(cells: [Th(children: [$0])])]))
+  },
+]
+
+/// The fields of one element.
+private let nestingsByOneElement: [Nesting] = [
+  Nesting("head: Thead?", deepest: 128) {
+    wholeTable(head: Thead(rows: [Tr(cells: [Td(children: [$0])])]))
+  },
+  Nesting("foot: Tfoot?", deepest: 128) {
+    wholeTable(foot: Tfoot(rows: [Tr(cells: [Td(children: [$0])])]))
+  },
+  Nesting("caption: Caption?", deepest: 128) {
+    wholeTable(caption: Caption(children: [$0]))
+  },
+  Nesting("caption: FigureCaption?", ".first", deepest: 128) {
+    Figure(caption: .first(Figcaption(children: [$0])))
+  },
+  Nesting("caption: FigureCaption?", ".last", deepest: 128) {
+    Figure(caption: .last(Figcaption(children: [$0])))
+  },
+  Nesting("summary: Summary", deepest: 129) {
+    Details(summary: Summary(children: [Template(children: [$0])]))
+  },
+  Nesting("legend: Legend?", deepest: 129) {
+    Fieldset(legend: Legend(children: [Template(children: [$0])]))
+  },
+  Nesting(
+    "fallback: [any Phrasing]", cut: "fallback:", deepest: 128,
+    phrasing: {
+      Video(resource: .src("/v"), fallback: [$0])
+    }),
+  Nesting(
+    "base: [any Phrasing]", cut: "base:", deepest: 128,
+    phrasing: {
+      Ruby(base: [$0], annotation: Rt())
+    }),
+  Nesting(
+    "annotation: Rt", deepest: 128,
+    phrasing: {
+      Ruby(base: [], annotation: Rt(children: [$0]))
+    }),
+]
+
+/// The fields of a heading's group and of a whole page, which a template takes anywhere.
+private let nestingsInATemplate: [Nesting] = [
+  Nesting("before: [P]", deepest: 129) {
+    Hgroup(before: [P(children: [Template(children: [$0])])], heading: H2(children: []))
+  },
+  Nesting("heading: any Heading", deepest: 129) {
+    Hgroup(heading: H2(children: [Template(children: [$0])]))
+  },
+  Nesting("after: [P]", deepest: 129) {
+    Hgroup(heading: H2(children: []), after: [P(children: [Template(children: [$0])])])
+  },
+  Nesting("body: Body", deepest: 127) {
+    Template(children: [
+      Document(lang: "en", head: Head(title: "x"), body: Body(children: [$0]))
+    ])
+  },
+  Nesting("head: Head", deepest: 128) {
+    Template(children: [
+      Document(
+        lang: "en", head: Head(title: "x", children: [Template(children: [$0])]), body: Body())
+    ])
+  },
+  Nesting("children: [any Metadata]", deepest: 126) {
+    Template(children: [Head(title: "x", children: [Template(children: [$0])])])
+  },
+]
+
+private let everyNesting = nestings + nestingsByOneElement + nestingsInATemplate
+
+/// The fields whose elements hold no other: a void element's, an option's or an `Rp`'s text, and an optgroup's options.
+private let flatFields: Set<String> = [
+  "cols: [Col]", "colgroups: [Colgroup]", "img: Img", "options: [Option]",
+  "options: [any SelectOption]", "parentheses: RubyParentheses?", "resource: MediaResource",
+  "sources: [ImageSource]", "tracks: [Track]",
+]
+
+/// Decision 53: whichever field holds the deep tree, its levels are counted, so it is cut and refused, and what is kept
+/// is the cap and the one level or few that a field that is kept adds. The refusal names the field left out. The trees
+/// go so little past the cap that one not cut is still freed on the thread, and fails here.
+@Test(.timeLimit(.minutes(1)), arguments: everyNesting.indices)
+func aTreeNestedThroughAnyFieldIsBounded(index: Int) throws {
+  let nesting = everyNesting[index]
+  let (deepest, refusals) = try onThread(stackSize: muslThreadStack) {
+    let levels = depth(nesting.tree(2).render().html) - depth(nesting.tree(1).render().html)
+    let trees = (1...(160 / levels)).map { nesting.tree($0).render() }
+    return (trees.map { depth($0.html) }.max(), trees.last?.refusals.map(\.rule) ?? [])
+  }
+  #expect(deepest == nesting.deepest, "\(nesting.field) \(nesting.form)")
+  #expect(!refusals.isEmpty, "\(nesting.field) \(nesting.form)")
+  #expect(
+    refusals.allSatisfy { $0.hasSuffix("; what \(nesting.cut) holds is left out") },
+    "\(nesting.field) \(nesting.form): \(refusals)")
+}
+
+/// The nesting refusals of the render and of `check()`, and whether the page's innermost text is written.
+private struct Cut: Equatable, Sendable {
+  let rendered: Int
+  let checked: Int
+  let isWhole: Bool
+
+  init(_ page: any Node) {
+    func nesting(_ refusals: [Refusal]) -> Int {
+      refusals.count { $0.rule.hasPrefix("nested deeper than 128 elements and parts") }
+    }
+    let written = page.render()
+    rendered = nesting(written.refusals)
+    checked = nesting(page.check())
+    isWhole = written.html.contains("leaf")
+  }
+
+  private init(_ refusals: Int, isWhole: Bool) {
+    rendered = refusals
+    checked = refusals
+    self.isWhole = isWhole
+  }
+
+  static let none = Cut(0, isWhole: true)
+  static let innermost = Cut(1, isWhole: false)
+}
+
+/// Decision 53: the render and the check count the same elements open around a part, those whose start tag is written
+/// and whose end tag is not, whatever the element around it writes after the field it stands in. The innermost part
+/// stands at the cap, where neither refuses it, and with one element more around the tree, where both do.
+@Test(.timeLimit(.minutes(1)), arguments: everyNesting.indices)
+func thePartsThroughAnyFieldAreCutByTheRenderAndTheCheckAtOneDepth(index: Int) throws {
+  let nesting = everyNesting[index]
+  let (atTheCap, pastIt) = try onThread(stackSize: 524_288) {
+    let one = NestedPart(count: 1, around: nesting.around).render().html
+    let levels = elements(in: one.components(separatedBy: "leaf")[0]).open + 1
+    let count = 127 / levels
+    func page(elementsAround: Int) -> any Node {
+      (0..<elementsAround).reduce(NestedPart(count: count, around: nesting.around) as any Flow) {
+        tree, _ in Div(children: [tree])
+      }
+    }
+    let elementsAround = 127 - count * levels
+    return (
+      Cut(page(elementsAround: elementsAround)), Cut(page(elementsAround: elementsAround + 1))
+    )
+  }
+  #expect(atTheCap == .none, "\(nesting.field) \(nesting.form)")
+  #expect(pastIt == .innermost, "\(nesting.field) \(nesting.form)")
+}
+
+/// A node of a site's own that writes two nodes of the library's by itself, one after the other.
+private struct Pair: Flow {
+  let first: any Flow
+  let second: any Flow
+
+  func render(into writer: inout HTMLWriter) {
+    first.render(into: &writer)
+    second.render(into: &writer)
+  }
+}
+
+/// What the second writes is not open around the first, an element or a part.
+@Test func whatASitesNodeWritesAfterANodeIsNotCountedAroundIt() {
+  let leaf = Shell(inner: "leaf")
+  for (first, second) in [
+    (Div(children: [leaf]), Div(children: ["after"])), (Shell(inner: leaf), Shell(inner: "after")),
+  ] as [(any Flow, any Flow)] {
+    var tree: any Flow = Pair(first: first, second: second)
+    for _ in 0..<126 { tree = Div(children: [tree]) }
+    let rendered = tree.render()
+    #expect(rendered.refusals == [])
+    #expect(rendered.html.contains("leaf"))
+    #expect(rendered.html.contains("after"))
+    let deeper = Div(children: [tree]).render()
+    #expect(deeper.refusals.count == 1)
+    #expect(!deeper.html.contains("leaf"))
+    #expect(deeper.html.contains("after"))
+  }
+}
+
+/// Each field a generated element walks nodes of, as its `Storage` declares it.
+private func fieldsThatHoldNodes(in source: String) throws -> Set<String> {
+  var fields: Set<String> = []
+  for storage in source.components(separatedBy: "\n  final class Storage: Sendable {\n").dropFirst()
+  {
+    let lines = storage.components(separatedBy: "\n  }\n")[0].components(separatedBy: "\n")
+    let walk = lines.drop { !$0.hasPrefix("    func walk(") }
+    for line in walk {
+      let name = line.firstMatch(
+        of:
+          /(?:visitAll|visit)\((\w+)\)|for child in (\w+) |^ +(\w+)\??\.walk(?:Before|After)?\(&walker\)/
+      )
+      guard let found = name.flatMap({ $0.output.1 ?? $0.output.2 ?? $0.output.3 }),
+        found != "child"
+      else { continue }
+      let declaration = lines.first { $0.hasPrefix("    let \(found): ") }
+      fields.insert(String(try #require(declaration, "\(found) is no field").dropFirst(8)))
+    }
+  }
+  return fields
+}
+
+/// A field the generator comes to write is nested through above, or named as one that holds no tree.
+@Test func eachFieldThatHoldsNodesIsNestedThroughOrFlat() throws {
+  let library =
+    URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+    .deletingLastPathComponent().deletingLastPathComponent().path + "/Sources/TypedHTML/"
+  let fields = try ["Elements.generated.swift", "SVG.generated.swift"].map {
+    try fieldsThatHoldNodes(in: String(contentsOfFile: library + $0, encoding: .utf8))
+  }.reduce(into: Set()) { $0.formUnion($1) }
+  let nested = Set(everyNesting.map(\.field))
+  #expect(nested.isDisjoint(with: flatFields))
+  #expect(fields.sorted() == nested.union(flatFields).sorted())
 }
 
 /// The field left out is not always the one that nests: a ruby's annotation is kept, as it cannot be left out.
@@ -151,15 +451,6 @@ func aTreeNestedThroughAnyFieldIsBounded(name: String) throws {
   #expect(!rendered.html.contains("base"))
   #expect(rendered.refusals.count == 1)
   #expect(rendered.refusals.first?.rule.hasSuffix("; what base: holds is left out") == true)
-}
-
-@Test(.timeLimit(.minutes(1))) func aTreeNestedThroughCaptionsIsBounded() throws {
-  let rendered = try onThread(stackSize: muslThreadStack) {
-    var tree: any Flow = Div(children: ["leaf"])
-    for _ in 0..<200 { tree = Figure(caption: .first(Figcaption(children: [tree]))) }
-    return tree.render().html
-  }
-  #expect(depth(rendered) <= 129)
 }
 
 /// A summary or a legend at the cap is kept, and its levels are counted, so the elements around it are cut.
@@ -303,4 +594,24 @@ private struct Shell: FlowPart {
     found.first?.hasSuffix(
       ": Shell contains itself; give its content a case that holds no Shell") == true,
     "check() found \(found)")
+}
+
+/// README.md's part that nests by data: each row answers the one before it, a chain far longer than the stack could free
+/// were it one of built nodes. Decision 31's cap cuts it.
+@Test(.timeLimit(.minutes(1))) func aLongChainOfRowsIsCutAndFreedOnMuslsThreadStack() throws {
+  let (rendered, found) = try onThread(stackSize: muslThreadStack) {
+    let rows = (0..<100_000).map { ReplyRow(id: $0, text: "\($0)") }
+    let answers = Dictionary(uniqueKeysWithValues: rows.dropFirst().map { ($0.id - 1, [$0]) })
+    let page = Main(children: [
+      ReplyThread(reply: rows[0], answers: answers), P(children: ["after"]),
+    ])
+    return (page.render(), page.check().map(\.withValue))
+  }
+  // main, then a part and an article for each row: the 64th article is level 129.
+  #expect(
+    rendered.html == "<main>" + (0..<64).map { "<article><p>\($0)</p>" }.joined()
+      + String(repeating: "</article>", count: 64) + "<p>after</p></main>")
+  #expect(rendered.refusals.count == 1, "the render refused \(rendered.refusals)")
+  #expect(found.count == 1, "check() found \(found)")
+  #expect(found.first?.contains("ReplyThread contains itself") == true, "check() found \(found)")
 }

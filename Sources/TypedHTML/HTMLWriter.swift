@@ -6,7 +6,13 @@ public struct HTMLWriter: ~Copyable, Sendable {
   private var bytes: [UInt8] = []
   private var stack: [Step] = []
   private var deferredFrom = 0
-  private var depth = 0
+  /// Where the content of the last `pre` or `textarea` starts, in `bytes`.
+  private var newlineDroppedAt: Int?
+  /// The elements whose start tag is in `bytes` and whose end tag is not: those around the node that is written next,
+  /// as `PageWalker` counts them (decision 53). A tag that waits on `stack` counts once it is written.
+  private var openElements = 0
+  private var openParts = OpenParts()
+  private var hasRefusedNesting = false
   private let root: any Node
   /// Decision 53: what the inits of the nodes it wrote refused, and a part past the cap.
   private(set) var refusals: [Refusal] = []
@@ -14,8 +20,11 @@ public struct HTMLWriter: ~Copyable, Sendable {
   enum Step {
     case node(any Node)
     case markup(StaticString)
+    case startTag(StaticString)
     case endTag(StaticString)
+    case part([any Node], of: Any.Type)
     case partEnd
+    case keepFirstNewline
     case text(String)
     case attributeValue(String)
     case raw(String)
@@ -42,10 +51,13 @@ public struct HTMLWriter: ~Copyable, Sendable {
         node.render(into: &self)
         stack.reverseSuffix(from: deferredFrom)
       case .markup(let value): markup(value)
-      case .endTag(let name):
-        depth -= 1
-        writeEndTag(name)
-      case .partEnd: depth -= 1
+      case .startTag(let name): startTag(name)
+      case .endTag(let name): endTag(name)
+      case .part(let content, let type):
+        part(content, of: type)
+        stack.reverseSuffix(from: deferredFrom)
+      case .partEnd: openParts.leave()
+      case .keepFirstNewline: keepFirstNewline()
       case .text(let value): text(value)
       case .attributeValue(let value): attributeValue(value)
       case .raw(let value): raw(value)
@@ -61,12 +73,15 @@ public struct HTMLWriter: ~Copyable, Sendable {
     refusals += refused.map(Refusal.init)
   }
 
-  /// Decision 53: past the cap a part writes nothing, which ends a part that contains itself.
+  /// Decision 53: a part that `OpenParts` does not enter writes nothing, which ends a part that contains itself.
   mutating func part(_ content: [any Node], of part: Any.Type) {
     guard !content.isEmpty else { return }
-    guard depth < nestingLimit else {
+    // One that a site's own node renders after another node stands beside it, not in it.
+    guard !isDeferring else { return stack.append(.part(content, of: part)) }
+    guard openParts.enter(part, elements: openElements) else {
       // The page check names the path; one refusal for a part that contains itself.
-      if !refusals.contains(where: { $0.rule.hasBytes(of: nestedPastTheCap.text) }) {
+      if !hasRefusedNesting {
+        hasRefusedNesting = true
         refusals.append(
           Refusal(
             fileID: String(describing: part), line: 0, path: "", pathWithoutIDs: "",
@@ -81,11 +96,26 @@ public struct HTMLWriter: ~Copyable, Sendable {
       child(node)
     }
     stack.append(.partEnd)
-    depth += 1
+  }
+
+  /// Called right after the start tag of an element whose first newline the parser drops, so a text that begins with
+  /// one keeps it (decision 12).
+  mutating func keepFirstNewline() {
+    guard !isDeferring else { return stack.append(.keepFirstNewline) }
+    newlineDroppedAt = bytes.count
+  }
+
+  /// The one the parser drops, before a text written where it drops one. The parser reads a carriage return as a newline.
+  private mutating func writeDroppedNewline(before value: String) {
+    guard newlineDroppedAt == bytes.count, let first = value.utf8.first,
+      first == UInt8(ascii: "\n") || first == UInt8(ascii: "\r")
+    else { return }
+    bytes.append(UInt8(ascii: "\n"))
   }
 
   mutating func text(_ value: String) {
     guard !isDeferring else { return stack.append(.text(value)) }
+    writeDroppedNewline(before: value)
     for byte in value.utf8 {
       switch byte {
       case UInt8(ascii: "&"): bytes.append(contentsOf: "&amp;".utf8)
@@ -121,25 +151,27 @@ public struct HTMLWriter: ~Copyable, Sendable {
   /// the element or a noscript around it (29).
   mutating func raw(_ value: String) {
     guard !isDeferring else { return stack.append(.raw(value)) }
+    writeDroppedNewline(before: value)
     bytes.append(contentsOf: value.utf8)
   }
 }
 
 extension HTMLWriter {
+  /// Of an element that `endTag` ends. A void element, or one of SVG's that is written with no content, is open around
+  /// nothing, and its start is `markup`.
   mutating func startTag(_ name: StaticString) {
+    guard !isDeferring else { return stack.append(.startTag(name)) }
+    openElements += 1
     markup("<")
     markup(name)
   }
 
-  /// An element is written whole: it was built, so it ends. Only a part's content, made as the render reaches it, can
-  /// go on without end (decision 53).
+  /// An element is written whole: it was built, so it ends. What is made as the render reaches it may have no end: a
+  /// part's content, which `part` ends (decision 53), and what a node type of a site's own renders, which nothing here
+  /// ends where it renders itself; `typedhtml-lint` refuses such a type (decision 40).
   mutating func endTag(_ name: StaticString) {
-    guard isDeferring else { return writeEndTag(name) }
-    stack.append(.endTag(name))
-    depth += 1
-  }
-
-  private mutating func writeEndTag(_ name: StaticString) {
+    guard !isDeferring else { return stack.append(.endTag(name)) }
+    openElements -= 1
     markup("</")
     markup(name)
     markup(">")

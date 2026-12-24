@@ -77,12 +77,20 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
 12. **Output is UTF-8 bytes** written by `HTMLWriter`, whose initializer and methods are internal: only TypedHTML's
     own types write, so nothing reaches the output unescaped but through `Raw` and the raw text of `InlineScript` and
     `Style`, refused when it would end its element or a `noscript` around it (decision 29). Text has `&`, `<` and `>`
-    escaped, and an attribute's value those and `"`, as parsing.html's "Escaping a string" has it (a U+00A0 is left as it
-    is, which the parser reads the same). Its quotes hold a value in its tag wherever the parser reads tags; it reads none
-    in a `noscript` where scripting is on ("in body"), whose content is raw text to the first `</noscript`, inside a quoted
-    value too. The parser gives `<` and `>` back, so they are escaped in every attribute, and the writer keeps no state of
-    where it stands. No other element built here has children read as raw text: a `textarea`'s and a `title`'s are escaped
-    text, which the parser gives back, and an `iframe` has none. Rendering cannot fail and throws nothing.
+    escaped, and an attribute's value those and `"`, as parsing.html's "Escaping a string" has it (a U+00A0 is left as
+    it is, which the parser reads the same). Its quotes hold a value in its tag wherever the parser reads tags; it reads
+    none in a `noscript` where scripting is on ("in body"), whose content is raw text to the first `</noscript`, inside
+    a quoted value too. The parser gives `<` and `>` back, so they are escaped in every attribute, and the writer need
+    not know whether it stands in a `noscript`. No other element built here has children read as raw text: a
+    `textarea`'s and a `title`'s are escaped text, which the parser gives back, and an `iframe` has none. Rendering
+    cannot fail and throws nothing.
+
+    The parser drops one newline that comes right after the start tag of a `textarea` or a `pre` (parsing.html, "in
+    body"), so a stored text lost one at each save of its form. Where the first text of either begins with `\n` or `\r`,
+    which the parser reads as a newline too, the writer writes one `\n` before it, as syntax.html requires; no other
+    page has a byte more. It marks where the element's content starts and decides as it writes a text there, which a
+    part or a `Raw` in the `pre` may hold; one behind a tag, as in `<pre><code>`, is not the token the parser drops. A
+    `Raw` that begins with a newline written as a reference (`&#10;`) still loses it. `FirstNewlineTests` holds it.
 13. **No Foundation, no environment.** The library uses the standard library alone, so its names never collide with a
     site's imports and it builds fast on Linux; decision 35's source rules refuse any `import` under
     `Sources/TypedHTML` but `internal import AttributeRules`, a target of this package and no product, itself with no
@@ -351,21 +359,36 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     they hold 128, so no tree is taller than the cap but by the level or few that fields add (a `Details` over a
     `Summary` at the cap, a `Table` over a cell), a tree of elements from data of any depth included.
 
-    **A part that holds nodes already built is not counted through.** It is a site's own type, whose nodes an init cannot
-    see, so it is one level to the element that takes it, and a chain of such parts, each in the next, is as tall as the
-    site builds it. The render and the check stop at the cap; freeing the chain recurses, and ends the process where
-    the stack ends. A chain of parts that each hold the next in an array, freed on Linux x86-64, release and debug alike:
-    861 and not 892 on a thread of 128 KB, 3,520 and not 3,675 on 512 KB, 57,882 and not 59,444 on 8 MB (2026-12-24). A
-    site that nests a part once for each item of its data bounds the depth itself, as README.md says.
+    **A part that holds nodes already built is not counted through.** It is a site's own type, whose nodes an init
+    cannot see, so it is one level to the element that takes it, and a chain of such parts, each in the next, is as tall
+    as the site builds it. The render and the check stop at the cap; freeing the chain recurses, and ends the process
+    where the stack ends. The parts freed, on Linux x86-64 under glibc (2026-12-24), debug and then release: with an
+    element between each two, as a loop of `Div(children: [Card(children: [node])])` has it, 276 and 339 on a thread of
+    128 KB, 1,152 and 1,404 on 512 KB; with none, `Card(children: [node])`, 864 and 876, 3,584 and 3,600. A function
+    that calls itself for each level dies of its own frames first in debug (at 107 and 171 levels on 128 KB); in release
+    it builds 824 with an element between, more than are freed. So a site makes no such chain: a part that nests by data
+    keeps its row and makes the next level in its `content`, as README.md shows, and the cap bounds it
+    (`aLongChainOfRowsIsCutAndFreedOnMuslsThreadStack`); a part that stores nodes is for a slot.
+
+    Weighed and not taken: a public type in which a part keeps its nodes, which counts their levels as it is made and
+    is cut at the cap as an element's children are, with a protocol by which an element asks a part for it. It bounded
+    both chains in a prototype. But it holds only where every part that stores nodes uses it, a second way to write a
+    slot that a lint would have to hold in every kit; it makes building an element around a part take two to three times
+    as long; and it does not reach what else recurses with such a chain, the frames of the function that builds it and
+    the freeing of the site's own nested rows, which takes as much stack as a chain of parts with no element between.
+    Nor were these: a list of releases outside the node, for an element's children or in such a type, needs state of
+    each thread's own, kept outside every value, and nodes taken out of a class while it is freed, both of which
+    decision 35 refuses, and an element's alone does not reach a chain with no element between.
 
     **So the render and the check stop at 128 levels**, an element and a part each a level (`nestingLimit`). Real
     pages are far below: ciderui's 74 example fragments nest at most 8 deep (console-table/selected, footer/directory),
     so a whole page is some 15 to 20; and the deepest tree accepted is one a 128 KB thread frees with about 40% of the
     stack left to the handler's own frames below it (128 of musl's 210). Without the cap, a part that contains itself
     grew the walk's heap until the process was killed, and a part whose content is itself looped forever. Past the cap
-    the render and the check's walk enter no part's content, which ends a part that contains itself, and write and walk
-    a built element whole, as it ends (53); `check()` returns one refusal for the first level past it, beside the
-    others, at the recorded line of the deepest open element, naming the levels' first
+    the render and the check's walk enter no part's content, which ends a part that contains itself once; one that
+    contains itself more than once ends by decision 53's rule. A built element is written and walked whole, as it ends
+    (53); `check()` returns one refusal for the first level past it, beside the others, at the recorded line of the
+    deepest open element, naming the levels' first
     three and last four, each element with its line, and the parts met more than once on the path: `<site>: main
     (Site.swift:9) > Comments > div (Comments.swift:4) > … > Comments > div (Comments.swift:4): nested deeper than 128
     elements and parts: Comments contains itself; give its content a case that holds no Comments`, or `A and B contain
@@ -408,6 +431,12 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     element's name, an `input`'s type, or a constant for a row a condition chooses, `a` without `href`), and stops on a
     row it cannot key, so the page check names no row id. Hand-written in `PageRules.swift`, each citing its section:
     the rules the specifications give in prose (refused descendants, ids, `aria-hidden` on what is focusable, …).
+
+    A check takes a time that grows as the page does, so a list of any length is tested: what an element is judged by
+    beside others is counted once for them all, and not searched by each: its place among its siblings, the first control
+    and the words of a label (`PageLabels`), the columns of a table and the rows of a row group (`ColumnGroups`, whose
+    walk of the rows goes no further than the columns the table's groups have). `checkTakesATimeThatGrowsAsThePageDoes`
+    holds a page of each such kind, by the way of `Growth` (68). Before, 10,000 siblings took 1.2 s in a release build.
 
     Not judged, each by a reason: interactive content in `summary` (its content model, phrasing and headings,
     restricts none); ARIA in HTML's rows whose roles hang on what the walk does not model (`li`, `td`, `th`, `tr`
@@ -1032,19 +1061,53 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
 
     An init stores only what it can write safely, and the render writes what was stored, checking nothing: a value as
     it was given and escaped, which cannot end a tag or an element, a `noscript` whose content the parser reads as raw
-    text included (12): an id holding a space, a blank title, `nan` in SVG. What could break the markup, or would do what the refusal is there to stop, is not stored: an attribute that
-    `attributes:` or `dataset:` refuses (a name that could end the tag, one a parameter writes, one whose value runs as
-    script or is a document, one given twice); a URL of the scheme `javascript`, for which `about:invalid` is stored, or nothing for a `Base` and `false` for a `pushURL:` (67); a script's or style's source that would end its element or a `noscript` around it (29), stored
-    empty; an htmx timing
-    refused (negative, part of a millisecond, past a browser timer's 24.8 days), which htmx would misread or a browser wrap; an `HxSwap`'s `scroll:` or `show:` whose selector is blank or holds a space, at which htmx splits `hx-swap`; an
-    `HxTrigger` refused whole, as `every 0s` is an event named every to htmx and never fires, and what follows a custom event's `[`, or a selector that
-    htmx ends early (27), may be a filter, which htmx runs as script; and an element's children when it holds 128 levels (31's cap), so freeing a tree, which recurses,
-    fits a 128 KB thread whatever the data its elements nest by, though not where a site's parts hold one another (31). A
-    tree 1,000 deep keeps its top 104 levels, the rest cut where each 128 ended. An element's children are the field of a whole content category, by which a tree of any depth nests: a `Video`'s
-    `fallback` and a `Ruby`'s `base` as much as a `Div`'s `children`. The element's other fields (a `caption`, a `summary`) are
-    kept, as a required one cannot be left out, and their levels still count, so the element around it is cut in
-    turn: counted as one level, a chain of `Figure`s through their captions had no bound. Past the cap the render enters no part's content, which ends a part
-    that contains itself.
+    text included (12): an id holding a space, a blank title, `nan` in SVG. What could break the markup, or would do
+    what the refusal is there to stop, is not stored: an attribute that `attributes:` or `dataset:` refuses (a name that
+    could end the tag, one a parameter writes, one whose value runs as script or is a document, one given twice); a URL
+    of the scheme `javascript`, for which `about:invalid` is stored, or nothing for a `Base` and `false` for a
+    `pushURL:` (67); a script's or style's source that would end its element or a `noscript` around it (29), stored
+    empty; an htmx timing refused (negative, part of a millisecond, past a browser timer's 24.8 days), which htmx would
+    misread or a browser wrap; an `HxSwap`'s `scroll:` or `show:` whose selector is blank or holds a space, at which
+    htmx splits `hx-swap`; an `HxTrigger` refused whole, as `every 0s` is an event named every to htmx and never fires,
+    and what follows a custom event's `[`, or a selector that htmx ends early (27), may be a filter, which htmx runs as
+    script; and an element's children when it holds 128 levels (31's cap), so freeing a tree, which recurses, fits a 128
+    KB thread whatever the data its elements nest by, though not where a site's parts hold one another (31). A tree
+    1,000 deep keeps its top 104 levels, the rest cut where each 128 ended. An element's children are the field of a
+    whole content category, by which a tree of any depth nests: a `Video`'s `fallback` and a `Ruby`'s `base` as much as
+    a `Div`'s `children`. The element's other fields (a `caption`, a `summary`) are kept, as a required one cannot be
+    left out, and their levels still count, so the element around it is cut in turn: counted as one level, a chain of
+    `Figure`s through their captions had no bound. `aTreeNestedThroughAnyFieldIsBounded` nests a tree through every
+    field of a generated element that holds nodes, to the depth each keeps, and
+    `eachFieldThatHoldsNodesIsNestedThroughOrFlat` refuses a field that its table lacks.
+
+    **A part that holds itself more than once ends too.** The cap bounds how deep the parts stand and not how many: a
+    part holding two of itself has some 2^128 of itself down to the cap, and data makes one, a tree of replies whose
+    rows answer each other. So where a part is refused past the cap, each type that stands more than once among the
+    parts open on its path, its own counted, is held back: none of it is entered until the outermost open part of that
+    type is left, below which every part of a cycle stands, whatever the number of its types. A type is let go so a few
+    times alone, and the `holdLimit`th time it is held back until the run ends: where a type holds itself and then the
+    next, as in a tree of blocks (a section, a list, a quote), the next would start afresh under each of the 128 open
+    parts of the one before, a power of the number of types. So the parts of the types that hold themselves are walked
+    down to the cap at most that often for each type, which is their bound. Rows that several rows hold have none below
+    the cap, as each path to one is a part of the page that the site asked for: forty levels of two rows that share
+    their answers, a table of links and not one parent for each row, are some 2^40 parts, which neither walk ends. The
+    site bounds that, as README.md says. `OpenParts` holds the rule, one for the render and the check, and both give it
+    the same count, the elements whose start tag is written and whose end tag is not, so they enter the same parts: an
+    end tag that waits on the render's stack for an element whose start tag waits there too, a table's foot while its
+    rows are written, is no level yet. `thePartsThroughAnyFieldAreCutByTheRenderAndTheCheckAtOneDepth` nests parts
+    through every field that holds nodes to the last level that both write and the first that both refuse. A type that
+    stands once is not held back: a badge at a leaf past the cap is left out there and written elsewhere.
+
+    What it costs: data that nests a tree past the cap and has an end is not told from a cycle. What follows the deep
+    path is left out where it is of a type repeated on it, a kit's card around each reply as much as the reply, for as
+    long as the outermost part of that type is open. Where that part is in the thread, the next thread is whole. Where it
+    is further out, as a kit's stack that lays out the page and stands in each reply too, each later stack of the page
+    is left out, the footer's as well. A page of more threads too deep than `holdLimit` has the last of that number
+    written down to the cap as those before it, and every part of the thread's types after it is left out, wherever it
+    stands: `theThreadsAfterTheSixteenthTooDeepAreLeftOut` holds it. The one refusal, the render's as `check()`'s, tells
+    of the first part past the cap, and nothing tells of a later cut or of what is left out for it. Not taken: to hold a
+    type back until the run ends at its first time, which left out every later thread of the page for one that was too
+    deep. `EndlessPartTests` holds it.
 
     `render()` returns `Rendered`: the HTML, and what the inits of the nodes it wrote refused (and a part past the
     cap), each at its line, which a site's one response helper logs; the render already visits each element, so this
@@ -1396,7 +1459,13 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     selector's with a keyword of htmx's or a form control's name with `isindex` (a release build, by a 16th of the text).
     The library sets no bound on a text's length, so each init and the render take a time that grows as the text does:
     `hasBytes(of:)` compares, `lexicographicallyPrecedes` of two `utf8` sorts, and a scalar is what a specification's
-    whitespace or "[" is judged as (27). It is the right reading too: HTML and htmx compare code points.
+    whitespace or "[" is judged as (27). It is the right reading too: HTML and htmx compare code points, so an id written
+    with U+00E9 and one with an `e` and U+0301 are two, and a label's `for` of the one names no control of the other.
+    `ByteText`, a text equal to one of the same UTF-8 bytes alone, is the one way: `==` and the hash of each public
+    value that is compared by a text go through it, an element reads its attributes' values as one in `check()`, and the
+    tables there are keyed by it. What HTML compares with ASCII case ignored is lowercased by its bytes first.
+    `CodePointTests` holds each value, each attribute whose reference `check()` judges, and the time of `check()`.
+
     `LongTextTests` builds and renders each place that takes a text with such a one, of two lengths, and compares the two
     times (`Growth`). A time is the thread's own of the processor, so it counts none that another program had, though
     one beside it slows the thread through the caches they share, and a processor may have cores of a fast and a slow
@@ -1404,6 +1473,6 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     than four times from a walk's and from a square's, so that a core up to four times slower than another changes no
     answer.
 
-    Outside the rule: a text the library or the site's source writes (an attribute's name, a type's), which is short; the
-    key of `vals:` and `headers:`, which the site's own `Dictionary` hashes before the library is given it, so a page
-    makes no key of a text from its data; and `check()`, a test's, whose tables have ids and attributes' values as keys.
+    Outside the rule: a text the library or the site's source writes (an element's or a type's name), which is short;
+    and the key of `vals:` and `headers:`, which the site's own `Dictionary` hashes before the library is given it, so a
+    page makes no key of a text from its data.
