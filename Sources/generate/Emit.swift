@@ -329,7 +329,7 @@ struct Emitter {
     out += "    let refused = found.list\n"
     out += "    storage = Storage(\n"
     out += stored.map { field in
-      let label = field.name.replacingOccurrences(of: "`", with: "")
+      let label = withoutBackticks(field.name)
       if children.contains(where: { $0.label == label }) {
         return "      \(label): isTooDeep ? [] : \(field.name)"
       }
@@ -712,10 +712,23 @@ extension Field {
   }
 }
 
+/// A name as it is written in a string, where a keyword has no backticks.
+func withoutBackticks(_ name: String) -> String {
+  replacing("`", in: name, with: "")
+}
+
 func swiftLiteral(_ text: String) -> String {
   "\""
-    + text.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
+    + replacing("\"", in: replacing("\\", in: text, with: "\\\\"), with: "\\\"")
     + "\""
+}
+
+/// By scalar, as the compiler reads the source: a mark with a combining one after it is another Character.
+private func replacing(
+  _ mark: Unicode.Scalar, in text: String, with replacement: String
+) -> String {
+  text.unicodeScalars.split(separator: mark, omittingEmptySubsequences: false).map(String.init)
+    .joined(separator: replacement)
 }
 
 extension ValueKind {

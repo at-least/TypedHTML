@@ -21,7 +21,7 @@ func valueRefusals(_ parameters: [String]) -> [RefusedInit] {
     let base = type.hasSuffix("?") ? String(type.dropLast()) : type
     guard
       let (given, message) = valueMessage(
-        label: label.replacingOccurrences(of: "`", with: ""), type: base)
+        label: withoutBackticks(label), type: base)
     else { return nil }
     var refused = parameters
     refused[index] = "\(label): \(given)"
