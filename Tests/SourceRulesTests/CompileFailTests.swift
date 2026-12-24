@@ -4,10 +4,11 @@ import Testing
 
 /// Decision 45: the generated files hold the text of each unavailable init, and only a fixture holds that the compiler
 /// gives it as the first error of the mistake. So each text of a field given another kind of node, and of a required
-/// parameter left out, and of a `src:` that is given as `resource:`, is the first line of one. Not each of an element of phrasing children given flow ("Em takes
-/// Phrasing children: …"): `P` and `A` stand for them all. The generator writes them in one sentence, on one overload
-/// (`children: [any Flow]`) of the same init, so the compiler comes to each as to `P`'s, and only the fix differs: Span,
-/// or the element's twin that takes flow, as `A`'s ABlock. `Span`'s own, which cannot be Span, has one.
+/// parameter left out, and of a `src:` that is given as `resource:`, is the first line of one. Not each of an element
+/// of phrasing children given flow ("Em takes Phrasing children: …"): `P` and `A` stand for them all. The generator
+/// writes them in one sentence, on one overload (`children: [any Flow]`) of the same init, so the compiler comes to
+/// each as to `P`'s, and only the fix differs: Span, or the element's twin that takes flow, as `A`'s ABlock. `Span`'s
+/// own, which cannot be Span, has one.
 @Test func eachRefusalOfAFieldOrARequiredParameterHasAFixture() throws {
   let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     .deletingLastPathComponent()

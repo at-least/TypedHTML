@@ -75,14 +75,14 @@ git ls-remote --tags --refs --sort=-version:refname https://github.com/at-least/
 The manifest's `.package(` line says `.upToNextMinor`, as a new minor version may refuse what the one before it took.
 
 htmx's attributes are typed too (`hx: Hx(request: .post("/subscribe"), target: .id(email))`), as are ARIA's
-(`aria: ARIA(label: "Close")`, only where ARIA in HTML allows them) and the SVG icon sets draw. An htmx
-trigger's `filter:` and `HxTrigger.raw`, which htmx may run as script, take a literal alone, never a page's data. A value
-that htmx would split into others than were given is refused with its fix: a comma after `closest` (`.closest("form,
-fieldset")`, which `.closest("<form,fieldset/>")` says whole), a `:` in the selector of an `HxSync`, a comma in a name of `params:`. What
-TypedHTML does not type is written through `attributes:`, which refuses what it does type and a name whose value runs as
-script or is a document (`onclick`, `hx-on:click`, `hx-vars`, `srcdoc`), and a `javascript:` address under the name of a
-URL (`data`, `ping`, `xlink:href`), or through `Raw` and `InlineScript`, which a file
-sees only with `@_spi(Raw) import TypedHTML`.
+(`aria: ARIA(label: "Close")`, only where ARIA in HTML allows them) and the SVG icon sets draw. An htmx trigger's
+`filter:` and `HxTrigger.raw`, which htmx may run as script, take a literal alone, never a page's data. A value that
+htmx would split into others than were given is refused with its fix: a comma after `closest` (`.closest("form,
+fieldset")`, which `.closest("<form,fieldset/>")` says whole), a `:` in the selector of an `HxSync`, a comma in a name
+of `params:`. What TypedHTML does not type is written through `attributes:`, which refuses what it does type and a name
+whose value runs as script or is a document (`onclick`, `hx-on:click`, `hx-vars`, `srcdoc`), and a `javascript:` address
+under the name of a URL (`data`, `ping`, `xlink:href`), or through `Raw` and `InlineScript`, which a file sees only with
+`@_spi(Raw) import TypedHTML`.
 
 A `URLValue` of the scheme `javascript:`, which a browser runs as script, is refused where an element takes it, and
 `about:invalid` is written in its place, but for a `Base`, which is written with no `href`, and a `pushURL:`, which is
@@ -97,13 +97,13 @@ label), never empty: `ARIA(label: "")` is refused at its line. Text made at run 
 which is `nil` when the text is blank, so the page says what stands in: `Head(title: Words(album.name) ?? "Untitled")`.
 Where a blank name is a fault of the data, and nothing should stand in for it, write
 `guard let title = Words(album.name) else { throw BlankName(album: album.id) }` before the page is made, with an error
-of your own that names the text. Words join into Words, `"\(title) - \(site)"` or `"Page \(number)"`, and are a `data-*` value, `DataAttribute(name: "label", value: label)`. A form control's `name` is a `FormName`, from a
-literal or from its id, `Input(name: FormName(email), id: email)`. A kit names a value it was given,
-`label.named("Card label", fileID: fileID, line: line)`, so a refusal names which parameter was wrong and the site's
-line, and refuses what its own rules refuse with `KitRefusal("Tabs: two tabs link to /jobs: give each its own page",
-fileID: fileID, line: line)` in its part's content. A kit's part that holds a request's question adds it to the page's
-`Hx` with `hx.confirming(question)`, and one that hands out an element for a reply to swap out of band adds the swap
-with `hx.swappingOOB(.replace)`.
+of your own that names the text. Words join into Words, `"\(title) - \(site)"` or `"Page \(number)"`, and are a `data-*`
+value, `DataAttribute(name: "label", value: label)`. A form control's `name` is a `FormName`, from a literal or from its
+id, `Input(name: FormName(email), id: email)`. A kit names a value it was given, `label.named("Card label", fileID:
+fileID, line: line)`, so a refusal names which parameter was wrong and the site's line, and refuses what its own rules
+refuse with `KitRefusal("Tabs: two tabs link to /jobs: give each its own page", fileID: fileID, line: line)` in its
+part's content. A kit's part that holds a request's question adds it to the page's `Hx` with `hx.confirming(question)`,
+and one that hands out an element for a reply to swap out of band adds the swap with `hx.swappingOOB(.replace)`.
 
 A component is a part: a type conforming to `FlowPart` or `PhrasingPart` whose `content` is the list of nodes it
 writes, one element or siblings of different ones (a field's label, input and help line), each chosen at run time.

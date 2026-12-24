@@ -16,7 +16,7 @@
           "step": "lint-tests",
           "why": "the rules typedhtml-lint reads the sources by are tested before body-sizes trusts them, and each script of scripts is given an argument it has to refuse",
           "swift-test": { "package": ".", "targets": ["SourceRulesTests"] },
-          "reads": ["Package.swift", "Sources", "Plugins", "Tests", "README.md", "spec", "scripts"]
+          "reads": ["Package.swift", "Sources", "Plugins", "Tests", "README.md", "DESIGN.md", "spec", "scripts"]
         },
         {
           "step": "body-sizes",
