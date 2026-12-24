@@ -426,8 +426,9 @@ private struct TriggerReader: ~Copyable {
     tokens.first?.unicodeScalars.contains { $0 == "{" || $0 == "(" } ?? false
   }
 
-  /// `consumeCSSSelector`. What is misread: one that ends inside parentheses of its own, at a ")", a space or a comma. The
-  /// token it ends at is taken, so that `hasTakenEveryToken` tells a string with no end.
+  /// `consumeCSSSelector`. What is misread: one that begins with a string that holds a "(" or a "{", which htmx drops as it
+  /// does the "(" itself, and one that ends inside parentheses of its own, at a ")", a space or a comma. The token it ends
+  /// at is taken, as such a string is, so that `hasTakenEveryToken` tells a string with no end.
   private mutating func takeSelector(of word: String) -> (selector: String, misread: Wording?) {
     guard startsCombined else {
       let selector = tokens.prefix { !$0.unicodeScalars.contains { isHtmxSpace($0) || $0 == "," } }
@@ -443,7 +444,13 @@ private struct TriggerReader: ~Copyable {
       if misread != nil { _ = tokens.popFirst() }
       return (selector.joined(), misread)
     }
-    tokens.removeFirst()
+    let opening = tokens.removeFirst()
+    guard ["(", "{"].contains(opening) else {
+      return (
+        opening,
+        "htmx drops \(code: opening) where a selector begins with it, as it does each string, from a quote or a \"/\" to its next, that holds a \"(\" or a \"{\": begin the selector with an element's name, a class or an attribute selector, such as [title=\"a(b\"]"
+      )
+    }
     let inside = tokens.prefix { !$0.unicodeScalars.contains { $0 == "}" || $0 == ")" } }
     tokens = tokens.dropFirst(inside.count)
     let end = tokens.popFirst()

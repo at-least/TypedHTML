@@ -1379,7 +1379,8 @@ func preserveBesideAnIDThatIsANameInCSSIsWritten(id: String) {
     "click from:tr:not(.a):not(.b) once", "click[/[^\\/]+/.test(x)]",
     #"click[/[\/]/.test(x)]"#, #"click from:.a\(b"#, #"click from:closest .a\(b once"#,
     #"click from:(.a\(b c) once"#, #"click from:closest (.a\,b)"#, #"click from:tr:not(.a\)b)"#,
-    "click from:([title='a b'])",
+    "click from:([title='a b'])", #"click from:[title="a(b"] once"#,
+    #"click from:closest [title="a(b"]"#,
     "click from:next  delay:1s", "every 1.5s", "every 2m[a]", "every 500", "click delay:.5s",
     "click throttle:1e3ms delay:0s", "click queue:all, intersect threshold:0.5",
     "click delay:0 throttle:0ms", "every 1.1s", "every 0.3s", "every 1.005s", "every 2.007s",
@@ -1409,6 +1410,8 @@ func preserveBesideAnIDThatIsANameInCSSIsWritten(id: String) {
   let previous = "write one after it, or the sibling as from:previousElementSibling"
   let cut =
     "htmx reads a selector in parentheses, which one with a space or a comma needs, to its first \")\" or \"}\": give each selector an HxTrigger of its own, or name the elements by a class"
+  let droppedString =
+    " where a selector begins with it, as it does each string, from a quote or a \"/\" to its next, that holds a \"(\" or a \"{\": begin the selector with an element's name, a class or an attribute selector, such as [title=\"a(b\"]"
   let name =
     "an event name holds no whitespace, comma, \"[\", \"/\" or quote, which htmx reads as the name's end or a string's start: dispatch the event under a name without them, such as \"cart:updated\"; give a filter as HxTrigger(_:filter:)"
   let brackets =
@@ -1525,6 +1528,11 @@ func preserveBesideAnIDThatIsANameInCSSIsWritten(id: String) {
       "write the unit right after the number, such as throttle:500ms, or after the time "
         + modifiers
     ),
+    (#"click from:"a(" .btn)"#, #"htmx drops "a(""# + droppedString),
+    ("click from:closest /a(/ .btn)", "htmx drops /a(/" + droppedString),
+    ("click target:'{a' .btn} once", "htmx drops '{a'" + droppedString),
+    (#"click from:"a(""#, #"htmx drops "a(""# + droppedString),
+    (#"click from:"a( .btn)"#, selector),
     (#"click from:.a\,b"#, "an escaped one too: " + whole),
     (#"click from:closest .a\,b once"#, "an escaped one too: " + whole),
     (

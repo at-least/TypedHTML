@@ -1421,7 +1421,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `previous`, `closest` or `find`, which is that word's selector (`from:next once` waits for an element named "once"), and
     a selector that htmx ends inside parentheses of its own, at a ")" (`from:(tr:not(.a))`), or at a comma or a space where
     it stands in none (`from:tr:not(.a, .b)`), one whose last ")" is missing among them (`from:(tr:not(.a)`); a
-    parenthesis after a "\" is a character of a name (`from:.a\(b`) and counts for none. A selector with a space
+    parenthesis after a "\" is a character of a name (`from:.a\(b`) and counts for none. Refused too is a selector
+    that begins with a string that holds a "(" or a "{", which htmx drops as it does the "(" itself (`from:"a(" .btn)`
+    listens on `.btn`); in an attribute selector it reads such a string whole (`from:[title="a(b"]`). A selector with a space
     stands in parentheses (`from:closest (form .x)`), one with an escaped comma too (`from:(.a\,b)`), and one space before
     it: where two stand there, htmx has read none. A value
     is refused that htmx takes for another: none at all, a modifier's word (`delay:once`), and a time that is no number
