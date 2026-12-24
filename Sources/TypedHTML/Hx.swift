@@ -75,6 +75,7 @@ public struct Hx: Sendable {
       swapOOB: swapOOB,
       disinherit: disinherit,
       preserve: preserve,
+      site: nil,
       refused: found.list)
   }
 
@@ -110,6 +111,14 @@ public struct Hx: Sendable {
     return Hx(storage: storage.swappingOOB(swap, refused: found.list))
   }
 
+  /// Decision 48: this `Hx`, refused under `name` (a kit's part and parameter, as "ConsoleTableBody hx") at `fileID` and
+  /// `line` (the site's, which the part passes on) for what it asks of the element that takes it: an id, and with
+  /// `preserve: true` no swap that loses the element. The name stands in the place of the element's, as "Tbody's hx",
+  /// which the page never wrote. What this `Hx`'s init and its values refused keeps its own line and words.
+  public func named(_ name: String, fileID: StaticString = #fileID, line: UInt = #line) -> Hx {
+    Hx(storage: storage.named(CallSite(fileID: fileID, line: line, naming: name)))
+  }
+
   private init(storage: Storage) {
     self.storage = storage
   }
@@ -131,7 +140,8 @@ public struct Hx: Sendable {
     guard storage.preserve else { return }
     guard let id else {
       return found.refuse(
-        "\(element)'s hx gives preserve: true with no id: htmx keeps the page's element of the id that the reply's has, and keeps nothing without one: give \(element) its id:, the same in the page and in the reply"
+        "\(unlessNamed("\(element)'s hx gives "))preserve: true with no id: htmx keeps the page's element of the id that the reply's has, and keeps nothing without one: give \(taker(element)) its id:, the same in the page and in the reply",
+        at: storage.site
       )
     }
     // An id that holds a space, or is empty, has its own refusal.
@@ -147,11 +157,13 @@ public struct Hx: Sendable {
     switch storage.swapOOB?.styleAtElement(of: id) {
     case .outerHTML:
       found.refuse(
-        "\(element)'s hx gives both preserve: true, by which htmx keeps the page's element of this id, and a swap out of band that puts this one in its place, and htmx then loses both: leave preserve: out to replace the page's; to keep the page's where it stands, leave this whole element out of the reply; only where it stands inside what the reply swaps in, leave out the swap alone, swapOOB: or the one that a kit's part adds"
+        "\(unlessNamed("\(element)'s hx gives "))both preserve: true, by which htmx keeps the page's element of this id, and a swap out of band that puts this one in its place, and htmx then loses both: leave preserve: out to replace the page's; to keep the page's where it stands, leave this whole element out of the reply; only where it stands inside what the reply swaps in, leave out the swap alone, swapOOB: or the one that a kit's part adds",
+        at: storage.site
       )
     case .delete:
       found.refuse(
-        "\(element)'s hx gives both preserve: true, by which htmx keeps the page's element of this id, and a swap out of band that deletes it, and htmx deletes it: leave preserve: out to delete it, or leave this whole element out of the reply to keep it"
+        "\(unlessNamed("\(element)'s hx gives "))both preserve: true, by which htmx keeps the page's element of this id, and a swap out of band that deletes it, and htmx deletes it: leave preserve: out to delete it, or leave this whole element out of the reply to keep it",
+        at: storage.site
       )
     default: break
     }
@@ -163,8 +175,19 @@ public struct Hx: Sendable {
       return
     }
     found.refuse(
-      "\(element)'s hx gives swapOOB: \(code: spelling) with no id: htmx swaps it for the element of the same id, and swaps nothing without one: give \(element) its id:, or name the element to swap with .bySelector"
+      "\(unlessNamed("\(element)'s hx gives "))swapOOB: \(code: spelling) with no id: htmx swaps it for the element of the same id, and swaps nothing without one: give \(taker(element)) its id:, or name the element to swap with .bySelector",
+      at: storage.site
     )
+  }
+
+  /// `subject` where no kit named this `Hx`, whose name is written there otherwise.
+  private func unlessNamed(_ subject: Wording) -> Wording {
+    storage.site == nil ? subject : ""
+  }
+
+  /// What a fix calls the element that takes this `Hx`: where a kit named the `Hx`, the page never wrote an `element`.
+  private func taker(_ element: StaticString) -> StaticString {
+    storage.site == nil ? element : "the element"
   }
 
   /// `ownID` is that of the element that takes this `Hx`.
@@ -192,6 +215,8 @@ public struct Hx: Sendable {
     let swapOOB: HxSwapOOB?
     let disinherit: HxDisinherit?
     let preserve: Bool
+    /// Decision 48: where a kit named it, and as what.
+    let site: CallSite?
     /// Decision 53.
     let refused: [InitRefusal]
 
@@ -214,6 +239,7 @@ public struct Hx: Sendable {
       swapOOB: HxSwapOOB?,
       disinherit: HxDisinherit?,
       preserve: Bool,
+      site: CallSite?,
       refused: [InitRefusal]
     ) {
       self.request = request
@@ -234,21 +260,26 @@ public struct Hx: Sendable {
       self.swapOOB = swapOOB
       self.disinherit = disinherit
       self.preserve = preserve
+      self.site = site
       self.refused = refused
     }
 
     func confirming(_ question: String, refused: [InitRefusal]) -> Storage {
-      copy(confirm: question, swapOOB: swapOOB, addingRefused: refused)
+      copy(confirm: question, swapOOB: swapOOB, site: site, addingRefused: refused)
     }
 
     func swappingOOB(_ swap: HxSwapOOB, refused: [InitRefusal]) -> Storage {
-      copy(confirm: confirm, swapOOB: swap, addingRefused: refused)
+      copy(confirm: confirm, swapOOB: swap, site: site, addingRefused: refused)
     }
 
-    /// The parameters are the fields decision 51's operations change, with no default: each operation gives its own new
-    /// value, and the other field as it stands.
+    func named(_ site: CallSite) -> Storage {
+      copy(confirm: confirm, swapOOB: swapOOB, site: site, addingRefused: [])
+    }
+
+    /// The parameters are the fields that decision 51's operations and `named` change, with no default: each gives its own
+    /// new value, and the other fields as they stand.
     private func copy(
-      confirm: String?, swapOOB: HxSwapOOB?, addingRefused refused: [InitRefusal]
+      confirm: String?, swapOOB: HxSwapOOB?, site: CallSite?, addingRefused refused: [InitRefusal]
     ) -> Storage {
       Storage(
         request: request,
@@ -269,6 +300,7 @@ public struct Hx: Sendable {
         swapOOB: swapOOB,
         disinherit: disinherit,
         preserve: preserve,
+        site: site,
         refused: self.refused + refused)
     }
 

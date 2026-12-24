@@ -1117,13 +1117,23 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
 48. **A kit checks a value it was given under its own parameter's name.** A value made from a literal is checked where an
     element takes it (32), at the line a part passes on: the site's call of the part. A part taking several values of
     one type (five `Words`) left the site's agent a refusal it could not place. `Words`, `ID`, `Class`, `FormName`,
-    `LanguageTag`, `URLValue`, `Alt` and `Autocomplete` each have `named(_:fileID:line:)`, the value carrying the name the
-    kit gives and the line it passes (53), so the element taking it refuses it at that line, its rule after the name
+    `LanguageTag`, `URLValue`, `Alt`, `Autocomplete` and `Hx` each have `named(_:fileID:line:)`, the value carrying the
+    name the kit gives and the line it passes (53), so the element taking it refuses it at that line, its rule after the name
     (`GlobalNav skipLabel: Words are empty or whitespace: …`, the value apart, 61). It is the same check under a name, not
     a second rule: the text and the rule stay in one place. Equality and hashing read the value alone. A refusal of an
     `Autocomplete` begins with what takes it, "Input's autocomplete: …", an element that a page calling a part never
     wrote, so there the name stands in its place: `Field autocomplete: .field(.email) on type: .number: …`
     (`anAutocompleteAKitNamesIsRefusedNamingItsParameterInPlaceOfTheElement`).
+
+    So it is of an `Hx`, for what an element refuses of it, as the element alone sees the id: a swap out of band with no
+    `id:` (49), `preserve: true` with none, and a swap that loses the element that it keeps (69). "Tbody's hx gives
+    preserve: true with no id: …" is `ConsoleTableBody hx: preserve: true with no id: …`, and its fix says "give the
+    element its id:", as the page never wrote a `Tbody`
+    (`anHxAKitNamesIsRefusedNamingItsParameterInPlaceOfTheElement`). What the `Hx`'s init and its values refused keeps
+    its line and its words, as that line is the page's already. The name goes along through `confirming` and
+    `swappingOOB` (51), in whichever order a kit calls the three. `KitRefusal(refusing:)` of a named `Hx` refuses what
+    that of the unnamed one does, all of which has a line of its own: what hangs on an element's id is refused by an
+    element alone.
 
     `named` is for a value whose rule and fix are the library's. Where the fix is the kit's own, another spelling of its
     part ("a box whose words stand elsewhere is ConsoleCheckbox(ariaLabel:name:)"), the library knows no such spelling,
@@ -1766,7 +1776,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
       each later swap of the page throws at the same element, until the page is loaded again; for `a,body` it takes out
       the page's body. A browser without `moveBefore` keeps the element under any id, so some browsers alone show it.
       The id is at fault here, so one that a kit named is refused under that name and at its line, as `Toast id: ID
-      "2026" stands beside …`, and not as the element's (48). The other three have no value at fault and name the element;
+      "2026" stands beside …`, and not as the element's (48); an `Hx`'s name changes nothing of it. The other three have
+      no value at fault and name the element, or the `Hx` as a kit named it (48);
     - a swap out of band that replaces the element of the same id, `.replace`: the page's element is put in place of the
       reply's and then swapped for itself, and none is left. The refusal says first to leave the whole element out of
       the reply: without the swap alone it is a part of the reply's own swap, by which htmx takes the page's from where

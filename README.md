@@ -129,9 +129,11 @@ Where a blank name is a fault of the data, and nothing should stand in for it, w
 of your own that names the text. Words join into Words, `"\(title) - \(site)"` or `"Page \(number)"`, and are a `data-*`
 value, `DataAttribute(name: "label", value: label)`. A form control's `name` is a `FormName`, from a literal or from its
 id, `Input(name: FormName(email), id: email)`. A kit names a value it was given, `label.named("Card label", fileID:
-fileID, line: line)`, so a refusal names which parameter was wrong and the site's line, asks `label.isBlank` where its
-fix of a blank one is its own, another spelling of the part, and `autocomplete.isAppropriate(forInputOf: .number)` where
-its fix of a field that HTML does not have for that type of `Input` is, and refuses what its own rules refuse with
+fileID, line: line)`, so a refusal names which parameter was wrong and the site's line; the page's `Hx` too,
+`hx.named("Card hx", fileID: fileID, line: line)`, which is otherwise refused as that of an element the page never wrote.
+It asks `label.isBlank` where its fix of a blank one is its own, another spelling of the part, and
+`autocomplete.isAppropriate(forInputOf: .number)` where its fix of a field that HTML does not have for that type of
+`Input` is, and refuses what its own rules refuse with
 `KitRefusal("Tabs: two tabs link to /jobs: give each its own page", fileID: fileID, line: line)` in its part's content.
 A kit's part that holds a request's question adds it to the page's `Hx` with `hx.confirming(question)`, and one that
 hands out an element for a reply to swap out of band adds the swap with `hx.swappingOOB(.replace)`.

@@ -82,6 +82,8 @@ public struct KitRefusal: Phrasing {
     self.init(fileID: fileID, line: line) { value.check(into: &$0) }
   }
 
+  /// What an `Hx`'s init, its values, `confirming` and `swappingOOB` refused, each at its own line and in its own words,
+  /// under a name given by `named` too. What it asks of an element's id is refused by the element that takes it alone.
   public init(refusing value: Hx, fileID: StaticString = #fileID, line: UInt = #line) {
     self.init(fileID: fileID, line: line) { value.check(into: &$0) }
   }
