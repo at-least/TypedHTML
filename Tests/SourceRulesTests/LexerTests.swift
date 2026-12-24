@@ -1,5 +1,6 @@
 import Foundation
 import SourceRules
+import Synchronization
 import Testing
 
 /// Each token's line and kind, with a literal's content or the word or mark.
@@ -190,6 +191,8 @@ func aLiteralIsReadAsTheSourceWritesIt(source: String, content: String) throws {
   #expect(described("x[0]/2/3").filter { $0.contains("regex") } == [])
   #expect(described("f {}/2/3").filter { $0.contains("regex") } == [])
   #expect(described("\"s\"/2/3").filter { $0.contains("regex") } == [])
+  // What the string's interpolation ends with is no operator before the slash.
+  #expect(described("\"\\(x!)\"/2/3").filter { $0.contains("regex") } == [])
 }
 
 @Test func aSlashBeginningAnOperandOpensARegex() {
@@ -258,4 +261,45 @@ func aLineEndsAtACarriageReturnToo(end: String) {
   }
   let ended = sourceOfManyLines.replacingOccurrences(of: "\n", with: end)
   #expect(read(ended) == read(sourceOfManyLines))
+}
+
+/// `lex` on a thread of 512 KB, the stack of a Mac's secondary threads.
+private func lexOnASmallStack(_ source: String) -> [Token] {
+  let result = Mutex<[Token]>([])
+  let done = DispatchSemaphore(value: 0)
+  let thread = Thread {
+    let tokens = lex(source)
+    result.withLock { $0 = tokens }
+    done.signal()
+  }
+  thread.stackSize = 512 * 1024
+  thread.start()
+  done.wait()
+  return result.withLock { $0 }
+}
+
+private let nested = 100_000
+
+/// A string in an interpolation of a string, and so on, takes no stack for each: an interpolation nothing closes, and
+/// one closed after all the rest.
+@Test func stringsInOneAnotherTakeNoStack() throws {
+  let unclosed = lexOnASmallStack(String(repeating: "\"\\(", count: nested))
+  #expect(unclosed.count == nested)
+  #expect(unclosed.allSatisfy { $0.kind == .string })
+  let source =
+    String(repeating: "\"\\(", count: nested) + "x" + String(repeating: ")\"", count: nested)
+  let closed = lexOnASmallStack(source + " y")
+  #expect(closed.count == nested + 2)
+  #expect(closed.first?.written == source)
+  #expect(closed[nested - 1].written == "\"\\(x)\"")
+  #expect(closed.suffix(2).map(\.written) == ["x", "y"])
+}
+
+/// Each of those strings holds the ones in it, so a text kept for each takes the square of their number.
+@Test func stringsInOneAnotherAreReadInATimeThatGrowsAsTheyDo() {
+  let growth = Growth(
+    from: 3_000,
+    of: { String(repeating: "\"\\(", count: $0) + "x" + String(repeating: ")\"", count: $0) },
+    walk: { #expect(lex($0).count > 3_000) })
+  #expect(growth.isLinear, "\(growth)")
 }

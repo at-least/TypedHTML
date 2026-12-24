@@ -15,13 +15,13 @@ public struct Token: Equatable, Sendable {
   /// the token, or source put together again. A string's holds its interpolations, whose tokens follow it in what `lex`
   /// gives, so all tokens joined have them twice. Which mark or word stands there is `code`'s to say: a raw string
   /// meets `written.hasPrefix("#")` as `#if` does.
-  public let written: String
+  public var written: String { spelling ?? source.text(range) }
   /// What stands between the delimiters of a string or a regex, exactly as the source writes it; `nil` for a word or a
   /// mark. The delimiters and the `#`s around them are not in it; an escape (`\t`, `\u{41}`), an interpolation and a
   /// multi-line literal's line breaks and indentation stand in it as the source has them. So `"a\tb"` and `#"a\tb"#`
   /// have one `literal` and two values: `literalSegments()` gives a string's text with its escapes decoded. A string
   /// that nothing closes runs to the end of the source.
-  public let literal: String?
+  public var literal: String? { content.map(source.text) }
   public let line: Int
   /// The `#` count around a `.string` or `.regex` literal; 0 for normal literals and code tokens.
   package let rawHashes: Int
@@ -35,31 +35,66 @@ public struct Token: Equatable, Sendable {
   /// string, continues nothing it is part of.
   let endsInterpolation: Bool
 
-  /// `literal` has no default: a string made without it would give its `written` as `code`.
+  /// A word's or a mark's text; `nil` for a literal, whose text is read from the source when it is asked for: a string
+  /// holds those in its interpolations, so with a text in each token n strings in one another took the square of n.
+  private let spelling: String?
+  /// What `literal` is of the source; `nil` for a word or a mark.
+  private let content: Range<Int>?
+  private let source: SourceBytes
+
+  /// A word or a mark.
+  fileprivate init(kind: Kind, source: SourceBytes, line: Int, range: Range<Int>) {
+    self.kind = kind
+    spelling = source.text(range)
+    content = nil
+    self.source = source
+    self.line = line
+    self.range = range
+    rawHashes = 0
+    pieces = []
+    endsInterpolation = false
+  }
+
+  /// A string or a regex.
   fileprivate init(
-    kind: Kind, written: String, literal: String?, line: Int, range: Range<Int>,
-    rawHashes: Int = 0, pieces: [LiteralPiece] = [], endsInterpolation: Bool = false
+    kind: Kind, source: SourceBytes, content: Range<Int>, line: Int, range: Range<Int>,
+    rawHashes: Int, pieces: [LiteralPiece] = []
   ) {
     self.kind = kind
-    self.written = written
-    self.literal = literal
+    spelling = nil
+    self.content = content
+    self.source = source
     self.line = line
     self.range = range
     self.rawHashes = rawHashes
     self.pieces = pieces
-    self.endsInterpolation = endsInterpolation
+    endsInterpolation = false
   }
 
-  fileprivate func endingAnInterpolation() -> Token {
-    Token(
-      kind: kind, written: written, literal: literal, line: line, range: range,
-      rawHashes: rawHashes, pieces: pieces, endsInterpolation: true)
+  private init(ending token: Token) {
+    kind = token.kind
+    spelling = token.spelling
+    content = token.content
+    source = token.source
+    line = token.line
+    range = token.range
+    rawHashes = token.rawHashes
+    pieces = token.pieces
+    endsInterpolation = true
+  }
+
+  fileprivate func endingAnInterpolation() -> Token { Token(ending: self) }
+
+  /// Two of the same kind and text at the same place of their sources, whatever else those hold.
+  public static func == (left: Token, right: Token) -> Bool {
+    left.kind == right.kind && left.line == right.line && left.range == right.range
+      && left.endsInterpolation == right.endsInterpolation && left.written == right.written
   }
 
   /// The word or the mark the token is; `nil` for a string or a regex, which may be spelled as either: the literals
   /// `"{"` and `"if"` are no brace and no keyword. A rule that asks which mark, keyword or name stands at a place
   /// compares this: `token.code == "{"`.
-  public var code: String? { literal == nil ? written : nil }
+  public var code: String? { spelling }
 
   @available(
     *, unavailable,
@@ -67,6 +102,15 @@ public struct Token: Equatable, Sendable {
       "write .code for a word or a mark, .literal for a string's or a regex's content, .written for a token quoted in a message"
   )
   public var text: String { fatalError("unavailable") }
+}
+
+/// The source the literals of one `lex` are read from, one array for all its tokens.
+private struct SourceBytes: Sendable {
+  let bytes: [UInt8]
+
+  func text(_ range: Range<Int>) -> String {
+    String(decoding: bytes[range], as: UTF8.self)
+  }
 }
 
 package struct LiteralPiece: Equatable, Sendable {
@@ -78,8 +122,8 @@ package struct LiteralPiece: Equatable, Sendable {
 /// token, and the tokens of the code in its interpolations follow it, though its `written` and its `literal` hold that
 /// code too.
 public func lex(_ source: String) -> [Token] {
-  var lexer = Lexer(bytes: Array(source.utf8))
-  lexer.readCode(untilParenthesis: false)
+  var lexer = Lexer(source: SourceBytes(bytes: Array(source.utf8)))
+  lexer.read()
   return lexer.finish()
 }
 
@@ -92,13 +136,37 @@ extension String {
 }
 
 private struct Lexer: ~Copyable {
-  let bytes: [UInt8]
+  let source: SourceBytes
+  private let bytes: [UInt8]
   private var position = 0
   private var line = 1
   private var tokens: [Token] = []
+  /// The strings whose interpolation is being read, the innermost last. A list and no calls in one another, as each
+  /// call takes stack and a source may nest them without end (decision 35).
+  private var open: [OpenString] = []
+  /// Where the tokens of the innermost open interpolation begin, and the parentheses open in it.
+  private var interpolationStart = 0
+  private var depth = 0
 
-  init(bytes: [UInt8]) {
-    self.bytes = bytes
+  /// A string read up to one of its interpolations.
+  private struct OpenString {
+    /// Its token's place, which holds a token in its stead until it ends.
+    let token: Int
+    let hashes: Int
+    let quotes: Int
+    let line: Int
+    let start: Int
+    var pieces: [LiteralPiece] = []
+    var pieceStart: Int
+    var pieceLine: Int
+    /// `interpolationStart` and `depth` of the code it stands in.
+    let outerStart: Int
+    let outerDepth: Int
+  }
+
+  init(source: SourceBytes) {
+    self.source = source
+    bytes = source.bytes
   }
 
   consuming func finish() -> [Token] {
@@ -120,19 +188,13 @@ private struct Lexer: ~Copyable {
     position += 1
   }
 
-  private func text(from start: Int) -> String {
-    String(decoding: bytes[start..<position], as: UTF8.self)
-  }
-
-  /// The token from `start` to the current position.
+  /// The word or the mark from `start` to the current position; for a string, what holds its place until it ends.
   private mutating func append(_ kind: Token.Kind, from start: Int) {
-    tokens.append(
-      Token(
-        kind: kind, written: text(from: start), literal: nil, line: line, range: start..<position))
+    tokens.append(Token(kind: kind, source: source, line: line, range: start..<position))
   }
 
-  mutating func readCode(untilParenthesis: Bool) {
-    var depth = 0
+  /// Reads the source to its end, the code of each interpolation where its string opens it.
+  mutating func read() {
     while let current = byte() {
       let start = position
       switch current {
@@ -143,14 +205,14 @@ private struct Lexer: ~Copyable {
       case UInt8(ascii: "/") where byte(1) == UInt8(ascii: "*"):
         skipBlockComment()
       case UInt8(ascii: "\""):
-        readString(hashes: 0)
+        openString(hashes: 0)
       case UInt8(ascii: "/") where startsExpression && ![0x20, 0x09].contains(byte(1)),
         UInt8(ascii: "#"):
         var hashes = 0
         while byte(hashes) == UInt8(ascii: "#") { hashes += 1 }
         if hashes > 0 && byte(hashes) == UInt8(ascii: "\"") {
           for _ in 0..<hashes { advance() }
-          readString(hashes: hashes)
+          openString(hashes: hashes)
         } else if byte(hashes) == UInt8(ascii: "/"), let close = regexClose(hashes: hashes) {
           readRegex(hashes: hashes, close: close)
         } else if current == UInt8(ascii: "#") {
@@ -176,18 +238,20 @@ private struct Lexer: ~Copyable {
       case _ where operatorBytes.contains(current):
         readOperator()
       default:
-        if untilParenthesis && current == UInt8(ascii: ")") {
+        if !open.isEmpty && current == UInt8(ascii: ")") {
           if depth == 0 {
             advance()
-            return
+            endInterpolation()
+            continue
           }
           depth -= 1
         }
-        if untilParenthesis && current == UInt8(ascii: "(") { depth += 1 }
+        if !open.isEmpty && current == UInt8(ascii: "(") { depth += 1 }
         advance()
         append(.symbol, from: start)
       }
     }
+    while !open.isEmpty { endInterpolation() }
   }
 
   private mutating func readPrefixedWord() {
@@ -208,8 +272,9 @@ private struct Lexer: ~Copyable {
   }
 
   private var startsExpression: Bool {
-    guard let last = tokens.last else { return true }
-    guard let code = last.code else { return false }
+    guard tokens.count > interpolationStart, let last = tokens.last else { return true }
+    // What an interpolation ends with stands in the string before this place, which is a value.
+    guard !last.endsInterpolation, let code = last.code else { return false }
     return last.kind == .word
       ? keywordsBeforeAnExpression.contains(code) : ![")", "]", "}"].contains(code)
   }
@@ -252,8 +317,7 @@ private struct Lexer: ~Copyable {
     while position < close + 1 + hashes { advance() }
     tokens.append(
       Token(
-        kind: .regex, written: text(from: start),
-        literal: String(decoding: bytes[contentStart..<close], as: UTF8.self), line: startLine,
+        kind: .regex, source: source, content: contentStart..<close, line: startLine,
         range: start..<position, rawHashes: hashes))
   }
 
@@ -275,62 +339,71 @@ private struct Lexer: ~Copyable {
     }
   }
 
-  private mutating func readString(hashes: Int) {
-    let startLine = line
+  /// Reads the string whose quote is at the current position to its end or its first interpolation.
+  private mutating func openString(hashes: Int) {
+    let isMultiline = byte(1) == UInt8(ascii: "\"") && byte(2) == UInt8(ascii: "\"")
     let start = position - hashes
-    let multiline = byte(1) == UInt8(ascii: "\"") && byte(2) == UInt8(ascii: "\"")
-    let quotes = multiline ? 3 : 1
+    let quotes = isMultiline ? 3 : 1
     for _ in 0..<quotes { advance() }
+    var string = OpenString(
+      token: tokens.count, hashes: hashes, quotes: quotes, line: line, start: start,
+      pieceStart: position, pieceLine: line, outerStart: interpolationStart, outerDepth: depth)
+    append(.string, from: start)
+    readText(of: &string)
+  }
+
+  /// Goes on with the innermost open string after an interpolation, at the `)` that closes it or the source's end.
+  private mutating func endInterpolation() {
+    guard var string = open.popLast() else { return }
+    if tokens.count > interpolationStart, let last = tokens.popLast() {
+      tokens.append(last.endingAnInterpolation())
+    }
+    interpolationStart = string.outerStart
+    depth = string.outerDepth
+    string.pieceStart = position
+    string.pieceLine = line
+    readText(of: &string)
+  }
+
+  /// Reads a string's text to the interpolation it opens next, where the code of that is read before the rest, or to
+  /// its end, where its token takes its place before those of its interpolations.
+  private mutating func readText(of string: inout OpenString) {
     let delimiter =
-      Array(repeating: UInt8(ascii: "\""), count: quotes)
-      + Array(repeating: UInt8(ascii: "#"), count: hashes)
-    let escape = [UInt8(ascii: "\\")] + Array(repeating: UInt8(ascii: "#"), count: hashes)
-    var inner: [Token] = []
-    var pieces: [LiteralPiece] = []
-    let contentStart = position
-    var contentEnd = bytes.count
-    var pieceStart = position
-    var pieceLine = line
+      Array(repeating: UInt8(ascii: "\""), count: string.quotes)
+      + Array(repeating: UInt8(ascii: "#"), count: string.hashes)
+    let escape = [UInt8(ascii: "\\")] + Array(repeating: UInt8(ascii: "#"), count: string.hashes)
+    var end = bytes.count
     while byte() != nil {
       if matches(delimiter) {
-        contentEnd = position
+        end = position
         for _ in delimiter { advance() }
         break
       }
-      if matches(escape) {
-        let escapeStart = position
-        for _ in escape { advance() }
-        if byte() == UInt8(ascii: "(") {
-          pieces.append(
-            LiteralPiece(
-              line: pieceLine,
-              text: String(decoding: bytes[pieceStart..<escapeStart], as: UTF8.self)))
-          advance()
-          let outer = tokens
-          tokens = []
-          readCode(untilParenthesis: true)
-          if let last = tokens.popLast() { tokens.append(last.endingAnInterpolation()) }
-          inner += tokens
-          tokens = outer
-          pieceStart = position
-          pieceLine = line
-        } else if byte() != nil {
-          advance()
-        }
+      guard matches(escape) else {
+        advance()
         continue
+      }
+      let escapeStart = position
+      for _ in escape { advance() }
+      if byte() == UInt8(ascii: "(") {
+        string.pieces.append(piece(of: string, to: escapeStart))
+        advance()
+        open.append(string)
+        interpolationStart = tokens.count
+        depth = 0
+        return
       }
       advance()
     }
-    pieces.append(
-      LiteralPiece(
-        line: pieceLine,
-        text: String(decoding: bytes[min(pieceStart, contentEnd)..<contentEnd], as: UTF8.self)))
-    tokens.append(
-      Token(
-        kind: .string, written: text(from: start),
-        literal: String(decoding: bytes[contentStart..<contentEnd], as: UTF8.self),
-        line: startLine, range: start..<position, rawHashes: hashes, pieces: pieces))
-    tokens += inner
+    string.pieces.append(piece(of: string, to: end))
+    tokens[string.token] = Token(
+      kind: .string, source: source,
+      content: (string.start + string.hashes + string.quotes)..<end, line: string.line,
+      range: string.start..<position, rawHashes: string.hashes, pieces: string.pieces)
+  }
+
+  private func piece(of string: OpenString, to end: Int) -> LiteralPiece {
+    LiteralPiece(line: string.pieceLine, text: source.text(string.pieceStart..<end))
   }
 
   private func matches(_ sequence: [UInt8]) -> Bool {

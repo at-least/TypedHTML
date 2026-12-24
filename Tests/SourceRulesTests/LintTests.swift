@@ -270,7 +270,8 @@ private func consumerLint(_ source: String, target: Bool = true, kit: String? = 
 @Test(arguments: ["\n", "\r\n", "\r"])
 func aSourceIsJudgedAlikeWhateverEndsItsLines(end: String) {
   let source = [
-    "// a page", "let page = Div(lang: \"\"\"", "  en", "  \"\"\", id: \"a b\")", "let tone: Class = \"\"\"",
+    "// a page", "let page = Div(lang: \"\"\"", "  en", "  \"\"\", id: \"a b\")",
+    "let tone: Class = \"\"\"",
     "  card", "  \"\"\"", "let other: Class = \"gone\"", "",
   ].joined(separator: end)
   #expect(
