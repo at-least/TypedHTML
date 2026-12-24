@@ -80,7 +80,7 @@
             "Tests/CompileFail",
             "scripts/compile-fail.sh"
           ],
-          "fix": "a refusal's text moved, or its fixture's first line is not the end of its first error"
+          "fix": "do what is written under each fixture named above: its first line is to be the whole text of its first error, and its second line is there where that error is the compiler's own, and there alone (decision 45)"
         },
         {
           "step": "static-linux",
