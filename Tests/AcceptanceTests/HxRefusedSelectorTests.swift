@@ -61,12 +61,13 @@ func aRefusedSelectFindsNothing(css: String) {
   #expect(written(Hx(select: "\(css)")) == #"<div id="own" hx-select=":not(*)"></div>"#)
 }
 
-/// The element is swapped nowhere, not by its id and not with the rest of the reply.
+/// The element is swapped nowhere, not by its id and not with the rest of the reply. The swap finds no element, as `none` at
+/// one that is found still takes the page's `hx-preserve`d elements of the ids that it holds.
 @Test(arguments: ["", "#", "<ul/>", "next", "[title='a/>b,c']"])
 func aRefusedSelectorOfAnOutOfBandSwapSwapsNothing(css: String) {
   let swap = HxSwapOOB.bySelector(.beforeend, "\(css)")
-  #expect(written(Hx(swapOOB: swap)) == #"<div id="own" hx-swap-oob="none:html"></div>"#)
-  #expect(written(Hx().swappingOOB(swap)) == #"<div id="own" hx-swap-oob="none:html"></div>"#)
+  #expect(written(Hx(swapOOB: swap)) == #"<div id="own" hx-swap-oob="none::not(*)"></div>"#)
+  #expect(written(Hx().swappingOOB(swap)) == #"<div id="own" hx-swap-oob="none::not(*)"></div>"#)
 }
 
 /// htmx finds the element that these name: their spelling alone is refused, or the id where the element takes it.

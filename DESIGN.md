@@ -1167,10 +1167,11 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     disabled and its indicator shown. `sync:` alone is `unset`, with no strategy, as htmx throws where a selector there
     finds nothing.
 
-    An out-of-band swap by a refused selector is `none:html`, which swaps nothing: with no attribute the element would
-    go into the reply's own swap, and `none` alone looks for the element's own id, which may be blank (27). A `.css`
-    that names one id, and an id that holds a space, are written though refused, as htmx finds the element that they
-    name. `HxRefusedSelectorTests` holds it.
+    An out-of-band swap by a refused selector is `none::not(*)`, for which htmx logs `htmx:oobErrorNoTarget`: at an
+    element that it finds, `none` too takes out the page's own `hx-preserve`d elements of the ids that the swapped one
+    holds; with no attribute the element would go into the reply's own swap, and `none` alone looks for the element's
+    own id, which may be blank (27). A `.css` that names one id, and an id that holds a space, are written though
+    refused, as htmx finds the element that they name. `HxRefusedSelectorTests` holds it.
 
     **A part that holds itself more than once ends too.** The cap bounds how deep the parts stand and not how many: a
     part holding two of itself has some 2^128 of itself down to the cap, and data makes one, a tree of replies whose

@@ -727,7 +727,7 @@ func anOutOfBandSwapByAnIDThatHtmxWouldSplitNamesTheElement(id: String, written:
   for swap in [HxSwapOOB.replace, .byID(.innerHTML), .byID(.noSwap)] {
     let div = Div(id: "\(blank)", hx: Hx(swapOOB: swap), children: [])
     #expect(div.check().count == 1)
-    #expect(div.render().html == #"<div id="" hx-swap-oob="none:html"></div>"#)
+    #expect(div.render().html == #"<div id="" hx-swap-oob="none::not(*)"></div>"#)
   }
 }
 
