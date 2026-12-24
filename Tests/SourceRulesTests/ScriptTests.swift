@@ -17,22 +17,63 @@ private func scriptNames() throws -> [String] {
     .filter { $0.hasSuffix(".sh") }.sorted()
 }
 
+/// A folder of the test's own with a copy of the scripts, as some delete what they built before.
+private struct Scripts: ~Copyable {
+  let root = FileManager.default.temporaryDirectory.resolvingSymlinksInPath()
+    .appending(path: "script-tests-\(UUID())")
+
+  /// `stub` is the lines of sh that `swift`, `swiftc` and `xcrun` run.
+  init(stub: String) throws {
+    let files = FileManager.default
+    try files.createDirectory(at: root, withIntermediateDirectories: false)
+    try files.copyItem(
+      at: packageRoot.appending(path: "scripts"), to: root.appending(path: "scripts"))
+    for tool in ["swift", "swiftc", "xcrun"] {
+      try files.createSymbolicLink(
+        at: root.appending(path: tool),
+        withDestinationURL: packageRoot.appending(path: "Tests/testdata/stub/run"))
+    }
+    try stub.write(to: root.appending(path: "stub"), atomically: true, encoding: .utf8)
+  }
+
+  deinit { try? FileManager.default.removeItem(at: root) }
+
+  /// How a script ended, and what it wrote on both streams. No file these tests wrote is run as a program, but read by
+  /// one: a process that another test starts at that moment has the file open for writing until it runs its own program,
+  /// and Linux refuses to run such a file ("Text file busy"). Each is held open so for the whole run, so that one run
+  /// as a program fails each time.
+  func run(_ name: String, _ arguments: [String]) throws -> (code: Int32, said: String) {
+    let script = root.appending(path: "scripts/" + name)
+    let stub = root.appending(path: "stub")
+    let held = try [script, stub].map { try FileHandle(forUpdating: $0) }
+    defer { for file in held { try? file.close() } }
+    let output = root.appending(path: "output")
+    try Data().write(to: output)
+    let written = try FileHandle(forWritingTo: output)
+    let process = Process()
+    process.executableURL = URL(filePath: "/usr/bin/env")
+    process.arguments = ["bash", script.path] + arguments
+    let path = ProcessInfo.processInfo.environment["PATH"] ?? "/usr/bin:/bin"
+    process.environment = [
+      "PATH": root.path + ":" + path, "TMPDIR": root.path, "STUB": stub.path,
+    ]
+    process.standardOutput = written
+    process.standardError = written
+    try process.run()
+    process.waitUntilExit()
+    return (process.terminationStatus, try String(contentsOf: output, encoding: .utf8))
+  }
+}
+
 /// A script that takes an argument it does not know without a word runs something else than it was asked. `swift` and
 /// `xcrun` are stubs that fail, so a script that does not refuse the argument builds nothing here.
 @Test func eachScriptRefusesAnArgumentItDoesNotKnowWithItsUsage() throws {
-  let tools = FileManager.default.temporaryDirectory.appending(path: "script-tests-\(UUID())")
-  try FileManager.default.createDirectory(at: tools, withIntermediateDirectories: false)
-  defer { try? FileManager.default.removeItem(at: tools) }
-  for tool in ["swift", "swiftc", "xcrun"] {
-    let stub = tools.appending(path: tool)
-    try "#!/bin/sh\nexit 70\n".write(to: stub, atomically: true, encoding: .utf8)
-    try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: stub.path)
-  }
+  let scripts = try Scripts(stub: "exit 70")
   let names = try scriptNames()
   #expect(!names.isEmpty)
   for name in names {
     for arguments in refusedArguments[name] ?? [["--unknown"]] {
-      let (code, said) = try run(name, arguments, tools: tools)
+      let (code, said) = try scripts.run(name, arguments)
       let run = "scripts/\(name) \(arguments.joined(separator: " "))"
       #expect(code == 2, "\(run) exited \(code) saying \(said): refuse it before anything is built")
       #expect(said.contains("usage: scripts/\(name)"), "\(run) does not say its usage: \(said)")
@@ -41,61 +82,27 @@ private func scriptNames() throws -> [String] {
   }
 }
 
-private func run(_ name: String, _ arguments: [String], tools: URL) throws -> (Int32, String) {
-  let process = Process()
-  process.executableURL = packageRoot.appending(path: "scripts/" + name)
-  process.arguments = arguments
-  let path = ProcessInfo.processInfo.environment["PATH"] ?? "/usr/bin:/bin"
-  process.environment = ["PATH": tools.path + ":" + path]
-  let errors = Pipe()
-  process.standardError = errors
-  process.standardOutput = FileHandle.nullDevice
-  try process.run()
-  let said = try errors.fileHandleForReading.readToEnd() ?? Data()
-  process.waitUntilExit()
-  return (process.terminationStatus, String(decoding: said, as: UTF8.self))
-}
-
 private let compilersWords = "/src/Page.swift:3:7: error: cannot find 'gone' in scope"
 
 /// What a script runs with when its build is to fail: the arguments, where it takes any.
 private let argumentsOfARun = ["frame-sizes.sh": ["--check", "largePart=4200"]]
 
 /// SwiftPM writes what the compiler refused on standard error with one of its build systems and on standard output with
-/// another, so a script that drops either may end with no word of why. A copy of each script is run, as one deletes what
-/// it built before, with a `swift` whose every build fails.
+/// another, so a script that drops either may end with no word of why. Each script is run with a `swift` whose every
+/// build fails.
 @Test(arguments: ["1", "2"])
 func eachScriptSaysWhatTheCompilerRefusedOnEitherStream(stream: String) throws {
-  let root = FileManager.default.temporaryDirectory.appending(path: "script-tests-\(UUID())")
-  defer { try? FileManager.default.removeItem(at: root) }
-  try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false)
-  try FileManager.default.copyItem(
-    at: packageRoot.appending(path: "scripts"), to: root.appending(path: "scripts"))
-  let stub = root.appending(path: "swift")
-  try """
-  #!/bin/sh
-  case "$1" in
-  --version) echo "swift-6.4.3-RELEASE" ;;
-  sdk) echo "swift-6.4.3-RELEASE_static-linux-0.1.0" ;;
-  *) echo "\(compilersWords)" >&\(stream); exit 1 ;;
-  esac
-  """.write(to: stub, atomically: true, encoding: .utf8)
-  try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: stub.path)
+  let scripts = try Scripts(
+    stub: """
+      case "$1" in
+      --version) echo "swift-6.4.3-RELEASE" ;;
+      sdk) echo "swift-6.4.3-RELEASE_static-linux-0.1.0" ;;
+      *) echo "\(compilersWords)" >&\(stream); exit 1 ;;
+      esac
+      """)
   for name in try scriptNames() {
-    let output = root.appending(path: "output")
-    try Data().write(to: output)
-    let process = Process()
-    process.executableURL = root.appending(path: "scripts/" + name)
-    process.arguments = argumentsOfARun[name] ?? []
-    let path = ProcessInfo.processInfo.environment["PATH"] ?? "/usr/bin:/bin"
-    process.environment = ["PATH": root.path + ":" + path, "TMPDIR": root.path]
-    let handle = try FileHandle(forWritingTo: output)
-    process.standardOutput = handle
-    process.standardError = handle
-    try process.run()
-    process.waitUntilExit()
-    let said = try String(contentsOf: output, encoding: .utf8)
-    #expect(process.terminationStatus == 1, "scripts/\(name): \(said)")
+    let (code, said) = try scripts.run(name, argumentsOfARun[name] ?? [])
+    #expect(code == 1, "scripts/\(name): \(said)")
     #expect(
       said.contains(compilersWords),
       "scripts/\(name) drops what swift build says on stream \(stream) and ends saying \"\(said)\": keep both streams of a build, and print them where it fails, as scripts/link.sh does"
@@ -106,36 +113,16 @@ func eachScriptSaysWhatTheCompilerRefusedOnEitherStream(stream: String) throws {
 /// What plugin.sh ends with and says, where the build of a package whose path holds a key of `builds` runs that shell line.
 /// The tool is the one the tests are built with.
 private func plugin(_ builds: KeyValuePairs<String, String>) throws -> (code: Int32, said: String) {
-  let root = FileManager.default.temporaryDirectory.resolvingSymlinksInPath()
-    .appending(path: "script-tests-\(UUID())")
-  defer { try? FileManager.default.removeItem(at: root) }
-  try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false)
-  try FileManager.default.copyItem(
-    at: packageRoot.appending(path: "scripts"), to: root.appending(path: "scripts"))
-  let stub = root.appending(path: "swift")
-  let folder = root.appending(path: "Tests/testdata/PluginFolder/typedhtml-lint.txt").path
-  try """
-  #!/bin/sh
-  folder="typedhtml-lint: \(folder): a folder, where a file is read"
-  case "$*" in
-  *--show-bin-path*) echo "\(tool.deletingLastPathComponent().path)" ;;
-  *--product*) mkdir -p .build/lint-only ;;
-  \(builds.map { "*\($0.key)*) \($0.value) ;;" }.joined(separator: "\n"))
-  esac
-  """.write(to: stub, atomically: true, encoding: .utf8)
-  try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: stub.path)
-  let output = root.appending(path: "output")
-  try Data().write(to: output)
-  let process = Process()
-  process.executableURL = root.appending(path: "scripts/plugin.sh")
-  let path = ProcessInfo.processInfo.environment["PATH"] ?? "/usr/bin:/bin"
-  process.environment = ["PATH": root.path + ":" + path, "TMPDIR": root.path]
-  let written = try FileHandle(forWritingTo: output)
-  process.standardOutput = written
-  process.standardError = written
-  try process.run()
-  process.waitUntilExit()
-  return (process.terminationStatus, try String(contentsOf: output, encoding: .utf8))
+  try Scripts(
+    stub: """
+      folder="typedhtml-lint: $PWD/Tests/testdata/PluginFolder/typedhtml-lint.txt: a folder, where a file is read"
+      case "$*" in
+      *--show-bin-path*) echo "\(tool.deletingLastPathComponent().path)" ;;
+      *--product*) mkdir -p .build/lint-only ;;
+      \(builds.map { "*\($0.key)*) \($0.value) ;;" }.joined(separator: "\n"))
+      esac
+      """
+  ).run("plugin.sh", [])
 }
 
 /// The builds of plugin.sh that come after the tool's own, of the package whose config is a folder and of the fixture,

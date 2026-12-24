@@ -1,0 +1,3 @@
+#!/bin/sh
+# What ScriptTests puts on PATH as swift, swiftc and xcrun: it runs the lines of the file STUB names.
+. "$STUB"
