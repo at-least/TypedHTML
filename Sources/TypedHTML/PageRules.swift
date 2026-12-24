@@ -65,14 +65,19 @@ struct Broken {
   }
 }
 
-func pageRules(_ visit: Visit, page: inout PageState, isDocument: Bool) -> [Broken] {
+/// `lostSwap`: the refusal of the element's swap out of band (decision 49).
+func pageRules(
+  _ visit: Visit, page: inout PageState, lostSwap: Broken?, isDocument: Bool
+) -> [Broken] {
   var broken = descendantRules(visit, labels: page.labels)
   broken += mainRules(visit, page: &page, isDocument: isDocument)
   broken += structureRules(visit, page: &page)
   broken += ariaRules(visit)
   broken += nameRules(visit, page: page, isDocument: isDocument)
-  // dom.html, "The id attribute": "must be unique amongst all the IDs in the element's tree".
-  for id in visit.element.ids where !page.ids.insert(id).inserted {
+  if let lostSwap { broken.append(lostSwap) }
+  // dom.html, "The id attribute": "must be unique amongst all the IDs in the element's tree". Not said of a swap that is
+  // refused, as this fix would have it swap another element.
+  for id in visit.element.ids where !page.ids.insert(id).inserted && lostSwap == nil {
     broken.append(
       Broken(
         "id", .quoted(id.text), " written twice",

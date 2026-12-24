@@ -117,7 +117,8 @@ It judges content models a type cannot hold (an `a` in a `button`), ids written 
 element has, the roles and `aria-*` ARIA in HTML allows, and a link, a button or a form's control (`input`, `select`,
 `textarea`) with no accessible name; for this page it returns `[]`. It returns too, at their lines, what an element's
 init refused: words that are empty, an id that is not one token, a `javascript:` URL, an attribute name the syntax
-refuses.
+refuses. Of a reply to an htmx request, `reply.check()` says too where two elements are swapped out of band to one id and
+the second takes out what the first wrote.
 
 Text is written with its `&`, `<` and `>` escaped, and an attribute's value with those and `"`, so neither can end a tag
 or an element, a `noscript` included, whose content a browser reads as raw text. A newline that begins the text of a

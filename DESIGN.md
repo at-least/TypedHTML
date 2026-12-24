@@ -1006,6 +1006,22 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     there it is an attribute TypedHTML does not type, its value text and its id unchecked as any `attributes:` value is,
     and `dataset:` names `attributes:` for it. Not taken: `hx-inherit`, which only a page setting
     `htmx.config.disableInheritance` reads, no site having needed it (38).
+
+    **Two swaps of one id in one reply** are refused by `check()` where one is lost, which htmx says nothing of: two parts
+    of a page each hand out the same element, and the second replaces what the first wrote. `ReplySwaps` judges a reply
+    whole, any node but a `Document`, whose templates no swap reads, as htmx 2.0.11's code runs it: `swap` calls
+    `findAndSwapOobElements` for what stands beside the templates, nested in another element too, and then for each
+    template, so a swap in a template follows one written after it that stands beside it. A template in a template is not
+    looked into, nor one in an element that is itself swapped, which is gone by then. A swap of the element or of its
+    children (`textContent` is swapped out of band as `innerHTML`) and a delete take out what an earlier swap put in the
+    element, an add at its beginning or its end among them, so each is refused after one of those; after a delete every
+    swap is, as htmx finds no element (`htmx:oobErrorNoTarget`). An add passes after all but a delete; one before or
+    after the element stands beside it, so whatever follows it passes; `none` swaps nothing.
+    `eachPairOfSwapsOfOneIDIsJudgedAsHtmxRunsIt` has the table of the pairs. The refusal, at the swap that runs later,
+    names the id and the line of the first. A swap by a selector is not judged, as nobody knows what it matches; nor is
+    what `htmx.config.allowNestedOobSwaps: false` leaves unswapped told apart. Two swaps in one tree are two elements of
+    one id there, which decision 33 refuses whatever they do; one that is refused here has this refusal alone, as an id of
+    its own, that one's fix, would have it swap another element.
 50. **A literal type made from a `String` by its init names the one spelling.** `ID(text)` drew "no exact matches in
     call to initializer", whose notes offer the literal protocols' labels, and `ID(stringLiteral: text)` then compiled
     beside `"\(text)"`; `Class(stringLiteral: name)` let a class chosen at run time past the rule that it is a switch

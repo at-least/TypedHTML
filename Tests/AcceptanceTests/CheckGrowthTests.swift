@@ -61,6 +61,13 @@ private let shapes: [Shape] = [
           children: (0..<count).map { _ in Label(for: "same", children: []) }
             + (0..<count).map { _ in Input(type: .text, id: "same") }))
     }),
+  Shape(
+    "the swaps of one id, each in a template of its own", refusals: { $0 - 1 },
+    page: { count in
+      (0..<count).map { _ in
+        Template(children: [Div(id: "same", hx: Hx(swapOOB: .replace), children: [])])
+      }
+    }),
   Shape("rows, each with a th of its column group") { count in
     Table(
       colgroups: [Colgroup(cols: [Col()])],

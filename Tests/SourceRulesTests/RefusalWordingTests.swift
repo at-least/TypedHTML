@@ -60,6 +60,20 @@ private let heldElsewhere: [String: (file: String, test: String)] = [
   "a page nests tens of elements: build the deep levels as a list of siblings": (
     page, "aPartBelowAsManyElementsAsThePageTakesIsRefusedWithAListAsTheFix"
   ),
+  // Two swaps of one id in a reply: the page is a document, in which no swap is read.
+  " is swapped again in one reply, and what the swap at … put in the element is lost": (
+    "Tests/AcceptanceTests/ReplySwapTests.swift", "eachPairOfSwapsOfOneIDIsJudgedAsHtmxRunsIt"
+  ),
+  "swap the element once, with all that it is to hold, or let the one that adds to it, as .byID(.beforeend), run last: htmx runs those in a template after those beside it":
+    (
+      "Tests/AcceptanceTests/ReplySwapTests.swift", "eachPairOfSwapsOfOneIDIsJudgedAsHtmxRunsIt"
+    ),
+  " is swapped in one reply after the swap at … deleted the element, so htmx finds none": (
+    "Tests/AcceptanceTests/ReplySwapTests.swift", "eachPairOfSwapsOfOneIDIsJudgedAsHtmxRunsIt"
+  ),
+  "leave one of the two out: .replace alone puts a new element in its place": (
+    "Tests/AcceptanceTests/ReplySwapTests.swift", "eachPairOfSwapsOfOneIDIsJudgedAsHtmxRunsIt"
+  ),
   // What a rule says in its middle.
   "a href": (page, "aPageHoldingEveryRefusalIsWrittenAndChecked"),
   "subtitles or captions": (page, "aPageHoldingEveryRefusalIsWrittenAndChecked"),
