@@ -299,8 +299,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     is judged as the attribute it stands for, its value with it, and where the element refuses that too the refusal is
     that one, of the name as written, so that no fix leads to a second refusal: `onClick` is refused as an event handler,
     and `HRef` with a `javascript:` value as what `href:` takes on an `A` or as `href` on a `Div`, and for the value beside
-    it. It is said once,
-    by the element that takes the attribute, as only it knows which parameters it has: `HX-Get` is `hx: Hx(…)` on a `Div`
+    it, but where the element takes no such attribute (an htmx name on a `Col`), as there is no value to put right then. It
+    is said once, by the element that takes the attribute, as only it knows which parameters it has: `HX-Get` is `hx: Hx(…)` on a `Div`
     and refused on a `Col`, which takes no htmx attributes. `Attribute`'s init and a literal whose element the lint does
     not read say in one step what every element answers alike: of a `data-*`, an `hx-on*`, `srcDoc` and a name each element
     types, as `className`. Of any other that some element refuses they say the name in lowercase, and that the element says

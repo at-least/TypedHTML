@@ -169,7 +169,7 @@ package func attributeNameRefusal(
       ?? "\(parser): write it as \"\(meant)\""
       + (element == nil && isRefusedByAnElement(meant)
         ? "; an element that refuses it in lowercase too says what to write there" : "")
-    if let value, isRefusedForItsValue(meant, value) {
+    if let value, isRefusedForItsValue(meant, value, element: element) {
       return scriptURLRefusal("\(text); the value is refused too,", value)
     }
     return refusal(text)
@@ -208,9 +208,12 @@ private func isRefusedAlikeByEveryElement(_ name: String) -> Bool {
 }
 
 /// Whether the attribute, or the parameter that writes it, refuses the value: put right, a name with a capital would be
-/// refused again for it.
-private func isRefusedForItsValue(_ name: String, _ value: String) -> Bool {
+/// refused again for it. Not on an element that takes no such attribute, which has no value to put right.
+private func isRefusedForItsValue(_ name: String, _ value: String, element: String?) -> Bool {
   let htmxs = name.hasPrefix("data-hx-") ? String(name.dropFirst("data-".count)) : name
+  if let element, !takesHx(typedAttributes[element]), hxAttributeNames.contains(htmxs) {
+    return false
+  }
   let isURL =
     urlAttributeNames.contains(name) || urlAttributesOutsideTheIndex.contains(htmxs)
     || urlAttributesOfHx.contains(htmxs)

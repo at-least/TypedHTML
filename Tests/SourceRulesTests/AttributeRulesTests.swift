@@ -307,6 +307,14 @@ func aNameWithACapitalIsRefusedForTheValueOfTheAttributeItStandsFor(
   #expect(refusal("/x") == rule)
 }
 
+/// An element that takes no htmx attribute is told that alone: the value has no place to be put right in.
+@Test(arguments: ["HX-Get", "data-HX-Get", "hxPushUrl"])
+func aNameTheElementTakesNoneOfIsNotRefusedForItsValue(name: String) {
+  let text = attributeNameRefusal(name, value: "javascript:x", element: "Col")?.withValue ?? ""
+  #expect(text.hasPrefix("Col's attributes give \(name)"))
+  #expect(text.hasSuffix(", but Col takes no htmx attributes"))
+}
+
 /// A value that no address is stays unjudged, whatever it begins with.
 @Test func aNameWithACapitalOfNoAddressIsNotJudgedByItsValue() {
   let text = attributeNameRefusal("Title", value: "javascript:x", element: "Div")?.withValue
