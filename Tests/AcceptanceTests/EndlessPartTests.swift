@@ -1,9 +1,8 @@
 import Testing
 import TypedHTML
 
-// Decision 53: a part that holds itself more than once ends. Without its rule some 2^128 parts are entered before the
-// walk is done, which no test's time limit can stop, so each render and check here runs on a thread of its own
-// (`onThread`), whose limit reports it.
+// Decision 53: a part that holds itself more than once ends. A walk that does not end is stopped by no test's time
+// limit, so each render and check here runs on a thread of its own (`onThread`), whose limit reports it.
 
 private struct Walked: Equatable, Sendable {
   let html: String
@@ -119,7 +118,7 @@ private struct ReplyRow: FlowPart {
 
 private struct Foot: FlowPart {
   var content: [any Flow] {
-    // An empty alt's img is refused by the check alone, so its refusal says that the check walked it.
+    // A link with no name is refused by the check alone, so its refusal says that the check walked it.
     [Footer(id: "foot", children: [A(href: "/", children: [])])]
   }
 }
@@ -170,13 +169,103 @@ private struct Chain: FlowPart {
   }
 }
 
-/// Data nests a thread past the cap that has an end: the threads after it are written whole.
-@Test(.timeLimit(.minutes(1))) func aThreadPastTheCapLeavesTheNextThreadsWhole() throws {
-  let got = try walked { Main(children: [Chain(replies: 70), Chain(replies: 3)]) }
+/// Data nests a few threads past the cap that have an end: the thread after them is written whole.
+@Test(.timeLimit(.minutes(1))) func aFewThreadsPastTheCapLeaveTheNextWhole() throws {
+  let deep = [70, 80, 90]
+  let got = try walked { Main(children: (deep + [3]).map { Chain(replies: $0) }) }
+  let cut = String(repeating: "<div>", count: 64) + String(repeating: "</div>", count: 64)
   #expect(
-    got.html == "<main>" + String(repeating: "<div>", count: 64)
-      + String(repeating: "</div>", count: 64)
-      + "<div><div><div>last</div></div></div></main>")
+    got.html == "<main>" + cut + cut + cut + "<div><div><div>last</div></div></div></main>")
   #expect(got.refusals == [pastTheCap("Chain")])
   #expect(got.found.count == 1, "check() found \(got.found)")
+}
+
+/// Five types that each hold themselves and the next, as a tree of blocks (a section, a list, a quote) whose rows have a
+/// cycle: each type starts afresh under every open part of the one before, unless it is held back for good.
+private struct Block<Next: FlowPart>: FlowPart {
+  let next: Next
+
+  var content: [any Flow] {
+    [Block(next: next), next]
+  }
+}
+
+private struct LastBlock: FlowPart {
+  var content: [any Flow] {
+    [LastBlock()]
+  }
+}
+
+@Test(.timeLimit(.minutes(1))) func fiveTypesThatHoldThemselvesAndTheNextEnd() throws {
+  let got = try walked {
+    Main(children: [
+      Block(next: Block(next: Block(next: Block(next: LastBlock())))), P(children: ["after"]),
+    ])
+  }
+  #expect(got.html == "<main><p>after</p></main>")
+  #expect(got.refusals.count == 1, "the render refused \(got.refusals)")
+  #expect(got.found.count == 1, "check() found \(got.found)")
+}
+
+/// One type for each kind, as `OpenParts` tells parts apart by type.
+private func each() -> [any Flow] {
+  [SectionBlock(), ListBlock(), QuoteBlock(), TableBlock(), CalloutBlock()]
+}
+
+private struct SectionBlock: FlowPart {
+  var content: [any Flow] { each() }
+}
+
+private struct ListBlock: FlowPart {
+  var content: [any Flow] { each() }
+}
+
+private struct QuoteBlock: FlowPart {
+  var content: [any Flow] { each() }
+}
+
+private struct TableBlock: FlowPart {
+  var content: [any Flow] { each() }
+}
+
+private struct CalloutBlock: FlowPart {
+  var content: [any Flow] { each() }
+}
+
+@Test(.timeLimit(.minutes(1))) func fiveTypesThatAllHoldOneAnotherEnd() throws {
+  let got = try walked { Main(children: [SectionBlock(), P(children: ["after"])]) }
+  #expect(got.html == "<main><p>after</p></main>")
+  #expect(got.refusals.count == 1, "the render refused \(got.refusals)")
+  #expect(got.found.count == 1, "check() found \(got.found)")
+}
+
+/// A kit's layout part, which stands at the page's root, in each reply and in the footer.
+private struct Stack: FlowPart {
+  let children: [any Flow]
+
+  var content: [any Flow] {
+    [Div(children: children)]
+  }
+}
+
+private struct StackedReplies: FlowPart {
+  let replies: Int
+
+  var content: [any Flow] {
+    [Stack(children: replies == 1 ? ["last"] : [StackedReplies(replies: replies - 1)])]
+  }
+}
+
+/// What decision 53 costs: the outermost part of a type repeated on the deep path is the page's own, so each later part
+/// of that type is left out, and what is of another type is written.
+@Test(.timeLimit(.minutes(1))) func aPartOfATypeOpenAroundADeepThreadIsLeftOutAfterIt() throws {
+  let got = try walked {
+    Stack(children: [
+      StackedReplies(replies: 60), Stack(children: ["left out"]), P(children: ["written"]),
+      StackedReplies(replies: 1),
+    ])
+  }
+  #expect(got.html.hasSuffix("</div><p>written</p></div>"), "it ends in \(got.html.suffix(60))")
+  #expect(!got.html.contains("left out"))
+  #expect(got.refusals.count == 1, "the render refused \(got.refusals)")
 }

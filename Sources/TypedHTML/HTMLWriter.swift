@@ -154,8 +154,9 @@ extension HTMLWriter {
     markup(name)
   }
 
-  /// An element is written whole: it was built, so it ends. Only a part's content, made as the render reaches it, can
-  /// go on without end (decision 53).
+  /// An element is written whole: it was built, so it ends. What is made as the render reaches it may have no end: a
+  /// part's content, which `part` ends (decision 53), and what a node type of a site's own renders, which nothing here
+  /// ends where it renders itself; `typedhtml-lint` refuses such a type (decision 40).
   mutating func endTag(_ name: StaticString) {
     guard isDeferring else { return writeEndTag(name) }
     stack.append(.endTag(name))
