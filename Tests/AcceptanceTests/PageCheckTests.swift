@@ -568,7 +568,19 @@ func anElementIsJudgedByTheRowItsValuesChoose(page: any Node, want: [String]) {
     ])
 }
 
+/// html-aria.html prohibits naming an abbr, which has no role of which WAI-ARIA would say the same.
 @Test func namingAnElementARIAInHTMLProhibitsNamingIsRefused() {
+  let page = Abbr(
+    aria: ARIA(label: "HyperText Markup Language"), children: ["HTML"],
+    fileID: "Pages/Jobs.swift", line: 42)
+  #expect(
+    lines(page) == [
+      "Pages/Jobs.swift:42: abbr: aria-label on <abbr>: ARIA in HTML prohibits naming <abbr>: put the text in its content, or use an element that is named"
+    ])
+  #expect(lines(Abbr(title: "HyperText Markup Language", children: ["HTML"])) == [])
+}
+
+@Test func namingAnElementWhoseRoleWAIARIAProhibitsNamingIsRefused() {
   let page = Code(aria: ARIA(label: "Snippet"), children: [], fileID: "Pages/Jobs.swift", line: 42)
   #expect(
     lines(page) == [
