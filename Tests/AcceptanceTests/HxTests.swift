@@ -217,14 +217,14 @@ func aCustomEventsNameIsJudgedAsHtmxReadsIt(name: String) {
 
 /// Decision 53: a refused trigger is left out, the others written; htmx runs what follows "[" as script.
 /// Decision 58: the refusal names `HxTrigger(_:filter:)`, not `HxTrigger.raw`.
-@Test func aRefusedTriggerIsLeftOut() {
+@Test func aRefusedTriggerIsLeftOut() throws {
   let div = Div(
     hx: Hx(trigger: [HxTrigger(.custom("x[alert(1)]")), .every(.zero), HxTrigger(.click)]),
     children: [])
   #expect(div.render().html == #"<div hx-trigger="click"></div>"#)
   let refusals = div.check()
   #expect(refusals.count == 2)
-  #expect(refusals[0].rule.contains("HxTrigger(_:filter:)"))
+  #expect(try #require(refusals.first).rule.contains("HxTrigger(_:filter:)"))
 }
 
 /// A negative duration's milliseconds would overflow; the modifier is left out.

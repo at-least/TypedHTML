@@ -98,7 +98,7 @@ import TypedHTML
   #expect(Iframe(src: "/frame").render().html == #"<iframe src="/frame"></iframe>"#)
 }
 
-@Test func aMeterRequiresItsValue() {
+@Test func aMeterWritesItsValue() {
   #expect(Meter(value: "0.5", children: []).render().html == #"<meter value="0.5"></meter>"#)
 }
 

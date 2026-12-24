@@ -108,7 +108,7 @@ func aVariableNamedActorDeclaresNoType(source: String) {
 
 /// A nested type's init carries its path, an extension's name counts as its type's, and every declared type's path is
 /// listed; an attribute above the init is part of its declaration, and `unavailable` in one marks it.
-@Test func aNestedInitCarriesItsTypePath() {
+@Test func aNestedInitCarriesItsTypePath() throws {
   let read = swiftInits(
     in: """
       public struct GlobalNav {
@@ -125,7 +125,7 @@ func aVariableNamedActorDeclaresNoType(source: String) {
       """)
   #expect(read.inits.map(\.typePath) == [["GlobalNav", "Link"], ["GlobalNav", "Link"]])
   #expect(read.inits.map(\.isUnavailable) == [true, false])
-  #expect(read.inits[0].declaration.hasPrefix("@available(*, unavailable"))
+  #expect(try #require(read.inits.first).declaration.hasPrefix("@available(*, unavailable"))
   #expect(read.typePaths == ["GlobalNav", "GlobalNav.Link", "GlobalNav.Kind"])
 }
 
