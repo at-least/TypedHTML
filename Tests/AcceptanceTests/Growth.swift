@@ -43,8 +43,26 @@ private func processorTime(of walk: () -> Void) -> Duration {
   return threadProcessorTime() - start
 }
 
+/// The clock is lent two `Int`s as the `timespec` it writes: on every 64-bit system the package is tested on, a
+/// `timespec` is the seconds and then the nanoseconds, an `Int` each. Its `init()` and its members are not used, as
+/// Swift 6.4.3 on Ubuntu 24.04 takes the type to be of a module that no source is to import, and under
+/// MemberImportVisibility (decision 54) refuses each: "property 'tv_sec' is not available due to missing import of
+/// defining module 'SwiftOverlayShims'". Debian 13 and macOS build them, so a build there does not show it.
 private func threadProcessorTime() -> Duration {
-  var time = timespec()
-  unsafe clock_gettime(CLOCK_THREAD_CPUTIME_ID, &time)
-  return .seconds(time.tv_sec) + .nanoseconds(time.tv_nsec)
+  var time = (seconds: 0, nanoseconds: 0)
+  guard MemoryLayout<timespec>.size == MemoryLayout.size(ofValue: time) else {
+    fatalError(
+      "a timespec is \(MemoryLayout<timespec>.size) bytes here, not two Ints: read the clock by its layout on this system"
+    )
+  }
+  let status = withUnsafeMutablePointer(to: &time) {
+    unsafe $0.withMemoryRebound(to: timespec.self, capacity: 1) {
+      unsafe clock_gettime(CLOCK_THREAD_CPUTIME_ID, $0)
+    }
+  }
+  guard status == 0 else {
+    fatalError(
+      "clock_gettime gave \(status), not 0, for the thread's processor time: errno \(errno)")
+  }
+  return .seconds(time.seconds) + .nanoseconds(time.nanoseconds)
 }
