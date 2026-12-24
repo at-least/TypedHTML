@@ -184,6 +184,14 @@ func anUnstyledTargetsClassWhoseTextIsALiteralPasses(source: String) throws {
     try run("func page() {}\n", config: "--unstyled Site: none yet\n").findings == [
       "/p/typedhtml-lint.txt:1: error: --unstyled Site: Site writes no class this lint reads; delete this line"
     ])
+  // The one class is made by an init of the sources' own as far as this lint tells.
+  let own =
+    "extension Class { init(_ kind: Kind) { self = kind.tone } }\nlet all = kinds.map(Class.init)"
+  #expect(
+    try run(own, config: "--unstyled Site: none yet\n").findings.map {
+      $0.hasSuffix("delete this line")
+    }
+      == [true])
 }
 
 /// A line true of nothing goes, as an `--unlinted` one does: a reader takes from it that a stylesheet holds the
@@ -605,9 +613,24 @@ private let implicitInits: [(source: String, want: [String])] = [
   ("let tone: Class = [.init(stringLiteral: x)].first!", ["stringLiteral at 1"]),
   ("let tone: Class = [.init(stringLiteral: x)][0]", ["stringLiteral at 1"]),
   ("let tone: Class = .init(stringLiteral: x).darker", ["stringLiteral at 1"]),
+  ("let tone: Class = Status<Int>.init(stringLiteral: x).tone", []),
+  ("let tone: Class = Status<Box<Int>>.init(stringLiteral: x).tone", []),
+  ("let tone: Class = Status\n  .init(stringLiteral: x).tone", []),
+  ("let one = Class\n  .init(stringLiteral: text)", ["stringLiteral at 2"]),
+  ("let tone: Class = Status<Int>\n  .init(stringLiteral: x).tone", []),
+  ("let tone: Class = old >\n  .init(stringLiteral: x) ? \"card\" : \"wide\"", ["card", "wide"]),
+  ("func f() -> Class {\n  return\n    .init(stringLiteral: x)\n}", ["stringLiteral at 3"]),
   (
     "let all: [Class] = words.map { .init(stringLiteral: $0) }.filter { old.contains($0) }.uniqued()",
     ["stringLiteral at 1"]
+  ),
+  (
+    "let all: [Class] = [on ?.init(stringLiteral: raw) : \"card\", \"wide\"]",
+    ["stringLiteral at 1", "card", "wide"]
+  ),
+  (
+    "let all: [Class] = [state == .init(stringLiteral: raw) ?.init(stringLiteral: raw) : \"card\"]",
+    ["stringLiteral at 1", "card"]
   ),
 ]
 
@@ -617,6 +640,50 @@ private let implicitInits: [(source: String, want: [String])] = [
 @Test(arguments: implicitInits)
 func anInitWithNoTypeWrittenIsOfTheTypeOfItsPlace(source: String, want: [String]) {
   #expect(classes(in: source) == want)
+}
+
+private let statements: [(source: String, want: [String])] = [
+  ("tone = .init(stringLiteral: raw)\n!on ? a() : b()", ["stringLiteral at 2"]),
+  ("tone = \"card\"\n!on ? a() : b()", ["card"]),
+  ("tone = .init(stringLiteral: raw)\n-n > 1 ? a() : b()", ["stringLiteral at 2"]),
+  ("tone = \"card\"\n~n == 1 ? a() : b()", ["card"]),
+  (
+    "tones = words.map { .init(stringLiteral: $0) }.uniqued()\n[1, 2].contains(n) ? a() : b()",
+    ["stringLiteral at 2"]
+  ),
+  (
+    "tones = words.map { .init(stringLiteral: $0) }.uniqued()\n(ones).contains(n) ? a() : b()",
+    ["stringLiteral at 2"]
+  ),
+  ("tones = [.init(stringLiteral: raw)]\n[1, 2].contains(n) ? a() : b()", ["stringLiteral at 2"]),
+  ("tone = state\n  == .init(stringLiteral: raw) ? \"card\" : \"wide\"", ["card", "wide"]),
+  (
+    "tone = [.init(stringLiteral: raw)]\n  .contains(state)\n  ? \"card\" : \"wide\"",
+    ["card", "wide"]
+  ),
+  (
+    "tone = on\n  ?.init(stringLiteral: raw)\n  :.init(stringLiteral: raw)",
+    [
+      "stringLiteral at 3", "stringLiteral at 4",
+    ]
+  ),
+  (
+    "tone = .init(stringLiteral: raw) as Class?\n!on ? a() : b()", ["stringLiteral at 2"]
+  ),
+  ("tones = raws as Set<Class>\ntone = \"card\"", ["card"]),
+  (
+    "tone = (state as Any)\n  is Int ? .init(stringLiteral: raw) : \"wide\"",
+    ["stringLiteral at 3", "wide"]
+  ),
+  ("tones = words.map\n{ .init(stringLiteral: $0) }", ["stringLiteral at 3"]),
+]
+
+/// A line that begins with a prefix operator, a "(" or a "[" is a statement of its own, as Swift has it, so its `?` and
+/// its `contains` ask nothing of the class above it; an operator with a space after it, and a member's dot, go on.
+@Test(arguments: statements)
+func aStatementEndsWhereSwiftBeginsANewOne(source: String, want: [String]) {
+  #expect(
+    classes(in: "func f(_ tone: inout Class, _ tones: inout [Class]) {\n\(source)\n}") == want)
 }
 
 private let initsOfSelf: [(source: String, want: [String])] = [
@@ -646,6 +713,14 @@ private let initsOfSelf: [(source: String, want: [String])] = [
     "struct Row<Item> { init(tone: Class) {}\n static func a() { _ = Row<Int>.self.init(tone: \"c-1\") } }",
     ["c-1"]
   ),
+  (
+    "struct Badge { init(tone: Class) {}\n static func f() -> Bool { a < b && b >= self.init(tone: \"c-1\") } }",
+    ["c-1"]
+  ),
+  (
+    "struct Badge { init(tone: Class) {}\n static func f() -> Bool { a < b && b > self.init(tone: \"c-1\") } }",
+    ["c-1"]
+  ),
 ]
 
 /// The `self` before an `.init` is the type around it where it stands alone or after that type's own name; after the
@@ -662,6 +737,9 @@ func aSelfAfterATypesNameIsThatType(source: String, want: [String]) {
   "typealias Tone = Class\nlet all = words.map(Tone.init)",
   "enum Look { typealias Tone = Class }\nlet all = words.map(Look.Tone.init)",
   "extension Class { static let all = words.map(Self.init) }",
+  "extension Class { static let all = words.map(self.init) }",
+  "typealias Tone = Class\nextension Tone { static let one: Self = .init(stringLiteral: text) }",
+  "typealias Tone = Class\nextension Tone { static let one: Self = \"card\" }",
   "typealias Tone = Class\ntypealias Shade = Tone\nlet one = Shade(stringLiteral: text)",
   "typealias Tone = Class\ntypealias Shade = Tone\nlet one = Shade(\"card\")",
   "enum Look { typealias Tone = Class }\nenum Voice { typealias Tone = String }\nlet one = Look.Tone(stringLiteral: text)",
@@ -671,7 +749,6 @@ func aSelfAfterATypesNameIsThatType(source: String, want: [String]) {
   "let make = Class.self\nlet one = make.init(stringLiteral: text)",
   "let all = words.map { type(of: tone).init(stringLiteral: $0) }",
   "let one = (Class).init(stringLiteral: text)",
-  "let one = Class\n  .init(stringLiteral: text)",
   "func made<T: Literal>(_ type: T.Type) -> T { T(stringLiteral: text) }\nlet one = made(Class.self)",
   "extension Array where Element == Class { static func one() -> Self { [Element(stringLiteral: text)] } }",
   "extension Shown where Self == Class { static func one() -> Self { Self(stringLiteral: text) } }",
@@ -895,4 +972,13 @@ func eachClassASelectorNamesIsRead(css: String, want: [String]) {
   #expect(nearestClass(to: "hover:underlne", in: defined) == "hover:underline")
   #expect(nearestClass(to: "mt-5", in: defined) == "mt-4")
   #expect(nearestClass(to: "grid", in: defined) == nil)
+}
+/// Whether a list or a closure is only searched is asked of the chain that follows it to its end, and asked of each of
+/// a chain's closures it takes the square of their number.
+@Test func aLongChainOfClosuresIsReadInATimeThatGrowsAsItDoes() {
+  let growth = Growth(
+    from: 100,
+    of: { lex("let all = names" + String(repeating: ".then { $0 }", count: $0)) },
+    walk: { #expect(ClassReader([$0], declared: []).literals(in: $0) == []) })
+  #expect(growth.isLinear, "\(growth)")
 }

@@ -5,6 +5,13 @@ package struct ClassLiteral: Equatable, Sendable {
     case severalLines
     /// `Class(stringLiteral: …)` or another init under a literal protocol's label, which takes any text.
     case madeByLabel(String)
+
+    var isOfAnyText: Bool {
+      switch self {
+      case .name, .severalLines: false
+      case .madeByLabel: true
+      }
+    }
   }
 
   package let line: Int
@@ -172,7 +179,8 @@ package struct ClassReader {
     mutating func read() -> [ClassLiteral] {
       for (index, token) in tokens.enumerated() {
         if index > 0, token.line > tokens[index - 1].line,
-          !continuesAStatement(tokens[index - 1]), !startsAContinuation(token)
+          !continuesAStatement(at: index - 1, in: tokens),
+          !startsAContinuation(at: index, in: tokens)
         {
           if value?.depth == depth { value = nil }
           startExpression()
@@ -204,8 +212,7 @@ package struct ClassReader {
       found =
         found[..<start]
         + found[start...].filter {
-          if keepingAnyText, case .madeByLabel = $0.literal.form { return true }
-          return $0.origin > depth
+          keepingAnyText && $0.literal.form.isOfAnyText || $0.origin > depth
         }
     }
 
@@ -277,7 +284,8 @@ package struct ClassReader {
         if value?.depth == depth { value = nil }
         startExpression()
       case "return": startExpression()
-      case "?" where !touches(index - 1):
+      // `on ?.init(…) : …` is a conditional too, whose mark the lexer reads as one with the dot.
+      case "?" where !touches(index - 1), "?." where !touches(index - 1):
         takeBack(from: frames[frames.count - 1].expression, declaredAt: depth)
         frames[frames.count - 1].conditionals += 1
         startExpression()
@@ -302,11 +310,7 @@ package struct ClassReader {
       code(index).map(memberDots.contains) ?? false
     }
 
-    /// Whether the token at `index` ends where the next one starts.
-    private func touches(_ index: Int) -> Bool {
-      tokens.indices.contains(index) && tokens.indices.contains(index + 1)
-        && tokens[index].range.upperBound == tokens[index + 1].range.lowerBound
-    }
+    private func touches(_ index: Int) -> Bool { touchesTheNext(index, in: tokens) }
 
     private mutating func open(_ bracket: (call: Call, whole: Place, place: Place)) {
       frames.append(Frame(bracket.call, bracket.whole, bracket.place, found: found.count))
@@ -323,20 +327,25 @@ package struct ClassReader {
       if let stretch = head, stretch.depth > depth { head = nil }
       if closed.whole.origin <= depth, !keepsItsItems(after: index) {
         // A list's method may give any type, and most give the items or one of them: a plain literal passes, and an
-        // .init under a literal's label, which stands in a class's place, is one unless the list is only searched.
-        takeBack(from: closed.start, declaredAt: depth, keepingAnyText: !isSearched(after: index))
+        // .init under a literal's label, which stands in a class's place, is one unless the list is only searched. That
+        // is asked where there is one alone, as the answer takes a walk to the end of the chain.
+        let holdsAnyText = found[closed.start...].contains { $0.literal.form.isOfAnyText }
+        takeBack(
+          from: closed.start, declaredAt: depth,
+          keepingAnyText: holdsAnyText && !isSearched(after: index))
       }
     }
 
     /// Whether `contains` is among the members called on the bracket that ends at `close`: what it gives is a `Bool`,
-    /// so the items are of any type.
+    /// so the items are of any type. A "(" or a "[" on a later line than the token before it begins another statement.
     private func isSearched(after close: Int) -> Bool {
       var index = close + 1
       while let mark = code(index) {
         if isDot(index) {
           if code(index + 1) == "contains" { return true }
           index += 2
-        } else if ["(", "[", "{"].contains(mark), let end = matchingClose(after: index, in: tokens)
+        } else if mark == "{" || ["(", "["].contains(mark) && !startsALine(index),
+          let end = matchingClose(after: index, in: tokens)
         {
           index = end + 1
         } else {
@@ -344,6 +353,10 @@ package struct ClassReader {
         }
       }
       return false
+    }
+
+    private func startsALine(_ index: Int) -> Bool {
+      index > 0 && tokens[index].line > tokens[index - 1].line
     }
 
     /// Whether the members called on the bracket that ends at `close` give a list of its own items: what
@@ -427,10 +440,8 @@ package struct ClassReader {
       let types = declarations.types(around: index)
       var isSelf = code(name) == "Self"
       if code(name) == "init" {
-        guard code(name - 1) == ".", touches(name - 2), tokens[name - 2].kind == .word,
-          code(name - 2) != "super"
-        else { return (.implicitInit, place, place) }
-        name -= 2
+        guard let owner = typeBeforeInit(at: name) else { return (.implicitInit, place, place) }
+        name = owner
         isSelf = code(name) == "Self" || isSelfOfTypeAround(at: name, around: types)
       }
       guard let calleeName = code(name) else { return (.function("", of: .other), other, other) }
@@ -459,13 +470,30 @@ package struct ClassReader {
       return (.function(callee, of: type.owner), other, Place(shape: first, origin: depth + 1))
     }
 
+    /// Where the type's name before the `.init` at `index` stands: `Badge.init`, `Row<Int>.init`, on the line above it too.
+    /// `nil` where none is written, as after `return`, or in `a > .init(…)`, whose ">" touches no type.
+    private func typeBeforeInit(at index: Int) -> Int? {
+      let dot = index - 1
+      // The lexer reads the end of a generic name and its dot as one mark.
+      if code(dot).map({ $0.hasPrefix(">") && $0.hasSuffix(".") }) == true {
+        return calleeIndex(before: index, in: tokens)
+      }
+      guard code(dot) == ".", dot > 0, let owner = code(dot - 1), owner != "super" else {
+        return nil
+      }
+      if tokens[dot - 1].kind == .word {
+        return touches(dot - 1) || owner.first?.isUppercase == true ? dot - 1 : nil
+      }
+      return owner.hasPrefix(">") && touches(dot - 2) ? calleeIndex(before: dot, in: tokens) : nil
+    }
+
     /// Whether the word at `index` is a `self` of the innermost of the types around it: one alone, or one after that
     /// type's own name. `ID.self` is the type `ID` in the body of any other. After a bracket, `(Class).self`, whose type
     /// is not read, it is taken for the type around.
     private func isSelfOfTypeAround(at index: Int, around types: [String]) -> Bool {
       guard code(index) == "self", let around = types.first else { return false }
       // The lexer reads the end of a generic name and its dot as one mark, `>.` or `>>.`.
-      let isGeneric = code(index - 1)?.hasPrefix(">") == true
+      let isGeneric = code(index - 1).map { $0.hasPrefix(">") && $0.hasSuffix(".") } ?? false
       guard isGeneric || isDot(index - 1) else { return true }
       let name = calleeIndex(before: isGeneric ? index : index - 1, in: tokens)
       guard tokens[name].kind == .word, let written = code(name), written != "Self" else {
@@ -495,9 +523,7 @@ package struct ClassReader {
       if frame.whole.shape == .classes, literalLabels.contains(label) {
         // `.init` is of the type of its place, so it is taken back as a literal there is; a type written stays.
         var origin = depth + 1
-        if case .implicitInit = frame.call, !isInitOfClassAbove(at: index - 2) {
-          origin = frame.whole.origin
-        }
+        if case .implicitInit = frame.call { origin = frame.whole.origin }
         add(.madeByLabel(label), line: tokens[index].line, origin: origin)
       }
       switch frame.call {
@@ -518,14 +544,6 @@ package struct ClassReader {
         frame.isLabelled = true
       }
       frames[frames.count - 1] = frame
-    }
-
-    /// Whether the word at `index` is the `init` of a `Class` that ends the line above it.
-    private func isInitOfClassAbove(at index: Int) -> Bool {
-      guard code(index) == "init", isDot(index - 1), let name = code(index - 2) else {
-        return false
-      }
-      return reader.isClass(type(name, at: index - 2))
     }
 
     private mutating func startNextItem() {
@@ -629,11 +647,35 @@ func withoutInterpolations(_ source: [Token]) -> [Token] {
   return tokens
 }
 
-private func continuesAStatement(_ token: Token) -> Bool {
-  token.kind == .symbol && ![")", "]", "}", ";", "!"].contains(token.code)
+/// Whether the token at `index`, the last of its line, has the next line go on with its statement: an operator between
+/// two values, an opened bracket or a comma. A mark that touches what stands before it ends a value or a type, as the
+/// `?` of `Class?` and the ">" of `Set<Class>`, but for those that Swift writes so between two parts.
+private func continuesAStatement(at index: Int, in tokens: [Token]) -> Bool {
+  guard tokens[index].kind == .symbol, let mark = tokens[index].code,
+    ![")", "]", "}", ";"].contains(mark)
+  else { return false }
+  return !touchesTheNext(index - 1, in: tokens) || ["(", "[", "{", ",", ":", "."].contains(mark)
 }
 
-private func startsAContinuation(_ token: Token) -> Bool {
-  if token.kind == .word { return ["else", "as"].contains(token.code) }
-  return token.kind == .symbol && !["(", "[", "{", "}", "]", ")", ";"].contains(token.code)
+/// Whether the token at `index`, the first of its line, goes on with the statement above it.
+private func startsAContinuation(at index: Int, in tokens: [Token]) -> Bool {
+  let token = tokens[index]
+  if token.kind == .word { return ["else", "as", "is"].contains(token.code) }
+  // A "{" is the closure of the call above it, or the body of what it declares.
+  return token.kind == .symbol && !["(", "[", "}", "]", ")", ";"].contains(token.code)
+    && !isPrefix(at: index, in: tokens)
+}
+
+/// Whether the mark at `index`, the first of its line, is a prefix operator or a key path's "\", which begins an
+/// expression: one that touches what follows it. The dot of a member and the marks between two parts of an expression
+/// or a type touch it too, and are none.
+private func isPrefix(at index: Int, in tokens: [Token]) -> Bool {
+  guard touchesTheNext(index, in: tokens), let mark = tokens[index].code else { return false }
+  return !mark.hasPrefix(">") && ![".", "?.", "?", ":", ",", "=", "->"].contains(mark)
+}
+
+/// Whether the token at `index` ends where the next one starts.
+private func touchesTheNext(_ index: Int, in tokens: [Token]) -> Bool {
+  tokens.indices.contains(index) && tokens.indices.contains(index + 1)
+    && tokens[index].range.upperBound == tokens[index + 1].range.lowerBound
 }

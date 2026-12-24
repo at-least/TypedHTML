@@ -1269,11 +1269,14 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     module it depends on declares an init in an extension of `Class`, the function may be that one, as in
     `kinds.map(Class.init)`, and passes (36): the lint does not read which of the two is meant, and knows the
     declaration by the extension's head alone, `Class` or `TypedHTML.Class`, whatever the init's access and arguments.
+    A target whose only class is made so has none this lint reads, and is told to delete its line.
     An `.init` with no type before it is of the type of its place, so one that a condition compares, that is a
     dictionary's key or that stands in a searched list (`[…].contains(state)`) is taken back, as a plain literal there
-    is. Whatever else is called on a list or a closure (`words.map { .init(stringLiteral: $0) }.uniqued()`), the class
+    is, by what stands in the same statement alone: a line that begins with a prefix operator, a "(" or a "[" begins
+    another, as Swift has it. Whatever else is called on a list or a closure
+    (`words.map { .init(stringLiteral: $0) }.uniqued()`), the class
     in it stays refused, and so does an `.init` of a site's own literal type there, a false refusal left (36), which its
-    name written, `ID(stringLiteral: $0)`, ends. One whose type is written, as `Class(stringLiteral:)`, stays refused
+    name written, `Status.init(stringLiteral: $0)`, ends. One whose type is written, as `Class(stringLiteral:)`, stays refused
     wherever it stands, but for the spellings listed below. `--unstyled` says that no stylesheet defines the target's
     classes, and not that one may be a text put together or chosen at run time, which no lint can read in the source: a
     kit's lint that refuses the kit's own classes in a site's sources finds them there or nowhere. A literal in `"""` is
@@ -1284,7 +1287,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
 
     What still passes with either line:
     - `Class.init` passed as a function by another name of the type: a typealias's (`Tone.init`, `Look.Tone.init`), or
-      `Self.init` in an extension of `Class`.
+      `Self.init`, and `self.init` in a static member, in an extension of `Class`.
+    - A class in a place declared `Self` in an extension of a typealias of `Class` (`extension Tone { static let one:
+      Self = "card" }`), a plain literal or an `.init`; `Self(stringLiteral:)` is read there.
     - An init called by a typealias of a typealias: with `typealias Tone = Class` and `typealias Shade = Tone`,
       `Shade(stringLiteral:)`, and the literal of `Shade("card")` too.
     - A class by a typealias whose last name another typealias gives to another type (`Look.Tone` beside a `Voice.Tone`
@@ -1292,8 +1297,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
       declared so too. So does a class by another module's name (`Kit.Class(stringLiteral:)`).
     - `Class.self.init(stringLiteral:)` outside an extension of `Class`, and an init of a metatype held in a variable
       (`let make = Class.self`, then `make.init(stringLiteral:)`). One of a metatype that `type(of:)` gives or that
-      stands in parentheses (`(Class).init`), and one of a `Class` that ends the line above its `.init`, is read as an
-      `.init` with no type before it, and passes where the declarations leave the type of its place open.
+      stands in parentheses (`(Class).init`) is read as an `.init` with no type before it, and passes where the declarations leave the type of its place open.
     - A generic `T(stringLiteral:)`, whose `T` a caller gives as `Class`, and `Element(stringLiteral:)` or
       `Self(stringLiteral:)` where a `where` clause says that it is `Class`.
     - `.init(stringLiteral:)` where the declarations leave the type of its place open, for example given to a function
