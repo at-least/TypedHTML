@@ -534,12 +534,10 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     would add the optimizer's own faults alone, and it took 74 and 100 s where debug took 15 and 20 (both processors,
     from nothing, on a loaded machine of 24 cores, 2026-12-24). An SDK builds only
     with the compiler of its own release, so the script takes the SDK of the `swift` it finds, not of a release it
-    names, which would fail once GitHub's machine has a newer one. Before, a step on the Mac did all this, with a
-    swift.org toolchain beside Xcode's and the suite in Docker's `swift` image. GitHub's Mac has neither, and its Linux
-    machine runs the suite itself (65), so that step is gone. Not run on Linux: the compile-fail snippets and the frame
-    sizes, which read the Xcode toolchain's output, and the tests on `aarch64`, which the image on an arm64 Mac ran and
-    GitHub's `x86_64` machine does not. What is left of that: the static build compiles the library for `aarch64`, the
-    suite runs on arm64 on macOS, and no source of the library holds a condition on a processor or a system.
+    names, which would fail once GitHub's machine has a newer one. Not run on Linux: the compile-fail snippets and the
+    frame sizes, which read the Xcode toolchain's output, and the tests on `aarch64`, as GitHub's machine is `x86_64`.
+    For `aarch64` the static build compiles the library, the suite runs on arm64 on macOS, and no source of the library
+    holds a condition on a processor or a system.
 
 35. **A value never changes, and a render or a check reads nothing but the node.** So a page writes the same bytes
     and the same refusals in every run, and a value is safe to share across threads without a lock. Held three
