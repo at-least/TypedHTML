@@ -26,8 +26,8 @@ package func stylesheetClasses(_ css: String) -> Set<String> {
     case UInt8(ascii: "\""), UInt8(ascii: "'"):
       at = skipString(at)
       continue
-    case 0x5C:
-      at += 2
+    case let byte where byte == 0x5C || isNameByte(byte):
+      at = afterName(at, in: bytes)
       continue
     case UInt8(ascii: ";"):
       preludeStart = at + 1
@@ -61,6 +61,28 @@ package func stylesheetClasses(_ css: String) -> Set<String> {
     at += 1
   }
   return found
+}
+
+/// Of a name but its escapes, whose "\\" and what follows it are read together.
+private func isNameByte(_ byte: UInt8) -> Bool {
+  isASCIIAlphanumeric(byte) || byte == 0x2D || byte == 0x5F || byte >= 0x80
+}
+
+/// The end of the name at `start`, and of the whole of css-syntax's url token where it is `url(` with no quote after it:
+/// no comment and no string begins in one, so `url(//cdn.example/*.png)` ends at its ")".
+private func afterName(_ start: Int, in bytes: [UInt8]) -> Int {
+  var at = start
+  while at < bytes.count, bytes[at] == 0x5C || isNameByte(bytes[at]) {
+    at += bytes[at] == 0x5C ? 2 : 1
+  }
+  guard at < bytes.count, bytes[at] == UInt8(ascii: "("),
+    bytes[start..<at].map(asciiLowercased) == Array("url".utf8)
+  else { return min(at, bytes.count) }
+  var end = at + 1
+  while end < bytes.count, isASCIIWhitespace(bytes[end]) { end += 1 }
+  if end < bytes.count, bytes[end] == 0x22 || bytes[end] == 0x27 { return end }
+  while end < bytes.count, bytes[end] != UInt8(ascii: ")") { end += bytes[end] == 0x5C ? 2 : 1 }
+  return min(end + 1, bytes.count)
 }
 
 private func commentEnd(_ start: Int, in bytes: [UInt8]) -> Int {
@@ -108,7 +130,7 @@ private func selectorClasses(_ bytes: [UInt8], into found: inout Set<String>) {
             name += Array(String(Character(UnicodeScalar(value) ?? "\u{FFFD}")).utf8)
             if at < bytes.count, bytes[at] <= 0x20 { at += 1 }
           }
-        } else if isASCIIAlphanumeric(byte) || byte == 0x2D || byte == 0x5F || byte >= 0x80 {
+        } else if isNameByte(byte) {
           name.append(byte)
           at += 1
         } else {

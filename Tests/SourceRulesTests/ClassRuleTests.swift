@@ -994,6 +994,16 @@ func aUtilityTailwindBuiltIsDefined(name: String) throws {
   (#"@property --x { syntax: "*"; inherits: false } .a {}"#, ["a"]),
   (#".\31 0a, .w-1\.5, .\000041 b, .日 {}"#, ["10a", "w-1.5", "Ab", "日"]),
   (".a {", ["a"]),
+  // css-syntax's url token: what stands in it is no comment, no string and no mark, up to its ")".
+  (".a { background: url(//cdn.example/*.png) } .b {} /* */ .c {}", ["a", "b", "c"]),
+  (".a { background: URL( it's.png ) } .b { content: '}' }", ["a", "b"]),
+  (#".a { background: url(x\)/*.png), url() } .b {}"#, ["a", "b"]),
+  ("@import url(//cdn.example/*.css); .a {}", ["a"]),
+  (".a { background: url(data:image/svg+xml;utf8,{}}) } .b {}", ["a", "b"]),
+  // None of these is one: a quoted URL is a string in a function, and another function's name may end in "url".
+  (#".a { background: url( ")/*" ) } .b {}"#, ["a", "b"]),
+  (".a { width: my-url(/* ) */ 1) } .b {}", ["a", "b"]),
+  (".a { background: url(x", ["a"]),
   ("@scope (.a) to (.b) { :scope { margin: 0 } .c {} }", ["a", "b", "c"]),
   ("@MEDIA print { .a {} }", ["a"]),
   ("", []),
