@@ -25,6 +25,8 @@ package struct ClassReader {
   /// The type each typealias names; one two declarations name otherwise is left out.
   private var aliases: [String: NamedType] = [:]
   private let readsClass: Bool
+  /// Whether `Class.init` passed as a function may be an init the sources write.
+  private var givesClassAnInit = false
 
   /// `declared` is the types the sources declare: a site's own `Class` is not TypedHTML's.
   package init(_ files: [[Token]], declared: Set<String>) {
@@ -40,6 +42,7 @@ package struct ClassReader {
       let declarations = ClassDeclarations(tokens, names: names)
       for parameter in declarations.parameters { add(parameter) }
       properties += declarations.properties
+      if declarations.givesClassAnInit { givesClassAnInit = true }
     }
     // An init's parameter of the property's name is the one a call gives.
     let given = Set(parameters.keys)
@@ -286,8 +289,8 @@ package struct ClassReader {
       case "Class"
       where reader.isClass(type("Class", at: index)) && code(index + 1) == "."
         && code(index + 2) == "init":
-        // Class.init passed as a function makes a class of any text.
-        if code(index + 3) != "(" {
+        // Class.init passed as a function makes a class of any text, where no init of the site's own may be meant.
+        if code(index + 3) != "(", !reader.givesClassAnInit {
           add(.madeByLabel("init"), line: tokens[index].line, origin: depth + 1)
         }
       default: break

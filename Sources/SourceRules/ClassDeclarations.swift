@@ -145,6 +145,8 @@ struct ClassDeclarations {
   /// By a token's index: the `=` before a value, the `{` of a body, the `in` of a closure, the bracket or the literal
   /// before an `as`, the `(` of a list type's init.
   private(set) var shapes: [Int: ClassShape] = [:]
+  /// Whether an extension of TypedHTML's `Class`, whose head writes that name, declares an init.
+  private(set) var givesClassAnInit = false
 
   private let tokens: [Token]
   private let names: [String: ClassShape]
@@ -161,6 +163,7 @@ struct ClassDeclarations {
     /// The keyword and the name of the type whose body it is; none for a function's, a closure's or a block's.
     var keyword = ""
     var type: String?
+    var extendsClass = false
     var body = 0..<Int.max
   }
 
@@ -182,13 +185,18 @@ struct ClassDeclarations {
         if let type = scope.type { types.append((type, scope.body)) }
         pending = nil
       case _ where typeKeywords.contains(code):
-        guard let type = declaredNames(after: index, in: tokens)?.last.map(unquoted) else { break }
-        pending = Scope(keyword: code, type: type)
+        guard let path = declaredNames(after: index, in: tokens)?.map(unquoted),
+          let type = path.last
+        else { break }
+        let isClass =
+          path == ["TypedHTML", "Class"] || path == ["Class"] && names["Class"] == .classes
+        pending = Scope(keyword: code, type: type, extendsClass: code == "extension" && isClass)
       case "func":
         guard let name = self.code(index + 1) else { break }
         readParameters(of: member(name), after: index + 1)
       case "init":
-        guard let type = scopes.last?.type else { break }
+        guard let scope = scopes.last, let type = scope.type else { break }
+        if scope.extendsClass { givesClassAnInit = true }
         readParameters(of: type, after: index)
       case "case" where scopes.last?.keyword == "enum": readCases(after: index)
       case "let", "var": readVariable(at: index)

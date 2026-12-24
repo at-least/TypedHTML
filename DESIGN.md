@@ -1216,19 +1216,22 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     other string.
 
     **A class whose name is not read is refused in an `--unstyled` target too**: one made under a literal protocol's
-    label (`Class(stringLiteral:)`, 50), and `Class.init` passed as a function. An `.init` with no type before it is of
-    the type of its place, so one that a condition compares, that is a dictionary's key or that stands in a searched
-    list (`[…].contains(state)`) is taken back, as a plain literal there is. Whatever else is called on a list or a
-    closure (`words.map { .init(stringLiteral: $0) }.uniqued()`), the class in it stays refused, and so does an `.init`
-    of a site's own literal type there, a false refusal left (36), which its name written, `ID(stringLiteral: $0)`,
-    ends. One whose type is written, as `Class(stringLiteral:)`, stays refused wherever it stands. `--unstyled` says
-    that no stylesheet defines the target's classes, and not that one may be a text put together or chosen at run time,
-    which no lint can read in the source: a kit's lint that refuses the kit's own classes in a site's sources finds them
-    there or nowhere. A literal in `"""` is refused with either line too: a `\` at a line's end carries a name over to
-    the next line, where `Token.literalSegments` gives a kit's lint a segment for each line, so that one looking for
-    `cui-skip` is given `cu` and `i-skip`. This rule lets every other class of such a target pass: a misspelt name,
-    which only a stylesheet tells, and an invalid one, which the lint's rule on literals still refuses as an item of an
-    element's `class:`.
+    label (`Class(stringLiteral:)`, 50), and `Class.init` passed as a function. Where a source of the target or of a
+    module it depends on declares an init in an extension of `Class`, the function may be that one, as in
+    `kinds.map(Class.init)`, and passes (36): the lint does not read which of the two is meant, and knows the
+    declaration by the extension's head alone, `Class` or `TypedHTML.Class`, whatever the init's access and arguments.
+    An `.init` with no type before it is of the type of its place, so one that a condition compares, that is a
+    dictionary's key or that stands in a searched list (`[…].contains(state)`) is taken back, as a plain literal there
+    is. Whatever else is called on a list or a closure (`words.map { .init(stringLiteral: $0) }.uniqued()`), the class
+    in it stays refused, and so does an `.init` of a site's own literal type there, a false refusal left (36), which its
+    name written, `ID(stringLiteral: $0)`, ends. One whose type is written, as `Class(stringLiteral:)`, stays refused
+    wherever it stands. `--unstyled` says that no stylesheet defines the target's classes, and not that one may be a
+    text put together or chosen at run time, which no lint can read in the source: a kit's lint that refuses the kit's
+    own classes in a site's sources finds them there or nowhere. A literal in `"""` is refused with either line too: a
+    `\` at a line's end carries a name over to the next line, where `Token.literalSegments` gives a kit's lint a segment
+    for each line, so that one looking for `cui-skip` is given `cu` and `i-skip`. This rule lets every other class of
+    such a target pass: a misspelt name, which only a stylesheet tells, and an invalid one, which the lint's rule on
+    literals still refuses as an item of an element's `class:`.
 
     **The stylesheet is an input of the plugin's command**, so one built anew, or one that lost a rule, runs the lint
     again with no source changed (`scripts/plugin.sh`). The plugin does not build it: what does is the project's own (npm,

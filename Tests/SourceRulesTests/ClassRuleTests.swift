@@ -651,10 +651,43 @@ func aSelfAfterATypesNameIsThatType(source: String, want: [String]) {
   #expect(classes(in: source) == want)
 }
 
+/// The init a site writes for `Class` takes what the site says, so `Class.init` passed as a function may be that one,
+/// whichever file of the sources declares it.
+@Test(arguments: [
+  "extension Class { init(_ kind: Kind) { self = kind.tone } }",
+  "extension Class { private init(kind: Kind) { self = kind.tone } }",
+  "extension TypedHTML.Class: Shown {\n static let all = 1\n public init?<K: Kind>(_ kind: K) { return nil }\n}",
+])
+func classInitMayBeOneTheSourcesDeclare(declaration: String) {
+  let use = "let all = kinds.map(Class.init)\nlet same = kinds.map(TypedHTML.Class.init)"
+  #expect(classes(in: declaration + "\n" + use) == [])
+  #expect(classes(in: use, kit: declaration) == [])
+  // Class(stringLiteral:) names the init of any text, so it is refused beside one of the sources' own.
+  #expect(
+    classes(in: declaration + "\nlet one = Class(stringLiteral: text)")
+      .filter { $0.hasPrefix("stringLiteral at ") }.count == 1)
+}
+
+/// An init of another type, one called and one declared in a type nested in the extension give `Class` none.
+@Test(arguments: [
+  "extension Classes { init(_ kind: Kind) {} }", "extension School.Class { init(_ kind: Kind) {} }",
+  "extension Class { static func made() -> Self { self.init(stringLiteral: \"card\") } }",
+  "extension Class { struct Kind { init(_ name: String) {} } }",
+  "extension Class { static let all = 1 }\nstruct Kind { init(_ name: String) {} }",
+])
+func classInitIsOfAnyTextWhereNoSourceDeclaresOne(declaration: String) {
+  #expect(classes(in: "let all = words.map(Class.init)", kit: declaration) == ["init at 1"])
+}
+
 @Test func aSitesOwnClassTypeIsNotTypedHTMLs() {
   let files = [lex("struct Class {}\nlet a: Class = \"x\"\nlet b: TypedHTML.Class = \"c\"")]
   let found = ClassReader(files, declared: ["Class"]).literals(in: files[0])
   #expect(found.map(\.line) == [3])
+  // An init of that type is none of TypedHTML's.
+  let own = [
+    lex("extension Class { init(_ kind: Kind) {} }\nlet all = words.map(TypedHTML.Class.init)")
+  ]
+  #expect(ClassReader(own, declared: ["Class"]).literals(in: own[0]).map(\.line) == [2])
 }
 
 /// What makes a class of a text no reader sees is refused where it is written.
