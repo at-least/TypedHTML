@@ -1070,8 +1070,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     takes rules of its own, each of which can be wrong. A list has the plugin where one item gives it, whatever stands
     beside it; it holds warnings as errors only where all of it is followed, as another setting may take them back. What
     is not followed is never refused and never judges the others (36): the judging run's passing summary names each
-    target, `; <n> targets not judged (<T>: plugins: not followed at line <n>: <what>; …)`, but one named `--unlinted`,
-    which is listed as unlinted.
+    target, those of one reason together, `; <n> targets not judged (<T>, <T>: plugins: not followed at line <n>:
+    <what>; …)`, but one named `--unlinted`, which is listed as unlinted, and ends with what can be done about it.
     `eachShapeOfAManifestIsReadWholeOrToldAsNotFollowed` and `whatMayGiveAnItemOrTakeItAwayIsTold` have a row for each
     shape met.
 

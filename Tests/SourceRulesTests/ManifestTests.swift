@@ -230,7 +230,7 @@ func aLoopOverSomeTargetsDoesNotCount(loop: String, answer: WarningsAsErrors) {
       ), config: .empty, usingTypedHTML: ["Site"]))
   #expect(
     unread.output == [
-      "typedhtml-lint: 1 files, largest body none, limit 100; 1 targets not judged (Site: the reader does not follow where the manifest declares it; a name: it does not follow is at line 9); target Site's settings not read (/p/Package.swift): the reader does not follow where the manifest declares it; a name: it does not follow is at line 9"
+      "typedhtml-lint: 1 files, largest body none, limit 100; 1 targets not judged (Site: the reader does not follow where the manifest declares it; a name: it does not follow is at line 9); target Site's settings not read (/p/Package.swift): the reader does not follow where the manifest declares it; a name: it does not follow is at line 9; what is not followed is refused in no build: write it as a list, a let or a + to have it checked, or leave it"
     ])
 }
 

@@ -448,9 +448,9 @@ package func lint<Failure: Error>(
   }
   let example = own.place ?? others.place
   var findings: [String] = []
-  var settings: String?
+  var settings: (text: String, isRead: Bool)?
   var unlinted: [String] = []
-  var notJudged: [String] = []
+  var notJudged: [(target: String, why: String)] = []
   var knowsNoOther = false
   if let target {
     let manifest = target.manifest
@@ -472,13 +472,13 @@ package func lint<Failure: Error>(
         if let line = target.config.unlinted[name] {
           unlinted.append("\(name): \(line.reason)")
         } else if case .unread(let why) = other.lint {
-          notJudged.append("\(name): \(why)")
+          notJudged.append((name, why))
         } else if let judging {
           findings.append(
             "\(manifest.path):\(other.line): error: target \(name) builds without the TypedHTMLLint plugin: \(fixOfAMissingPlugin(on: name, asOn: judging, of: target))"
           )
         } else {
-          notJudged.append("\(name): \(noneJudges("TypedHTMLLint"))")
+          notJudged.append((name, noneJudges("TypedHTMLLint")))
         }
       }
       // A target that reaches TypedHTML and that no call read has the name of.
@@ -487,7 +487,7 @@ package func lint<Failure: Error>(
         if let line = target.config.unlinted[name] {
           unlinted.append("\(name): \(line.reason)")
         } else {
-          notJudged.append("\(name): \(whereDeclared(name))")
+          notJudged.append((name, whereDeclared(name)))
         }
       }
       if target.usingTypedHTML.isEmpty { knowsNoOther = true }
@@ -498,14 +498,14 @@ package func lint<Failure: Error>(
           kitTargets[need.plugin] ?? manifestTargets(manifest.text, plugin: need.plugin)
         kitTargets[need.plugin] = parsed
         guard let other = parsed.first(where: { $0.name == need.target }) else {
-          notJudged.append("\(need.target) for \(need.plugin): \(whereDeclared(need.target))")
+          notJudged.append(("\(need.target) for \(need.plugin)", whereDeclared(need.target)))
           continue
         }
         switch other.lint {
         case .applied: break
-        case .unread(let why): notJudged.append("\(need.target) for \(need.plugin): \(why)")
+        case .unread(let why): notJudged.append(("\(need.target) for \(need.plugin)", why))
         case .omitted where judging == nil:
-          notJudged.append("\(need.target) for \(need.plugin): \(noneJudges(need.plugin))")
+          notJudged.append(("\(need.target) for \(need.plugin)", noneJudges(need.plugin)))
         case .omitted:
           findings.append(
             "\(manifest.path):\(other.line): error: target \(need.target) depends on \(need.package), whose kit is checked by its \(need.plugin) plugin: add .plugin(name: \"\(need.plugin)\", package: \"\(need.package)\") to its plugins: (or, where the manifest gives that dependency a name: of its own, that name as the package:)"
@@ -522,11 +522,11 @@ package func lint<Failure: Error>(
     }
     switch warningsAsErrors(manifest: manifest.text, target: target.name) {
     case .set:
-      settings = "target \(target.name) builds with warnings as errors"
+      settings = ("target \(target.name) builds with warnings as errors", true)
     case .refused(let line, let text):
       findings.append("\(manifest.path):\(line): error: \(text)")
     case .unread(let why):
-      settings = "target \(target.name)'s settings not read (\(manifest.path)): \(why)"
+      settings = ("target \(target.name)'s settings not read (\(manifest.path)): \(why)", false)
     }
   }
   let reader = target.map { _ in ClassReader(names.classes, declared: names.declared) }
@@ -581,7 +581,8 @@ package func lint<Failure: Error>(
       summary += "; \(unlinted.count) unlinted (\(unlinted.joined(separator: "; ")))"
     }
     if !notJudged.isEmpty {
-      summary += "; \(notJudged.count) targets not judged (\(notJudged.joined(separator: "; ")))"
+      summary +=
+        "; \(notJudged.count) targets not judged (\(byReason(notJudged).joined(separator: "; ")))"
     }
     if knowsNoOther {
       summary += "; no other target judged for the plugin: no --uses-typedhtml"
@@ -590,7 +591,11 @@ package func lint<Failure: Error>(
       summary += "; \(held)"
     }
     if let settings {
-      summary += "; \(settings)"
+      summary += "; \(settings.text)"
+    }
+    if !notJudged.isEmpty || settings?.isRead == false {
+      summary +=
+        "; what is not followed is refused in no build: write it as a list, a let or a + to have it checked, or leave it"
     }
     if target == nil {
       summary += "; consumer rules off: no --target"
@@ -600,9 +605,18 @@ package func lint<Failure: Error>(
   return LintResult(output: output, findings: findings.map(inDependencyCheckout))
 }
 
+/// Each reason once, after the targets it is of.
+private func byReason(_ notJudged: [(target: String, why: String)]) -> [String] {
+  var targets: [String: [String]] = [:]
+  for (target, why) in notJudged { targets[why, default: []].append(target) }
+  return notJudged.compactMap { _, why in
+    targets.removeValue(forKey: why).map { "\($0.joined(separator: ", ")): \(why)" }
+  }
+}
+
 /// Of a target without the plugin, where no run is the one that judges the others.
 private func noneJudges(_ plugin: String) -> String {
-  "it has no \(plugin), and no run refuses it, as the reader finds TypedHTMLLint for sure on no target"
+  "without the \(plugin) plugin, and no run refuses that, as the reader finds TypedHTMLLint for sure on no target"
 }
 
 /// Decision 47: what mends the target `name`: the plugin to add, with the `package:` the manifest gives it for
