@@ -654,21 +654,89 @@ func aLiteralTheRenderTakesOrTheRuleCannotReadPasses(expression: String) throws 
 }
 
 /// The lint's refusal of a literal and the library's refusal of it are one function's text (`AttributeRules`), so the
-/// build says what `check()` would.
+/// build says what `check()` would: here of one literal for each such function, whose names are read from its source.
 @Test func aLiteralTheLintRefusesIsRefusedByTheLibraryWithTheSameText() throws {
-  let source =
-    "func page() {\n  _ = Button(attributes: [Attribute(name: \"hx-on:click\", value: \"go()\")], children: [\"Go\"])\n}\n"
-  let found = consumerLint(source)
+  let place: StaticString = "Page.swift"
+  func div(
+    id: ID? = nil, class classes: [Class] = [], hx: Hx? = nil, lang: LanguageTag? = nil,
+    dataset: [DataAttribute] = [], attributes: [Attribute] = []
+  ) -> Div {
+    Div(
+      id: id, class: classes, lang: lang, hx: hx, dataset: dataset, attributes: attributes,
+      children: [], fileID: place, line: 2)
+  }
+  let rows:
+    [(function: String, refusal: RefusalText?, literal: String, node: any Node, path: String)] = [
+      (
+        "wordsRefusal", wordsRefusal(""), #"Div(title: "")"#,
+        Div(title: "", children: [], fileID: place, line: 2), "div"
+      ),
+      ("idRefusal", idRefusal("a b"), #"Div(id: "a b")"#, div(id: "a b"), "div#a b"),
+      ("classRefusal", classRefusal("a b"), #"Div(class: ["a b"])"#, div(class: ["a b"]), "div"),
+      (
+        "languageTagRefusal", languageTagRefusal("en US"), #"Div(lang: "en US")"#,
+        div(lang: "en US"), "div"
+      ),
+      (
+        "formNameRefusal", formNameRefusal("isindex"), #"Input(name: "isindex")"#,
+        Input(name: "isindex", fileID: place, line: 2), "input"
+      ),
+      (
+        "urlRefusal", urlRefusal("javascript:x"), #"A(href: "javascript:x")"#,
+        A(href: "javascript:x", children: ["x"], fileID: place, line: 2), "a"
+      ),
+      (
+        "attributeNameRefusal", attributeNameRefusal("x y"),
+        #"Div(attributes: [Attribute(name: "x y", value: nil)])"#,
+        div(attributes: [Attribute(name: "x y", value: nil, fileID: place, line: 2)]), "div"
+      ),
+      (
+        "dataAttributeNameRefusal", dataAttributeNameRefusal("Plan"),
+        #"Div(dataset: [DataAttribute(name: "Plan", value: "x")])"#,
+        div(dataset: [DataAttribute(name: "Plan", value: "x", fileID: place, line: 2)]), "div"
+      ),
+      (
+        "attributeRefusal", attributeRefusal("hx-on:click", value: "go()", element: "Div"),
+        #"Div(attributes: [Attribute(name: "hx-on:click", value: "go()")])"#,
+        div(attributes: [Attribute(name: "hx-on:click", value: "go()", fileID: place, line: 2)]),
+        "div"
+      ),
+      (
+        "datasetRefusal", datasetRefusal("hx-post", value: "/x", element: "Div"),
+        #"Div(dataset: [DataAttribute(name: "hx-post", value: "/x")])"#,
+        div(dataset: [DataAttribute(name: "hx-post", value: "/x", fileID: place, line: 2)]), "div"
+      ),
+      (
+        "hxTriggerFilterRefusal", hxTriggerFilterRefusal("x/2"),
+        #"Div(hx: Hx(trigger: [HxTrigger(.input, filter: "x/2")]))"#,
+        div(hx: Hx(trigger: [HxTrigger(.input, filter: "x/2", fileID: place, line: 2)])), "div"
+      ),
+      (
+        "hxTriggerRawRefusal", hxTriggerRawRefusal("click[x/2]"),
+        #"Div(hx: Hx(trigger: [.raw("click[x/2]")]))"#,
+        div(hx: Hx(trigger: [.raw("click[x/2]", fileID: place, line: 2)])),
+        "div"
+      ),
+    ]
+  for row in rows {
+    let text = try #require(row.refusal, "\(row.function) takes the value").withValue
+    #expect(literalRefusals(row.literal) == ["Page.swift:2: error: " + text], "\(row.function)")
+    #expect(
+      row.node.check().map(\.withValue) == ["Page.swift:2: \(row.path): " + text], "\(row.function)"
+    )
+  }
+  let folder = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    .deletingLastPathComponent().appending(path: "Sources/AttributeRules")
+  let files = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+    .filter { $0.hasSuffix(".swift") }
+  let functions = try files.flatMap {
+    try String(contentsOf: folder.appending(path: $0), encoding: .utf8)
+      .matches(of: /\npackage func (\w+Refusal)\(/).map { String($0.output.1) }
+  }
   #expect(
-    found == [
-      "Page.swift:2: error: Button's attributes give hx-on:click, an event handler, which runs inline script: use a Script file, which adds the listener: addEventListener(\"click\", …)"
-    ])
-  let refusals = Button(
-    attributes: [Attribute(name: "hx-on:click", value: "go()")], children: ["Go"]
+    rows.map(\.function).sorted() == functions.sorted(),
+    "give each function of Sources/AttributeRules that refuses a value a row: its refusal of one, the literal and the node"
   )
-  .check().map { $0.rule }
-  let text = try #require(found.first?.split(separator: "error: ", maxSplits: 1).last)
-  #expect(refusals == [String(text)])
 }
 
 /// The htmx names the library and the lint refuse are the ones `Hx` writes, every field and verb set.
@@ -719,15 +787,16 @@ func aLiteralTheRenderTakesOrTheRuleCannotReadPasses(expression: String) throws 
 }
 
 /// Decision 55: a blank literal where an init takes Words, which the init would refuse.
-@Test(arguments: [
-  ("Hx(confirm: \"\")", #"Words "" are empty"#), ("Head(title: \" \")", #"Words " " are empty"#),
-  ("Div(title: \"\", children: [])", #"Words "" are empty"#),
-  ("ARIA(label: \"\")", #"Words "" are empty"#),
-])
-func aBlankWordsLiteralIsRefused(expression: String, holding: String) {
-  let found = literalRefusals(expression)
-  #expect(found.count == 1, "\(found)")
-  #expect(found.first?.contains(holding) == true, "\(found)")
+@Test(
+  arguments: [
+    ("Hx(confirm: \"\")", wordsRefusal("")), ("Head(title: \" \")", wordsRefusal(" ")),
+    ("Div(title: \"\", children: [])", wordsRefusal("")), ("ARIA(label: \"\")", wordsRefusal("")),
+    // Decision 57: a literal of a full-width space is as blank as "".
+    ("Head(title: \"\u{3000}\")", wordsRefusal("\u{3000}")),
+  ] as [(String, RefusalText?)])
+func aBlankWordsLiteralIsRefused(expression: String, want: RefusalText?) throws {
+  let text = try #require(want, "the library takes the value itself").withValue
+  #expect(literalRefusals(expression) == ["Page.swift:2: error: " + text])
 }
 
 /// TypedHTML's own `Html` only names a fix and never compiles, so an `Html` that does is another module's.
@@ -776,13 +845,6 @@ func aNameUnsafeIsNoMarker(expression: String) {
   #expect(literalRefusals(expression) == [])
 }
 
-/// Decision 57: a literal of a full-width space is as blank as "".
-@Test func aFullWidthSpaceLiteralIsRefusedWhereWordsAreTaken() {
-  let found = literalRefusals("Head(title: \"\u{3000}\")")
-  #expect(found.count == 1, "\(found)")
-  #expect(found.first?.contains("are empty or whitespace") == true, "\(found)")
-}
-
 /// A `dataset:` item htmx reads as an `Hx` attribute or event handler is refused at build time, with the library's text.
 @Test(arguments: [
   (
@@ -810,65 +872,69 @@ func aDatasetItemHtmxReadsIsRefused(expression: String, want: String) {
   #expect(literalRefusals(expression) == ["Page.swift:2: error: " + want])
 }
 
-/// Invalid literals for `LanguageTag`, `FormName`, `URLValue`, `Alt.text`, `HxTrigger(_:filter:)` and `HxTrigger.raw` are refused at build time.
-@Test(arguments: [
-  ("Document(lang: \"\", head: Head(title: \"x\"), body: Body(children: []))", #"LanguageTag "":"#),
-  ("Div(lang: \"en US\", children: [])", #"LanguageTag "en US":"#),
-  ("Input(name: \"\")", #"FormName "": a form control's name is"#),
-  ("Select(name: \"isindex\", options: [])", #"FormName "isindex": a form control's name is"#),
-  ("Img(alt: .text(\"\"), src: \"/a.png\")", #"Words "" are empty"#),
-  (
-    "A(href: \"javascript:void(0)\", children: [\"x\"])",
-    #"URLValue "javascript:void(0)": a browser runs"#
-  ),
-  ("Use(href: \" JavaScript:x\")", #"URLValue " JavaScript:x": a browser runs"#),
-  ("URLValue(\"java\\nscript:x\")", #"URLValue "java\nscript:x": a browser runs"#),
-  ("TypedHTML.URLValue(\"javascript:\")", #"URLValue "javascript:": a browser runs"#),
-  ("Hx(request: .post(\"javascript:x\"))", #"URLValue "javascript:x": a browser runs"#),
-  ("HxRequest.get(\"javascript:x\")", #"URLValue "javascript:x": a browser runs"#),
-  ("Hx(pushURL: .url(\"javascript:x\"))", #"URLValue "javascript:x": a browser runs"#),
-  ("Video(resource: .src(\"javascript:x\"))", #"URLValue "javascript:x": a browser runs"#),
-  (
-    "Object(attributes: [Attribute(name: \"data\", value: \"javascript:x\")], children: [])",
-    #"Object's attributes give data "javascript:x": a browser runs"#
-  ),
-  (
-    "TypedHTML.Attribute(name: \"ping\", value: \"/a javascript:x\")",
-    #"an element's attributes give ping "/a javascript:x": a browser runs"#
-  ),
-  (
-    "A(attributes: [Attribute(name: \"href\", value: \"javascript:x\")], children: [\"x\"])",
-    "A's attributes give href, which TypedHTML decides for A: pass it as href:"
-  ),
-  (
-    "Div(attributes: [Attribute(name: \"data-hx-replace-url\", value: \"javascript:x\")])",
-    #"Div's attributes give data-hx-replace-url, which htmx reads as hx-replace-url, "javascript:x": a browser runs"#
-  ),
-  (
-    "Div(dataset: [DataAttribute(name: \"hx-replace-url\", value: \"javascript:x\")])",
-    #"Div's dataset gives data-hx-replace-url, which htmx reads as hx-replace-url, "javascript:x": a browser runs"#
-  ),
-  ("Alt.text(\" \")", #"Words " " are empty"#),
-  ("TypedHTML.Alt.text(\"\")", #"Words "" are empty"#),
-  ("HxTrigger(.input, filter: \"\")", #"HxTrigger filter "": it is empty"#),
-  ("HxTrigger(.input, filter: \"a]b\")", #"HxTrigger filter "a]b": it holds a"#),
-  ("HxTrigger(.input, filter: \"x/2\")", #"HxTrigger filter "x/2": htmx starts a string"#),
-  ("HxTrigger.raw(\"\")", #"HxTrigger.raw "": it is empty"#),
-  ("TypedHTML.HxTrigger.raw(\"click[x/2]\")", #"HxTrigger.raw "click[x/2]": htmx starts a string"#),
-  (
-    "Hx(trigger: [HxTrigger(.click), .raw(\"click from:next\")])",
-    #"HxTrigger.raw "click from:next": htmx reads a selector after from:next"#
-  ),
-  ("HxTrigger(.input, filter: #\"a\\b]c\"#)", #"HxTrigger filter "a\\b]c": it holds a"#),
-  ("Head(title: \"\\t\")", #"Words "\t" are empty"#),
-  ("Alt.text(\"\\u{200B}\")", "are empty or whitespace"),
-  ("Div(id: \"a\\\\ b\")", #"ID "a\ b": an id is one token"#),
-  ("Div(class: [\"a\\tb\"])", "Class \"a\tb\": a Class is one class name"),
-])
-func anInvalidValueLiteralIsRefusedAtBuildTime(expression: String, holding: String) {
-  let found = literalRefusals(expression)
-  #expect(found.count == 1, "\(found)")
-  #expect(found.first?.contains(holding) == true, "\(found)")
+/// Invalid literals for `LanguageTag`, `FormName`, `URLValue`, `Alt.text`, `HxTrigger(_:filter:)` and `HxTrigger.raw` are refused at build
+/// time, at the literal's line and in the whole of the library's words.
+@Test(
+  arguments: [
+    (
+      "Document(lang: \"\", head: Head(title: \"x\"), body: Body(children: []))",
+      languageTagRefusal("")
+    ),
+    ("Div(lang: \"en US\", children: [])", languageTagRefusal("en US")),
+    ("Input(name: \"\")", formNameRefusal("")),
+    ("Select(name: \"isindex\", options: [])", formNameRefusal("isindex")),
+    ("Img(alt: .text(\"\"), src: \"/a.png\")", wordsRefusal("")),
+    (
+      "A(href: \"javascript:void(0)\", children: [\"x\"])",
+      urlRefusal("javascript:void(0)")
+    ),
+    ("Use(href: \" JavaScript:x\")", urlRefusal(" JavaScript:x")),
+    ("URLValue(\"java\\nscript:x\")", urlRefusal("java\nscript:x")),
+    ("TypedHTML.URLValue(\"javascript:\")", urlRefusal("javascript:")),
+    ("Hx(request: .post(\"javascript:x\"))", urlRefusal("javascript:x")),
+    ("HxRequest.get(\"javascript:x\")", urlRefusal("javascript:x")),
+    ("Hx(pushURL: .url(\"javascript:x\"))", urlRefusal("javascript:x")),
+    ("Video(resource: .src(\"javascript:x\"))", urlRefusal("javascript:x")),
+    (
+      "Object(attributes: [Attribute(name: \"data\", value: \"javascript:x\")], children: [])",
+      attributeRefusal("data", value: "javascript:x", element: "Object")
+    ),
+    (
+      "TypedHTML.Attribute(name: \"ping\", value: \"/a javascript:x\")",
+      attributeRefusal("ping", value: "/a javascript:x", element: nil)
+    ),
+    (
+      "A(attributes: [Attribute(name: \"href\", value: \"javascript:x\")], children: [\"x\"])",
+      attributeRefusal("href", value: "javascript:x", element: "A")
+    ),
+    (
+      "Div(attributes: [Attribute(name: \"data-hx-replace-url\", value: \"javascript:x\")])",
+      attributeRefusal("data-hx-replace-url", value: "javascript:x", element: "Div")
+    ),
+    (
+      "Div(dataset: [DataAttribute(name: \"hx-replace-url\", value: \"javascript:x\")])",
+      datasetRefusal("hx-replace-url", value: "javascript:x", element: "Div")
+    ),
+    ("Alt.text(\" \")", wordsRefusal(" ")),
+    ("TypedHTML.Alt.text(\"\")", wordsRefusal("")),
+    ("HxTrigger(.input, filter: \"\")", hxTriggerFilterRefusal("")),
+    ("HxTrigger(.input, filter: \"a]b\")", hxTriggerFilterRefusal("a]b")),
+    ("HxTrigger(.input, filter: \"x/2\")", hxTriggerFilterRefusal("x/2")),
+    ("HxTrigger.raw(\"\")", hxTriggerRawRefusal("")),
+    ("TypedHTML.HxTrigger.raw(\"click[x/2]\")", hxTriggerRawRefusal("click[x/2]")),
+    (
+      "Hx(trigger: [HxTrigger(.click), .raw(\"click from:next\")])",
+      hxTriggerRawRefusal("click from:next")
+    ),
+    ("HxTrigger(.input, filter: #\"a\\b]c\"#)", hxTriggerFilterRefusal("a\\b]c")),
+    ("Head(title: \"\\t\")", wordsRefusal("\t")),
+    ("Alt.text(\"\\u{200B}\")", wordsRefusal("\u{200B}")),
+    ("Div(id: \"a\\\\ b\")", idRefusal("a\\ b")),
+    ("Div(class: [\"a\\tb\"])", classRefusal("a\tb")),
+  ] as [(String, RefusalText?)])
+func anInvalidValueLiteralIsRefusedAtBuildTime(expression: String, want: RefusalText?) throws {
+  let text = try #require(want, "the library takes the value itself").withValue
+  #expect(literalRefusals(expression) == ["Page.swift:2: error: " + text])
 }
 
 /// `Form(name:)` and `Meta(name:)` take `String`, not `FormName`; valid tags, names and filters pass.
@@ -902,20 +968,22 @@ func aValidValueLiteralOrStringNamePasses(expression: String) {
 
 /// Each init label whose value is an `ID`, a list of them, or another judged value is read from the library's inits
 /// (`literalParameters`), so a literal there is refused whatever the label's name.
-@Test(arguments: [
-  ("Label(for: \"a b\", children: [])", #"ID "a b":"#),
-  ("Input(form: \"\", name: \"q\")", #"ID "":"#),
-  ("Input(list: \"a b\", name: \"q\")", #"ID "a b":"#),
-  ("Button(commandfor: \"a b\", children: [\"Open\"])", #"ID "a b":"#),
-  ("Button(popovertarget: \"\", children: [\"Open\"])", #"ID "":"#),
-  ("Output(for: [\"a\", \"b c\"], name: \"sum\", children: [])", #"ID "b c":"#),
-  ("ARIA(labelledby: [\"\"])", #"ID "":"#),
-  ("ARIA(label: \" \")", #"Words " " are empty"#),
-])
-func aLiteralOfAJudgedValueIsRefusedAtAnyLabelTakingIt(expression: String, holding: String) {
-  let found = literalRefusals(expression)
-  #expect(found.count == 1, "\(found)")
-  #expect(found.first?.contains(holding) == true, "\(found)")
+@Test(
+  arguments: [
+    ("Label(for: \"a b\", children: [])", idRefusal("a b")),
+    ("Input(form: \"\", name: \"q\")", idRefusal("")),
+    ("Input(list: \"a b\", name: \"q\")", idRefusal("a b")),
+    ("Button(commandfor: \"a b\", children: [\"Open\"])", idRefusal("a b")),
+    ("Button(popovertarget: \"\", children: [\"Open\"])", idRefusal("")),
+    ("Output(for: [\"a\", \"b c\"], name: \"sum\", children: [])", idRefusal("b c")),
+    ("ARIA(labelledby: [\"\"])", idRefusal("")),
+    ("ARIA(label: \" \")", wordsRefusal(" ")),
+  ] as [(String, RefusalText?)])
+func aLiteralOfAJudgedValueIsRefusedAtAnyLabelTakingIt(expression: String, want: RefusalText?)
+  throws
+{
+  let text = try #require(want, "the library takes the value itself").withValue
+  #expect(literalRefusals(expression) == ["Page.swift:2: error: " + text])
 }
 
 /// A label whose overloads take values of several types (`KitRefusal(refusing:)`) is not judged.
