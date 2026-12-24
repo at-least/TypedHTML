@@ -2,8 +2,9 @@ import Testing
 @_spi(Raw) import TypedHTML
 
 // Decision 53: a page holding every kind of refusal, as data can hold, is written and checked, and the process goes
-// on. The page reaches each refusal of an init or of the check in Sources/TypedHTML, but for a part that another holds in
-// turn (PageCheckTests); the wordings Sources/AttributeRules chooses among are held by AttributeTests, HxTests and LintTests.
+// on. The page reaches each wording of a refusal in Sources/TypedHTML but those that
+// eachWordingOfARefusalIsReachedByThePageOrByATestNamedForIt (SourceRulesTests) names with the test that holds each; the
+// wordings Sources/AttributeRules chooses among are held by AttributeTests, HxTests and LintTests.
 
 private struct Thread: FlowPart {
   var content: [any Flow] { [Div(children: [Thread()], fileID: place, line: 9)] }
@@ -48,7 +49,8 @@ private func values(_ blank: Words, _ slug: String, _ number: Double) -> [any Fl
       Raw(reason: blank, html: "<x-badge></x-badge>", fileID: place, line: 18),
     ]),
     SVG(
-      viewBox: ViewBox(minX: number, minY: 0, width: 1, height: 1), width: .number(number),
+      viewBox: ViewBox(minX: number, minY: number, width: number, height: number),
+      width: .number(number),
       fill: .url("\(slug)"), children: [Rect(width: number, height: 1, fileID: place, line: 19)],
       fileID: place, line: 20),
     KitRefusal(
@@ -82,7 +84,8 @@ private func htmx(_ blank: Words, _ slug: String) -> [any Flow] {
       .innerHTML, swapDelay: .seconds(-1), scroll: .topOf("\(slug)"), show: .bottomOf("#"),
       fileID: place, line: 50),
     trigger: triggers(slug), confirm: blank, disabledElt: [.this, .find("a")],
-    include: [.css("closest tr"), .css("#list")], params: .only([]), swapOOB: .byID(.outerHTML),
+    include: [.css("closest tr"), .css("next"), .css("previous"), .css("inherit"), .css("#list")],
+    params: .only([]), swapOOB: .byID(.outerHTML),
     disinherit: .only([]), fileID: place, line: 51)
   let second = Hx(
     confirm: "Sure?", params: .not([]), swapOOB: .bySelector(.beforeend, "#log"), fileID: place,
@@ -107,6 +110,9 @@ private func controls() -> [any Flow] {
       Label(children: ["Size", Input(), Select(options: [], fileID: place, line: 64)]),
       Button(aria: ARIA(hidden: true), children: ["Save"], fileID: place, line: 65),
       Textarea(text: "", fileID: place, line: 66), Button(children: [], fileID: place, line: 67),
+      Label(children: [Textarea(text: "", fileID: place, line: 68)], fileID: place, line: 69),
+      A(href: "/", children: ["Home", Span(tabindex: 0, children: [], fileID: place, line: 90)]),
+      Button(children: ["Save", Button(children: ["Undo"], fileID: place, line: 91)]),
     ])
   ]
 }
@@ -133,6 +139,10 @@ private func structures() -> [any Flow] {
     Main(children: []), Main(children: [], fileID: place, line: 80),
     Section(children: [Main(hidden: true, children: [], fileID: place, line: 81)]),
     Div(id: "row", children: []), Div(id: "row", children: [], fileID: place, line: 82),
+    Address(children: [
+      Section(children: [], fileID: place, line: 92),
+      H2(children: ["Offices"], fileID: place, line: 93),
+    ]),
     P(children: [
       Img(alt: .text("Logo"), fileID: place, line: 83),
       Picture(
@@ -231,6 +241,16 @@ private func page(_ blank: Words, _ slug: String, _ number: Double) -> Document 
   #expect(found.first?.contains("Thread contains itself") == true, "check() found \(found)")
 }
 
+@Test func aPartBelowAsManyElementsAsThePageTakesIsRefusedWithAListAsTheFix() {
+  let nested = (1..<128).reduce(Div(children: [Card(title: "Plan")], fileID: place, line: 1)) {
+    inner, _ in Div(children: [inner], fileID: place, line: 1)
+  }
+  #expect(
+    nested.check().map(\.withValue) == [
+      "Pages/Home.swift:1: div (Pages/Home.swift:1) > div (Pages/Home.swift:1) > div (Pages/Home.swift:1) > … > div (Pages/Home.swift:1) > div (Pages/Home.swift:1) > div (Pages/Home.swift:1) > Card: nested deeper than 128 elements and parts: a page nests tens of elements: build the deep levels as a list of siblings"
+    ])
+}
+
 /// What `check()` says of the page, whole and in its order, each after "Pages/Home.swift:".
 private let wanted = [
   "9: html (Pages/Home.swift:1) > body (Pages/Home.swift:6) > Thread > … > div (Pages/Home.swift:9) > Thread > div (Pages/Home.swift:9) > Thread: nested deeper than 128 elements and parts: Thread contains itself; give its content a case that holds no Thread",
@@ -271,10 +291,16 @@ private let wanted = [
   #"20: body > svg: ID "a b": an id is one token, not empty and without whitespace; write it as one word such as "email-field""#,
   "20: body > svg: SVG width nan: give a finite number",
   "20: body > svg: SVG viewBox minX nan: give a finite number",
+  "20: body > svg: SVG viewBox minY nan: give a finite number",
+  "20: body > svg: SVG viewBox width nan: give a finite number",
+  "20: body > svg: SVG viewBox height nan: give a finite number",
   "19: body > svg > rect: Rect width nan: give a finite number",
   "51: body > div:nth-of-type(2): Hx: .inherit names what an ancestor's list names, so it stands only in include, indicator or disabledElt",
   "51: body > div:nth-of-type(2): Hx disabledElt: htmx takes .this alone, not in a list: give it alone or name the element",
   #"51: body > div:nth-of-type(2): HxSelector.css("closest tr") starts with htmx's keyword closest: use .closest"#,
+  #"51: body > div:nth-of-type(2): HxSelector.css("next") starts with htmx's keyword next: use .next or .nextSibling"#,
+  #"51: body > div:nth-of-type(2): HxSelector.css("previous") starts with htmx's keyword previous: use .previous or .previousSibling"#,
+  #"51: body > div:nth-of-type(2): HxSelector.css("inherit") starts with htmx's keyword inherit: use .inherit, which stands only in include, indicator or disabledElt"#,
   ##"51: body > div:nth-of-type(2): HxSelector.css("#list") names one id: use .id with that id, the ID the element's id takes"##,
   #"51: body > div:nth-of-type(2): URLValue "javascript:x": a browser runs a javascript: address as script in the page: judge an address from data before making it a URLValue, letting pass the schemes the page means (https:, http:, mailto:), and write its text without a link otherwise; what a click runs goes in a Script file"#,
   "51: body > div:nth-of-type(2): Hx params: .only([]) includes no parameter: use .noParams",
@@ -302,14 +328,17 @@ private let wanted = [
   ##"52: body > section#jobs: Hx swapOOB: .bySelector(.beforeend, _:)'s selector "#log" names one id: give this element that id as its id:, the ID that element's id takes, and write .byID(.beforeend)"##,
   #"54: body > section#jobs: Hx confirming("Delete?"): this Hx already asks a question: give the question once, and leave confirm: out of the Hx"#,
   "55: body > section#jobs: Hx swappingOOB: this Hx already gives a swap out of band: give the swap once, and leave swapOOB: out of the Hx",
-  "61: body > p:nth-of-type(2) > a: <a href> with no accessible name: give it text, an Img of alt text, an SVG with an SVGTitle, or aria: ARIA(label: …)",
-  "60: body > p:nth-of-type(2) > a > a: <a> inside <a>: move the <a> out of the <a>",
-  "60: body > p:nth-of-type(2) > a > a: <a href> with no accessible name: give it text, an Img of alt text, an SVG with an SVGTitle, or aria: ARIA(label: …)",
+  "61: body > p:nth-of-type(2) > a:nth-of-type(1): <a href> with no accessible name: give it text, an Img of alt text, an SVG with an SVGTitle, or aria: ARIA(label: …)",
+  "60: body > p:nth-of-type(2) > a:nth-of-type(1) > a: <a> inside <a>: move the <a> out of the <a>",
+  "60: body > p:nth-of-type(2) > a:nth-of-type(1) > a: <a href> with no accessible name: give it text, an Img of alt text, an SVG with an SVGTitle, or aria: ARIA(label: …)",
   #"62: body > p:nth-of-type(2) > label:nth-of-type(1) > input: <input> inside a <label> for another element "none": move the <input> out of the label, or point the label's for: at it"#,
   "64: body > p:nth-of-type(2) > label:nth-of-type(2) > select: a second labelable <select> inside one <label>: move the <select> out of the label: a label labels one control",
   #"65: body > p:nth-of-type(2) > button:nth-of-type(1): aria-hidden="true" on a focusable <button>: drop it, or take the element out of the focus order"#,
   "66: body > p:nth-of-type(2) > textarea: <textarea> with no accessible name: write a Label(for: …, children: [...]) whose for: is the <textarea>'s id: (give it one if it has none), or give the <textarea> aria: ARIA(label: …), or hidden: true where the page never shows it",
   "67: body > p:nth-of-type(2) > button:nth-of-type(2): <button> with no accessible name: give it text, an Img of alt text, an SVG with an SVGTitle, or aria: ARIA(label: …)",
+  "68: body > p:nth-of-type(2) > label:nth-of-type(3) > textarea: <textarea> with no accessible name: its <label> at Pages/Home.swift:69 has no words, hidden ones aside: give that label text, or give the <textarea> aria: ARIA(label: …)",
+  "90: body > p:nth-of-type(2) > a:nth-of-type(2) > span: an element with tabindex inside <a>: move the <span> out of the <a>",
+  "91: body > p:nth-of-type(2) > button:nth-of-type(3) > button: interactive content inside <button>: move the <button> out of the <button>",
   "70: body > p:nth-of-type(3) > input: role=button on <input>: ARIA in HTML allows <input> no role: drop role:",
   "70: body > p:nth-of-type(3) > input: aria-label on <input>: ARIA in HTML allows <input> no aria-* attribute: drop it",
   "71: body > p:nth-of-type(3) > button:nth-of-type(1): role=heading on <button>: ARIA in HTML allows <button> only button, checkbox, combobox, gridcell, link, menuitem, menuitemcheckbox, menuitemradio, option, radio, separator, slider, switch, tab, treeitem: use one, or another element",
@@ -321,6 +350,8 @@ private let wanted = [
   "80: body > main:nth-of-type(2): a second visible <main>: keep one main, or give the others hidden: true",
   "81: body > section:nth-of-type(2) > main: <main> inside <section>: a main stands only in body, div or an unnamed form: move it out of the <section>",
   #"82: body > div:nth-of-type(4): id "row" written twice: give each element an id of its own, or build it from what makes the element unique"#,
+  "92: body > address > section: sectioning content inside <address>: move the <section> out of the <address>",
+  "93: body > address > h2: heading content inside <address>: move the <h2> out of the <address>",
   "83: body > p:nth-of-type(4) > img: <img> without src or srcset: give it src: or srcset:",
   #"84: body > p:nth-of-type(4) > picture: <source> 1 is followed by another source but has no media or type, so the ones after it are never chosen: give it type:, or attributes: [Attribute(name: "media", value: …)]"#,
   "85: body > p:nth-of-type(4) > video: a second default <track> of kind subtitles or captions in one <video>: mark one of them default",
@@ -329,6 +360,6 @@ private let wanted = [
   "87: body > table > tr > th:nth-of-type(2): <th scope=colgroup> outside a column group: give the table a Colgroup over its column, or give it scope: .col",
   "88: body > div:nth-of-type(5) > div > div: nested deeper than 128 elements: build the deep levels as a list of siblings; what children: holds is left out",
   #"7: body > h2: Card title: Words "" are empty or whitespace: words name something, so write them, or leave out the parameter or child they stand in"#,
-  ##"61: body > p:nth-of-type(2) > a: href "#nowhere" names an id no element has: give the element it means the id it names, percent-decoded, or link elsewhere"##,
+  ##"61: body > p:nth-of-type(2) > a:nth-of-type(1): href "#nowhere" names an id no element has: give the element it means the id it names, percent-decoded, or link elsewhere"##,
   #"63: body > p:nth-of-type(2) > label:nth-of-type(1): for names id "none", which no element has: give the element it means that id, or drop the reference"#,
 ]
