@@ -8,7 +8,7 @@ extension Token {
   /// The decoded value of a single-line `.string` token with no interpolation and no escape Swift does not define,
   /// or `nil` otherwise: what the lint cannot read it lets pass (decision 36).
   func unescapedString() -> String? {
-    guard kind == .string, literal?.contains("\n") == false, pieces.count == 1 else { return nil }
+    guard kind == .string, literal?.holdsALineEnd == false, pieces.count == 1 else { return nil }
     let piece = decoded(pieces[0], rawHashes: rawHashes)
     return piece.hasUnknownEscape ? nil : piece.segments.map(\.text).joined()
   }
@@ -32,10 +32,10 @@ private func decoded(_ piece: LiteralPiece, rawHashes: Int) -> (
 
   while at < scalars.count {
     let scalar = scalars[at]
-    if scalar == "\n" {
+    if let next = lineEnd(scalars, at: at) {
       flush()
       line += 1
-      at += 1
+      at = next
       continue
     }
     let after = at + 1 + rawHashes
@@ -58,6 +58,13 @@ private func decoded(_ piece: LiteralPiece, rawHashes: Int) -> (
   return (segments, hasUnknownEscape)
 }
 
+/// Where the next line starts, when the scalar at `index` ends one; the two of a "\r\n" end one together.
+private func lineEnd(_ scalars: [Unicode.Scalar], at index: Int) -> Int? {
+  guard scalars[index] == "\n" || scalars[index] == "\r" else { return nil }
+  let isPair = scalars[index] == "\r" && index + 1 < scalars.count && scalars[index + 1] == "\n"
+  return index + (isPair ? 2 : 1)
+}
+
 private func matchesHashes(_ scalars: [Unicode.Scalar], at start: Int, count: Int) -> Bool {
   guard start + count <= scalars.count else { return false }
   for offset in 0..<count where scalars[start + offset] != "#" {
@@ -74,7 +81,7 @@ private func decodeEscape(
     "0": "\0", "\\": "\\", "t": "\t", "n": "\n", "r": "\r", "\"": "\"", "'": "'",
   ]
   if let value = simple[scalars[index]] { return (value, index + 1, line, false) }
-  if scalars[index] == "\n" { return (nil, index + 1, line + 1, false) }
+  if let next = lineEnd(scalars, at: index) { return (nil, next, line + 1, false) }
   if scalars[index] == "u", index + 1 < scalars.count, scalars[index + 1] == "{" {
     var end = index + 2
     var value: UInt32 = 0

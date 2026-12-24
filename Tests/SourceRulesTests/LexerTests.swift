@@ -239,3 +239,23 @@ func everyPrefixOfARealFileLexes(file: String) throws {
     _ = lex(String(decoding: bytes[..<end], as: UTF8.self))
   }
 }
+
+/// A source with a line's end of each kind Swift reads: after a comment, in a literal of several lines, after a `\` that
+/// carries its line on, in an interpolation, a regex and a raw one, and after a backtick that nothing pairs.
+private let sourceOfManyLines =
+  "// \"a\nlet a = 1 // b\nlet b = \"\"\"\n  one \\\n  two \\(c(\n  1)) end\n  \"\"\"\nlet c = #/\n  x\n/#\n`\nlet d = /a\nb/\nlet e = #\"x\"#\n"
+
+/// Swift ends a line at `\r\n` and at a `\r` alone as at `\n`: a source saved with either has the same tokens, at the
+/// same lines, and its literals the same text.
+@Test(arguments: ["\r\n", "\r"])
+func aLineEndsAtACarriageReturnToo(end: String) {
+  func read(_ source: String) -> [String] {
+    lex(source).map { token in
+      let segments = token.literalSegments().map { "\($0.line):\($0.text)" }
+      let written = token.written.replacingOccurrences(of: end, with: "\n")
+      return "\(token.line) \(token.kind) \(written) \(segments)"
+    }
+  }
+  let ended = sourceOfManyLines.replacingOccurrences(of: "\n", with: end)
+  #expect(read(ended) == read(sourceOfManyLines))
+}

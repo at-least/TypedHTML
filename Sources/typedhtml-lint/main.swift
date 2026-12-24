@@ -70,7 +70,7 @@ func run(_ arguments: [String]) throws -> Int32 {
   let arguments = try LintArguments(arguments)
   let files = try arguments.paths.flatMap { try swiftFiles(under: $0) }.map(read)
   let listed = try arguments.partsFromLists.flatMap {
-    try read($0).text.split(separator: "\n").map(String.init)
+    try read($0).text.split(whereSeparator: \.isNewline).map(String.init)
   }
   let partSources = try (arguments.partsFrom + listed).flatMap { try swiftFiles(under: $0) }.map(
     read)

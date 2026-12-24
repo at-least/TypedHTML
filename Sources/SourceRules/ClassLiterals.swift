@@ -228,7 +228,7 @@ package struct ClassReader {
         !isDot(index + 1), let literal = tokens[index].literal
       else { return }
       let token = tokens[index]
-      if literal.contains("\n") {
+      if literal.holdsALineEnd {
         add(.severalLines, line: token.line, origin: place.origin)
       } else if let name = token.unescapedString() {
         add(.name(name), line: token.line, origin: place.origin)

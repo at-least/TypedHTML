@@ -265,6 +265,23 @@ private func consumerLint(_ source: String, target: Bool = true, kit: String? = 
   ).findings
 }
 
+/// A source saved with Windows' line ends, or with a `\r` alone, is refused what it is refused with `\n`: a literal in
+/// `"""` is of several lines, whose text no rule reads as one line's, and a comment hides nothing below it.
+@Test(arguments: ["\n", "\r\n", "\r"])
+func aSourceIsJudgedAlikeWhateverEndsItsLines(end: String) {
+  let source = [
+    "// a page", "let page = Div(lang: \"\"\"", "  en", "  \"\"\", id: \"a b\")", "let tone: Class = \"\"\"",
+    "  card", "  \"\"\"", "let other: Class = \"gone\"", "",
+  ].joined(separator: end)
+  #expect(
+    consumerLint(source) == [
+      #"Page.swift:4: error: ID "a b": an id is one token, not empty and without whitespace; write it as one word such as "email-field""#,
+      #"Page.swift:5: error: Class: a literal in """ may carry a name over the end of a line, so its name is not read: write it on one line, as "card""#,
+      "Page.swift:8: error: "
+        + #"Class "gone": no selector of site.css names it: it is misspelt (none there is near it), or new, its rule to be written there (never in a stylesheet a kit ships: write it in a stylesheet of your own package, with a line of its own, --stylesheet Site: <path>), or a mark no rule reads: delete it, or write what a script or a test finds the element by as an id: or a dataset: attribute; a class a script styles has its rule in a stylesheet typedhtml-lint.txt names"#,
+    ])
+}
+
 /// Decision 35: a source whose brackets do not match, as one is while it is written, is read to its end by every
 /// reader, so that the build shows the compiler's error at the bracket and no tool that crashed. What stands above
 /// the body that holds the bracket is read as it is written, but for a name declared below. That body may be given a

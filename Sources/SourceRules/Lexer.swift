@@ -83,6 +83,14 @@ public func lex(_ source: String) -> [Token] {
   return lexer.finish()
 }
 
+/// Swift ends a line at "\n", at "\r\n" and at a "\r" alone. Asked of bytes, or of scalars, and never of a `Character`:
+/// "\r\n" is one, which is not "\n".
+func isLineEnd(_ byte: UInt8) -> Bool { byte == 0x0A || byte == 0x0D }
+
+extension String {
+  var holdsALineEnd: Bool { utf8.contains(where: isLineEnd) }
+}
+
 private struct Lexer: ~Copyable {
   let bytes: [UInt8]
   private var position = 0
@@ -107,7 +115,8 @@ private struct Lexer: ~Copyable {
 
   private mutating func advance() {
     guard position < bytes.count else { return }
-    if bytes[position] == 0x0A { line += 1 }
+    // The two of a "\r\n" end one line.
+    if isLineEnd(bytes[position]), !(bytes[position] == 0x0D && byte(1) == 0x0A) { line += 1 }
     position += 1
   }
 
@@ -130,7 +139,7 @@ private struct Lexer: ~Copyable {
       case 0x0A, 0x20, 0x09, 0x0D:
         advance()
       case UInt8(ascii: "/") where byte(1) == UInt8(ascii: "/"):
-        while let next = byte(), next != 0x0A { advance() }
+        while let next = byte(), !isLineEnd(next) { advance() }
       case UInt8(ascii: "/") where byte(1) == UInt8(ascii: "*"):
         skipBlockComment()
       case UInt8(ascii: "\""):
@@ -151,7 +160,7 @@ private struct Lexer: ~Copyable {
         }
       case UInt8(ascii: "`"):
         advance()
-        while let next = byte(), next != UInt8(ascii: "`"), next != 0x0A { advance() }
+        while let next = byte(), next != UInt8(ascii: "`"), !isLineEnd(next) { advance() }
         if byte() == UInt8(ascii: "`") {
           advance()
           append(.word, from: start)
@@ -207,15 +216,15 @@ private struct Lexer: ~Copyable {
 
   /// A bare literal holds no unbalanced `)`: `reduce(1, /)` passes the operator.
   private func regexClose(hashes: Int) -> Int? {
-    let multiline = hashes > 0 && byte(hashes + 1) == 0x0A
+    let multiline = hashes > 0 && byte(hashes + 1).map(isLineEnd) == true
     var index = position + hashes + 1
     var depth = 0
     while index < bytes.count {
       switch bytes[index] {
-      case 0x0A where !multiline:
+      case 0x0A where !multiline, 0x0D where !multiline:
         return nil
       case UInt8(ascii: "\\"):
-        if !multiline && index + 1 < bytes.count && bytes[index + 1] == 0x0A { return nil }
+        if !multiline && index + 1 < bytes.count && isLineEnd(bytes[index + 1]) { return nil }
         index += 2
       case UInt8(ascii: "("):
         depth += 1
