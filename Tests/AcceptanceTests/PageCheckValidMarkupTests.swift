@@ -69,11 +69,12 @@ private func missing(_ id: String, path: String) -> String {
   #expect(lines(page) == [])
 }
 
-/// From 256 kB, as a walk by scalar that took the square of the id was still quick at that length: 0.4 s, and 7 s at 1 MB.
+/// From 64 kB, as a walk by scalar that takes the square of the id spends most of a shorter one's time on what grows as
+/// the id does.
 @Test func aLongIDOfAmpersandsInRawIsReadInOneWalk() {
   func ampersands(_ bytes: Int) -> String { String(repeating: "&a", count: bytes / 2) }
   var refusals = 0
-  let growth = Growth(from: 1 << 18, of: ampersands) {
+  let growth = Growth(from: 1 << 16, of: ampersands) {
     refusals += Raw(reason: "a vendor's widget", html: "<i id=\"\($0)\"></i>").check().count
   }
   #expect(refusals == 0)

@@ -105,15 +105,17 @@ private func marks(bytes: Int) -> String {
   "a" + String(repeating: "\u{301}\u{323}", count: bytes / 4)
 }
 
-/// Each place by itself, so one comparison by `==` left in one of them is not hidden by the time of the others.
+/// Each place by itself, so one comparison by `==` left in one of them is not hidden by the time of the others. The
+/// long text, walked last, stands whole in the page or, refused, as the value its refusal holds.
 @Test func aLongRunOfCombiningMarksIsBuiltAndRenderedInATimeThatGrowsAsItDoes() {
   for place in places {
-    var written = 0
-    let growth = Growth(from: 1 << 15, of: marks) {
-      written = place.make($0).render().html.utf8.count
-    }
+    var rendered: Rendered?
+    let growth = Growth(from: 1 << 13, of: marks) { rendered = place.make($0).render() }
     #expect(growth.isLinear, "\(place.name): \(growth)")
-    #expect(written > 0)
+    let long = marks(bytes: growth.short * Growth.factor)
+    let texts = [rendered?.html] + (rendered?.refusals.map(\.value) ?? [])
+    let longest = texts.compactMap { $0?.utf8.count }.max() ?? 0
+    #expect(longest >= long.utf8.count, "\(place.name): the longest text is \(longest) bytes")
   }
 }
 

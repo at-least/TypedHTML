@@ -1377,8 +1377,11 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `hasBytes(of:)` compares, `lexicographicallyPrecedes` of two `utf8` sorts, and a scalar is what a specification's
     whitespace or "[" is judged as (27). It is the right reading too: HTML and htmx compare code points.
     `LongTextTests` builds and renders each place that takes a text with such a one, of two lengths, and compares the two
-    times (`Growth`): the ratio tells a walk from a square on any machine, and the thread's processor time holds none of
-    another program's.
+    times (`Growth`). A time is the thread's own of the processor, so it counts none that another program had, though
+    one beside it slows the thread through the caches they share, and a processor may have cores of a fast and a slow
+    kind. So each time is the least of several, the two lengths walked in turn, and the bound of the ratio stands more
+    than four times from a walk's and from a square's, so that a core up to four times slower than another changes no
+    answer.
 
     Outside the rule: a text the library or the site's source writes (an attribute's name, a type's), which is short; the
     key of `vals:` and `headers:`, which the site's own `Dictionary` hashes before the library is given it, so a page
