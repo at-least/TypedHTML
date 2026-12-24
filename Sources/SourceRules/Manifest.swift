@@ -304,13 +304,16 @@ private func applied(_ text: String, lintPluginText: String) -> ManifestTarget.L
 /// The literal a `.plugin(name:` call's `package:` is given; `nil` where it is given more than a literal (a sum, an
 /// interpolation's tokens), or nothing.
 private func package(after name: String.Index, in text: String) -> String? {
-  let label = ",package:\""
-  let rest = text[name...]
-  guard rest.hasPrefix(label) else { return nil }
-  let word = rest.dropFirst(label.count).prefix { $0 != "\"" }
-  let end = text[word.endIndex...].dropFirst()
-  return end.hasPrefix(")") || end.hasPrefix(",)") ? String(word) : nil
+  let label = ",package:\"".utf8
+  let rest = text.utf8[name...]
+  guard rest.starts(with: label) else { return nil }
+  let word = rest.dropFirst(label.count).prefix { $0 != quote }
+  let end = text.utf8[word.endIndex...].dropFirst()
+  return end.starts(with: ")".utf8) || end.starts(with: ",)".utf8) ? String(Substring(word)) : nil
 }
+
+/// Looked for by bytes: a quote with a combining mark after it is another Character.
+private let quote = UInt8(ascii: "\"")
 
 private let callKinds: [String: ManifestTarget.Kind] = [
   "target": .regular, "executableTarget": .executable, "testTarget": .test,
@@ -350,11 +353,10 @@ package func manifestTargets(_ manifest: String, plugin: String = "TypedHTMLLint
 }
 
 private func literal(_ read: (text: String, unread: Bool)) -> String? {
-  guard !read.unread, read.text.count >= 2, read.text.first == "\"", read.text.last == "\"" else {
-    return nil
-  }
-  let inner = read.text.dropFirst().dropLast()
-  return inner.contains("\"") ? nil : String(inner)
+  let text = read.text.utf8
+  guard !read.unread, text.count >= 2, text.first == quote, text.last == quote else { return nil }
+  let inner = text.dropFirst().dropLast()
+  return inner.contains(quote) ? nil : String(Substring(inner))
 }
 
 /// Each `for <t> in package.targets [where …] { … }` and `package.targets.forEach { … }` whose body gives the plugin, as what it gives a target of a name
@@ -421,7 +423,7 @@ private func blockEnd(_ tokens: [Token], from open: Int) -> Int {
 /// `.plugin(name:` given no string, after each constant is substituted: a plugin whose name the reader does not follow.
 private func namesAnUnreadPlugin(_ text: String) -> Bool {
   text.split(separator: ".plugin(name:", omittingEmptySubsequences: false).dropFirst().contains {
-    $0.first != "\""
+    $0.utf8.first != quote
   }
 }
 

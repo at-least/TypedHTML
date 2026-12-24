@@ -358,6 +358,20 @@ private func brs(_ count: Int) -> String {
     ])
 }
 
+/// A backslash with a combining mark after it is a backslash: a literal that holds one is no plain literal.
+@Test(arguments: ["", "\u{301}"])
+func aLiteralWithABackslashNamesNoPart(mark: String) {
+  let source = """
+    func page() -> Body {
+      Body(children: [Div(class: [#"job\\\(mark)list"#], children: [\(brs(60))]), \(brs(45))])
+    }
+    """
+  #expect(
+    refusals(source) == [
+      "Page.swift:1: error: page builds 107 elements in one body (limit 100): move the Div at line 2 (61 elements) into a part"
+    ])
+}
+
 @Test func aLiteralNotStartingWithALetterSuggestsNoName() {
   let source = """
     func page() -> Body {

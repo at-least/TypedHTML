@@ -85,6 +85,24 @@ func aStringSpelledAsAMarkIsReadAsNone(value: String) {
   #expect(warningsAsErrors(manifest: manifest, target: "Site") == .set)
 }
 
+/// A quote with a combining mark after it is another Character than a quote, and is one all the same.
+@Test func aNameThatBeginsWithACombiningMarkIsRead() {
+  let manifest = """
+    let package = Package(
+      name: "site",
+      targets: [
+        .target(
+          name: "\u{301}Site",
+          plugins: [.plugin(name: "TypedHTMLLint", package: "\u{301}typed-html")]),
+        .target(name: "Tool", plugins: [.plugin(name: "\u{301}Other", package: "other")]),
+      ]
+    )
+    """
+  #expect(manifestTargets(manifest).map(\.name) == ["\u{301}Site", "Tool"])
+  #expect(
+    manifestTargets(manifest).map(\.lint) == [.applied(package: "\u{301}typed-html"), .omitted])
+}
+
 /// A raw string names the target, the plugin and its package as a plain one does.
 @Test func aRawStringInAManifestIsReadAsAPlainOne() {
   let manifest = ##"""

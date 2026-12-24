@@ -100,7 +100,7 @@ private func nameLiteral(_ tokens: ArraySlice<Token>) -> (attribute: String, val
       var place = index + 2
       if tokens[place].code == "[", place + 1 < tokens.endIndex { place += 1 }
       if tokens[place].kind == .string, let value = tokens[place].literal, !value.isEmpty,
-        !value.contains("\\")
+        !value.utf8.contains(UInt8(ascii: "\\"))
       {
         return (attribute, value)
       }
