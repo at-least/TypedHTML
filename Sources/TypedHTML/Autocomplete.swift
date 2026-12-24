@@ -54,18 +54,41 @@ public enum Autocomplete: Sendable {
       )
     case (.field(let field, _, _, _, _), .input(let type))
     where !field.inputTypes.contains(type ?? .text):
-      let names = field.inputTypes.map { ".\($0)" }
-      let types =
-        names.count == 1
-        ? names[0] : names.dropLast().joined(separator: ", ") + " or " + names[names.count - 1]
       let given: Wording =
         type.map { "on type: .\(code: "\($0)")" } ?? "with no type:, which is .text"
       found.refuse(
-        "Input's autocomplete: .field(.\(code: "\(field)")) \(given): HTML has that field in a Textarea, a Select or an Input of type \(code: types) alone: write it in one of those, or give the field that this control asks for"
+        "Input's autocomplete: .field(.\(code: "\(field)")) \(given): \(whatTakes(field, insteadOf: type ?? .text))"
       )
     default: break
     }
   }
+}
+
+/// Where HTML has `field`, for an `Input` of a type that it is inappropriate for. `.hidden` is each field's, and comes last,
+/// as what it is: the user can type nothing there.
+private func whatTakes(_ field: AutofillField, insteadOf type: InputType) -> Wording {
+  guard type.takesAnAutofillField else {
+    return "HTML has no field for an Input of that type: leave autocomplete: out"
+  }
+  let hidden: Wording =
+    "type: .hidden takes it too, for a value that the page gives and nobody types"
+  let names = field.inputTypes.filter { $0 != .hidden }.map { ".\($0)" }
+  guard let last = names.last else {
+    let line: Wording =
+      field == .streetAddress
+      ? ", or give .field(.addressLine1) in an Input of type .text, for the first line alone" : ""
+    return
+      "HTML has that field, of more than one line, in a Textarea or a Select: write a Textarea\(line); \(hidden)"
+  }
+  let types = names.count == 1 ? last : names.dropLast().joined(separator: ", ") + " or " + last
+  let keypad: Wording =
+    switch type {
+    case .number: " (type: .text with inputmode: .numeric keeps the keypad)"
+    case .tel: " (type: .text with inputmode: .tel keeps the keypad)"
+    default: ""
+    }
+  return
+    "HTML has that field in an Input of type \(code: types), a Textarea or a Select: write it in one of those\(keypad), or give the field that this control asks for; \(hidden)"
 }
 
 /// The control that takes an `Autocomplete`; an `Input`'s type is nil where the page gives none, and is then `.text`.

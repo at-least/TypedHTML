@@ -141,10 +141,17 @@ public struct Hx: Sendable {
         " stands beside hx: Hx(preserve: true), and CSS takes it for no name: htmx looks by \"#\" and the id as it is for the place of the element it keeps, finds none or another, and leaves the kept one after the page's body, where each later swap fails too: give an id of letters, digits, \"-\" and \"_\" that begins with a letter, as \"player-1\", the same in the page and in the reply"
       )
     }
-    found.require(
-      storage.swapOOB?.replacesElement(of: id) != true,
-      "\(element)'s hx gives both preserve: true, by which htmx keeps the page's element of this id, and a swap out of band that puts this one in its place, and htmx then loses both: leave preserve: out to replace the element, or swapOOB: to keep it"
-    )
+    switch storage.swapOOB?.styleAtElement(of: id) {
+    case .outerHTML:
+      found.refuse(
+        "\(element)'s hx gives both preserve: true, by which htmx keeps the page's element of this id, and a swap out of band that puts this one in its place, and htmx then loses both: leave preserve: out to replace the page's; to keep the page's where it stands, leave this whole element out of the reply; only where it stands inside what the reply swaps in, leave out the swap alone, swapOOB: or the one that a kit's part adds"
+      )
+    case .delete:
+      found.refuse(
+        "\(element)'s hx gives both preserve: true, by which htmx keeps the page's element of this id, and a swap out of band that deletes it, and htmx deletes it: leave preserve: out to delete it, or leave this whole element out of the reply to keep it"
+      )
+    default: break
+    }
   }
 
   /// Decision 49: an element swapped out of band by its own id has one.
@@ -295,7 +302,8 @@ public struct Hx: Sendable {
     /// Decision 69. Whether `hx-preserve` is written: one that `checkOwnID` refuses is not (53).
     private func isPreserved(ownID: ID?) -> Bool {
       guard preserve, let ownID, isCSSIdentifier(ownID.value) else { return false }
-      return swapOOB?.replacesElement(of: ownID) != true
+      let style = swapOOB?.styleAtElement(of: ownID)
+      return style != .outerHTML && style != .delete
     }
 
     private func commaSeparated(_ selectors: [HxSelector]) -> String? {
@@ -1062,13 +1070,15 @@ public enum HxSwapOOB: Sendable {
     return htmxSplits(ownID: id) ? "\(style.rawValue):#\(cssIdentifier(id.value))" : nil
   }
 
-  /// Whether it puts the element that has it in the place of the page's of the same id, `id`: `true`, or one of the
-  /// other spellings of it, which are refused and written.
-  func replacesElement(of id: ID) -> Bool {
+  /// The style by which it swaps the page's element of the id `id`, that of the element that has it: by the id itself, or
+  /// by a selector that is "#" and the id alone, which is refused and written. Nil by any other selector, which is not
+  /// read (decision 69).
+  func styleAtElement(of id: ID) -> HxSwapStyle? {
     switch self {
-    case .replace, .byID(.outerHTML): true
-    case .bySelector(.outerHTML, let selector): selector.value.hasBytes(of: "#" + id.value)
-    case .byID, .bySelector: false
+    case .replace: .outerHTML
+    case .byID(let style): style
+    case .bySelector(let style, let selector):
+      selector.value.hasBytes(of: "#" + id.value) ? style : nil
     }
   }
 

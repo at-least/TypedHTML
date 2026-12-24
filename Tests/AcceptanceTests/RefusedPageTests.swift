@@ -107,6 +107,9 @@ private func htmx(_ blank: Words, _ slug: String) -> [any Flow] {
     Aside(id: "2026", hx: Hx(preserve: true), children: [], fileID: place, line: 58),
     Aside(
       id: "feed", hx: Hx(swapOOB: .replace, preserve: true), children: [], fileID: place, line: 59),
+    Aside(
+      id: "log", hx: Hx(swapOOB: .byID(.delete), preserve: true), children: [], fileID: place,
+      line: 99),
   ]
 }
 
@@ -192,6 +195,12 @@ private func structures() -> [any Flow] {
         autocomplete: .field(.username, webauthn: true), aria: ARIA(label: "User"),
         options: [Option(text: "ann")], fileID: place, line: 97),
       Input(autocomplete: .on, type: .hidden, fileID: place, line: 98),
+      Input(
+        autocomplete: .field(.bday), type: .week, aria: ARIA(label: "Week"), fileID: place,
+        line: 100),
+      Input(
+        autocomplete: .field(.streetAddress), type: .text, aria: ARIA(label: "Street"),
+        fileID: place, line: 101),
     ]),
     (0..<130).reduce(Div(children: [])) { inner, _ in
       Div(children: [inner], fileID: place, line: 88)
@@ -368,7 +377,8 @@ private let wanted = [
   "55 | body > section#jobs | Hx swappingOOB: this Hx already gives a swap out of band: give the swap once, and leave swapOOB: out of the Hx",
   "57 | body > aside:nth-of-type(1) | Aside's hx gives preserve: true with no id: htmx keeps the page's element of the id that the reply's has, and keeps nothing without one: give Aside its id:, the same in the page and in the reply",
   ##"58 | body > aside#2026 | Aside's id "2026" stands beside hx: Hx(preserve: true), and CSS takes it for no name: htmx looks by "#" and the id as it is for the place of the element it keeps, finds none or another, and leaves the kept one after the page's body, where each later swap fails too: give an id of letters, digits, "-" and "_" that begins with a letter, as "player-1", the same in the page and in the reply"##,
-  "59 | body > aside#feed | Aside's hx gives both preserve: true, by which htmx keeps the page's element of this id, and a swap out of band that puts this one in its place, and htmx then loses both: leave preserve: out to replace the element, or swapOOB: to keep it",
+  "59 | body > aside#feed | Aside's hx gives both preserve: true, by which htmx keeps the page's element of this id, and a swap out of band that puts this one in its place, and htmx then loses both: leave preserve: out to replace the page's; to keep the page's where it stands, leave this whole element out of the reply; only where it stands inside what the reply swaps in, leave out the swap alone, swapOOB: or the one that a kit's part adds",
+  "99 | body > aside#log | Aside's hx gives both preserve: true, by which htmx keeps the page's element of this id, and a swap out of band that deletes it, and htmx deletes it: leave preserve: out to delete it, or leave this whole element out of the reply to keep it",
   "61 | body > p:nth-of-type(2) > a:nth-of-type(1) | <a href> with no accessible name | give it text, an Img of alt text, an SVG with an SVGTitle, or aria: ARIA(label: …)",
   "60 | body > p:nth-of-type(2) > a:nth-of-type(1) > a | <a> inside <a> | move the <a> out of the <a>",
   "60 | body > p:nth-of-type(2) > a:nth-of-type(1) > a | <a href> with no accessible name | give it text, an Img of alt text, an SVG with an SVGTitle, or aria: ARIA(label: …)",
@@ -401,10 +411,12 @@ private let wanted = [
   "87 | body > table > tr > th:nth-of-type(2) | <th scope=colgroup> outside a column group | give the table a Colgroup over its column, or give it scope: .col",
   #"94 | body > form | Form action " ": it is blank, where HTML takes no blank URL: give its address, or leave action: out to send the form to the page itself"#,
   #"95 | body > fieldset > input:nth-of-type(1) | Autocomplete section: "a b" is not one word: give one that each control of the group has and no other does, as section: "blue", or leave section: out where the form has one group"#,
-  "95 | body > fieldset > input:nth-of-type(1) | Input's autocomplete: .field(.email) on type: .number: HTML has that field in a Textarea, a Select or an Input of type .hidden, .text, .search or .email alone: write it in one of those, or give the field that this control asks for",
+  "95 | body > fieldset > input:nth-of-type(1) | Input's autocomplete: .field(.email) on type: .number: HTML has that field in an Input of type .text, .search or .email, a Textarea or a Select: write it in one of those (type: .text with inputmode: .numeric keeps the keypad), or give the field that this control asks for; type: .hidden takes it too, for a value that the page gives and nobody types",
   "96 | body > fieldset > textarea | Autocomplete.field(.name, contact: .work): contact: stands with .tel and the fields of its parts, .email or .impp alone, and a browser reads nothing of the whole otherwise: leave contact: out",
   "97 | body > fieldset > select | Select's autocomplete: webauthn: true: a passkey is offered at an Input or a Textarea alone: leave webauthn: out",
   "98 | body > fieldset > input:nth-of-type(2) | Input's autocomplete: .on on type: .hidden: the user fills in no such input, and what stands there says what its value is: leave autocomplete: out, or write that, as .field(.transactionAmount)",
+  "100 | body > fieldset > input:nth-of-type(3) | Input's autocomplete: .field(.bday) on type: .week: HTML has no field for an Input of that type: leave autocomplete: out",
+  "101 | body > fieldset > input:nth-of-type(4) | Input's autocomplete: .field(.streetAddress) on type: .text: HTML has that field, of more than one line, in a Textarea or a Select: write a Textarea, or give .field(.addressLine1) in an Input of type .text, for the first line alone; type: .hidden takes it too, for a value that the page gives and nobody types",
   "88 | body > div:nth-of-type(5) > div > div | nested deeper than 128 elements: build the deep levels as a list of siblings; what children: holds is left out",
   #"7 | body > h2 | Card title: Words "" are empty or whitespace: words name something, so write them, or leave out the parameter or child they stand in"#,
   ##"61 | body > p:nth-of-type(2) > a:nth-of-type(1) | href "#nowhere" names an id no element has | give the element it means the id it names, percent-decoded, or link elsewhere"##,

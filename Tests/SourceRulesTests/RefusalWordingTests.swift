@@ -136,6 +136,18 @@ private let heldElsewhere: [String: (file: String, test: String)] = [
     "Tests/AcceptanceTests/AutocompleteTests.swift",
     "aFieldInappropriateForAnInputsTypeIsRefusedNamingTheTypesThatTakeIt"
   ),
+  " (type: .text with inputmode: .numeric keeps the keypad)": (
+    "Tests/AcceptanceTests/AutocompleteTests.swift",
+    "aFieldInappropriateForAnInputsTypeIsRefusedNamingTheTypesThatTakeIt"
+  ),
+  " (type: .text with inputmode: .tel keeps the keypad)": (
+    "Tests/AcceptanceTests/AutocompleteTests.swift",
+    "aFieldInappropriateForAnInputsTypeIsRefusedNamingTheTypesThatTakeIt"
+  ),
+  ", or give .field(.addressLine1) in an Input of type .text, for the first line alone": (
+    "Tests/AcceptanceTests/AutocompleteTests.swift",
+    "aFieldInappropriateForAnInputsTypeIsRefusedNamingTheTypesThatTakeIt"
+  ),
   // htmx's words, of no refusal.
   "queue first": (
     "Tests/SourceRulesTests/CaseWordsTests.swift", "theWordsOfHxSyncStrategyAreHtmxs"

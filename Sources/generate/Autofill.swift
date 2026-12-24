@@ -179,7 +179,13 @@ struct Autofill {
       let names = types.map { "." + caseName($0, in: "InputType") }.joined(separator: ", ")
       out += "    case \(cases(fields.filter { $0.inputTypes == types })): [\(names)]\n"
     }
-    return out + "    }\n  }\n}\n"
+    out += "    }\n  }\n}\n\nextension InputType {\n"
+    out += "  /// Whether any `AutofillField` is appropriate for it.\n"
+    out += "  var takesAnAutofillField: Bool {\n    switch self {\n"
+    var taken: [String] = []
+    for type in fields.flatMap(\.inputTypes) where !taken.contains(type) { taken.append(type) }
+    let names = taken.map { "." + caseName($0, in: "InputType") }.joined(separator: ", ")
+    return out + "    case \(names): true\n    default: false\n    }\n  }\n}\n"
   }
 
   private func cases(_ fields: [Field]) -> String {

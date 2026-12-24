@@ -1717,9 +1717,13 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
       each later swap of the page throws at the same element, until the page is loaded again; for `a,body` it takes out
       the page's body. A browser without `moveBefore` keeps the element under any id, so some browsers alone show it;
     - a swap out of band that replaces the element of the same id, `.replace`: the page's element is put in place of the
-      reply's and then swapped for itself, and none is left. A swap of what the element holds, as `.byID(.beforeend)`,
-      reads no `hx-preserve` of the element's own, and one by a selector puts the page's element at another place, which
-      hx-preserve.html describes; both are taken, but for `.bySelector` of the element's own id.
+      reply's and then swapped for itself, and none is left. The refusal says first to leave the whole element out of
+      the reply: without the swap alone it is a part of the reply's own swap, by which htmx takes the page's from where
+      it stood into the target, which is right only where it stands inside what the reply swaps in;
+    - a swap out of band that deletes it, `.byID(.delete)`: htmx deletes the page's element. A swap of what the element
+      holds, as `.byID(.beforeend)`, reads no `hx-preserve` of the element's own, and one by a selector puts the page's
+      element at another place, which hx-preserve.html describes; both are taken, but for `.bySelector` of the element's
+      own id.
 
     A refused one is not written (53): the element is then the reply's, as in any swap. An id that stands twice is
     refused by `check()` whatever its elements do (33). Not judged, as it hangs on what one reply or one page does not
@@ -1747,6 +1751,13 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     not one word. The page's grammar takes the token `section-` alone, which `section: ""` would write: it is refused all
     the same, as it names no group, and leaving `section:` out says that. A refused one is written as it was given (53),
     as a browser reads nothing of it, or a field that it may still fill.
+
+    The refusal of a field names what takes it by that table, so that what it says to write passes `check()`
+    (`whatARefusedFieldIsToldToWritePasses`): the types, with `.hidden` last and as what it is, as nobody can type
+    there; for a `.number` or a `.tel` a `.text` with the `inputmode:` of the same keypad, as the page's own example of
+    `cc-number` has it; for a type that no field has, to leave `autocomplete:` out; and for `.streetAddress`, of more
+    than one line, a `Textarea` or `.addressLine1`. A `Bool`, as `Form` takes, is refused by the compiler with `.off`
+    and `.on`.
 
     Not judged: `.on` and `.off` on a type that the attribute does not apply to (input.html), such as a checkbox. A field
     is refused there, as no control group has the type.

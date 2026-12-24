@@ -282,3 +282,13 @@ extension AutofillField {
     }
   }
 }
+
+extension InputType {
+  /// Whether any `AutofillField` is appropriate for it.
+  var takesAnAutofillField: Bool {
+    switch self {
+    case .hidden, .text, .search, .email, .password, .month, .number, .date, .url, .tel: true
+    default: false
+    }
+  }
+}

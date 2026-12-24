@@ -1129,7 +1129,7 @@ func preserveBesideAnIDThatIsANameInCSSIsWritten(id: String) {
   let line = #line + 1
   let both = Div(id: "log", hx: Hx(swapOOB: .replace, preserve: true), children: [])
   let rule =
-    "Div's hx gives both preserve: true, by which htmx keeps the page's element of this id, and a swap out of band that puts this one in its place, and htmx then loses both: leave preserve: out to replace the element, or swapOOB: to keep it"
+    "Div's hx gives both preserve: true, by which htmx keeps the page's element of this id, and a swap out of band that puts this one in its place, and htmx then loses both: leave preserve: out to replace the page's; to keep the page's where it stands, leave this whole element out of the reply; only where it stands inside what the reply swaps in, leave out the swap alone, swapOOB: or the one that a kit's part adds"
   #expect(missingRefusal(both, line: line, ending: rule) == nil)
   #expect(both.render().html == #"<div id="log" hx-swap-oob="true"></div>"#)
   // A kit's part that adds the swap (51).
@@ -1140,6 +1140,24 @@ func preserveBesideAnIDThatIsANameInCSSIsWritten(id: String) {
     id: "log", hx: Hx(swapOOB: .bySelector(.outerHTML, "#log"), preserve: true), children: [])
   #expect(named.check().map(\.rule).last == rule)
   #expect(named.render().html == ##"<div id="log" hx-swap-oob="outerHTML:#log"></div>"##)
+}
+
+/// htmx 2.0.11 reads what stands inside an element that is not swapped in itself, and then deletes the page's.
+@Test func preserveOfAnElementThatDeletesThePagesIsRefusedAndTheSwapWritten() {
+  let line = #line + 1
+  let both = Div(id: "log", hx: Hx(swapOOB: .byID(.delete), preserve: true), children: [])
+  let rule =
+    "Div's hx gives both preserve: true, by which htmx keeps the page's element of this id, and a swap out of band that deletes it, and htmx deletes it: leave preserve: out to delete it, or leave this whole element out of the reply to keep it"
+  #expect(missingRefusal(both, line: line, ending: rule) == nil)
+  #expect(both.check().count == 1)
+  #expect(both.render().html == #"<div id="log" hx-swap-oob="delete"></div>"#)
+  // A kit's part that adds the swap (51).
+  let added = Div(id: "log", hx: Hx(preserve: true).swappingOOB(.byID(.delete)), children: [])
+  #expect(added.check().map(\.rule) == [rule])
+  let named = Div(
+    id: "log", hx: Hx(swapOOB: .bySelector(.delete, "#log"), preserve: true), children: [])
+  #expect(named.check().map(\.rule).last == rule)
+  #expect(Div(id: "log", hx: Hx(swapOOB: .byID(.delete)), children: []).check() == [])
 }
 
 /// A swap of what the element holds keeps the element itself, and one by a selector puts the kept one there.

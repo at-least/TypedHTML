@@ -365,6 +365,17 @@ extension Autocomplete: ExpressibleByStringLiteral {
   }
 }
 
+@available(
+  *, unavailable,
+  message:
+    "an Autocomplete is no Bool, as a Form's autocomplete: is: write .off for false, .on for true, or .field(…) for what the browser is to fill in"
+)
+extension Autocomplete: ExpressibleByBooleanLiteral {
+  public init(booleanLiteral value: Bool) {
+    fatalError("unavailable")
+  }
+}
+
 @available(*, unavailable, message: "an HxSyncStrategy is a case, as .drop, .abort or .replace")
 extension HxSyncStrategy: ExpressibleByStringLiteral {
   public init(stringLiteral value: String) {

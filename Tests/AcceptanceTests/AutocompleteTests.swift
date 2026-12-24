@@ -9,6 +9,48 @@ private func input(_ autocomplete: Autocomplete, type: InputType? = nil) -> Inpu
     fileID: "Pages/Home.swift", line: 1)
 }
 
+private let types: [InputType] = [
+  .hidden, .text, .search, .tel, .url, .email, .password, .date, .month, .week, .time,
+  .datetimeLocal, .number, .range, .color, .checkbox, .radio, .file, .submit, .image, .reset,
+  .button,
+]
+
+/// Each field, with the types of `Input` that its control group has beside `.hidden`, as the page's table of fields and its
+/// list of control groups give them.
+private let fields: [(types: [InputType], fields: [AutofillField])] = [
+  (
+    [.text, .search],
+    [
+      .name, .honorificPrefix, .givenName, .additionalName, .familyName, .honorificSuffix,
+      .nickname, .organizationTitle, .organization, .addressLine1, .addressLine2, .addressLine3,
+      .addressLevel4, .addressLevel3, .addressLevel2, .addressLevel1, .country, .countryName,
+      .postalCode, .ccName, .ccGivenName, .ccAdditionalName, .ccFamilyName, .ccNumber, .ccCsc,
+      .ccType, .transactionCurrency, .language, .sex, .telCountryCode, .telNational, .telAreaCode,
+      .telLocal, .telLocalPrefix, .telLocalSuffix, .telExtension,
+    ]
+  ),
+  ([], [.streetAddress]),
+  ([.text, .search, .email], [.username, .email]),
+  ([.text, .search, .password], [.newPassword, .currentPassword, .oneTimeCode]),
+  ([.text, .search, .url], [.url, .photo, .impp]),
+  ([.text, .search, .tel], [.tel]),
+  (
+    [.text, .search, .number],
+    [.ccExpMonth, .ccExpYear, .transactionAmount, .bdayDay, .bdayMonth, .bdayYear]
+  ),
+  ([.text, .search, .month], [.ccExp]),
+  ([.text, .search, .date], [.bday]),
+]
+
+private func select(_ autocomplete: Autocomplete) -> Select {
+  Select(
+    autocomplete: autocomplete, aria: ARIA(label: "Value"), options: [Option(text: "a")])
+}
+
+private func textarea(_ autocomplete: Autocomplete) -> Textarea {
+  Textarea(autocomplete: autocomplete, aria: ARIA(label: "Value"), text: "")
+}
+
 /// The rule of each refusal, with its value.
 private func refusals(_ node: some Node) -> [String] {
   node.check().map { String($0.withValue.split(separator: ": ", maxSplits: 2)[2]) }
@@ -78,13 +120,72 @@ func aTypeOfNoControlGroupTakesOnAndOffAndNoField(type: InputType) {
 @Test func aFieldInappropriateForAnInputsTypeIsRefusedNamingTheTypesThatTakeIt() {
   #expect(
     refusals(input(.field(.email), type: .number)) == [
-      "Input's autocomplete: .field(.email) on type: .number: HTML has that field in a Textarea, a Select or an Input of type .hidden, .text, .search or .email alone: write it in one of those, or give the field that this control asks for"
+      "Input's autocomplete: .field(.email) on type: .number: HTML has that field in an Input of type .text, .search or .email, a Textarea or a Select: write it in one of those (type: .text with inputmode: .numeric keeps the keypad), or give the field that this control asks for; type: .hidden takes it too, for a value that the page gives and nobody types"
+    ])
+  #expect(
+    refusals(input(.field(.ccNumber), type: .tel)) == [
+      "Input's autocomplete: .field(.ccNumber) on type: .tel: HTML has that field in an Input of type .text or .search, a Textarea or a Select: write it in one of those (type: .text with inputmode: .tel keeps the keypad), or give the field that this control asks for; type: .hidden takes it too, for a value that the page gives and nobody types"
     ])
   #expect(
     refusals(input(.field(.streetAddress))) == [
-      "Input's autocomplete: .field(.streetAddress) with no type:, which is .text: HTML has that field in a Textarea, a Select or an Input of type .hidden alone: write it in one of those, or give the field that this control asks for"
+      "Input's autocomplete: .field(.streetAddress) with no type:, which is .text: HTML has that field, of more than one line, in a Textarea or a Select: write a Textarea, or give .field(.addressLine1) in an Input of type .text, for the first line alone; type: .hidden takes it too, for a value that the page gives and nobody types"
+    ])
+  #expect(
+    refusals(input(.field(.email), type: .week)) == [
+      "Input's autocomplete: .field(.email) on type: .week: HTML has no field for an Input of that type: leave autocomplete: out"
     ])
 }
+
+/// Each field on each type that it is refused on, with every control that the refusal says to write in its place.
+@Test func whatARefusedFieldIsToldToWritePasses() throws {
+  var followed = 0
+  for field in fields.flatMap(\.fields) {
+    for type in types {
+      let refused = refusals(input(.field(field), type: type)).filter { $0.contains(".field(") }
+      guard let text = refused.first else { continue }
+      #expect(refused.count == 1)
+      followed += 1
+      let fix = text.split(separator: ": HTML has ", maxSplits: 1)[1]
+      var written: [any Flow] = []
+      if fix.hasSuffix(": leave autocomplete: out") {
+        #expect(!fix.contains("."), "names another control: \(text)")
+        // An image button needs more than a name, whatever fills it in.
+        if type != .image { written.append(Input(type: type, aria: ARIA(label: "Value"))) }
+      } else {
+        #expect(fix.hasSuffix("; \(hiddenLast)"), "\(text)")
+        written += [input(.field(field), type: .hidden), textarea(.field(field))]
+        if fix.contains("a Select") { written.append(select(.field(field))) }
+        if fix.contains(".field(.addressLine1) in an Input of type .text") {
+          written.append(input(.field(.addressLine1), type: .text))
+        } else {
+          let named = try #require(
+            fix.firstMatch(of: /an Input of type (.+), a Textarea/)?.output.1)
+          let taking = types.filter { type in
+            named.replacing(" or ", with: ", ").split(separator: ", ").contains(".\(type)")
+          }
+          #expect(taking.contains(.text), "\(text)")
+          #expect(!taking.contains(.hidden), "\(text)")
+          written += taking.map { input(.field(field), type: $0) }
+          let keypad: Inputmode? = type == .number ? .numeric : type == .tel ? .tel : nil
+          if let keypad {
+            #expect(fix.contains("(type: .text with inputmode: .\(keypad) keeps the keypad)"))
+            written.append(
+              Input(
+                autocomplete: .field(field), type: .text, inputmode: keypad,
+                aria: ARIA(label: "Value")))
+          } else {
+            #expect(!fix.contains("inputmode"))
+          }
+        }
+      }
+      #expect(Div(children: written).check().map(\.withValue) == [], "\(text)")
+    }
+  }
+  #expect(followed > 900, "the refusals are not read")
+}
+
+private let hiddenLast =
+  "type: .hidden takes it too, for a value that the page gives and nobody types"
 
 @Test func aContactWithAFieldThatTakesNoneIsRefused() {
   #expect(
