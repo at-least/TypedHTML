@@ -118,39 +118,19 @@ want=(
   "$fixture/Package.swift:11: error: target Site depends on pluginkit, whose kit is checked by its CardLint plugin: add .plugin(name: \"CardLint\", package: \"pluginkit\") to its plugins: (or, where the manifest gives that dependency a name: of its own, that name as the package:)"
   "$fixture/Package.swift:11: error: target Site must build with warnings as errors (swiftSettings: [.treatAllWarnings(as: .error)]): some of TypedHTML's refusals (a Words in a String interpolation) are only warnings"
 )
-for line in "${want[@]}"; do
-  grep -qxF "$PWD/$line" <<<"$out" || {
-    log=$(mktemp "${TMPDIR:-/tmp}/plugin-fixture-build.XXXXXX")
-    printf '%s' "$out" >"$log"
-    # not grep, which ends the script here where a build that was killed wrote no such line
-    sed -nE '/error|warning/p' <<<"$out" | cut -c1-400 >&2
-    echo "plugin: no line \"$PWD/$line\" in the fixture's builds ($exits); their whole output is $log" >&2
-    exit 1
-  }
-done
-# Decision 47: Site, the first target applying the plugin, refuses Kit; Settled's run does not again.
-kit=$(grep -cF "$fixture/Package.swift:9: error: target Kit" <<<"$out")
-[[ $kit == 1 ]] || {
-  echo "plugin: the fixture's builds refused Kit $kit times, where only Site's run, the first applying the plugin, does" >&2
+# The two builds say these refusals and no other, each once: Site's run alone refuses Kit, as the first target applying
+# the plugin (decision 47), and what the fixture has to pass, as a comment there or typedhtml-lint.txt says, is in no
+# line. awk and not grep, which ends the script here where a build that was killed wrote no such line.
+said=$(awk -v root="$PWD/" 'index($0, root) == 1 && /: error: /' <<<"$out" | LC_ALL=C sort)
+wanted=$(printf '%s\n' "${want[@]/#/$PWD/}" | LC_ALL=C sort)
+[[ $said == "$wanted" ]] || {
+  log=$(mktemp "${TMPDIR:-/tmp}/plugin-fixture-build.XXXXXX")
+  printf '%s' "$out" >"$log"
+  LC_ALL=C comm -23 <(echo "$wanted") <(echo "$said") | sed 's/^/not said: /' >&2
+  LC_ALL=C comm -13 <(echo "$wanted") <(echo "$said") | sed 's/^/not wanted, or said twice: /' >&2
+  echo "plugin: the refusals in the fixture's builds ($exits) are not those of want in scripts/plugin.sh, for the lines above; their whole output is $log" >&2
   exit 1
 }
-refusals=$(grep 'error:' <<<"$out" | grep -v 'Command line')
-passes=(
-  "Measured.swift:excluded in typedhtml-lint.txt"
-  "AtLimit.swift:its body is at the limit"
-  "Own.swift:its Node is the site's own protocol"
-  "Class \"kit-card\":PluginKit's cards.css, which a line of Site's names in the kit's folder, defines it"
-  "target Settled must build:Settled builds with warnings as errors"
-  "target Settled depends:Settled applies PluginKit's CardLint"
-  "target Generate:Generate reaches TypedHTML and is named --unlinted in typedhtml-lint.txt"
-  "target Tool:Tool's dependencies do not reach TypedHTML"
-)
-for pass in "${passes[@]}"; do
-  grep -qF "${pass%%:*}" <<<"$refusals" && {
-    echo "plugin: ${pass%%:*} was refused, where ${pass#*:}" >&2
-    exit 1
-  }
-done
 # The stylesheet is in a folder git ignores. No source changes between these builds.
 sheet="$fixture/.build/styled.css"
 mkdir -p "$(dirname "$sheet")"
@@ -189,4 +169,4 @@ grep -qF "$ran" <<<"$said" && {
   echo "plugin: a build of Styled with nothing changed ran typedhtml-lint again: an input of its command is written at each build" >&2
   exit 1
 }
-echo "plugin: the fixture's build failed on Page.swift's and Cut.swift's bodies, Shapes.swift's siblings, Badge.swift's node, literals, force unwrap, unsafe and undefined class, Site's settings, Kit without the plugin, Site without PluginKit's CardLint, Settled's classes without a line, and Tool's needless --unlinted line; a class of PluginKit's stylesheet passed by its line; Styled was refused with its stylesheet missing and without a rule, and built with it whole"
+echo "plugin: the fixture's builds said each of the ${#want[@]} refusals wanted once and no other; Styled was refused with its stylesheet missing and without a rule, and built with it whole"

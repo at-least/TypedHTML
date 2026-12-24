@@ -1,5 +1,6 @@
 import TypedHTML
 
+// 120 elements, over the limit: typedhtml-lint.txt excludes the file, so it is not refused.
 public func measured() -> Div {
   Div(
     children: [
