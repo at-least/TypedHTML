@@ -3034,7 +3034,7 @@ public struct Audio: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "Audio takes its source as resource: write Audio(resource: .src(\"…\"))")
+  @available(*, unavailable, message: "Audio takes its source as resource: write Audio(resource: .src(\"…\")), or .src(URLValue(text)) for a String made at run time")
   public init(
     src: String,
     crossorigin: Crossorigin? = nil,
@@ -38592,7 +38592,7 @@ public struct Video: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "Video takes its source as resource: write Video(resource: .src(\"…\"))")
+  @available(*, unavailable, message: "Video takes its source as resource: write Video(resource: .src(\"…\")), or .src(URLValue(text)) for a String made at run time")
   public init(
     src: String,
     crossorigin: Crossorigin? = nil,

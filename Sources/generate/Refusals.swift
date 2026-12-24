@@ -119,12 +119,15 @@ func fieldRefusals(
 func sourceRefusals(of typeName: String, parameters: [String]) -> [RefusedInit] {
   let others = parameters.filter { components(of: $0).type != "MediaResource" }
   guard others.count < parameters.count else { return [] }
-  return ["URLValue", "String"].map {
+  let message =
+    #"\#(typeName) takes its source as resource: write \#(typeName)(resource: .src("…"))"#
+  return [
+    RefusedInit(parameters: ["src: URLValue"] + others, message: message),
+    // A literal's too, which the compiler reads as a String here.
     RefusedInit(
-      parameters: ["src: \($0)"] + others,
-      message:
-        #"\#(typeName) takes its source as resource: write \#(typeName)(resource: .src("…"))"#)
-  }
+      parameters: ["src: String"] + others,
+      message: message + ", or .src(URLValue(text)) for a String made at run time"),
+  ]
 }
 
 /// For `P("Hello")` the compiler names the first defaulted parameter's label (`id:`). One argument at least, so that a
