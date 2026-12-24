@@ -212,11 +212,9 @@ these rules by leaving it out; such a target that builds no page (a generator, a
 `typedhtml-kit.txt` at its package root (`--plugin <name>`), and a target whose dependencies reach the kit is refused
 until it applies that plugin too, an `--unlinted` one as well. That check is made by
 the build of the first target applying the plugin (a test target only when no other does), so it holds once one target
-does. A target whose `name:`, `plugins:` or `swiftSettings:` the check does not follow (a name put together, a list that a
-function or a closure gives, that one branch of a `?:` alone has the plugin in, or that a loop under an `if` changes) is
-not refused: the last line of that build's lint names it, under `targets not judged` or as `settings not read`, with the
-line of the manifest and what was not followed there. Lists written out, `let` constants, `+`, and a loop over
-`package.targets` at the top level of the manifest are followed.
+does. The check refuses only what it can follow: lists written out in the manifest, `let` constants and `+`; whatever
+else gives a target its `name:`, `plugins:` or `swiftSettings:` is let pass, and the last line of that build's lint names
+the target, the line of the manifest and what was not followed there.
 
 A target that writes a class names the stylesheet that defines it, in `typedhtml-lint.txt`, with the path from that
 file's folder and the command that builds it:

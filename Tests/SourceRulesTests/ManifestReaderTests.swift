@@ -23,15 +23,19 @@ private func manifest(_ body: String) -> String {
 private func answers(_ body: String) -> [String] {
   let text = manifest(body)
   let short = { (why: String) in
-    why.replacing("its plugins: is not followed at line ", with: "plugins ")
-      .replacing("its swiftSettings: is not followed at line ", with: "settings ")
+    why.replacing("plugins: not followed at line ", with: "plugins ")
+      .replacing("swiftSettings: not followed at line ", with: "settings ")
       .replacing(":", with: "", maxReplacements: 1)
       .replacing(
-        "a change of .plugins other than a plain assignment in a loop over package.targets, at the top level, that takes the target for sure",
-        with: "CHANGE"
+        "is used other than as <t>.plugins = … in a loop over package.targets at the top level",
+        with: "USED"
       ).replacing(
-        "a change of .swiftSettings other than a plain assignment in a loop over package.targets, at the top level, that takes the target for sure",
-        with: "CHANGE")
+        "is used other than as <t>.swiftSettings = … in a loop over package.targets at the top level",
+        with: "USED"
+      ).replacing(
+        "what is done to the target, or to a list or a name that gives it", with: "DONE"
+      ).replacing(
+        "package.targets is changed other than by append, insert or +=", with: "REPLACED")
   }
   return manifestTargets(text).map { target in
     let plugins =
@@ -60,7 +64,7 @@ private func answers(_ body: String) -> [String] {
       for target in package.targets where target.type == .test { target.plugins = [] }
     }
     """,
-    ["Site applied, set", "SiteTests plugins 4 CHANGE, set"]
+    ["Site plugins 4 plugins USED, set", "SiteTests plugins 4 plugins USED, set"]
   ),
   (
     // if around loop takes all
@@ -70,7 +74,7 @@ private func answers(_ body: String) -> [String] {
       for target in package.targets { target.plugins = [] }
     }
     """,
-    ["Site plugins 4 CHANGE, set", "Page plugins 4 CHANGE, set"]
+    ["Site plugins 4 plugins USED, set", "Page plugins 4 plugins USED, set"]
   ),
   (
     // if around loop gives
@@ -80,7 +84,7 @@ private func answers(_ body: String) -> [String] {
       for target in package.targets { target.plugins = lint }
     }
     """,
-    ["Site plugins 4 CHANGE, set", "Page applied, set"]
+    ["Site plugins 4 plugins USED, set", "Page plugins 4 plugins USED, set"]
   ),
   (
     // func dependency param literal name
@@ -203,7 +207,7 @@ private func answers(_ body: String) -> [String] {
       target.swiftSettings = settings
     }
     """,
-    ["Site applied, settings 4 settings is a var, which may change"]
+    ["Site applied, settings 4 swiftSettings USED"]
   ),
   (
     // settings base shadow
@@ -238,7 +242,7 @@ private func answers(_ body: String) -> [String] {
     for target in targets { target.plugins = lint }
     let package = Package(name: "site", targets: targets)
     """,
-    ["Site plugins 3 CHANGE, set", "Page applied, set"]
+    ["Site plugins 3 plugins USED, set", "Page plugins 3 plugins USED, set"]
   ),
   (
     // filter forEach
@@ -246,7 +250,7 @@ private func answers(_ body: String) -> [String] {
     let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: strict), .target(name: "Page", dependencies: [html], swiftSettings: strict, plugins: lint)])
     package.targets.filter { $0.type != .plugin }.forEach { $0.plugins = lint }
     """,
-    ["Site plugins 3 CHANGE, set", "Page applied, set"]
+    ["Site plugins 3 plugins USED, set", "Page plugins 3 plugins USED, set"]
   ),
   (
     // map
@@ -257,7 +261,10 @@ private func answers(_ body: String) -> [String] {
       return target
     }
     """,
-    ["Site plugins 4 CHANGE, set", "Page applied, set"]
+    [
+      "Site plugins 3 REPLACED, settings 3 REPLACED",
+      "Page plugins 3 REPLACED, settings 3 REPLACED",
+    ]
   ),
   (
     // first where
@@ -265,7 +272,7 @@ private func answers(_ body: String) -> [String] {
     let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: strict), .target(name: "Page", dependencies: [html], swiftSettings: strict, plugins: lint)])
     package.targets.first { $0.name == "Site" }?.plugins = lint
     """,
-    ["Site plugins 3 CHANGE, set", "Page applied, set"]
+    ["Site plugins 3 plugins USED, set", "Page plugins 3 plugins USED, set"]
   ),
   (
     // guard func
@@ -276,7 +283,7 @@ private func answers(_ body: String) -> [String] {
     }
     if ci { strip() }
     """,
-    ["Site applied, set", "SiteTests plugins 4 CHANGE, set"]
+    ["Site plugins 4 plugins USED, set", "SiteTests plugins 4 plugins USED, set"]
   ),
   (
     // closure dependency
@@ -311,7 +318,7 @@ private func answers(_ body: String) -> [String] {
       for target in package.targets { target.swiftSettings = strict }
     }
     """,
-    ["Site applied, settings 4 CHANGE"]
+    ["Site applied, settings 4 swiftSettings USED"]
   ),
   (
     // site in dep func
@@ -328,11 +335,290 @@ func eachShapeOfAManifestIsReadWholeOrToldAsNotFollowed(body: String, said: [Str
   #expect(answers(body) == said)
 }
 
+private let doneOtherwise: [(body: String, said: [String])] = [
+  (
+    // a condition that a constant gives
+    """
+    let release: BuildSettingCondition = .when(configuration: .release)
+    let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: [.treatAllWarnings(as: .error, release)], plugins: lint)])
+    """,
+    ["Site applied, settings 3 what .treatAllWarnings(as: .error, release) gives"]
+  ),
+  (
+    // a condition of the flags that a constant gives
+    """
+    let release: BuildSettingCondition = .when(configuration: .release)
+    let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: [.unsafeFlags(["-warnings-as-errors"], release)], plugins: lint)])
+    """,
+    ["Site applied, settings 3 what .unsafeFlags([\"-warnings-as-errors\"], release) gives"]
+  ),
+  (
+    // a condition with its type
+    """
+    let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: [.treatAllWarnings(as: .error, BuildSettingCondition.when(configuration: .release))], plugins: lint)])
+    """,
+    ["Site applied, refused"]
+  ),
+  (
+    // a condition or none
+    """
+    let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: [.treatAllWarnings(as: .error, ci ? .when(configuration: .release) : nil)], plugins: lint)])
+    """,
+    [
+      "Site applied, settings 2 what .treatAllWarnings(as: .error, ci ? .when(configuration: .… gives"
+    ]
+  ),
+  (
+    // a method that gives the plugin
+    """
+    extension Target {
+      @discardableResult @MainActor func linted() -> Target { plugins = (plugins ?? []) + lint; return self }
+    }
+    let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: strict).linted(), .target(name: "Page", dependencies: [html], swiftSettings: strict, plugins: lint)])
+    """,
+    ["Site plugins 5 DONE, settings 5 DONE", "Page plugins 3 plugins USED, set"]
+  ),
+  (
+    // a method that gives the settings
+    """
+    extension Target {
+      @MainActor func strictly() -> Target { swiftSettings = strict; return self }
+    }
+    let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], plugins: lint).strictly(), .target(name: "Page", dependencies: [html], swiftSettings: strict, plugins: lint)])
+    """,
+    ["Site plugins 5 DONE, settings 5 DONE", "Page applied, settings 3 swiftSettings USED"]
+  ),
+  (
+    // a function that makes another target of it
+    """
+    @MainActor func linted(_ target: Target) -> Target {
+      let name = target.name
+      return .target(name: name, dependencies: target.dependencies, swiftSettings: strict, plugins: lint)
+    }
+    let package = Package(name: "site", targets: [.target(name: "Page", dependencies: [html], swiftSettings: strict, plugins: lint), linted(.target(name: "Site", dependencies: [html]))])
+    """,
+    [
+      "- its name is no literal the reader follows", "Page applied, set",
+      "Site plugins 6 DONE, settings 6 DONE",
+    ]
+  ),
+  (
+    // the same of a constant
+    """
+    @MainActor func linted(_ target: Target) -> Target {
+      let name = target.name
+      return .target(name: name, dependencies: target.dependencies, swiftSettings: strict, plugins: lint)
+    }
+    let site: Target = .target(name: "Site", dependencies: [html])
+    let package = Package(name: "site", targets: [.target(name: "Page", dependencies: [html], swiftSettings: strict, plugins: lint), linted(site)])
+    """,
+    [
+      "- its name is no literal the reader follows", "Site plugins 6 DONE, settings 6 DONE",
+      "Page applied, set",
+    ]
+  ),
+  (
+    // the same of each of a list
+    """
+    @MainActor func linted(_ target: Target) -> Target {
+      let name = target.name
+      return .target(name: name, dependencies: target.dependencies, swiftSettings: strict, plugins: lint)
+    }
+    let pages: [Target] = [.target(name: "Site", dependencies: [html])]
+    let package = Package(name: "site", targets: [.target(name: "Page", dependencies: [html], swiftSettings: strict, plugins: lint)] + pages.map(linted))
+    """,
+    [
+      "- its name is no literal the reader follows", "Site plugins 6 DONE, settings 6 DONE",
+      "Page applied, set",
+    ]
+  ),
+  (
+    // other targets assigned
+    """
+    @MainActor func page(_ name: String, _ needs: [Target.Dependency]) -> Target {
+      .target(name: name, dependencies: needs, swiftSettings: strict, plugins: lint)
+    }
+    let package = Package(name: "site", targets: [.target(name: "Page", dependencies: [html], swiftSettings: strict, plugins: lint), .target(name: "Site", dependencies: [html])])
+    package.targets = package.targets.map { page($0.name, $0.dependencies) }
+    """,
+    [
+      "- its name is no literal the reader follows", "Page plugins 6 REPLACED, settings 6 REPLACED",
+      "Site plugins 6 REPLACED, settings 6 REPLACED",
+    ]
+  ),
+  (
+    // the same in a method of the package's
+    """
+    @MainActor func page(_ name: String, _ needs: [Target.Dependency]) -> Target {
+      .target(name: name, dependencies: needs, swiftSettings: strict, plugins: lint)
+    }
+    extension Package {
+      @MainActor func linted() { targets = targets.map { page($0.name, $0.dependencies) } }
+    }
+    let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html])])
+    package.linted()
+    """,
+    ["- its name is no literal the reader follows", "Site plugins 6 REPLACED, settings 6 REPLACED"]
+  ),
+  (
+    // a method called on the package as it is made
+    """
+    @MainActor func page(_ name: String, _ needs: [Target.Dependency]) -> Target {
+      .target(name: name, dependencies: needs, swiftSettings: strict, plugins: lint)
+    }
+    extension Package {
+      @MainActor func linted() -> Package {
+        Package(name: name, dependencies: dependencies, targets: targets.map { page($0.name, $0.dependencies) })
+      }
+    }
+    let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html])]).linted()
+    """,
+    ["- its name is no literal the reader follows", "Site plugins 10 DONE, settings 10 DONE"]
+  ),
+  (
+    // a target( of the manifest's own
+    """
+    extension Target {
+      @MainActor static func target(name: String, needs: [Target.Dependency]) -> Target {
+        .target(name: name, dependencies: needs, swiftSettings: strict, plugins: lint)
+      }
+    }
+    let package = Package(name: "site", targets: [.target(name: "Page", dependencies: [html], swiftSettings: strict, plugins: lint), .target(name: "Site", needs: [html])])
+    """,
+    [
+      "- its name is no literal the reader follows",
+      "Page plugins 7 the manifest declares a target of its own, settings 7 the manifest declares a target of its own",
+      "Site plugins 7 the manifest declares a target of its own, settings 7 the manifest declares a target of its own",
+    ]
+  ),
+  (
+    // a method that takes the plugin away
+    """
+    extension Target {
+      @MainActor func bare() -> Target { plugins = []; return self }
+    }
+    let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: strict, plugins: lint).bare(), .target(name: "Page", dependencies: [html], swiftSettings: strict, plugins: lint)])
+    """,
+    ["Site plugins 5 DONE, settings 5 DONE", "Page plugins 3 plugins USED, set"]
+  ),
+  (
+    // a where with a bracket
+    """
+    let local = true
+    let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: strict, plugins: lint), .target(name: "Page", dependencies: [html], swiftSettings: strict, plugins: lint)])
+    for target in package.targets where !(local && target.type == .test && local) { target.plugins = [] }
+    """,
+    ["Site plugins 4 plugins USED, set", "Page plugins 4 plugins USED, set"]
+  ),
+  (
+    // an assignment of two
+    """
+    let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: strict, plugins: lint), .target(name: "Page", dependencies: [html], swiftSettings: strict, plugins: lint)])
+    for target in package.targets { (target.plugins, target.path) = ([], nil) }
+    """,
+    ["Site plugins 3 plugins USED, set", "Page plugins 3 plugins USED, set"]
+  ),
+  (
+    // a key path
+    """
+    let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: strict, plugins: lint), .target(name: "Page", dependencies: [html], swiftSettings: strict, plugins: lint)])
+    for target in package.targets { target[keyPath: \\.plugins] = [] }
+    """,
+    ["Site plugins 3 plugins USED, set", "Page plugins 3 plugins USED, set"]
+  ),
+  (
+    // an inout argument
+    """
+    func empty(_ list: inout [Target.PluginUsage]?) { list = [] }
+    let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: strict, plugins: lint), .target(name: "Page", dependencies: [html], swiftSettings: strict, plugins: lint)])
+    empty(&package.targets[0].plugins)
+    """,
+    ["Site plugins 4 plugins USED, set", "Page plugins 4 plugins USED, set"]
+  ),
+  (
+    // a mere read
+    """
+    let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: strict, plugins: lint), .target(name: "Page", dependencies: [html], swiftSettings: strict, plugins: lint)])
+    let count = package.targets.filter { $0.plugins?.isEmpty ?? true }.count
+    """,
+    ["Site plugins 3 plugins USED, set", "Page plugins 3 plugins USED, set"]
+  ),
+  (
+    // a computed var
+    """
+    var strict: [SwiftSetting] { [.treatAllWarnings(as: .error)] }
+    let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: strict, plugins: lint)])
+    """,
+    ["Site applied, settings 2 strict is a var that is computed, or given its value later"]
+  ),
+  (
+    // a setting that a constant function gives
+    """
+    extension SwiftSetting { static let checked: @Sendable (Bool) -> SwiftSetting = { _ in .treatAllWarnings(as: .error) } }
+    let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: [.checked(true)], plugins: lint)])
+    """,
+    ["Site applied, settings 3 what .checked(true) gives"]
+  ),
+  (
+    // a loop over a constant
+    """
+    let targets: [Target] = [.target(name: "Site"), .target(name: "Page", dependencies: [html], swiftSettings: strict, plugins: lint)]
+    for target in targets { target.dependencies = [html]; target.plugins = lint; target.swiftSettings = strict }
+    let package = Package(name: "site", targets: targets)
+    """,
+    ["Page plugins 3 plugins USED, settings 3 swiftSettings USED"]
+  ),
+  (
+    // a read by index
+    """
+    let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: strict, plugins: lint), .target(name: "Page", dependencies: [html], swiftSettings: strict, plugins: lint)])
+    print(package.targets[0].plugins![0])
+    """,
+    ["Site plugins 3 plugins USED, set", "Page plugins 3 plugins USED, set"]
+  ),
+  (
+    // a second assignment that adds
+    """
+    let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: strict), .target(name: "Page", dependencies: [html], swiftSettings: strict, plugins: lint)])
+    for target in package.targets {
+      target.plugins = target.plugins ?? []
+      target.plugins! += lint
+    }
+    """,
+    ["Site plugins 5 plugins USED, set", "Page plugins 5 plugins USED, set"]
+  ),
+  (
+    // a method that adds both
+    """
+    extension Target {
+      @MainActor func linted() -> Target {
+        plugins = (plugins ?? []) + lint
+        swiftSettings = (swiftSettings ?? []) + strict
+        return self
+      }
+    }
+    let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html]).linted(), .target(name: "Page", dependencies: [html], swiftSettings: strict, plugins: lint)])
+    """,
+    [
+      "Site plugins 9 DONE, settings 9 DONE",
+      "Page plugins 4 plugins USED, settings 5 swiftSettings USED",
+    ]
+  ),
+]
+
+/// What the manifest does with a target, with a list or with a setting in another way than those followed is told,
+/// whether it gives the item there or takes it away.
+@Test(arguments: doneOtherwise)
+func whatMayGiveAnItemOrTakeItAwayIsTold(body: String, said: [String]) {
+  #expect(answers(body) == said)
+}
+
 private let site =
   "let package = Package(name: \"site\", targets: [.target(name: \"Site\", swiftSettings: SETTINGS, plugins: PLUGINS)])"
 
-/// A list whose every way has the item has it, one read whole without it lacks it, and a name that may be another's, or a
-/// call that may be the manifest's own, is not followed.
+/// A list whose every way has the item has it, one read whole without it lacks it, and a name that may be another's, a
+/// call that may be the manifest's own and a `var` are not followed. A plugin that a list gives is given whatever stands
+/// beside it; warnings as errors may be taken back by what is not followed.
 @Test(arguments: [
   ("", "lint", "strict", "Site applied, set"),
   ("", "ci ? lint : lint + []", "ci ? strict : [.define(\"A\")] + strict", "Site applied, set"),
@@ -341,7 +627,10 @@ private let site =
   ("", "[\"TypedHTMLLint\", \"Gen\"]", "strict", "Site applied, set"),
   ("", "[\"Gen\"]", "strict", "Site omitted, set"),
   ("", "lint", ".strict", "Site applied, settings 2 what .strict gives"),
-  ("", "lint", "[.unsafeFlags([\"-warnings-as-errors\"] + more)]", "Site applied, set"),
+  (
+    "", "lint", "[.unsafeFlags([\"-warnings-as-errors\"] + more)]",
+    "Site applied, settings 2 what more gives"
+  ),
   ("", "lint", "[.unsafeFlags([\"-g\"] + [\"-O\"])]", "Site applied, refused"),
   ("", "lint", "[.unsafeFlags(more)]", "Site applied, settings 2 what more gives"),
   (
@@ -371,7 +660,26 @@ private let site =
     "let made = names.map { settings in settings }; let settings: [SwiftSetting] = []", "lint",
     "settings", "Site applied, settings 2 settings is declared more than once"
   ),
-  ("var all = lint; all += [.plugin(name: \"Gen\")]", "all", "strict", "Site applied, set"),
+  (
+    "var all = lint; all += [.plugin(name: \"Gen\")]", "all", "strict",
+    "Site plugins 2 all is a var, which may change, set"
+  ),
+  ("", "lint + more", "strict", "Site applied, set"),
+  ("", "lint", "strict + more", "Site applied, settings 2 what more gives"),
+  (
+    "", "lint", "[.unsafeFlags([\"-warnings-as-errors\", \"-no-warnings-as-errors\"])]",
+    "Site applied, refused"
+  ),
+  (
+    "", "lint", "[.unsafeFlags([\"-Werror\", \"DeprecatedDeclaration\"])]",
+    "Site applied, settings 2 what \"-Werror\" gives"
+  ),
+  ("", "lint", "[.unsafeFlags([\"-warnings-as-errors\"], nil)]", "Site applied, set"),
+  (
+    "", "lint", "[.treatWarning(\"DeprecatedDeclaration\", as: .error, .when(traits: [\"T\"]))]",
+    "Site applied, refused"
+  ),
+  ("", "lint", "[.newSetting(true)]", "Site applied, settings 2 what .newSetting(true) gives"),
   (
     "var all = lint; all.removeAll()", "all", "strict",
     "Site plugins 2 all is a var, which may change, set"
@@ -388,44 +696,48 @@ func aListIsReadByEachWayItCanFall(before: String, plugins: String, settings: St
   #expect(answers(before.isEmpty ? site : before + "\n" + site) == [said])
 }
 
-/// A loop at the top level counts for the targets that stand in the package before it, and not where it may be left early
-/// or a change of another shape follows, before it in the text too. What only reads the property changes nothing.
+/// A loop at the top level counts where it gives the property plainly, and none counts where it may be left early, where
+/// targets are added after it, or where the property is used in another way, before it in the text too. A mere read is
+/// such a use: the reader does not tell one from a change.
 @Test(arguments: [
   ("", "for t in package.targets { t.plugins = lint }", "Site applied, set"),
   (
     "",
     "for t in package.targets { t.plugins = lint }\npackage.targets.append(.target(name: \"Page\"))",
-    "Site applied, set; Page plugins 3 CHANGE, refused"
+    "Site plugins 3 plugins USED, set; Page plugins 3 plugins USED, refused"
   ),
   (
     "", "for t in package.targets { if ci { continue }; t.plugins = lint }",
-    "Site plugins 3 CHANGE, set"
+    "Site plugins 3 plugins USED, set"
   ),
   (
     "func strip() { for t in package.targets { t.plugins = [] } }\n",
     "for t in package.targets { t.plugins = lint }\nif ci { strip() }",
-    "Site plugins 2 CHANGE, set"
+    "Site plugins 2 plugins USED, set"
   ),
   (
     "", "for t in package.targets where t.type == .test && ci { t.plugins = lint }",
-    "Site omitted, set"
+    "Site plugins 3 plugins USED, set"
   ),
   (
     "", "for t in package.targets where t.type == .test || ci { t.plugins = lint }",
-    "Site plugins 3 CHANGE, set"
+    "Site plugins 3 plugins USED, set"
   ),
-  ("", "for t in package.targets where t.plugins == nil { print(t.name) }", "Site omitted, set"),
+  (
+    "", "for t in package.targets where t.plugins == nil { print(t.name) }",
+    "Site plugins 3 plugins USED, set"
+  ),
   (
     "", "for t in package.targets { t.plugins = (t.plugins ?? []) + lint }",
     "Site applied, set"
   ),
   (
     "", "for t in package.targets { t.swiftSettings?.append(.treatAllWarnings(as: .warning)) }",
-    "Site omitted, settings 3 CHANGE"
+    "Site omitted, settings 3 swiftSettings USED"
   ),
   (
     "", "for t in package.targets { t.swiftSettings?.append(.define(\"A\")) }",
-    "Site omitted, set"
+    "Site omitted, settings 3 swiftSettings USED"
   ),
 ])
 func aLoopCountsWhereItAlwaysTakesTheTarget(before: String, after: String, said: String) {
@@ -445,14 +757,13 @@ func aLoopCountsWhereItAlwaysTakesTheTarget(before: String, after: String, said:
     ])
 }
 
-/// A function that makes a target anew of the one it is given may give it other lists.
+/// A function that is given a target may make another of it, with other lists.
 @Test func aTargetMadeOfAnotherIsNotFollowed() {
   let text =
     "func linted(_ t: Target) -> Target { .target(name: t.name, swiftSettings: strict, plugins: lint) }\nlet package = Package(name: \"site\", targets: [linted(.target(name: \"Site\", path: \"S\"))])"
-  let what = "a target is made of another, by its name"
   #expect(
     answers(text) == [
-      "- its name is no literal the reader follows", "Site plugins 2 \(what), settings 2 \(what)",
+      "- its name is no literal the reader follows", "Site plugins 3 DONE, settings 3 DONE",
     ])
 }
 
@@ -478,7 +789,47 @@ func aLoopCountsWhereItAlwaysTakesTheTarget(before: String, after: String, said:
   }
 }
 
-/// A manifest of many targets, and one that nests without end, are read in the time and on the stack a run has.
+/// A manifest is read in a time that grows as its length does: many items of a list that each call a setting, and
+/// many targets.
+@Test(
+  arguments: [
+    { count in
+      "let package = Package(targets: [.target(name: \"Site\", swiftSettings: ["
+        + String(repeating: ".define(\"A\"), ", count: count) + "])])"
+    },
+    { count in
+      "let package = Package(targets: [.target(name: \"Site\"), "
+        + (0..<count).map { ".target(name: \"T\($0)\", plugins: lint, swiftSettings: strict), " }
+        .joined() + "])\nfor t in package.targets { t.swiftSettings = strict }"
+    },
+  ] as [@Sendable (Int) -> String])
+func aManifestIsReadInTheTimeItsLengthTakes(text: @Sendable (Int) -> String) {
+  let growth = Growth(
+    from: 200, of: { manifest(text($0)) },
+    walk: { _ = warningsAsErrors(manifest: $0, target: "Site") })
+  #expect(growth.isLinear, "\(growth)")
+}
+
+/// What is read once for each bracket or constant it is named through is not read twice for each: read so, twenty deep
+/// would take a million readings.
+@Test func aListThatIsNamedThroughManyIsReadOnce() {
+  let coalesced = String(repeating: "(", count: 20) + "x" + String(repeating: " ?? [])", count: 20)
+  let circle = (0..<20).map { name in
+    "let c\(name) = " + (0..<20).map { "c\($0)" }.joined(separator: " + ")
+  }.joined(separator: "\n")
+  let doubled =
+    "let d0: [SwiftSetting] = []\n"
+    + (1...20).map { "let d\($0) = d\($0 - 1) + d\($0 - 1)" }.joined(separator: "\n")
+  let read = { (before: String, settings: String) in
+    let site = site.replacing("SETTINGS", with: settings).replacing("PLUGINS", with: "lint")
+    return answers(before + "\n" + site)
+  }
+  #expect(read("", coalesced) == ["Site applied, settings 3 what x gives"])
+  #expect(read(circle, "c0") == ["Site applied, settings 2 c0 is declared without a value"])
+  #expect(read(doubled, "d20") == ["Site applied, refused"])
+}
+
+/// A manifest of many targets, and one that nests without end, are read on the stack a run has.
 @Test func aLongOrDeepManifestIsRead() {
   let targets = (0..<400).map { ".target(name: \"T\($0)\", dependencies: [html], plugins: lint)," }
   let long =

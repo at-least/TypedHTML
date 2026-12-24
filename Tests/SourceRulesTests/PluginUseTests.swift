@@ -8,11 +8,11 @@ private let lintPlugin = ".plugin(name: \"TypedHTMLLint\", package: \"typed-html
 
 /// What a target is `unread` with, at a line of the manifest.
 private func told(_ line: Int, _ what: String) -> String {
-  "unread(\"its plugins: is not followed at line \(line): \(what)\")"
+  "unread(\"plugins: not followed at line \(line): \(what)\")"
 }
 
 private let changedOtherwise =
-  "a change of .plugins other than a plain assignment in a loop over package.targets, at the top level, that takes the target for sure"
+  "plugins is used other than as <t>.plugins = … in a loop over package.targets at the top level"
 private let choiceDiffers = "the ways of a choice differ"
 
 private func read(_ manifest: String) -> [String] {
@@ -198,7 +198,7 @@ func aPluginLoopUnderIfDoesNotApplyThePlugin(loop: String) {
     "for target in package.targets { target.plugins = (target.plugins ?? []) + [OTHER] }", "applied"
   ),
   ("for target in package.targets { target.plugins = target.plugins ?? [] }", "applied"),
-  ("for target in package.targets { target.plugins?.append(OTHER) }", "applied"),
+  ("for target in package.targets { target.plugins?.append(OTHER) }", told(2, changedOtherwise)),
 ])
 func aLoopThatMayTakeThePluginAwayIsRead(loop: String, lint: String) {
   let text = """
@@ -308,7 +308,7 @@ func aLoopThatMayTakeThePluginAwayIsRead(loop: String, lint: String) {
   ("if local { [LINT] } else { [] }", told(8, choiceDiffers)),
   ("local ? more() : []", told(8, "what more() gives")),
   ("[OTHER] + more()", told(8, "what more() gives")),
-  ("Plugins.computed", told(3, "computed is a var, which may change")),
+  ("Plugins.computed", told(3, "computed is a var that is computed, or given its value later")),
   ("local ? [LINT] : [OTHER, LINT]", "applied"),
   ("local ? [LINT] : ci ? [LINT] : [LINT, OTHER]", "applied"),
   ("[local ? OTHER : LINT, LINT]", "applied"),
@@ -335,7 +335,7 @@ func aTargetAppliesThePluginWhereEachWayItsListCanFallGivesIt(plugins: String, l
   #expect(read(text) == ["Site:8 \(lint)"])
 }
 
-/// A constant given a value at several places is judged by all of them.
+/// A constant given a value at several places is not followed, though each of them gives the plugin.
 @Test(arguments: [
   (
     "#if os(macOS)\nlet lint = [LINT]\n#else\nlet lint = []\n#endif",
@@ -347,10 +347,13 @@ func aTargetAppliesThePluginWhereEachWayItsListCanFallGivesIt(plugins: String, l
     "let lint: [Target.PluginUsage]\nif local {\n  lint = [LINT]\n} else { lint = [] }",
     told(1, "lint is declared without a value")
   ),
-  ("#if os(macOS)\nlet lint = [LINT]\n#else\nlet lint = more + [LINT]\n#endif", "applied"),
-  ("var lint = [LINT]\nlint += [more()]\n\n", "applied"),
+  (
+    "#if os(macOS)\nlet lint = [LINT]\n#else\nlet lint = [LINT]\n#endif",
+    told(2, "lint is declared more than once")
+  ),
+  ("var lint = [LINT]\nlint += [more()]\n\n", told(1, "lint is a var, which may change")),
 ])
-func aPluginsConstantOfSeveralValuesIsReadByAllOfThem(constant: String, lint: String) {
+func aPluginsConstantOfSeveralValuesIsNotFollowed(constant: String, lint: String) {
   let text = """
     \(constant)
     let package = Package(name: "site", targets: [.target(name: "Site", plugins: lint)])
@@ -609,7 +612,7 @@ private func site(before: String = "", plugins: String, after: String = "") -> S
   (
     site(
       before:
-        "var plugins: [Target.PluginUsage] = [.plugin(name: \"TypedHTMLLint\", package: \"typed-html\")]; plugins += [.plugin(name: \"CiderLint\", package: \"cider-ui\")]",
+        "let plugins: [Target.PluginUsage] = [.plugin(name: \"TypedHTMLLint\", package: \"typed-html\")] + [.plugin(name: \"CiderLint\", package: \"cider-ui\")]",
       plugins: ", plugins: plugins"), "typed-html"
   ),
   (
@@ -718,7 +721,7 @@ func theRefusalOfATargetWithoutThePluginSaysWhosePackageItCouldNotRead(manifest:
   #expect(site.findings == [])
   #expect(
     site.output == [
-      "typedhtml-lint: 1 files, largest body none, limit 100; 1 unlinted (Data: holds files); 2 targets not judged (Gen: its plugins: is not followed at line 6: what lintPlugins() gives; Linux: its plugins: is not followed at line 12: the target is declared under #if); target Site builds with warnings as errors"
+      "typedhtml-lint: 1 files, largest body none, limit 100; 1 unlinted (Data: holds files); 2 targets not judged (Gen: plugins: not followed at line 6: what lintPlugins() gives; Linux: plugins: not followed at line 12: the target is declared under #if); target Site builds with warnings as errors"
     ])
 }
 
@@ -756,13 +759,21 @@ private func notJudged(
   ),
   (
     "[SITE, .target(name: \"Page\", plugins: local ? PLUGINS : [])]", "",
-    "1 targets not judged (Page: its plugins: is not followed at line 1: the ways of a choice differ); "
+    "1 targets not judged (Page: plugins: not followed at line 1: the ways of a choice differ); "
+  ),
+  // It may be a dependency's, or the target's that a loop then gives what it depends on.
+  (
+    "pages + [SITE]); let pages: [Target] = [.target(name: \"Page\")", "",
+    "1 targets not judged (Page: .target(name: \"Page\") at line 1, which gives nothing but a name, may be a dependency); "
   ),
 ])
 func theSummaryNamesEachTargetReachingTypedHTMLThatTheReaderDoesNotFollow(
   targets: String, config: String, said: String
 ) throws {
-  #expect(try notJudged(targets, config: config, using: ["Site", "Page"]) == said)
+  #expect(
+    try notJudged(
+      targets, config: config,
+      using: targets.contains("Tool") ? ["Site", "Page", "Tool"] : ["Site", "Page"]) == said)
 }
 
 /// Where no target is read as applying the plugin no run refuses the others, and each says so.
@@ -771,7 +782,7 @@ func theSummaryNamesEachTargetReachingTypedHTMLThatTheReaderDoesNotFollow(
     try notJudged(
       "[SITE, .target(name: \"Page\"), .target(name: \"Tool\")]", plugins: "lint()",
       using: ["Site", "Page"])
-      == "2 targets not judged (Site: its plugins: is not followed at line 1: what lint() gives; Page: it has no TypedHTMLLint, and no run refuses it, as the reader finds TypedHTMLLint for sure on no target); "
+      == "2 targets not judged (Site: plugins: not followed at line 1: what lint() gives; Page: it has no TypedHTMLLint, and no run refuses it, as the reader finds TypedHTMLLint for sure on no target); "
   )
 }
 
@@ -792,7 +803,7 @@ func theSummaryNamesEachTargetReachingTypedHTMLThatTheReaderDoesNotFollow(
   #expect(result.findings == [])
   #expect(
     result.output == [
-      "typedhtml-lint: 1 files, largest body none, limit 100; 4 targets not judged (Site: its plugins: is not followed at line 1: what lint() gives; Page: it has no TypedHTMLLint, and no run refuses it, as the reader finds TypedHTMLLint for sure on no target; Site for CiderLint: its plugins: is not followed at line 1: what lint() gives; Page for CiderLint: it has no CiderLint, and no run refuses it, as the reader finds TypedHTMLLint for sure on no target); target Site builds with warnings as errors"
+      "typedhtml-lint: 1 files, largest body none, limit 100; 4 targets not judged (Site: plugins: not followed at line 1: what lint() gives; Page: it has no TypedHTMLLint, and no run refuses it, as the reader finds TypedHTMLLint for sure on no target; Site for CiderLint: plugins: not followed at line 1: what lint() gives; Page for CiderLint: it has no CiderLint, and no run refuses it, as the reader finds TypedHTMLLint for sure on no target); target Site builds with warnings as errors"
     ])
 }
 
@@ -881,6 +892,17 @@ func aLineForATargetThatSwiftPMAloneNamesIsTaken(config: String) throws {
     try run("Site", config: config, manifest: text, using: ["Site", "SiteTests", "Page"])
   }
   #expect(throws: LintUsageError.self) { try run("Site", config: config, manifest: text) }
+}
+
+/// A line of `typedhtml-lint.txt` for a target whose lists are not followed is taken, as it may apply the plugin.
+@Test(arguments: ["--unlinted Page: writes text\n", "--unstyled Page: drawn by nothing\n"])
+func aLineForATargetThatAMethodChangesIsTaken(config: String) throws {
+  let text =
+    manifest
+    + "\nextension Target { func linted() -> Target { plugins = lint; return self } }\npackage.targets.append(.target(name: \"Page\", path: \"P\").linted())"
+  #expect(throws: Never.self) {
+    try run("Site", config: config, manifest: text, using: ["Site", "SiteTests", "Page"])
+  }
 }
 
 private func runWithKit(config: String = "") throws -> LintResult {

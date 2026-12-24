@@ -482,15 +482,12 @@ package func lint<Failure: Error>(
         }
       }
       // A target that reaches TypedHTML and that no call read has the name of.
-      let unnamed = targets.filter { $0.name == nil }.map { "\($0.line)" }
-      let places =
-        unnamed.isEmpty
-        ? "" : "; a name: it does not follow is at line \(unnamed.joined(separator: ", "))"
+      let whereDeclared = targetsNotFound(in: manifest.text)
       for name in target.usingTypedHTML.subtracting(targets.compactMap(\.name)).sorted() {
         if let line = target.config.unlinted[name] {
           unlinted.append("\(name): \(line.reason)")
         } else {
-          notJudged.append("\(name): \(declaredWhereNotFollowed)\(places)")
+          notJudged.append("\(name): \(whereDeclared(name))")
         }
       }
       if target.usingTypedHTML.isEmpty { knowsNoOther = true }
@@ -501,7 +498,7 @@ package func lint<Failure: Error>(
           kitTargets[need.plugin] ?? manifestTargets(manifest.text, plugin: need.plugin)
         kitTargets[need.plugin] = parsed
         guard let other = parsed.first(where: { $0.name == need.target }) else {
-          notJudged.append("\(need.target) for \(need.plugin): \(declaredWhereNotFollowed)")
+          notJudged.append("\(need.target) for \(need.plugin): \(whereDeclared(need.target))")
           continue
         }
         switch other.lint {

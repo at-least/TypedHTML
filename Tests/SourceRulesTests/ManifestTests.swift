@@ -8,10 +8,10 @@ private let refusal =
   "target Site must build with warnings as errors (swiftSettings: [.treatAllWarnings(as: .error)]): some of TypedHTML's refusals (a Words in a String interpolation) are only warnings"
 
 private let changedOtherwise =
-  "a change of .swiftSettings other than a plain assignment in a loop over package.targets, at the top level, that takes the target for sure"
+  "swiftSettings is used other than as <t>.swiftSettings = … in a loop over package.targets at the top level"
 
 private func notFollowed(line: Int, _ what: String) -> WarningsAsErrors {
-  .unread("its swiftSettings: is not followed at line \(line): \(what)")
+  .unread("swiftSettings: not followed at line \(line): \(what)")
 }
 
 private func manifest(_ settings: String, before: String = "") -> String {
@@ -80,7 +80,7 @@ func aTargetBuildingWithoutWarningsAsErrorsIsRefusedAtItsName(settings: String) 
   ),
   ("ci ? [ERROR] : [.define(\"A\"), ERROR]", .set),
   ("[ERROR] + (ci ? [.define(\"A\")] : [])", .set),
-  ("[ERROR] + more()", .set),
+  ("[ERROR] + more()", notFollowed(line: 10, "what more() gives")),
 ])
 func aSettingInOneBranchOfAChoiceIsTold(settings: String, answer: WarningsAsErrors) {
   let text = manifest(
@@ -230,7 +230,7 @@ func aLoopOverSomeTargetsDoesNotCount(loop: String, answer: WarningsAsErrors) {
       ), config: .empty, usingTypedHTML: ["Site"]))
   #expect(
     unread.output == [
-      "typedhtml-lint: 1 files, largest body none, limit 100; 1 targets not judged (Site: the reader does not follow where the manifest declares it; a name: it does not follow is at line 9); target Site's settings not read (/p/Package.swift): the reader does not follow where the manifest declares it"
+      "typedhtml-lint: 1 files, largest body none, limit 100; 1 targets not judged (Site: the reader does not follow where the manifest declares it; a name: it does not follow is at line 9); target Site's settings not read (/p/Package.swift): the reader does not follow where the manifest declares it; a name: it does not follow is at line 9"
     ])
 }
 
@@ -295,7 +295,7 @@ func anUnfollowedLoopChangingSwiftSettingsLeavesTheTargetUnread(loop: String) {
 @Test func aLoopLeavingTheTargetOutKeepsItsSettings() {
   let text =
     manifest(", swiftSettings: [.treatAllWarnings(as: .error)]")
-    + "\nfor target in package.targets where target.name == \"Kit\" {\n  if true { target.swiftSettings = [] }\n}\n"
+    + "\nfor target in package.targets where target.name == \"Kit\" {\n  target.swiftSettings = []\n}\n"
   #expect(warningsAsErrors(manifest: text, target: "Site") == .set)
 }
 

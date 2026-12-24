@@ -1009,14 +1009,14 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     plugin API); not from `swift package dump-package`, which a build command cannot run inside the build it is part of.
     Whether the settings hold one is read by the reader, and answered with the one of three answers, that decision 47
     says of its `plugins:`: a target is refused only where its settings are read whole and hold none, and what is not
-    followed (settings a function builds, a `?:` of which one branch alone gives it, a `var` that is appended to) lets the
-    target pass (36). A passing run's summary line says which it was: `target <T> builds with warnings as errors`, or
-    `target <T>'s settings not read (<path>): its swiftSettings: is not followed at line <n>: <what>`. So a pass is told
-    from a skip without a rerun. A setting under a condition (`.when(configuration: .debug)`, `.when(platforms:)`) is none,
-    as the other builds would only warn, and any `as: .warning` for every warning or the deprecation's, under a condition
-    too, takes the others back, as the reader does not judge which of two settings the compiler takes last. Not read: a
-    `Package@swift-<version>.swift` SwiftPM would choose over `Package.swift`. The manifest is an
-    input of the build command, so an edit to it runs the check again.
+    followed (settings a function builds, a `?:` of which one branch alone gives it, a `var`) lets the target pass (36).
+    A passing run's summary line says which it was: `target <T> builds with warnings as errors`, or `target <T>'s
+    settings not read (<path>): swiftSettings: not followed at line <n>: <what>`. So a pass is told from a skip without
+    a rerun. A setting under a `.when(…)` is none, as the other builds would only warn; one whose condition is written
+    in another way (a constant, a `?:`) is not followed; and any `as: .warning` for every warning or the deprecation's,
+    under a condition too, and `-no-warnings-as-errors` take the others back, as the reader does not judge which of two
+    settings the compiler takes last. Not read: a `Package@swift-<version>.swift` SwiftPM would choose over
+    `Package.swift`. The manifest is an input of the build command, so an edit to it runs the check again.
 
 47. **Every target of a consumer's manifest applies the lint plugin, or is named as building no page.** (Decision 59: every target whose dependencies reach TypedHTML.) Decision 40's
     rules run on a target only when its manifest declares the plugin on it, so a target building pages skipped them by
@@ -1041,35 +1041,50 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     read as several. It is the run of the first target in manifest order that applies the plugin and is no
     `.testTarget`, as a plain `swift build` builds no test target; of the first test target applying it when no other
     does; and of one that SwiftPM names as reaching TypedHTML, a test target too, before any it does not, as a manifest
-    may declare a target for some builds alone. Another run says nothing of this rule, nor does a run by hand on another target. The rule holds
-    once one target is read as applying the plugin: with none, no run refuses another target, for a kit's plugin (60)
-    either, and each run's passing summary names every target as not judged, one that lacks the plugin too.
+    may declare a target for some builds alone. Another run says nothing of this rule, nor does a run by hand on another
+    target. The rule holds once one target is read as applying the plugin: with none, no run refuses another target, for
+    a kit's plugin (60) either, and each run's passing summary names every target as not judged, one that lacks the
+    plugin too.
 
     The reader has three answers for a target's `plugins:`, and the same for its `swiftSettings:` (46): it has the item,
-    it lacks it, or it is not followed. "Lacks", which refuses, is said only of what is read whole: a literal, an array, a
-    `+`, a `let` that is the only one of its name, a choice whose every way lacks it, and a plain `<t>.plugins = …` in a
-    loop `for <t> in package.targets [where …]` at the top level of the file, whose `where` compares `<t>.type` or
-    `<t>.name` with `==` or `!=`, joined by `&&`. Such a loop's assignment is what the target has, and keeps what it had
-    where it names `<t>.plugins`. "Has" is said where each way that is read gives it, whatever else may be added: each
-    branch of a `?:` or an `if`, one term of a sum, each value of a name declared twice or of a `var`, and a change of
-    `.plugins` anywhere that leaves or gives it. All else is not followed: a call, a closure, a branch without it, a
-    parameter, a loop under `if` or `#if` or in a function, a `forEach`, a target declared under `#if`, one that another is made of (`.target(name: other.name, …)`). The reader once
-    made a verdict of such shapes, one by one, and each was wrong for some manifest: a loop in a function that nothing
-    calls was read as if it ran, and a target made by a function given a `Target.Dependency` was taken for a dependency.
-    What is not followed is never refused and never judges the others (36): the judging run's passing summary names each,
-    `; <n> targets not judged (<T>: its plugins: is not followed at line <n>: <what>; …)`, but one named `--unlinted`,
-    which is listed as unlinted. `eachShapeOfAManifestIsReadWholeOrToldAsNotFollowed` has a row for each shape met.
+    it lacks it, or it is not followed. It follows a short list, and everything else is not followed, whether that gives
+    the item or takes it away:
+    - a list that is an array written out, `nil`, a sum of lists with `+`, or a `let` that is the only declaration of its
+      name, by itself or through its type (`Settings.strict`); an `as`, brackets, and a `?:`, an `if` or a `??` whose every
+      way gives one answer;
+    - in it, `.plugin(…)` or the plugin's name, and SwiftPM's own settings, under a name that the manifest declares for
+      nothing else;
+    - a `.target(…)`, `.executableTarget(…)` or `.testTarget(…)` that is an item of a list, the value of a constant or the
+      result of a function, with nothing done to it on the way into `Package(…)`, an `append` or an `insert`: no member
+      called on it, on that list or on that name, and no other call given it, as each may make another target of it. None
+      is followed that stands under `#if`, nor any of a kind that the manifest declares a function of the name of, nor
+      any at all where `package.targets` is assigned;
+    - `<t>.plugins = …` in a loop `for <t> in package.targets [where …]` at the top level of the file, whose `where`
+      compares `<t>.type` or `<t>.name` with `==` or `!=`, joined by `&&`, whose body is never left early, and after which
+      no target is added. The assignment is then what the target has, and keeps what it had where it names
+      `<t>.plugins`.
 
-    A target is read where a call gives it a name that is a literal or a `let` of one value that is one. A `.target(` with
-    a `name:` alone, or with a `condition:`, may be a dependency, so it is read as a target only in the list the package's
-    `targets:` are given; elsewhere it depends on nothing, whichever it is. The targets that reach TypedHTML (59) are
-    SwiftPM's, so one of them that no call read has the name of is told, as declared where the reader does not follow, with
-    the lines of the names it does not read. A run given no `--uses-typedhtml`, as one by hand may be, judges no other
-    target and says `; no other target judged for the plugin: no --uses-typedhtml`. What a target depends on is never read
-    from the manifest, so a `dependencies:` of any shape is judged. `.plugin(`, `.macro(`, `.binaryTarget(` and
-    `.systemLibrary(` targets build no page and are not read, and the plugin names no macro as reaching TypedHTML, nor a
-    snippet, as SwiftPM makes a target of each file in `Snippets/` and no manifest declares one
-    (`Tests/testdata/PluginSnippets`).
+    Any other use of `plugins` in the manifest that is no argument's label and no name the manifest declares leaves the
+    `plugins:` of every target not followed, and one of `swiftSettings` the settings: a method that assigns it, a loop
+    under an `if`, a key path. A mere read does too, at the cost of a line in a summary, as telling a read from a change
+    takes rules of its own, each of which can be wrong. A list has the plugin where one item gives it, whatever stands
+    beside it; it holds warnings as errors only where all of it is followed, as another setting may take them back. What
+    is not followed is never refused and never judges the others (36): the judging run's passing summary names each
+    target, `; <n> targets not judged (<T>: plugins: not followed at line <n>: <what>; …)`, but one named `--unlinted`,
+    which is listed as unlinted.
+    `eachShapeOfAManifestIsReadWholeOrToldAsNotFollowed` and `whatMayGiveAnItemOrTakeItAwayIsTold` have a row for each
+    shape met.
+
+    A target is read where a call gives it a name that is a literal or a `let` of one value that is one. A `.target(`
+    with a `name:` alone, or with a `condition:`, may be a dependency, so it is read as a target only in the list the
+    package's `targets:` are given. The targets that reach TypedHTML (59) are SwiftPM's, so one of them that no call
+    read has the name of is told: as one that may be a dependency, with the line, where such a `.target(name:)` has its
+    name, and else as declared where the reader does not follow, with the lines of the names it does not read. A run
+    given no `--uses-typedhtml`, as one by hand may be, judges no other target and says `; no other target judged for
+    the plugin: no --uses-typedhtml`. What a target depends on is never read from the manifest, so a `dependencies:` of
+    any shape is judged. `.plugin(`, `.macro(`, `.binaryTarget(` and `.systemLibrary(` targets build no page and are not
+    read, and the plugin names no macro as reaching TypedHTML, nor a snippet, as SwiftPM makes a target of each file in
+    `Snippets/` and no manifest declares one (`Tests/testdata/PluginSnippets`).
 
 48. **A kit checks a value it was given under its own parameter's name.** A value made from a literal is checked where an
     element takes it (32), at the line a part passes on: the site's call of the part. A part taking several values of
