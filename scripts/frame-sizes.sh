@@ -16,7 +16,12 @@ if (($# > 0)); then
     [[ $budget =~ ^[A-Za-z_][A-Za-z0-9_]*=[1-9][0-9]*$ ]] || refuse "\"$budget\" is no <function>=<bytes>"
   done
 fi
-swift build --build-tests >/dev/null
+# Both streams, as SwiftPM writes the compiler's errors on one or the other by its build system.
+said=$(swift build --build-tests 2>&1) || {
+  printf '%s\n' "$said" >&2
+  echo "frame-sizes: the tests do not build, so no frame was read: mend the errors above" >&2
+  exit 1
+}
 binary=$(swift build --show-bin-path)/AcceptanceTests.xctest/Contents/MacOS/AcceptanceTests
 frames=$(xcrun objdump -d --no-show-raw-insn "$binary" | awk '
   function hex(text,   n, i) {

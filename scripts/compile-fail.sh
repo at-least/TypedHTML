@@ -10,8 +10,14 @@ set -euo pipefail
   echo "compile-fail: unknown argument \"$1\"; usage: scripts/compile-fail.sh" >&2; exit 2
 }
 cd "$(dirname "$0")/.."
-swift build --product TypedHTML >/dev/null
-swift build --product SourceRules >/dev/null
+# Both streams, as SwiftPM writes the compiler's errors on one or the other by its build system.
+for product in TypedHTML SourceRules; do
+  said=$(swift build --product "$product" 2>&1) || {
+    printf '%s\n' "$said" >&2
+    echo "compile-fail: $product does not build, so no fixture was tried: mend the errors above" >&2
+    exit 1
+  }
+done
 bin=$(swift build --show-bin-path)
 modules=$bin/Modules
 [[ -d $modules ]] || modules=$bin

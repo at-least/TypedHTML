@@ -22,7 +22,12 @@ fixture="Tests/testdata/PluginFixture"
 # Decision 40: the tool the plugin builds for the host shares the name rules through AttributeRules, not TypedHTML.
 # A fresh path, so a module left by an earlier build is not read as this one.
 rm -rf .build/lint-only
-swift build --product typedhtml-lint --scratch-path .build/lint-only >/dev/null
+# Both streams, as SwiftPM writes the compiler's errors on one or the other by its build system.
+said=$(swift build --product typedhtml-lint --scratch-path .build/lint-only 2>&1) || {
+  printf '%s\n' "$said" >&2
+  echo "plugin: typedhtml-lint does not build, so nothing was linted: mend the errors above" >&2
+  exit 1
+}
 library=$(find .build/lint-only -name 'TypedHTML.swiftmodule')
 if [[ -n $library ]]; then
   echo "plugin: building typedhtml-lint built TypedHTML: depend on AttributeRules for what the lint shares" >&2

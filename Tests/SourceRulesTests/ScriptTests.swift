@@ -55,3 +55,50 @@ private func run(_ name: String, _ arguments: [String], tools: URL) throws -> (I
   process.waitUntilExit()
   return (process.terminationStatus, String(decoding: said, as: UTF8.self))
 }
+
+private let compilersWords = "/src/Page.swift:3:7: error: cannot find 'gone' in scope"
+
+/// What a script runs with when its build is to fail: the arguments, where it takes any.
+private let argumentsOfARun = ["frame-sizes.sh": ["--check", "largePart=4200"]]
+
+/// SwiftPM writes what the compiler refused on standard error with one of its build systems and on standard output with
+/// another, so a script that drops either may end with no word of why. A copy of each script is run, as one deletes what
+/// it built before, with a `swift` whose every build fails.
+@Test(arguments: ["1", "2"])
+func eachScriptSaysWhatTheCompilerRefusedOnEitherStream(stream: String) throws {
+  let root = FileManager.default.temporaryDirectory.appending(path: "script-tests-\(UUID())")
+  defer { try? FileManager.default.removeItem(at: root) }
+  try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false)
+  try FileManager.default.copyItem(
+    at: packageRoot.appending(path: "scripts"), to: root.appending(path: "scripts"))
+  let stub = root.appending(path: "swift")
+  try """
+  #!/bin/sh
+  case "$1" in
+  --version) echo "swift-6.4.3-RELEASE" ;;
+  sdk) echo "swift-6.4.3-RELEASE_static-linux-0.1.0" ;;
+  *) echo "\(compilersWords)" >&\(stream); exit 1 ;;
+  esac
+  """.write(to: stub, atomically: true, encoding: .utf8)
+  try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: stub.path)
+  for name in try scriptNames() {
+    let output = root.appending(path: "output")
+    try Data().write(to: output)
+    let process = Process()
+    process.executableURL = root.appending(path: "scripts/" + name)
+    process.arguments = argumentsOfARun[name] ?? []
+    let path = ProcessInfo.processInfo.environment["PATH"] ?? "/usr/bin:/bin"
+    process.environment = ["PATH": root.path + ":" + path, "TMPDIR": root.path]
+    let handle = try FileHandle(forWritingTo: output)
+    process.standardOutput = handle
+    process.standardError = handle
+    try process.run()
+    process.waitUntilExit()
+    let said = try String(contentsOf: output, encoding: .utf8)
+    #expect(process.terminationStatus == 1, "scripts/\(name): \(said)")
+    #expect(
+      said.contains(compilersWords),
+      "scripts/\(name) drops what swift build says on stream \(stream) and ends saying \"\(said)\": keep both streams of a build, and print them where it fails, as scripts/link.sh does"
+    )
+  }
+}
