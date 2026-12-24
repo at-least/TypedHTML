@@ -31,10 +31,18 @@ private func plantedRefusals(_ secret: String) -> [(node: any Node, value: Strin
       "\(Duration.milliseconds(-12_345))"
     ),
     (Div(id: "log", hx: Hx(swapOOB: .bySelector(.beforeend, "\(loneID)")), children: []), loneID),
-    (SVG(children: [Rect(width: .nan, height: 1)]), "nan"),
     (Input(name: "\(secret.filter(\.isWhitespace))", id: "name"), ""),
+    (Div(title: "\(blank) \(Words(secret) ?? "x")", children: []), " " + secret),
+    (Div(id: ID("log").extended(by: " \(secret)"), children: []), " " + secret),
+    (A(href: URLValue("javascript:\(secret)"), children: ["Top"]), "javascript:\(secret)"),
     (
-      Div(children: [Div(id: "\(secret)", children: []), Div(id: "\(secret)", children: [])]),
+      Div(attributes: [Attribute(name: "ping", value: "javascript:\(secret)")], children: []),
+      "javascript:\(secret)"
+    ),
+    (
+      Div(children: [
+        Div(id: "\(secret)", children: []), Div(id: "\(secret)", children: []),
+      ]),
       secret
     ),
     (Label(for: "\(secret)", children: [Input(name: "email", id: "email")]), secret),
@@ -44,6 +52,32 @@ private func plantedRefusals(_ secret: String) -> [(node: any Node, value: Strin
       ]),
       secret
     ),
+  ]
+}
+
+/// The same of an htmx value, whose selector may hold a page's data as an id does.
+private func plantedHtmxRefusals(_ secret: String) -> [(node: any Node, value: String)] {
+  let swaps: [(HxSwap, String)] = [
+    (HxSwap(.innerHTML, scroll: .topOf("\(secret) x")), "\(secret) x"),
+    (HxSwap(.innerHTML, show: .bottomOf("\(secret) x")), "\(secret) x"),
+    (HxSwap(.innerHTML, swapDelay: .seconds(9_876_543)), "\(Duration.seconds(9_876_543))"),
+    (HxSwap(.innerHTML, settleDelay: .microseconds(500)), "\(Duration.microseconds(500))"),
+  ]
+  let triggers: [(HxTrigger, String)] = [
+    (HxTrigger(.click, target: "(\(secret))"), "(\(secret))"),
+    (HxTrigger(.click, target: "a/\(secret)"), "a/\(secret)"),
+    (HxTrigger(.click, from: .element(.closest("a) \(secret)"))), "a) \(secret)"),
+  ]
+  return swaps.map { (Div(hx: Hx(swap: $0.0), children: []), $0.1) }
+    + triggers.map { (Div(hx: Hx(trigger: [$0.0]), children: []), $0.1) }
+}
+
+private func plantedSVGRefusals(_ secret: String) -> [(node: any Node, value: String)] {
+  [
+    (SVG(children: [Rect(width: .nan, height: 1)]), "nan"),
+    (SVG(viewBox: ViewBox(minX: 0, minY: .nan, width: 1, height: 1), children: []), "nan"),
+    (SVG(width: .percent(-.infinity), children: []), "-inf"),
+    (SVG(fill: .url("\(secret) x"), children: []), "\(secret) x"),
   ]
 }
 
@@ -66,7 +100,10 @@ private func plantedLinks(_ secret: String) -> [(node: any Node, value: String)]
 }
 
 @Test func aRefusalsLoggedTextHoldsNoValueFromThePage() {
-  for (node, value) in plantedRefusals(secret) + plantedLinks(secret) {
+  let planted =
+    plantedRefusals(secret) + plantedHtmxRefusals(secret) + plantedSVGRefusals(secret)
+    + plantedLinks(secret)
+  for (node, value) in planted {
     let refusals = node.check() + node.render().refusals
     let naming = refusals.filter { $0.value == value }
     #expect(
@@ -82,6 +119,16 @@ private func plantedLinks(_ secret: String) -> [(node: any Node, value: String)]
         refusal.withValue.contains(value), "\(refusal.withValue) lacks \(value.debugDescription)")
     }
   }
+}
+
+/// The rule names isindex itself, so its text for a log is the same for a blank name: the log then does not show which
+/// of the two the page gave.
+@Test func aFormNamesLoggedTextIsTheSameWhateverItsValue() {
+  func logged(_ name: FormName) -> [String] {
+    Input(name: name, fileID: "Pages/Home.swift", line: 12).render().refusals.map(\.description)
+  }
+  #expect(logged("isindex").count == 1)
+  #expect(logged("isindex") == logged(""))
 }
 
 @Test func aRefusalWritesItsValueInPlaceOnlyInItsFullText() {
