@@ -33,6 +33,11 @@ check() {
     return
   fi
   if got=$(swiftc -swift-version 6 -warnings-as-errors -typecheck -I "$modules" "$snippet" 2>&1); then
+    if [[ -n $note ]]; then
+      printf '%s: it compiled, where the compiler'"'"'s own error is to be: %s\n  the compiler takes the call now: where that is right, delete the fixture; else look in Sources for the declaration that lets it through, an init, an overload or a conformance added since, and mend that\n' \
+        "$snippet" "$want"
+      return
+    fi
     printf '%s: it compiled, where the error is to be: %s\n  look for that text in Sources: its declaration went, or takes another call than this one; put it back, or, where the call is right now, delete the fixture\n' \
       "$snippet" "$want"
     return
