@@ -1137,6 +1137,15 @@ public struct HxSync: Sendable {
       found.refuse(refusal)
       isKept = false
     }
+    if case .css(let selector) = element, !text.hasBytes(of: unsetWord),
+      htmxWords(selector.value).elementsEqual([unsetWord], by: { $0.hasBytes(of: $1) })
+    {
+      found.refuse(
+        "HxSync selector", .quoted(selector.value),
+        " is to htmx an element named unset beside a strategy or a space, and where it finds none it sends no request: write HxSync(.css(\"unset\")), with no strategy, to drop an ancestor's hx-sync, or name the element whose requests this one waits for"
+      )
+      isKept = false
+    }
     return isKept ? self : HxSync(.css("\(unsetWord)"))
   }
 }

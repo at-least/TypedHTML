@@ -253,12 +253,13 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     text, and is refused beside such an id with the value to write, in the style that stands there.
 
     **`sync:` and `params:`** (`Sources/AttributeRules/HtmxLists.swift`). `hx-sync` is split at each `:` and its first
-    two pieces are the selector and the strategy, so its selector holds none, but an id's, written as an escape.
-    `hx-params` is split at each comma and each piece trimmed, so a name holds no comma and no whitespace at its ends
-    and is not blank; and the whole value is first compared with htmx's own words (`HxParamsWord`), so `.only` is none
-    of them alone and does not begin with `not `. In `.not`, and beside another name in `.only`, htmx reads those as
-    names, and they are taken. A list that is refused would send what it leaves out: `not a,b` sends the parameter
-    `a,b`, and an empty `hx-params` every one.
+    two pieces are the selector and the strategy, so its selector holds none, but an id's, written as an escape. The
+    selector `unset` drops an ancestor's only as the whole attribute, so it is refused with a strategy. `hx-params` is
+    split at each comma and each piece trimmed, so a name holds no comma and no whitespace at its ends and is not blank;
+    and the whole value is first compared with htmx's own words (`HxParamsWord`), so `.only` is none of them alone and
+    does not begin with `not `. In `.not`, and beside another name in `.only`, htmx reads those as names, and they are
+    taken. A list that is refused would send what it leaves out: `not a,b` sends the parameter `a,b`, and an empty
+    `hx-params` every one.
 
     **`unset`** is what `getClosestAttributeValue` reads as no attribute, for each that is inherited. A page's data
     brings it in `params:`, in `confirm:`, whose request would be sent unasked, and in `pushURL:`, as an address

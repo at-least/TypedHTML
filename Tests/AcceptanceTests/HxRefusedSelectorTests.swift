@@ -54,6 +54,27 @@ func aRefusedSelectorOfAListIsLeftOutAlone(selector: HxSelector) {
       == #"<div id="own" hx-sync="unset"></div>"#)
 }
 
+/// `unset` is htmx's word where it is the whole attribute. Else it is an element's name, and htmx throws where it finds
+/// none, so the request is not sent.
+@Test func aSyncOfUnsetThatIsNotTheWholeAttributeIsRefused() {
+  let refusals = { (sync: HxSync) in
+    Div(hx: Hx(sync: sync, fileID: "Pages/Jobs.swift", line: 42), children: []).check()
+      .map(\.withValue)
+  }
+  for (css, sync) in [
+    ("unset", HxSync(.css("unset"), strategy: .abort)),
+    (" unset", HxSync(.css(" unset"), strategy: .drop)), ("unset ", HxSync(.css("unset "))),
+  ] {
+    #expect(
+      refusals(sync) == [
+        "Pages/Jobs.swift:42: div: HxSync selector \"\(css)\" is to htmx an element named unset beside a strategy or a space, and where it finds none it sends no request: write HxSync(.css(\"unset\")), with no strategy, to drop an ancestor's hx-sync, or name the element whose requests this one waits for"
+      ])
+    #expect(written(Hx(sync: sync)) == #"<div id="own" hx-sync="unset"></div>"#)
+  }
+  #expect(refusals(HxSync(.css("unset"))) == [])
+  #expect(refusals(HxSync(.closest("unset"), strategy: .abort)) == [])
+}
+
 /// Nothing of the reply is swapped in. With `unset` the whole reply is, and a part that loads itself from the page that
 /// holds it brings itself in again without end.
 @Test(arguments: ["", "#", "<h1/>"])

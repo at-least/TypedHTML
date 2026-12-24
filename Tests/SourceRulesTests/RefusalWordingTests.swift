@@ -97,6 +97,12 @@ private let heldElsewhere: [String: (file: String, test: String)] = [
     "Tests/AcceptanceTests/HxTests.swift",
     "theFixOfAnOutOfBandSwapInAttributesKeepsTheStyle"
   ),
+  // The page's hx-sync is refused for its colon.
+  " is to htmx an element named unset beside a strategy or a space, and where it finds none it sends no request: write HxSync(.css(\"unset\")), with no strategy, to drop an ancestor's hx-sync, or name the element whose requests this one waits for":
+    (
+      "Tests/AcceptanceTests/HxRefusedSelectorTests.swift",
+      "aSyncOfUnsetThatIsNotTheWholeAttributeIsRefused"
+    ),
   // The page's swap by a selector names one id.
   "Hx swapOOB: .bySelector's selector": (
     "Tests/AcceptanceTests/HxSelectorListTests.swift",
