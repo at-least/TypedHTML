@@ -500,7 +500,6 @@ package func lint<Failure: Error>(
           notJudged.append((name, whereDeclared(name)))
         }
       }
-      if target.usingTypedHTML.isEmpty { knowsNoOther = true }
       // Decision 60: a target building with a kit applies the kit's own plugin, as it applies this one.
       var kitTargets: [String: [ManifestTarget]] = [:]
       for need in target.kitPlugins {
@@ -536,7 +535,8 @@ package func lint<Failure: Error>(
         )
       }
     }
-    if let judging, let name = judging.name, !judgesHere, !target.usingTypedHTML.isEmpty {
+    knowsNoOther = target.usingTypedHTML.isEmpty
+    if let judging, let name = judging.name, !judgesHere, !knowsNoOther {
       judgedElsewhere =
         (judging.kind == .test
           ? "test target \(name), which a plain swift build does not run" : "target \(name)")

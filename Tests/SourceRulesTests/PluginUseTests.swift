@@ -731,7 +731,7 @@ private let inDoubt =
   ", where this build has that target, as SwiftPM does not name it as reaching TypedHTML; "
 
 /// The run that judges names each target it found to apply the plugin, itself with them; each other run names that run;
-/// and one given no --uses-typedhtml, which judges no other target, says neither. `targets` is the manifest's list, with
+/// and one given no --uses-typedhtml, whichever target it is of, says that it judges no other. `targets` is the manifest's list, with
 /// SITE for Site with its settings, TESTS for the test target and LINT for the plugin of each.
 @Test(
   arguments: [
@@ -747,7 +747,10 @@ private let inDoubt =
     // SwiftPM does not have Site in this build.
     ("SiteTests", ["SiteTests"], "[SITE, TESTS]", "1 targets judged for the plugin (SiteTests); "),
     ("Site", [], "[SITE, TESTS]", "no other target judged for the plugin: no --uses-typedhtml; "),
-    ("SiteTests", [], "[SITE, TESTS]", ""),
+    (
+      "SiteTests", [], "[SITE, TESTS]",
+      "no other target judged for the plugin: no --uses-typedhtml; "
+    ),
     // Only the test target is read as applying it.
     (
       "Site", ["Site", "SiteTests"], "[UNREAD, TESTS]",
