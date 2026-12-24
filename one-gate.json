@@ -55,8 +55,15 @@
         },
         {
           "step": "frame-sizes",
-          "why": "the budgets are about twice what LargePageTests' largest parts' debug frames take: an element's fields back in its struct, some 260 bytes a node, fail here (decision 31)",
-          "run": ["scripts/frame-sizes.sh", "--check", "productCard=6500", "largePart=4200", "totalsTable=2200"],
+          "why": "the budgets are about twice what the debug frames of LargePageTests' parts take, each-other that of every part not named: an element's fields back in its struct, some 260 bytes a node, fail here (decision 31)",
+          "run": [
+            "scripts/frame-sizes.sh",
+            "--check",
+            "productCard=6500",
+            "largePart=4200",
+            "interactivePage=3700",
+            "each-other=2200"
+          ],
           "only-on": "macOS",
           "reads": [
             "Package.swift",

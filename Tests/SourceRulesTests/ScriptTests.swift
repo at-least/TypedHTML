@@ -8,7 +8,7 @@ private let packageRoot = URL(filePath: #filePath)
 private let refusedArguments = [
   "frame-sizes.sh": [
     ["--chek"], ["--check"], ["--check", "largePart"],
-    ["--check", "largePart=4200", "totalsTable="],
+    ["--check", "largePart=4200", "totalsTable="], ["--check", "largePart=4200"],
   ],
   "oldest-swift.sh": [["--unknown"], ["--any-swift", "--unknown"]],
 ]
@@ -94,7 +94,7 @@ private let compilersWords = "/src/Page.swift:3:7: error: cannot find 'gone' in 
 
 /// What a script runs with when its build is to fail: the arguments, where it takes any.
 private let argumentsOfARun = [
-  "frame-sizes.sh": ["--check", "largePart=4200"], "oldest-swift.sh": ["--any-swift"],
+  "frame-sizes.sh": ["--check", "each-other=4200"], "oldest-swift.sh": ["--any-swift"],
 ]
 
 /// SwiftPM writes what the compiler refused on standard error with one of its build systems and on standard output with
@@ -144,6 +144,43 @@ func eachScriptSaysWhatTheCompilerRefusedOnEitherStream(stream: String) throws {
   #expect(!another.said.contains(compilersWords), "it built with another: \(another.said)")
   let same = try ended("\(oldest).4 (swift-\(oldest).4-RELEASE)")
   #expect(same.said.contains(compilersWords), "it did not build: \(same.said)")
+}
+
+/// A part of the large pages that no budget names is held to each-other's, a closure in it too, and a test is not: only
+/// the functions that build elements are measured. A budget for a function that the file lacks holds nothing.
+@Test(arguments: [
+  (
+    budgets: ["each-other=2200"],
+    want: "closure #1 in part(_:) takes 3000 bytes of stack, over the budget of 2200 for part()"
+  ),
+  (budgets: ["page=99", "part=3000", "each-other=2200"], want: "over the budget of 99 for page()"),
+  (budgets: ["gone=9000", "part=3000", "each-other=2200"], want: "declares no gone(), which"),
+  (budgets: ["part=3000", "each-other=2200"], want: nil),
+])
+func frameSizesHoldsEveryPartOfTheLargePagesToABudget(budgets: [String], want: String?) throws {
+  let scripts = try Scripts(
+    stub: """
+      case "$1" in
+      objdump)
+        for frame in "mangledPage 100" "mangledPart 64" "mangledClosure 3000" "mangledTest 9000"; do
+          printf '0001 <%s>:\\n 1:\\tsub\\tsp, sp, #0x%x\\n' "${frame% *}" "${frame##* }"
+        done ;;
+      swift-demangle)
+        sed 's/mangledPage/page()/; s/mangledPart/part(_:)/; s/mangledClosure/closure #1 in part(_:)/; s/mangledTest/aTest()/' ;;
+      esac
+      """)
+  let pages = scripts.root.appending(path: "Tests/AcceptanceTests/LargePageTests.swift")
+  try FileManager.default.createDirectory(
+    at: pages.deletingLastPathComponent(), withIntermediateDirectories: true)
+  try """
+  func page() -> Main {}
+  private func part(_ index: Int) -> Section {}
+  @Test func aTest() {}
+  """.write(to: pages, atomically: true, encoding: .utf8)
+  let (code, said) = try scripts.run("frame-sizes.sh", ["--check"] + budgets)
+  #expect(code == (want == nil ? 0 : 1), "\(said)")
+  #expect(said.contains(want ?? "part(): 3000 bytes of stack, budget 3000"), "\(said)")
+  #expect(!said.contains("aTest"), "\(said)")
 }
 
 /// What plugin.sh ends with and says, where the build of a package whose path holds a key of `builds` runs that shell line.

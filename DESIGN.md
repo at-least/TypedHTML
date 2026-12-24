@@ -387,7 +387,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     limit refuses such a body; `LargePageTests` writes the same pages as parts of 20 elements at most, rendering the
     same bytes, whose debug
     frames are 3,248 bytes (a product card), 2,080 (a section) and 1,072 (a table), and the gate fails each over about
-    twice that, as an element's fields back in its struct would put some 260 bytes a node there. Rendering each page
+    twice that, and each other part of the file over a budget of `one-gate.json`'s too, as an element's fields back in
+    its struct would put some 260 bytes a node there. Rendering each page
     1,000 times in release, the best of two runs of three: 22.3, 14.5 and 87.1 ms with fields, 22.4, 16.0 and 78.0 ms
     with `Storage`. Not taken, for performance alone: children held in the struct beside an attributes `Storage` that is
     `nil` when every attribute is at its default, so a bare element fits an existential's 24-byte inline buffer and

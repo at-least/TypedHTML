@@ -22,8 +22,8 @@ written for agents.
   `Tests/testdata/PluginFixture`, a package using the plugin, and expects each refusal its sources plant as a compiler
   error, and none of what they plant to pass, and builds one target as its stylesheet changes; the gate runs it on both
   systems.
-- `scripts/frame-sizes.sh` — the debug test binary's largest stack frames; the gate runs it with `--check` and each
-  budget of `LargePageTests`' largest parts (decision 31).
+- `scripts/frame-sizes.sh` — the debug test binary's largest stack frames; the gate runs it with `--check`, which
+  holds every part of `LargePageTests` to a budget (decision 31).
 - `scripts/link.sh` — on Linux, `Tests/LinkFixture`, a program that imports TypedHTML alone, linked and run
   (decision 13).
 - `scripts/static-linux.sh` — on Linux, the library built with the Static Linux SDK for both processors (decision 34); it
