@@ -194,7 +194,6 @@ public struct LanguageTag: Hashable, Sendable, ExpressibleByStringInterpolation 
     origin = nil
   }
 
-  /// RFC 5646's well-formed syntax, not its registry; `x` and `i` begin a private-use or grandfathered tag.
   /// Decision 48: this value, refused where an element takes it under `name` (a kit's part and parameter, as
   /// "GlobalNav skipLabel") at `fileID` and `line` (the site's, which the part passes on).
   public func named(_ name: String, fileID: StaticString = #fileID, line: UInt = #line)
