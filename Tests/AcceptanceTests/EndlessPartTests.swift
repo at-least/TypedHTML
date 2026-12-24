@@ -180,6 +180,34 @@ private struct Chain: FlowPart {
   #expect(got.found.count == 1, "check() found \(got.found)")
 }
 
+/// A thread of a page of many, which ends in a link with no name: the check alone refuses it, so its refusal says that the
+/// check walked a thread whole.
+private struct LinkedThread: FlowPart {
+  let replies: Int
+
+  var content: [any Flow] {
+    [
+      Div(
+        children: replies == 1
+          ? [A(href: "/", children: [])] : [LinkedThread(replies: replies - 1)])
+    ]
+  }
+}
+
+/// Decision 53's `holdLimit`: a page of more threads too deep than it, each with a short one after it. The sixteenth is
+/// written down to the cap, as those before it, and no thread after it is.
+@Test(.timeLimit(.minutes(1))) func theThreadsAfterTheSixteenthTooDeepAreLeftOut() throws {
+  let got = try walked {
+    Main(children: (0..<20).flatMap { _ in [LinkedThread(replies: 70), LinkedThread(replies: 1)] })
+  }
+  let cut = String(repeating: "<div>", count: 64) + String(repeating: "</div>", count: 64)
+  let whole = #"<div><a href="/"></a></div>"#
+  #expect(
+    got.html == "<main>" + String(repeating: cut + whole, count: 15) + cut + "</main>")
+  #expect(got.refusals == [pastTheCap("LinkedThread")])
+  #expect(got.found.count == 1 + 15, "check() found \(got.found)")
+}
+
 /// Five types that each hold themselves and the next, as a tree of blocks (a section, a list, a quote) whose rows have a
 /// cycle: each type starts afresh under every open part of the one before, unless it is held back for good.
 private struct Block<Next: FlowPart>: FlowPart {

@@ -1080,20 +1080,24 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     part holding two of itself has some 2^128 of itself down to the cap, and data makes one, a tree of replies whose
     rows answer each other. So where a part is refused past the cap, each type that stands more than once among the
     parts open on its path, its own counted, is held back: none of it is entered until the outermost open part of that
-    type is left, below which every part of a cycle stands, whatever the number of its types. A type let go a small
-    number of times (`releaseLimit`) is held back until the run ends: where a type holds itself and then the next, as in
-    a tree of blocks (a section, a list, a quote), the next would start afresh under each of the 128 open parts of the
-    one before, a power of the number of types. So cycles are walked down to the cap at most that often for each type,
-    and a run has a bound. `OpenParts` holds the rule, one for the render and the check, which so enter the same parts.
-    A type that stands once is not held back: a badge at a leaf past the cap is left out there and written elsewhere.
+    type is left, below which every part of a cycle stands, whatever the number of its types. A type is let go so a few
+    times alone, and the `holdLimit`th time it is held back until the run ends: where a type holds itself and then the
+    next, as in a tree of blocks (a section, a list, a quote), the next would start afresh under each of the 128 open
+    parts of the one before, a power of the number of types. So cycles are walked down to the cap at most that often for
+    each type, and a run has a bound. `OpenParts` holds the rule, one for the render and the check, which so enter the
+    same parts. A type that stands once is not held back: a badge at a leaf past the cap is left out there and written
+    elsewhere.
 
     What it costs: data that nests a tree past the cap and has an end is not told from a cycle. What follows the deep
     path is left out where it is of a type repeated on it, a kit's card around each reply as much as the reply, for as
     long as the outermost part of that type is open. Where that part is in the thread, the next thread is whole. Where it
     is further out, as a kit's stack that lays out the page and stands in each reply too, each later stack of the page
-    is left out, the footer's as well. Once a type is held back until the run ends, each later part of it is left out,
-    wherever it stands. Not taken: to hold a type back until the run ends at its first time, which left out every later
-    thread of the page for one that was too deep. `EndlessPartTests` holds it.
+    is left out, the footer's as well. A page of more threads too deep than `holdLimit` has the last of that number
+    written down to the cap as those before it, and every part of the thread's types after it is left out, wherever it
+    stands: `theThreadsAfterTheSixteenthTooDeepAreLeftOut` holds it. The one refusal, the render's as `check()`'s, tells
+    of the first part past the cap, and nothing tells of a later cut or of what is left out for it. Not taken: to hold a
+    type back until the run ends at its first time, which left out every later thread of the page for one that was too
+    deep. `EndlessPartTests` holds it.
 
     `render()` returns `Rendered`: the HTML, and what the inits of the nodes it wrote refused (and a part past the
     cap), each at its line, which a site's one response helper logs; the render already visits each element, so this
