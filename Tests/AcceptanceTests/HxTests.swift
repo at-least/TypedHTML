@@ -274,7 +274,9 @@ func aCustomEventsNameIsJudgedAsHtmxReadsIt(name: String) {
 }
 
 @Test func aCustomEventsNameHtmxReadsWholeIsWritten() {
-  let names = ["htmx:afterSwap", "cart-updated", "cart.updated", "é\u{301}", "\u{FF9E}"]
+  let names = [
+    "htmx:afterSwap", "cart-updated", "cart.updated", "é\u{301}", "\u{FF9E}", "a\u{85}b",
+  ]
   for name in names {
     let div = Div(hx: Hx(trigger: [HxTrigger(.custom(name))]), children: [])
     #expect(div.render().html == "<div hx-trigger=\"\(name)\"></div>")
@@ -1335,7 +1337,8 @@ func preserveBesideAnIDThatIsANameInCSSIsWritten(id: String) {
     "click from:nextElementSibling", "click from:next .row", "input changed", "every 1s, click",
     "click from:next  once", "click from:next (once b)", "click from:closest tr:not(.a) once",
     "click from:tr:not(.a)", "click from:(tr a[title='('])",
-    "click target:(a, b)", "click[ctrlKey]once", "click from:next (  )",
+    "click from:{form main} once", "click target:(a, b)", "click[ctrlKey]once",
+    "click from:next (  )",
     "click from:tr:not(.a):not(.b) once", "click[/[^\\/]+/.test(x)]",
     #"click[/[\/]/.test(x)]"#, #"click from:.a\(b"#, #"click from:closest .a\(b once"#,
     #"click from:(.a\(b c) once"#, #"click from:closest (.a\,b)"#, #"click from:tr:not(.a\)b)"#,
