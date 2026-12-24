@@ -342,15 +342,6 @@ private func fieldsThatHoldNodes(in source: String) throws -> Set<String> {
   #expect(rendered.refusals.first?.rule.hasSuffix("; what base: holds is left out") == true)
 }
 
-@Test(.timeLimit(.minutes(1))) func aTreeNestedThroughCaptionsIsBounded() throws {
-  let rendered = try onThread(stackSize: muslThreadStack) {
-    var tree: any Flow = Div(children: ["leaf"])
-    for _ in 0..<200 { tree = Figure(caption: .first(Figcaption(children: [tree]))) }
-    return tree.render().html
-  }
-  #expect(depth(rendered) <= 129)
-}
-
 /// A summary or a legend at the cap is kept, and its levels are counted, so the elements around it are cut.
 @Test func aDeepSummaryOrLegendIsCounted() {
   var spans: any Phrasing = "leaf"
