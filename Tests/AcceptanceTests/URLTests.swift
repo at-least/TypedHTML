@@ -132,7 +132,7 @@ private let filledTakers: [FilledTaker] = [
   FilledTaker("Input formaction", leave: "formaction: out to send the form to its own action:") {
     Input(formaction: $0, type: .submit, fileID: site, line: 42)
   },
-  FilledTaker("Input src", leave: "src: out") {
+  FilledTaker("Input src", leave: "the Input out") {
     Input(src: $0, type: .image, fileID: site, line: 42)
   },
   FilledTaker("Iframe src", leave: "src: out") { Iframe(src: $0, fileID: site, line: 42) },

@@ -17979,7 +17979,7 @@ public struct Input: Phrasing, WalkedNode {
     list?.check(into: &found)
     name?.check(into: &found)
     popovertarget?.check(into: &found)
-    src?.checkFilled("Input", "src", orLeaveOut: "src:", into: &found)
+    src?.checkFilled("Input", "src", orLeaveOut: "the Input", into: &found)
     id?.check(into: &found)
     for value in `class` {
       value.check(into: &found)

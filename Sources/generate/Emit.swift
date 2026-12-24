@@ -583,7 +583,7 @@ struct Emitter {
     let name = identifier(lowerCamel(attribute.name))
     switch attribute.kind {
     case .filledURL:
-      let leavesElement = attribute.isRequired || elementsOfTheirURL.contains(element)
+      let leavesElement = attribute.isRequired || elementsOfTheirURL[element] == attribute.name
       let out = leavesElement ? "the \(typeName)" : "\(lowerCamel(attribute.name)):"
       let meaning = blankURLMeanings[attribute.name].map { ", meaning: \"\($0)\"" } ?? ""
       return
@@ -644,9 +644,10 @@ struct Emitter {
   }
 }
 
-/// Optional is their address, but each needs it or a set of them (`srcset`, `imagesrcset`), so a blank one's fix is to
-/// leave out the element.
-private let elementsOfTheirURL: Set<String> = ["img", "link"]
+/// The address of each is optional, but it needs that or a set of them (`srcset`, `imagesrcset`), or takes it only where
+/// input.html's "Image Button state" says that the attribute "must be present", so a blank one's fix is to leave out the
+/// element.
+private let elementsOfTheirURL = ["img": "src", "link": "href", "input": "src"]
 
 /// What leaving the attribute out says, where a blank one was written for it (form-control-infrastructure.html, "The
 /// action of an element").

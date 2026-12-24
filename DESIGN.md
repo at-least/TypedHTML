@@ -1514,10 +1514,13 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     surrounded by spaces" it is an error of the page, and the element's init refuses it, by the generator (`filledURL`;
     `MediaResource.src` for the `src` that `Audio` and `Video` write by hand (20)): the `src` of a picture, a script, a
     frame, an embed, a track, a source and an image button, a `poster`, a `Link`'s `href`, and `action` and `formaction`.
-    It is written as given (53): a browser gives up all but the last two, which it sends to the page itself. The fix says
-    what to leave out, the parameter, or the element that needs its address, and what that means: with no `action:` a form is
-    sent to the page itself, and with no `formaction:` to its own `action:`, so a button that is to send its form
-    to the page itself gives the page's address. SVG's `Use` is not judged, as no pinned table lists its `href`; nor is a
+    It is written as given (53). The standard gives up on the empty string alone: `" "` is parsed to the page's own
+    address, which a script, a picture, a poster or a media source then fetches and reads as what it is not (Chromium
+    does for `Audio` and `Video`), and a form is sent there by either. The fix says what to leave out, the parameter, or
+    the element that needs its address (an image button's `src` "must be present", as input.html says), and what that
+    means: with no `action:` a form is sent to the page itself, and with no `formaction:` to its own `action:`, so a
+    button that is to send its form to the page itself gives the page's address. SVG's `Use` is not judged, as no pinned
+    table lists its `href`; nor is a
     literal by `typedhtml-lint`, which reads a parameter's type and not the table.
 
     **Asking before the page is built**: a page that wants to show something else for such an address judges the text
