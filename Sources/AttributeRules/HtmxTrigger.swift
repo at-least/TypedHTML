@@ -370,7 +370,8 @@ private struct TriggerReader: ~Copyable {
   }
 
   private var startsAString: Bool {
-    tokens.first?.unicodeScalars.first.map(["\"", "'", "/"].contains) ?? false
+    // A closure: of the bare method, `.map(["/"].contains)`, Swift 6.2 takes the overload that looks for a sequence.
+    tokens.first?.unicodeScalars.first.map { ["\"", "'", "/"].contains($0) } ?? false
   }
 
   private var startsCombined: Bool {

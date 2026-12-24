@@ -40,21 +40,26 @@ struct TypedHTMLLint: BuildToolPlugin {
     if (try? String(contentsOf: parts, encoding: .utf8)) != listed {
       try listed.write(to: parts, atomically: true, encoding: .utf8)
     }
-    let arguments =
-      ["--manifest", manifest.path, "--target", target.name]
-      + using.flatMap { ["--uses-typedhtml", $0.name] }
-      + kits.flatMap { ["--kit", "\($0.package.id)=\($0.file.path)"] } + reaches
-      + ["--parts-from-list", parts.path]
+    // Added up by statements: Swift 6.2 ends the build on one sum of these, as one that takes too long to type-check.
+    var arguments = ["--manifest", manifest.path, "--target", target.name]
+    arguments += using.flatMap { ["--uses-typedhtml", $0.name] }
+    arguments += kits.flatMap { ["--kit", "\($0.package.id)=\($0.file.path)"] }
+    arguments += reaches
+    arguments += ["--parts-from-list", parts.path]
+    arguments += sources.map(\.path)
     // An input that is not there fails the build ("Build input file cannot be found").
-    let inputs =
-      sources + [manifest] + stylesheets(of: target.name, in: config) + kits.map(\.file)
-      + (FileManager.default.fileExists(atPath: config.path) ? [config] : [])
-      + [parts] + partFiles
+    var inputs = sources
+    inputs.append(manifest)
+    inputs += stylesheets(of: target.name, in: config)
+    inputs += kits.map(\.file)
+    if FileManager.default.fileExists(atPath: config.path) { inputs.append(config) }
+    inputs.append(parts)
+    inputs += partFiles
     return [
       .buildCommand(
         displayName: "typedhtml-lint \(target.name)",
         executable: try context.tool(named: "typedhtml-lint").url,
-        arguments: arguments + sources.map(\.path), inputFiles: inputs, outputFiles: [])
+        arguments: arguments, inputFiles: inputs, outputFiles: [])
     ]
   }
 }
