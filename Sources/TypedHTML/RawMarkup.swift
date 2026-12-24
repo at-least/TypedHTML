@@ -133,7 +133,7 @@ private let rawTextElements: Set<ByteText> = [
 ]
 
 private func asciiLowercasedText(_ bytes: [UInt8]) -> ByteText {
-  ByteText(String(decoding: bytes.map(asciiLowercased), as: UTF8.self))
+  ByteText(String(decoding: bytes, as: UTF8.self)).asciiLowercased
 }
 
 /// By UTF-8 byte, as "&", "#" and ";" are ASCII: parsing.html reads code points, so one that its neighbour joins to one

@@ -238,7 +238,7 @@ private func structureRules(_ visit: Visit, page: inout PageState) -> [Broken] {
   case "track":
     // media.html, the track element: srclang "must be present if the element's kind attribute is in the subtitles
     // state", which is also its missing value default.
-    if (element["kind"] ?? "subtitles") == "subtitles" && !element.has("srclang") {
+    if trackKind(element) == "subtitles" && !element.has("srclang") {
       broken.append(
         Broken(
           "<track> of kind subtitles without srclang",
@@ -267,7 +267,7 @@ private func sourceRules(_ picture: CheckedElement) -> [Broken] {
     guard
       following.contains(where: { $0.name == "source" || ($0.name == "img" && $0.has("srcset")) })
     else { continue }
-    let media = Array((source["media"] ?? "").text.utf8).map(asciiLowercased)
+    let media = Array((source["media"] ?? "").asciiLowercased.text.utf8)
     let trimmed = media.drop(while: isASCIIWhitespace).reversed().drop(while: isASCIIWhitespace)
     guard (trimmed.isEmpty || Array(trimmed.reversed()) == Array("all".utf8)) && !source.has("type")
     else { continue }
@@ -279,12 +279,19 @@ private func sourceRules(_ picture: CheckedElement) -> [Broken] {
   return broken
 }
 
+/// media.html: `kind` is an enumerated attribute, whose keyword is matched with ASCII case ignored
+/// (common-microsyntaxes.html), and its missing value default is the subtitles state. No parameter writes it, so it is
+/// as a page's `Attribute` gave it.
+private func trackKind(_ track: CheckedElement) -> ByteText {
+  track["kind"]?.asciiLowercased ?? "subtitles"
+}
+
 /// media.html, the track element.
 private func defaultTrackRules(_ media: CheckedElement) -> [Broken] {
   var seen: Set<ByteText> = []
   var broken: [Broken] = []
   for track in media.children where track.name == "track" && track.has("default") {
-    let kind = track["kind"] ?? "subtitles"
+    let kind = trackKind(track)
     let group = kind == "captions" ? "subtitles" : kind
     guard ["subtitles", "descriptions", "chapters"].contains(group) else { continue }
     if !seen.insert(group).inserted {
@@ -740,7 +747,7 @@ func referenceRule(_ visit: Visit, ids: Set<ByteText>) -> [Broken] {
     let decoded = percentDecoded(fragment)
     guard
       !fragment.isEmpty && !ids.contains(ByteText(fragment)) && !ids.contains(ByteText(decoded))
-        && !decoded.utf8.map(asciiLowercased).elementsEqual("top".utf8)
+        && ByteText(decoded).asciiLowercased != "top"
     else { return broken }
     broken.append(
       Broken(

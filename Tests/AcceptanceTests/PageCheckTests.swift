@@ -395,6 +395,29 @@ private func document(head: [any Metadata] = [], _ body: [any Flow]) -> Document
     ])
 }
 
+/// HTML matches the keyword of a track's kind with ASCII case ignored.
+@Test func aTracksKindIsReadWhateverItsCase() {
+  func track(_ kind: StaticString, _ attributes: [Attribute]) -> Track {
+    Track(src: "/en.vtt", attributes: [Attribute(name: "kind", value: "\(kind)")] + attributes)
+  }
+  func rules(_ tracks: [Track]) -> [String] {
+    Video(resource: .src("/a.mp4"), tracks: tracks).check().map(\.rule)
+  }
+  let withNoLanguage = ["<track> of kind subtitles without srclang"]
+  #expect(rules([track("subtitles", [])]) == withNoLanguage)
+  #expect(rules([track("Subtitles", [])]) == withNoLanguage)
+  #expect(rules([track("Captions", [])]) == [])
+  let isDefault = Attribute(name: "default", value: nil)
+  #expect(
+    rules([track("chapters", [isDefault]), track("Chapters", [isDefault])]) == [
+      "a second default <track> of kind chapters in one <video>"
+    ])
+  #expect(
+    rules([track("captions", [isDefault]), track("CAPTIONS", [isDefault])]) == [
+      "a second default <track> of kind subtitles or captions in one <video>"
+    ])
+}
+
 @Test func aSubtitleTrackWithoutALanguageIsRefused() {
   let page = Video(
     resource: .src("/a.mp4"), tracks: [Track(src: "/en.vtt", fileID: "Pages/Jobs.swift", line: 42)])

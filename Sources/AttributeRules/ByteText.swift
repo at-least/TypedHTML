@@ -13,6 +13,11 @@ package struct ByteText: Hashable, Sendable, ExpressibleByStringLiteral {
     self.text = text
   }
 
+  /// Its ASCII capitals lowered, for what HTML compares with ASCII case ignored.
+  package var asciiLowercased: ByteText {
+    ByteText(String(decoding: text.utf8.map(AttributeRules.asciiLowercased), as: UTF8.self))
+  }
+
   package static func == (left: ByteText, right: ByteText) -> Bool {
     left.text.hasBytes(of: right.text)
   }
