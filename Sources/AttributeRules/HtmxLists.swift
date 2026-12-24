@@ -108,14 +108,14 @@ package func hxParamRefusal(_ name: String, opensOnly: Bool, isAlone: Bool) -> R
 }
 
 /// What htmx reads a whole hx-params as before filterValues reads a list of names.
-package enum HxParamsWord {
+private enum HxParamsWord {
   case all
   case noParams
   /// getClosestAttributeValue's, for an attribute that is not there.
   case unset
   case not
 
-  package init?(_ written: String) {
+  init?(_ written: String) {
     if written.hasBytes(of: "*") {
       self = .all
     } else if written.hasBytes(of: "none") {
@@ -129,7 +129,7 @@ package enum HxParamsWord {
     }
   }
 
-  fileprivate var meaning: Wording {
+  var meaning: Wording {
     switch self {
     case .all: "every parameter: write .all"
     case .noParams: "no parameter: write .noParams"

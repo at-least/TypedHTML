@@ -41,7 +41,9 @@ public struct Hx: Sendable {
     request?.check(into: &found)
     pushURL?.check(into: &found)
     select?.check(into: &found)
+    let refusedBeforeParams = found.list.count
     params?.check(into: &found)
+    let isParamsRefused = found.list.count > refusedBeforeParams
     sync?.check(into: &found)
     swapOOB?.check(into: &found)
     if let confirm {
@@ -64,7 +66,8 @@ public struct Hx: Sendable {
       boost: boost,
       disabledElt: disabledElt,
       include: include,
-      params: params,
+      // Decision 53: htmx would send a parameter that the list, read otherwise, leaves out.
+      params: isParamsRefused ? .noParams : params,
       headers: headers,
       sync: sync,
       swapOOB: swapOOB,
@@ -879,15 +882,9 @@ public enum HxParams: Sendable {
     switch self {
     case .all: "*"
     case .noParams: "none"
-    case .only(let names): onlyText(names.joined(separator: ","))
+    case .only(let names): names.joined(separator: ",")
     case .not(let names): "not " + names.joined(separator: ",")
     }
-  }
-
-  /// No parameter where htmx would read the list as every one, or as those to leave out: an empty hx-params is none to
-  /// it, and each of these is refused (decision 53).
-  private func onlyText(_ names: String) -> String {
-    names.isEmpty || HxParamsWord(names) != nil ? "none" : names
   }
 
   func check(into found: inout Refusals) {

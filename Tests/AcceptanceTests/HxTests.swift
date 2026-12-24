@@ -533,6 +533,7 @@ func aTriggerFromASiblingKeepsWhatFollowsIt(sibling: HxSelector, written: String
   #expect(
     missingRefusal(div, line: line, holding: "Hx params: .not([]) excludes no parameter: use .all")
       == nil)
+  #expect(div.render().html == #"<div hx-params="none"></div>"#)
 }
 
 /// A browser's timer reads its delay as a 32-bit integer of milliseconds: a longer one wraps and fires at once.
@@ -1229,6 +1230,8 @@ func aParametersNameHtmxReadsOtherwiseIsRefused(name: String, rest: String) {
       div.check().map(\.withValue) == [
         "AcceptanceTests/HxTests.swift:\(line): div: Hx params name \"\(name)\"\(rest)"
       ])
+    // Decision 53: "not a,b" would send the parameter "a,b", and "a,b" the parameters "a" and "b".
+    #expect(div.render().html == #"<div hx-params="none"></div>"#)
   }
 }
 

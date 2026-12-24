@@ -244,8 +244,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     split at each comma and each piece trimmed, so a name holds no comma and no whitespace at its ends and is not blank;
     and the whole value is first compared with `*`, `none`, `unset` and a beginning `not `, so `.only` is not one of the
     first three alone and does not begin with the fourth. In `.not`, and beside another name in `.only`, htmx reads
-    those as names, and they are taken. An `.only` that htmx would read as every parameter or as those to leave out is
-    written as `none` (53): an empty `hx-params` too is every parameter to it.
+    those as names, and they are taken. Each list that is refused is written as `none` (53): `not a,b` sends the
+    parameter `a,b`, `x,password` the second too, and an empty `hx-params` every one.
     `unset` is what `getClosestAttributeValue` reads as no attribute, for each that is inherited. From a page's data it
     comes in `params:`, in `confirm:`, whose request would be sent unasked (refused, and written with a space after it,
     which is asked, 53), and in `pushURL:`, as an address relative to the page's (refused with `true` and `false`,
@@ -1126,8 +1126,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `pushURL:` (67); a script's or style's source that would end its element or a `noscript` around it (29), stored
     empty; an htmx timing refused (negative, part of a millisecond, past a browser timer's 24.8 days), which htmx would
     misread or a browser wrap; an `HxSwap`'s `scroll:` or `show:` whose selector is blank or holds a space, at which
-    htmx splits `hx-swap`; an `HxParams.only` that htmx would read as every parameter or as those to leave out, written as
-    `none` (27); an `HxTrigger` refused whole, as `every 0s` is an event named every to htmx and never fires,
+    htmx splits `hx-swap`; a refused `params:` list, written as `none`, as htmx would send by it what it leaves out
+    (27); an `HxTrigger` refused whole, as `every 0s` is an event named every to htmx and never fires,
     and what follows a custom event's `[`, or a selector that htmx ends early (27), may be a filter, which htmx runs as
     script; and an element's children when it holds 128 levels (31's cap), so freeing a tree, which recurses, fits a 128
     KB thread whatever the data its elements nest by, though not where a site's parts hold one another (31). A tree
