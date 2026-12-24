@@ -473,7 +473,8 @@ private func parametersOfTheLibrarysTypes() throws -> [String: Set<String>] {
 /// A name under `data-` that `dataset:` refuses is told what `dataset:` would say, not to go there.
 @Test func aDataNameThatDatasetRefusesIsNotSentThere() {
   for name in [
-    "hx-vars", "hx-request", "hx-on:click", "hx-post", "hx-swap-oob", "data-x", "", "Plan",
+    "hx-vars", "hx-request", "hx-on:click", "hx-post", "hx-swap-oob", "hx-preserve", "data-x", "",
+    "Plan",
   ] {
     for element in [nil, "Div", "Col", "SVG"] {
       let text = attributeRefusal("data-\(name)", value: nil, element: element)?.withValue ?? ""

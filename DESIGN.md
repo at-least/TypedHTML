@@ -758,13 +758,13 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `Sources/AttributeRules/AttributeNames.generated.swift`, from the generator's tables, and `HxAttribute`'s, with
     whether the element takes `aria:` and `hx:` and the words its refusal says when not; `aria-*` and `role`; htmx's
     typed names and those it evaluates; `data-*`; an event handler; `srcdoc`); out of an element's list, only what every
-    element refuses (so not `hx-swap-oob`, 49), in the library's words with `an element's attributes` for the element's
-    and `id` or `class` decided `for every element`; a `DataAttribute(name:` its init refuses (`data-` written for it)
-    and one an element's `dataset: [` refuses (`Hx`'s names, `hx-on*`, `hx-vars`, `hx-request`). Only a literal of one
-    line with no interpolation, its escapes decoded as Swift does (raw strings by their `#` count:
-    `Token.literalSegments`, which a kit's lint reads too), followed by the argument's `,` or `)` (`]` for a list item)
-    is read; anything else passes, as the check lets pass what it cannot read (36). The check's refusal is at a line in
-    a test run; the build's is the same line before any run.
+    element refuses (so neither `hx-swap-oob`, 49, nor `hx-preserve`, 69), in the library's words with `an element's
+    attributes` for the element's and `id` or `class` decided `for every element`; a `DataAttribute(name:` its init
+    refuses (`data-` written for it) and one an element's `dataset: [` refuses (`Hx`'s names, `hx-on*`, `hx-vars`,
+    `hx-request`). Only a literal of one line with no interpolation, its escapes decoded as Swift does (raw strings by
+    their `#` count: `Token.literalSegments`, which a kit's lint reads too), followed by the argument's `,` or `)` (`]`
+    for a list item) is read; anything else passes, as the check lets pass what it cannot read (36). The check's refusal
+    is at a line in a test run; the build's is the same line before any run.
 
     A name the run's files or those of `--parts-from` declare as a type or protocol (a site's own `Node`, its own
     `Attribute`) is the site's when written bare, so neither rule reads it as TypedHTML's; written

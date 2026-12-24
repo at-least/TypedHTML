@@ -670,6 +670,7 @@ func aForcedUnwrapCastOrTryIsRefused(expression: String, what: String) {
   "Path(attributes: [Attribute(name: \"tabindex\", value: \"0\")])",
   "Circle(r: 1, attributes: [Attribute(name: \"hx-swap-oob\", value: \"true\")])",
   "[Attribute(name: \"hx-swap-oob\", value: \"true\")]",
+  "[Attribute(name: \"hx-preserve\", value: \"true\")]",
   "Link(href: \"/map.css\", attributes: [Attribute(name: \"hx-preserve\", value: \"true\")])",
   "DataAttribute(name: \"plan\", value: \"pro\")",
   "Div(id: \"jobs\", class: [\"card\", \"wide\"])",
