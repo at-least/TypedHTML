@@ -272,6 +272,19 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     that asks takes an element between the two whose `Hx` has `disinherit:`: the ancestor's own would take the question
     from every other element under it.
 
+    **The htmx to serve** is the pinned one, which README.md names, held to `spec/htmx.date` by
+    `readmeNamesTheHtmxThatSpecPins`. A site that serves an older one reads there what it meets, from `dist/htmx.js` of
+    2.0.3 to 2.0.11 compared, and each difference below run in Chromium 156. 2.0.5 is the oldest that reads all that
+    `Hx` writes: before it `inherit` in a list is no word of htmx's and is looked for as a tag, and a swap out of band
+    by the element's own id looks for `#` and the id with no `CSS.escape`, so an id with a `:` or a `.` finds nothing;
+    before 2.0.4 a list is not split, so one that begins with a word of htmx's is that word's one selector, one with a
+    `<…/>` beside another item throws, and `nextElementSibling` in `from:` finds nothing. Later ones read the attributes
+    alike, with three faults. 2.0.9 and 2.0.10 take `hx-push-url="false"` for no attribute, so a boosted request's
+    address is pushed. Before 2.0.9 `hx-disabled-elt` takes `disabled` off after the request from a control that had it
+    before. 2.0.5 and 2.0.6 judge a click by the innermost element clicked, so one on an icon in a form's submit button
+    with a request of its own submits the form too, and in 2.0.5 one in a link with a request of its own follows the
+    link; a boosted link is not met by it. `Hx` writes nothing round these, as serving the pinned version mends each.
+
     `hx-on*` is not taken (inline script): `attributes:` refuses it, and `dataset:` `data-hx-on*`, as an event
     handler, its fix a Script file, which `hx:` is not, and the listener the file adds, the attribute's event read
     as hx-on.html writes it (`hx-on::after-request` names `addEventListener("htmx:after-request", …)`). The htmx

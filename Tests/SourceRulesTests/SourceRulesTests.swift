@@ -564,3 +564,22 @@ func readmesCompileErrorsAreTheFixtures(fixture: String) throws {
   let words = first.dropFirst("// error: ".count)
   #expect(readme.contains("\"\(words)\""), "README.md quotes no \"\(words)\"")
 }
+
+/// README.md tells a site which htmx to serve: the one whose pages spec/htmx holds (decision 27).
+@Test func readmeNamesTheHtmxThatSpecPins() throws {
+  let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    .deletingLastPathComponent()
+  let pin = try String(contentsOf: root.appending(path: "spec/htmx.date"), encoding: .utf8)
+  let version = try #require(
+    pin.firstMatch(of: /npm's latest htmx\.org each day was ([0-9]+\.[0-9]+\.[0-9]+)/)?.output.1,
+    "spec/htmx.date: no \"npm's latest htmx.org each day was <version>\": write the version its pages were read for so"
+  )
+  let readme = try String(contentsOf: root.appending(path: "README.md"), encoding: .utf8)
+    .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+  let sentence = "`Hx` writes what htmx \(version) reads, which is the version to serve"
+  let named = readme.contains(sentence)
+  #expect(
+    named,
+    "README.md names another htmx than spec/htmx.date's \(version): write \"\(sentence)\", and what the versions before it make of it, there and in decision 27"
+  )
+}

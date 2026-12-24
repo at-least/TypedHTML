@@ -80,17 +80,24 @@ where the form needs them, else `.on` or `.off`. A field that HTML does not have
 with what to write in its place (for `.streetAddress` a `Textarea`). `Form(autocomplete:)` is a `Bool`.
 
 htmx's attributes are typed too (`hx: Hx(request: .post("/subscribe"), target: .id(email))`), as are ARIA's
-(`aria: ARIA(label: "Close")`, only where ARIA in HTML allows them) and the SVG icon sets draw. An htmx trigger's
-`filter:` and `HxTrigger.raw`, which htmx may run as script, take a literal alone, never a page's data. A selector is
-given as CSS alone (`.closest("form,fieldset")`, the nearest of either), and is written so that htmx splits it at no
-comma of its own. An element that is to outlive a swap around it, a message or a map that a script drew, is given in the
-page and in each reply under one id, in the reply with `hx: Hx(preserve: true)`, by which htmx keeps the page's own; it
-is refused with no id, and with an id that is no name in CSS (`2026`, `a.b`), by which htmx loses its place and fails at
-each later swap. What htmx would still take for other values than were given is refused with its fix: a `:` in the
-selector of an `HxSync`, a comma in a name of `params:`. What TypedHTML does not type is written through `attributes:`,
-which refuses what it does type and a name whose value runs as script or is a document (`onclick`, `hx-on:click`,
-`hx-vars`, `srcdoc`), and a `javascript:` address under the name of a URL (`data`, `ping`, `xlink:href`), or through
-`Raw` and `InlineScript`, which a file sees only with `@_spi(Raw) import TypedHTML`.
+(`aria: ARIA(label: "Close")`, only where ARIA in HTML allows them) and the SVG icon sets draw.
+
+`Hx` writes what htmx 2.0.11 reads, which is the version to serve; 2.0.5 is the oldest that reads all of it. A site that
+stays on one between meets that version's faults: 2.0.9 and 2.0.10 push a boosted request's address though
+`pushURL: .false` says not to; up to 2.0.8 a control that the page itself had disabled, and `disabledElt:` names, is
+enabled after the request; and in 2.0.5 and 2.0.6 a click on the icon in a submit button with a `request:` of its own
+submits the form as well (in 2.0.5 one on the icon in a link with a `request:` follows the link).
+
+An htmx trigger's `filter:` and `HxTrigger.raw`, which htmx may run as script, take a literal alone, never a page's
+data. A selector is given as CSS alone (`.closest("form,fieldset")`, the nearest of either), and is written so that htmx
+splits it at no comma of its own. An element that is to outlive a swap around it, a message or a map that a script drew,
+is given in the page and in each reply under one id, in the reply with `hx: Hx(preserve: true)`, by which htmx keeps the
+page's own; it is refused with no id, and with an id that is no name in CSS (`2026`, `a.b`), by which htmx loses its
+place and fails at each later swap. What htmx would still take for other values than were given is refused with its fix:
+a `:` in the selector of an `HxSync`, a comma in a name of `params:`. What TypedHTML does not type is written through
+`attributes:`, which refuses what it does type and a name whose value runs as script or is a document (`onclick`,
+`hx-on:click`, `hx-vars`, `srcdoc`), and a `javascript:` address under the name of a URL (`data`, `ping`, `xlink:href`),
+or through `Raw` and `InlineScript`, which a file sees only with `@_spi(Raw) import TypedHTML`.
 
 A `URLValue` of the scheme `javascript:`, which a browser runs as script, is refused where an element takes it, and
 `about:invalid` is written in its place, but for a `Base`, which is written with no `href`, and a `pushURL:`, which is
