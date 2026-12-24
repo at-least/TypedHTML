@@ -47,25 +47,39 @@ func followed(_ path: String) -> String {
 }
 
 /// Missing is what the system says is not there. What it does not tell, as of a file in a folder that cannot be entered,
-/// is an error of its own: to say that such a file is missing would send its reader to build it.
+/// is an error of its own: to say that such a file is missing would send its reader to build it. A link is followed step
+/// by step, as attributesOfItem says of one that it is a link, and resolvingSymlinksInPath gives one back unfollowed where
+/// it leads to nothing and where it leads to what may not be seen.
 func pathKind(_ path: String) throws(LintUsageError) -> LintConfig.PathKind {
-  // fileExists(atPath:isDirectory:) takes a pointer, which strict memory safety refuses unmarked (decision 54), and
-  // attributesOfItem says of a link that it is one, not what it leads to.
-  let type: FileAttributeType?
-  do {
-    type =
-      try FileManager.default.attributesOfItem(atPath: followed(path))[.type]
-      as? FileAttributeType
-  } catch {
-    // ENOTDIR: a path that goes on below a file.
-    if [ENOENT, ENOTDIR].contains(systemError(error)?.code) { return .missing }
-    throw unreadable(path, error)
+  // fileExists(atPath:isDirectory:) takes a pointer, which strict memory safety refuses unmarked (decision 54).
+  var step = path
+  for _ in 0...mostLinks {
+    let type: FileAttributeType?
+    do {
+      type = try FileManager.default.attributesOfItem(atPath: step)[.type] as? FileAttributeType
+    } catch {
+      // ENOTDIR: a path that goes on below a file.
+      if [ENOENT, ENOTDIR].contains(systemError(error)?.code) { return .missing }
+      throw unreadable(path, error)
+    }
+    switch type {
+    case .typeDirectory?: return .folder
+    case .typeSymbolicLink?:
+      guard let target = linkTarget(step) else { return .missing }
+      step = target.hasPrefix("/") ? target : folderAsWritten(of: step) + target
+    default: return .file
+    }
   }
-  return switch type {
-  case .typeSymbolicLink?: .missing
-  case .typeDirectory?: .folder
-  default: .file
-  }
+  return .missing
+}
+
+/// As many as Linux follows. A path of more leads round in a circle, to no file.
+let mostLinks = 40
+
+/// What stands before a path's last name, with its "/"; empty where nothing does. The system reads a `..` after it, by
+/// the folder that a link in it leads to.
+func folderAsWritten(of path: String) -> String {
+  path.utf8.lastIndex(of: UInt8(ascii: "/")).map { String(path[...$0]) } ?? ""
 }
 
 /// The system's error under one of Foundation's, by its number; `nil` where there is none.
@@ -80,13 +94,14 @@ func systemError(_ error: any Error) -> (code: Int32, words: String)? {
 /// What kept a file or a folder from being read. Foundation's own words may not name it.
 func unreadable(_ path: String, _ error: any Error) -> LintUsageError {
   let system = systemError(error)
+  let subject = "\(path): " + (linkTarget(path).map { "a link to \($0), which " } ?? "")
   if system?.code == EACCES {
     return .commandLine(
-      "\(path): cannot be read: permission denied: give the user that runs this the right to read it and to enter each folder above it"
+      "\(subject)cannot be read: permission denied: give the user that runs this the right to read it and to enter each folder above it"
     )
   }
   return .commandLine(
-    "\(path): cannot be read (\(system?.words ?? error.localizedDescription)): what mends that is not known here: look at it, at each folder above it and at the disk they are on"
+    "\(subject)cannot be read (\(system?.words ?? error.localizedDescription)): what mends that is not known here: look at it, at each folder above it and at the disk they are on"
   )
 }
 

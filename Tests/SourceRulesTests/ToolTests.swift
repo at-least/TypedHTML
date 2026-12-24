@@ -158,6 +158,55 @@ func aStylesheetThatCannotBeReadIsNotTakenForAMissingOne() throws {
   )
 }
 
+/// A link says where it leads, and not whether that is there: one into a folder that cannot be entered is no missing
+/// file, and one that leads nowhere is.
+@Test(
+  .disabled(if: isRoot, "root reads every file"),
+  arguments: ["Page.swift", "site.css", "typedhtml-lint.txt"])
+func aLinkIntoAFolderThatCannotBeEnteredIsNotTakenForAMissingFile(path: String) throws {
+  let folder = try Folder()
+  try folder.write("Page.swift", "let card = P(class: [\"card\"], children: [])\n".utf8)
+  try folder.write("Package.swift", manifest.utf8)
+  try folder.write(
+    "typedhtml-lint.txt", "--stylesheet Site: site.css, built by make css\n".utf8)
+  try folder.write("site.css", ".card {}".utf8)
+  try FileManager.default.createDirectory(
+    at: folder.url.appending(path: "closed"), withIntermediateDirectories: false)
+  try FileManager.default.moveItem(
+    at: folder.url.appending(path: path), to: folder.url.appending(path: "closed/" + path))
+  // Two links, the second in a folder of its own, whose ".." is that folder's.
+  try FileManager.default.createDirectory(
+    at: folder.url.appending(path: "links"), withIntermediateDirectories: false)
+  try FileManager.default.createSymbolicLink(
+    atPath: folder.url.appending(path: "links/" + path).path,
+    withDestinationPath: "../closed/" + path)
+  try FileManager.default.createSymbolicLink(
+    atPath: folder.url.appending(path: path).path, withDestinationPath: "links/" + path)
+  #expect(try folder.lint(ofTarget).code == 0)
+  try folder.setPermissions(0, of: "closed")
+  let closed = try folder.lint(ofTarget)
+  try folder.setPermissions(0o755, of: "closed")
+  #expect(closed.code == 2)
+  #expect(
+    closed.said == "typedhtml-lint: \(path): a link to links/\(path), which \(unreadable)")
+  try FileManager.default.removeItem(at: folder.url.appending(path: "closed"))
+  let missing = try folder.lint(ofTarget)
+  #expect(missing.said.contains("no file is"), "\(missing.said)")
+}
+
+/// Links that lead round in a circle lead to no file.
+@Test func aLinkToItselfIsRefusedAsOneThatLeadsNowhere() throws {
+  let folder = try Folder()
+  try FileManager.default.createSymbolicLink(
+    atPath: folder.url.appending(path: "Page.swift").path, withDestinationPath: "Page.swift")
+  let run = try folder.lint(["Page.swift"])
+  #expect(run.code == 2)
+  #expect(
+    run.said
+      == "typedhtml-lint: Page.swift: a link to Page.swift, where no file is: write that file, or delete the link\n"
+  )
+}
+
 #if os(Linux)
   /// The most memory the tool has held so far, in bytes, as Linux counts it since the program began; `nil` once it has
   /// ended, and before it has begun: a new process has the memory of these tests for a moment after `run` returns, and
