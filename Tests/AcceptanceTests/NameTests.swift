@@ -141,19 +141,20 @@ import TypedHTML
   #expect(missingRefusal(svgTitle, line: line, holding: "are empty or whitespace") == nil)
 }
 
-@Test func anEmptyFormNameIsRefused() {
-  let name: FormName = ""
-  let line = #line + 1
-  let input = Input(name: name)
-  #expect(
-    missingRefusal(input, line: line, holding: #"FormName "": a form control's name is"#) == nil)
-}
-
-@Test func theFormNameIsindexIsRefused() {
-  let name: FormName = "isindex"
-  let line = #line + 1
-  let select = Select(name: name, options: [])
-  #expect(missingRefusal(select, line: line, holding: #"FormName "isindex""#) == nil)
+@Test func aFormNameThatIsEmptyOrIsindexIsRefused() {
+  for name in ["", "isindex"] {
+    let controls: [any Node] = [
+      Button(name: "\(name)", children: ["Save"]), Fieldset(name: "\(name)"),
+      Input(name: "\(name)"), Output(name: "\(name)", children: []),
+      Select(name: "\(name)", options: []), Textarea(name: "\(name)", text: ""),
+    ]
+    let want =
+      #"FormName "\#(name)": a form control's name is not empty and not isindex; write the name its form submits, such as "email""#
+    for control in controls {
+      let refusals = control.check().map(\.withValue).filter { $0.hasSuffix(want) }
+      #expect(refusals.count == 1, "\(control.check().map(\.withValue))")
+    }
+  }
 }
 
 @Test func emptyWordsInsideWordsAreRefused() {
@@ -163,8 +164,10 @@ import TypedHTML
   let head = Head(title: page)
   #expect(
     missingRefusal(
-      head, line: line, holding: #"Words " - Acme" hold Words that are empty or whitespace"#) == nil
-  )
+      head, line: line,
+      ending:
+        #"Words " - Acme" hold Words that are empty or whitespace: write those words, or leave them out of the interpolation"#
+    ) == nil)
 }
 
 @Test func emptyWordsAsADataAttributesValueAreRefused() {
@@ -182,8 +185,10 @@ import TypedHTML
   let head = Head(title: page)
   #expect(
     missingRefusal(
-      head, line: line, holding: #"Words " Jobs - Acme" hold Words that are empty or whitespace"#)
-      == nil)
+      head, line: line,
+      ending:
+        #"Words " Jobs - Acme" hold Words that are empty or whitespace: write those words, or leave them out of the interpolation"#
+    ) == nil)
 }
 
 /// Decision 57: a full-width space (what a Chinese or Japanese input method's space bar types), a no-break space and

@@ -131,15 +131,28 @@ import TypedHTML
   #expect(page.check() == [])
 }
 
-@Test func aCustomCommandWithoutItsDashesIsRefused() {
+@Test(arguments: ["save", "-save", "--", "--save draft", ""])
+func aCustomCommandWithoutItsDashesOrANameOfOneWordIsRefused(name: String) {
   let line = #line + 1
-  let button = Button(command: .custom("save"), commandfor: "settings", children: ["Save"])
-  #expect(missingRefusal(button, line: line, holding: #"a custom command begins with "--""#) == nil)
+  let button = Button(command: .custom(name), commandfor: "settings", children: ["Save"])
+  #expect(
+    missingRefusal(
+      button, line: line,
+      ending:
+        #"ButtonCommand.custom("\#(name)"): a custom command begins with "--", as in "--save-draft", and holds no whitespace"#
+    ) == nil)
 }
 
 @Test func aCommandforNamingNoElementIsRefused() {
   let page = Document(
     lang: "en", head: Head(title: "Settings"),
-    body: Body(children: [Button(command: .showModal, commandfor: "gone", children: ["Open"])]))
-  #expect(page.check().contains { $0.withValue.contains("gone") })
+    body: Body(children: [
+      Button(
+        command: .showModal, commandfor: "gone", children: ["Open"], fileID: "Pages/Settings.swift",
+        line: 12)
+    ]))
+  #expect(
+    page.check().map(\.withValue) == [
+      #"Pages/Settings.swift:12: body > button: commandfor names id "gone", which no element has: give the element it means that id, or drop the reference"#
+    ])
 }

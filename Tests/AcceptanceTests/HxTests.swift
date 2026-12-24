@@ -90,8 +90,10 @@ import TypedHTML
   let div = Div(hx: Hx(target: .css("#list")), children: [])
   #expect(
     missingRefusal(
-      div, line: line, holding: ##"HxSelector.css("#list") names one id: use .id with that id"##)
-      == nil)
+      div, line: line,
+      ending:
+        ##"HxSelector.css("#list") names one id: use .id with that id, the ID the element's id takes"##
+    ) == nil)
 }
 
 /// "#" names no id, so the fix is no `.id`: it is a selector that says nothing, as a blank one is.
@@ -112,10 +114,21 @@ import TypedHTML
   #expect(missingRefusal(div, line: line, holding: "names one id: use .id with that id") == nil)
 }
 
-@Test func aCSSSelectorStartingWithAnHtmxKeywordIsRefused() {
+/// `theWordsOfHxSelectorAreHtmxs` holds that each of htmx's words is refused.
+@Test(arguments: [
+  ("this", ".this"), ("closest", ".closest"), ("find", ".find"),
+  ("next", ".next or .nextSibling"), ("previous", ".previous or .previousSibling"),
+  ("inherit", ".inherit, which stands only in include, indicator or disabledElt"),
+])
+func aCSSSelectorStartingWithAnHtmxKeywordIsRefused(keyword: String, fix: String) {
   let line = #line + 1
-  let div = Div(hx: Hx(target: .css("closest tr")), children: [])
-  #expect(missingRefusal(div, line: line, holding: "use .closest") == nil)
+  let div = Div(hx: Hx(target: .css("\(keyword) tr")), children: [])
+  #expect(
+    missingRefusal(
+      div, line: line,
+      ending:
+        #"HxSelector.css("\#(keyword) tr") starts with htmx's keyword \#(keyword): use \#(fix)"#
+    ) == nil)
 }
 
 @Test func anInheritedTargetIsRefused() {
@@ -135,7 +148,12 @@ import TypedHTML
 @Test func thisInAListOfDisabledElementsIsRefused() {
   let line = #line + 1
   let div = Div(hx: Hx(disabledElt: [.this, .find("button")]), children: [])
-  #expect(missingRefusal(div, line: line, holding: "takes .this alone") == nil)
+  #expect(
+    missingRefusal(
+      div, line: line,
+      ending:
+        "Hx disabledElt: htmx takes .this alone, not in a list: give it alone or name the element"
+    ) == nil)
 }
 
 @Test func aCustomEventWithASpaceIsRefused() {
@@ -255,16 +273,27 @@ func aCustomEventsNameIsJudgedAsHtmxReadsIt(name: String) {
     ).render().html == #"<div hx-trigger="click from:closest (th,td) target:(a,b)"></div>"#)
 }
 
+private let cutShort =
+  "htmx reads a selector in parentheses, which one with a space or a comma needs, to its first \")\" or \"}\": give each selector an HxTrigger of its own, or name the elements by a class"
+
 /// htmx would listen to "tr:not(.a" and to an event named "td)".
 @Test func aTriggerSelectorThatParenthesesCutShortIsRefusedAndLeftOut() {
   let line = #line + 1
   let from = Div(hx: Hx(trigger: [HxTrigger(.click, from: .element(.css("tr:not(.a),td")))]))
-  #expect(missingRefusal(from, line: line, holding: "to its first \")\"") == nil)
+  #expect(
+    missingRefusal(
+      from, line: line, ending: #"HxTrigger selector "tr:not(.a),td": "# + cutShort) == nil)
   #expect(from.render().html == "<div></div>")
+  let targetLine = #line + 1
   let target = Div(hx: Hx(trigger: [HxTrigger(.click, target: "tr:not(.a) td")]))
-  #expect(missingRefusal(target, line: line + 3, holding: "to its first \")\"") == nil)
+  #expect(
+    missingRefusal(
+      target, line: targetLine, ending: #"HxTrigger selector "tr:not(.a) td": "# + cutShort) == nil)
+  let braceLine = #line + 1
   let brace = Div(hx: Hx(trigger: [HxTrigger(.click, target: #"[data-x="}"] td"#)]))
-  #expect(missingRefusal(brace, line: line + 5, holding: "to its first \")\" or \"}\"") == nil)
+  #expect(
+    missingRefusal(
+      brace, line: braceLine, ending: #"HxTrigger selector "[data-x="}"] td": "# + cutShort) == nil)
   #expect(brace.render().html == "<div></div>")
   let alone = Div(hx: Hx(trigger: [HxTrigger(.click, from: .element(.closest("tr:not(.a)")))]))
   #expect(alone.render().html == #"<div hx-trigger="click from:closest tr:not(.a)"></div>"#)
@@ -286,7 +315,7 @@ func aTriggerSelectorIsJudgedAsHtmxReadsIt(selector: String) {
   ]
   for (offset, trigger) in triggers.enumerated() {
     let div = Div(hx: Hx(trigger: [trigger]), children: [])
-    #expect(missingRefusal(div, line: line + offset, holding: "to its first \")\" or \"}\"") == nil)
+    #expect(missingRefusal(div, line: line + offset, ending: "\": " + cutShort) == nil)
     #expect(div.render().html == "<div></div>")
   }
 }
@@ -348,12 +377,17 @@ func aTriggerSelectorThatStartsAStringItDoesNotEndIsRefused(selector: String) {
   #expect(div.check() == [])
 }
 
+private let splitAtASpace =
+  ": htmx splits hx-swap at each space: give a selector holding none, such as the element's id (\"#results\"), a class or \"main>form\""
+
 /// htmx splits hx-swap by JavaScript's `\s`, and what follows a space is a modifier of its own.
 @Test func aScrollSelectorsHiddenSpaceIsRefusedAndLeftOut() {
   for selector in ["a\u{600} show:none", "a\u{FEFF}show:none"] {
     let line = #line + 1
     let div = Div(hx: Hx(swap: HxSwap(.innerHTML, scroll: .topOf("\(selector)"))), children: [])
-    #expect(missingRefusal(div, line: line, holding: "htmx splits hx-swap at each space") == nil)
+    #expect(
+      missingRefusal(
+        div, line: line, ending: "HxSwap scroll: selector \"\(selector)\"" + splitAtASpace) == nil)
     #expect(div.render().html == #"<div hx-swap="innerHTML"></div>"#)
   }
 }
@@ -406,16 +440,21 @@ func aTriggerFromASiblingKeepsWhatFollowsIt(sibling: HxSelector, written: String
   let scroll = Div(hx: Hx(swap: HxSwap(.innerHTML, scroll: .bottomOf("main form"))))
   #expect(
     missingRefusal(
-      scroll, line: line, holding: "HxSwap scroll: selector \"main form\": htmx splits hx-swap")
-      == nil
-  )
+      scroll, line: line, ending: "HxSwap scroll: selector \"main form\"" + splitAtASpace) == nil)
   #expect(scroll.render().html == #"<div hx-swap="innerHTML"></div>"#)
+  let showLine = #line + 1
   let show = Div(hx: Hx(swap: HxSwap(.innerHTML, show: .topOf("main\tform"), focusScroll: true)))
-  #expect(missingRefusal(show, line: line + 7, holding: "HxSwap show: selector") == nil)
+  #expect(
+    missingRefusal(
+      show, line: showLine, ending: "HxSwap show: selector \"main\tform\"" + splitAtASpace) == nil)
   #expect(show.render().html == #"<div hx-swap="innerHTML focus-scroll:true"></div>"#)
   for blank in ["", "#"] {
+    let blankLine = #line + 1
     let left = Div(hx: Hx(swap: HxSwap(.innerHTML, show: .topOf("\(blank)"))))
-    #expect(left.check().count == 1)
+    #expect(
+      left.check().map(\.withValue) == [
+        #"AcceptanceTests/HxTests.swift:\#(blankLine): div: CSSSelector "\#(blank)": give the selector, as in "tr""#
+      ])
     #expect(left.render().html == #"<div hx-swap="innerHTML"></div>"#)
   }
   let child = Div(hx: Hx(swap: HxSwap(.innerHTML, show: .topOf("main>form"))))
@@ -890,8 +929,11 @@ private func rows(_ hx: Hx) -> Tbody {
   let line = #line + 1
   let div = Div(hx: Hx(trigger: [HxTrigger(.click, filter: " ")]), children: [])
   #expect(
-    missingRefusal(div, line: line, holding: "it is empty or whitespace: write the condition")
-      == nil)
+    missingRefusal(
+      div, line: line,
+      ending:
+        #"HxTrigger filter " ": it is empty or whitespace: write the condition, such as "this.value!==''", or leave filter: out"#
+    ) == nil)
   #expect(div.render().html == "<div></div>")
 }
 
@@ -919,27 +961,39 @@ private func rows(_ hx: Hx) -> Tbody {
 
 /// Each would take the trigger after it, or part of it, for its own.
 @Test func aRawTriggerThatHtmxReadsPastIsRefusedAndLeftOut() {
-  let selector = "or name a selector's elements by a class, or by"
-  let filter = "htmx reads a filter to the \"]\" that closes its \"[\", and none does"
-  let event = "htmx reads an event's name first in each trigger"
+  let modifiers =
+    "once, changed, consume, delay:, throttle:, from:, target:, queue:, root: or threshold:, or a comma before another trigger"
+  let selector =
+    "close it, or name a selector's elements by a class, or by an attribute selector with its value in quotes, such as [id=\"a/b\"]"
+  let filter = "htmx reads a filter to the \"]\" that closes its \"[\", and none does: close it"
+  let event =
+    "htmx reads an event's name first in each trigger: write one before a \"[\", and a comma only between two triggers"
   let next = "write one after it, or the sibling as from:nextElementSibling"
   let previous = "write one after it, or the sibling as from:previousElementSibling"
   let cut =
     "htmx reads a selector in parentheses, which one with a space or a comma needs, to its first \")\" or \"}\": give each selector an HxTrigger of its own, or name the elements by a class"
-  let name = "an event name holds no whitespace, comma, \"[\", \"/\" or quote"
+  let name =
+    "an event name holds no whitespace, comma, \"[\", \"/\" or quote, which htmx reads as the name's end or a string's start: dispatch the event under a name without them, such as \"cart:updated\"; give a filter as HxTrigger(_:filter:)"
   let brackets =
     "a \"/\" inside a regular expression's brackets as \\/ (/[\\/]/), which a Swift literal writes \"\\\\/\" or #\"\\/\"#"
+  let openString =
+    "close it, write a division as a multiplication (event.clientX*0.5>1) and \(brackets), or test the condition in a Script file"
+  let filterEnd = " after it: write \(brackets), or after the filter " + modifiers
   let interval =
     "htmx reads an interval after every, a number above zero and ms, s or m, and none stands there: write one, such as every 2s"
-  let unit = "write the unit right after the number, such as every 2s"
+  let unit =
+    "write the unit right after the number, such as every 2s, and leave out what else follows"
   let everys =
     " as the interval of every, which takes a number above zero and ms, s or m: write one there, such as every 2s"
-  let whole = "write the whole selector in parentheses, such as from:(form .row)"
+  let whole =
+    "write the whole selector in parentheses, such as from:(form .row) or from:closest (form .row)"
+  let afterSelector = ", or after the selector " + modifiers
+  let dropped = ", and drops what follows it: write " + modifiers
   let texts: [(StaticString, String)] = [
-    ("click[event.clientX/2>1]", "write a division as a multiplication"),
+    ("click[event.clientX/2>1]", openString),
     ("click from:a/b", selector), ("click target:'a", selector), ("click[a", filter),
-    ("click]b [", "htmx has no modifier ["),
-    ("click from:(form main", "to the next \")\" or \"}\", and none follows"),
+    ("click]b [", "htmx has no modifier [" + dropped),
+    ("click from:(form main", "to the next \")\" or \"}\", and none follows: close it"),
     ("click from:next", next), ("click from:previous", previous), ("click,", event),
     (
       "click from:next once",
@@ -951,39 +1005,61 @@ private func rows(_ hx: Hx) -> Tbody {
     ),
     ("click from:next target:(a, b)", next), ("click from:closest", "such as from:closest form"),
     ("click from:find consume", "and no modifier: write one after it, such as from:find form"),
-    ("click from:closest  once", "from:closest has no selector: write one after it"),
+    (
+      "click from:closest  once",
+      "from:closest has no selector: write one after it, such as from:closest form"
+    ),
     ("click from:(tr:not(.a))", cut), ("click target:(tr:not(.a), b)", cut),
     ("click from:next (a:not(.b) c)", cut), ("cart/updated", name), ("cart/a b/c", name),
     ("'cart", name),
     ("click from:(tr:not(.a)", cut), ("click from:tr:not(.a, .b)", cut),
     ("click from:next tr:not(.a, .b)", cut), ("click target:tr:not(.a .b)", cut),
     ("click from:tr:not([id=a/b])", selector), ("click from:(a/b)", selector),
-    ("click from:find (  )", "from:find has no selector: write one after it"),
-    ("click[/[/]/.test(x/2)]", brackets), ("click[/[/]/.test(x)]", brackets),
-    ("click[/[^/]+/.test(x)]", "and has no modifier + after it: write " + brackets),
-    ("click[/^[^/]+$/.test(x)] once", brackets), ("every 2s [/[^/]*$/.test(x)]", brackets),
+    (
+      "click from:find (  )",
+      "from:find has no selector: write one after it, such as from:find form"
+    ),
+    ("click[/[/]/.test(x/2)]", "and has no modifier /.test(x/" + filterEnd),
+    ("click[/[/]/.test(x)]", openString),
+    ("click[/[^/]+/.test(x)]", "and has no modifier +" + filterEnd),
+    ("click[/^[^/]+$/.test(x)] once", "and has no modifier +" + filterEnd),
+    ("every 2s [/[^/]*$/.test(x)]", brackets),
     (
       "click[a]'b'",
-      "htmx ends a filter at the \"]\" that closes its \"[\", and has no modifier 'b'"
+      "htmx ends a filter at the \"]\" that closes its \"[\", and has no modifier 'b'" + filterEnd
     ),
-    ("click[a] from:a/b", selector), ("click foo, input[a/2>1]", "htmx has no modifier foo"),
-    (",click", event), ("[a]", event), ("click foo", "htmx has no modifier foo"),
+    ("click[a] from:a/b", selector),
+    ("click foo, input[a/2>1]", "htmx has no modifier foo" + dropped),
+    (",click", event), ("[a]", event), ("click foo", "htmx has no modifier foo" + dropped),
     ("click delay", "write it as delay:…"),
     (#"click from:(.a\)b)"#, cut), (#"click from:(tr:not(.a\()"#, cut),
-    ("click from:closest  form", "of from:closest after one space, and more than one stands there"),
-    ("click from:next  .row", "of from:next after one space, and more than one stands there"),
+    (
+      "click from:closest  form",
+      "of from:closest after one space, and more than one stands there: write one space, as in from:closest form"
+    ),
+    (
+      "click from:next  .row",
+      "of from:next after one space, and more than one stands there: write one space, as in from:next form"
+    ),
     ("click from:find  (tr a)", "write one space, as in from:find form"),
-    ("click from:[title='a b']", "and has no modifier 'a b' after it: " + whole),
-    ("click from:closest form .x", "and has no modifier . after it: " + whole),
-    ("click target:form main", "in parentheses, such as target:(form .row), or after"),
-    ("intersect root:closest .list", "in parentheses, such as root:(form .row), or after"),
-    ("click from:form once main", "htmx has no modifier main, and drops"),
+    ("click from:[title='a b']", "and has no modifier 'a b' after it: " + whole + afterSelector),
+    ("click from:closest form .x", "and has no modifier . after it: " + whole + afterSelector),
+    ("click target:form main", "in parentheses, such as target:(form .row)" + afterSelector),
+    ("intersect root:closest .list", "in parentheses, such as root:(form .row)" + afterSelector),
+    ("click from:form once main", "htmx has no modifier main" + dropped),
     ("every", interval), ("every, click", interval), ("every [a]", interval),
     ("every once", "htmx reads once" + everys), ("every 1h", "htmx reads 1h" + everys),
     ("every 0s", "htmx reads 0s" + everys), ("every -1s", "htmx reads -1s" + everys),
     ("every 2 s", unit), ("every 5 minutes, click", unit), ("every 500 once", unit),
-    ("click delay:2 s", "write the unit right after the number, such as delay:500ms"),
-    ("click throttle:2 s", "write the unit right after the number, such as throttle:500ms"),
+    (
+      "click delay:2 s",
+      "write the unit right after the number, such as delay:500ms, or after the time " + modifiers
+    ),
+    (
+      "click throttle:2 s",
+      "write the unit right after the number, such as throttle:500ms, or after the time "
+        + modifiers
+    ),
     (#"click from:.a\,b"#, "an escaped one too: " + whole),
     (#"click from:closest .a\,b once"#, "an escaped one too: " + whole),
     (
@@ -992,22 +1068,40 @@ private func rows(_ hx: Hx) -> Tbody {
     ),
     (
       "click delay:once",
-      "htmx reads once as the value of delay:, which takes a number, zero or more,"
+      "htmx reads once as the value of delay:, which takes a number, zero or more, and ms, s or m: write one there, such as delay:500ms"
     ),
-    ("click throttle:2S", "htmx reads 2S as the value of throttle:, which takes a number"),
-    ("click delay: 500ms", "htmx reads a value right after delay:, and none stands there"),
+    (
+      "click throttle:2S",
+      "htmx reads 2S as the value of throttle:, which takes a number, zero or more, and ms, s or m: write one there, such as throttle:500ms"
+    ),
+    (
+      "click delay: 500ms",
+      "htmx reads a value right after delay:, and none stands there: write one there, such as delay:500ms"
+    ),
     ("click delay:-1s", "write one there, such as delay:500ms"),
-    ("click queue:once", "htmx reads once as the value of queue:, and no modifier"),
+    (
+      "click queue:once",
+      "htmx reads once as the value of queue:, and no modifier: write one there, such as queue:last"
+    ),
     ("intersect threshold:once", "write one there, such as threshold:0.5"),
-    ("click from:once", "htmx reads once as the value of from:, and no modifier"),
-    ("click target: once", "htmx reads a value right after target:, and none stands there"),
+    (
+      "click from:once",
+      "htmx reads once as the value of from:, and no modifier: write one there, such as from:body"
+    ),
+    (
+      "click target: once",
+      "htmx reads a value right after target:, and none stands there: write one there, such as target:.row"
+    ),
     ("intersect root:()", "write one there, such as root:.list"),
-    ("every 1s once", "htmx reads every, its interval and a filter, and no modifier after them"),
+    (
+      "every 1s once",
+      "htmx reads every, its interval and a filter, and no modifier after them: leave out what follows"
+    ),
   ]
   for (text, rule) in texts {
     let line = #line + 1
     let div = Div(hx: Hx(trigger: [.raw(text), HxTrigger(.keyup)]), children: [])
-    #expect(missingRefusal(div, line: line, holding: rule) == nil)
+    #expect(missingRefusal(div, line: line, ending: rule) == nil)
     #expect(div.render().html == #"<div hx-trigger="keyup"></div>"#)
   }
 }
