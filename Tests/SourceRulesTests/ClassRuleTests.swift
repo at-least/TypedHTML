@@ -100,6 +100,13 @@ private let mark =
   ),
   (
     [
+      LintTarget.Kit(
+        package: "cider-ui", folder: relativePath(of: "/work/site", from: "/work/site"))
+    ],
+    "for cider-ui, --stylesheet Site: ./<path in the kit>"
+  ),
+  (
+    [
       LintTarget.Kit(package: "cider-ui", folder: ".build/checkouts/cider-ui"),
       LintTarget.Kit(package: "charts", folder: "../Charts"),
     ],
@@ -120,6 +127,7 @@ func aTargetThatWritesClassesNamesWhatDefinesThem(kits: [LintTarget.Kit], lines:
   ("/work/site/.build/checkouts/cider-ui", ".build/checkouts/cider-ui"),
   ("/work/cider-ui", "../cider-ui"),
   ("/work/site-kit", "../site-kit"),
+  ("/work/site", "."),
   ("/work/tools/../cider-ui/", "../cider-ui"),
   ("/cache/checkouts/cider-ui", "../../cache/checkouts/cider-ui"),
 ])
