@@ -264,6 +264,42 @@ private func brs(_ count: Int) -> String {
   #expect(readme.contains("```\n" + lines.joined(separator: "\n") + "\n```"))
 }
 
+/// README.md and decision 40 write the limits as a reader takes them in, the small ones as words.
+@Test(arguments: [
+  (
+    document: "README.md",
+    wants: [
+      "a body that builds more than \(bodyElementLimit) elements",
+      "\(inWords(repeatedShapeMinimum.siblings)) or more siblings of one shape too, each of \(inWords(repeatedShapeMinimum.elements)) or more elements",
+    ]
+  ),
+  (
+    document: "DESIGN.md",
+    wants: [
+      "**One body builds at most \(bodyElementLimit) elements**",
+      "\(inWords(repeatedShapeMinimum.siblings)) or more calls side by side in one list whose trees of element names match, each of \(inWords(repeatedShapeMinimum.elements)) elements or more",
+    ]
+  ),
+])
+func theLimitsADocumentGivesAreThoseABodyIsRefusedAt(document: String, wants: [String]) throws {
+  let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    .deletingLastPathComponent().path
+  // Joined by one space, as a document's sentence breaks wherever its line is full.
+  let text = try String(contentsOfFile: root + "/" + document, encoding: .utf8)
+    .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+  for want in wants {
+    #expect(
+      text.contains(want),
+      "\(document) has no \"\(want)\": write there what bodyElementLimit and repeatedShapeMinimum are in Sources/SourceRules/BodySize.swift, or this test as the sentence is now"
+    )
+  }
+}
+
+private func inWords(_ number: Int) -> String {
+  let words = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
+  return words.indices.contains(number) ? words[number] : "\(number)"
+}
+
 @Test func theCutIsTheSubtreeNearestTheTopThatBringsTheBodyWithinTheLimit() {
   let source = """
     func page() -> Main {

@@ -1,5 +1,5 @@
 /// Measured in decision 40.
-let bodyElementLimit = 100
+package let bodyElementLimit = 100
 
 struct BodySize {
   let name: String
@@ -84,7 +84,7 @@ func bodyRuleFindings(_ tokens: [Token], builders: Set<String>, example: String?
 
 /// Two elements at least: a list of single elements (cells, items of text) differs in its text alone, and a part for
 /// one element adds a name and no structure.
-let repeatedShapeMinimum = (siblings: 3, elements: 2)
+package let repeatedShapeMinimum = (siblings: 3, elements: 2)
 
 private func see(_ example: String?) -> String {
   example.map { " (see \($0))" } ?? ""

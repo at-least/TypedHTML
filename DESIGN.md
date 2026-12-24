@@ -345,7 +345,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     own. `Noscript` is flow content: in `head`, where it holds metadata, it is not built (a page's styles do not depend
     on scripting being off).
 30. **SVG is a subset chosen by hand**, as no pinned index lists SVG's elements: what sites draw and icon sets use.
-    `Sources/generate/SVGTable.swift` lists its 12 elements, each with its own parameters (a label that is the SVG
+    `Sources/generate/SVGTable.swift` lists its elements, each with its own parameters (a label that is the SVG
     attribute it writes, so decision 28's capital rule reads it, and an `SVGValue` type), the order it writes them where
     that is not label order (`SVG`'s `width`, `height`, `viewBox`, `preserveAspectRatio`), which shared parameters it
     takes, each shared attribute it leaves out with its fix, and the elements that hold it. The generator emits them
@@ -694,7 +694,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     -warn-long-expression-type-checking=500`, an error as every warning is. A time depends on the machine's load
     (`LargePageTests`' interactive page took 421 to 441 ms alone and 628 to 640 ms in the gate's parallel build), so it
     is no rule, only a catch for an expression some ten times over the limit's that the count misses (closures, or no
-    elements at all): the limit's 100 elements cost at most about 45 ms, and the slowest expression of the gated targets
+    elements at all): a body at the limit costs at most about 45 ms, and the slowest expression of the gated targets
     takes 31 ms (`-debug-time-expression-type-checking`), their slowest part 21. A consumer adds it the same way to its
     own targets no product holds, as a package used by URL refuses unsafe flags in what it builds.
 
@@ -814,8 +814,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     for the gates that run it on paths (this package's own, as its library target holds no plugin: a consumer building
     TypedHTML would run it on TypedHTML) and for `--counts`.
 
-    The limit stays 100, where the type check's measured cost is: the largest body in the paths TypedHTML's gate scans
-    is 31 elements and ciderui's Swift kit's at af7c919 20, and a lower limit has no measured harm behind it.
+    The limit stays where the type check's measured cost is: the largest body in the paths TypedHTML's gate scans, which
+    the summary of that run names, is far below it, as ciderui's Swift kit's is (20 elements at af7c919), and a lower
+    limit has no measured harm behind it.
 
 41. **A `String` is text.** `String` conforms to `Phrasing`, writing itself escaped, so a child that is text is the
     string: `P(children: ["Read ", A(href: "/x", children: ["the note"]), "."])`, and an optional `String` writes
@@ -954,7 +955,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     which have a fixture each, and which one fixture stands for, and holds it, as an overload added elsewhere may make the
     compiler give another error first. Before the rule 27 of 137 first errors named the fix, and with it
     130. A misspelled type or label has no fixture, as it tests Swift: the compiler names no candidate, and no
-    declaration can stand for every misspelling. Each fix is an unavailable declaration (decision 50's seven are
+    declaration can stand for every misspelling. Each fix is an unavailable declaration (decision 50's are
     deprecated, for its reason), so none is a second way to write anything:
     - Beside each element's init, generated (`Sources/generate/Refusals.swift`): an init with one parameter typed as
       the mistake, required, so it matches only a call that makes it. A `String` for an `ID`, `[ID]`, `[Class]`,
@@ -982,7 +983,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
       `Double` and `Substring` have an unavailable `Phrasing` conformance.
 
     Unavailable, not deprecated: an error in every build, where a deprecation is one only under warnings as errors
-    (decision 42's one and decision 50's seven, which overload resolution would pass over as unavailable, and 46). The
+    (decision 42's and decision 50's, which overload resolution would pass over as unavailable, and 46). The
     compiler ranks an unavailable overload below an available one, so a valid call is unchanged: every test and page
     compiles as before, and a misspelled label still gets "incorrect argument label … expected 'class:children:'". A
     call making two of these mistakes matches no refused init and gets the compiler's own error. Not taken: an overload
@@ -1316,7 +1317,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `StaticString`'s bytes (marked, its buffer the binary's), the lint's `fileExists(atPath:isDirectory:)`, whose
     pointer argument is gone for `attributesOfItem`, and the generator's and two tests' Foundation calls without the
     import. swift-format runs every rule but two, by OneGate's configuration (65):
-    `AllPublicDeclarationsHaveDocumentation` (159 public declarations, most an init whose parameters say what it takes)
+    `AllPublicDeclarationsHaveDocumentation` (most public declarations are an init whose parameters say what it takes)
     and `BeginDocumentationCommentWithOneLineSummary` (a comment here says why in prose, citing its decision, not a
     summary line). No compiler setting refuses a force unwrap, `as!` or `try!`: `sourceFindings` and `typedhtml-lint` do
     (53). A site's target is required to build with warnings as errors alone (46); these settings are its own to take.

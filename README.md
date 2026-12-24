@@ -195,7 +195,8 @@ into a part:
 /work/site/Sources/Site/Jobs.swift:12: error: jobsPage builds 141 elements in one body (limit 100): move the Section at line 15 (88 elements, class "job-list") into a part, e.g. JobList
 ```
 
-It refuses three or more siblings of one shape too, which one part mapped over an array writes once; both refusals end
+It refuses three or more siblings of one shape too, each of two or more elements, which one part mapped over an array
+writes once; both refusals end
 with the first part it finds in the target or the modules it depends on, `(see <file>:<line>)`. It refuses a type or
 protocol of the site's own declared `Flow`, `Phrasing`, `TableCell` or another of TypedHTML's node protocols directly,
 whose content the page check cannot see (a `FlowPart`, `PhrasingPart` or a function returning the elements gives it),
