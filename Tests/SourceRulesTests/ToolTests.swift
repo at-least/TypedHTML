@@ -99,6 +99,21 @@ func aFileThatIsNotUTF8IsRefusedWithItsPath(path: String) throws {
   #expect(run.said == "typedhtml-lint: \(path): is not UTF-8 text: save it as UTF-8\n")
 }
 
+/// The plugin writes each path and then "\n": a mark that ends a line elsewhere may stand in the name of a file.
+@Test(arguments: ["\u{2028}", "\u{85}", "\u{C}", "\r"])
+func aListOfFilesIsSplitAtTheLineEndThatThePluginWrites(mark: String) throws {
+  let folder = try Folder()
+  let paths = ["Module/A\(mark)B.swift", "Module/C.swift"]
+  try folder.write("Page.swift", "let a = Div(id: \"a b\")\nlet b = Br(id: \"a b\")\n".utf8)
+  try folder.write("Package.swift", manifest.utf8)
+  try folder.write(paths[0], "struct Div {}\n".utf8)
+  try folder.write(paths[1], "struct Br {}\n".utf8)
+  try folder.write("module.txt", paths.map { $0 + "\n" }.joined().utf8)
+  let run = try folder.lint(ofTarget + ["--parts-from-list", "module.txt"])
+  #expect(run.code == 0)
+  #expect(run.said == "")
+}
+
 /// Root reads every file, whatever its permissions.
 private let isRoot = getuid() == 0
 

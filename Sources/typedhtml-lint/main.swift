@@ -147,8 +147,9 @@ let stylesheetLimit = 16 << 20
 func run(_ arguments: [String]) throws -> Int32 {
   let arguments = try LintArguments(arguments)
   let files = try arguments.paths.flatMap(sources)
+  // At "\n" alone, which the plugin writes after each path: whatever else ends a line somewhere may stand in one.
   let listed = try arguments.partsFromLists.flatMap {
-    try read($0).text.split(whereSeparator: \.isNewline).map(String.init)
+    try read($0).text.utf8.split(separator: UInt8(ascii: "\n")).map { String(Substring($0)) }
   }
   let partSources = try (arguments.partsFrom + listed).flatMap(sources)
   let target = try arguments.target.map { target in
