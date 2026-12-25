@@ -32,7 +32,8 @@ public struct ID: Hashable, Sendable, ExpressibleByStringInterpolation {
   /// Decision 50.
   @available(
     *, unavailable,
-    message: "an ID is a literal: write \"\\(text)\" for a String known to be one token"
+    message:
+      "an ID is a literal: write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)"
   )
   public init(_ text: String) {
     self.init(text: text)
@@ -41,7 +42,8 @@ public struct ID: Hashable, Sendable, ExpressibleByStringInterpolation {
   /// Decision 50.
   @available(
     *, deprecated,
-    message: "an ID is a literal: write \"\\(text)\" for a String known to be one token"
+    message:
+      "an ID is a literal: write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)"
   )
   public init(stringLiteral text: some StringProtocol) {
     self.init(text: String(text))

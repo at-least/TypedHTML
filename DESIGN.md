@@ -678,7 +678,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
       refused when it is no token, and `byKey:` a `String`, which is data. No getter comes with it: a server tells the
       row of a request by the header HX-Target as `("\(header)" as ID) == base.extended(byKey: key)`, and the id is
       ASCII wherever its base is, so the header holds it as it stands. The refusals of an id that is not one token and
-      of one that is no name in CSS name it, the lint's of a literal too. `KeyedIDTests` holds it.
+      of one that is no name in CSS name it, the lint's of a literal too, and so do the messages of `ID(text)` of a
+      `String` (50). `KeyedIDTests` holds it.
     - `Words.isBlank` is public, for a part whose fix of a blank text is another spelling of its own (48). The text stays
       unreadable (42).
     - `DataAttribute` stays unreadable. A part that writes `data-*` takes no `dataset:`; page data a kit needs is a type
@@ -1258,6 +1259,11 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `URLValue` needs no such conformance: its text is judged whichever init it comes by, and one put together is
     `URLValue(text)`. Nor does a type whose conformance to a literal protocol is unavailable (45), as the compiler
     refuses a site's extension that rests on it, naming the fix.
+
+    `ID`'s two messages name `extended(byKey:)` (39) beside `"\(text)"`, which is right for a `String` known to be one
+    token alone: a row's key is data, and an id of the key as it stands would be refused only once a page holds a key
+    that is no token. Those of `HxSelector.id(_: String)` and `Paint.url(_: String)` (45) do not name it: the id that
+    they take was made for the element it points at, a row's too, and they say to pass that along.
 51. **A kit's part adds a question or an out-of-band swap to the page's `Hx`.** `hx.confirming(_: Words)` is the `Hx`
     with `hx-confirm` set and every other attribute kept, refused at the line the part passes on (32, 53) on words that
     are empty or whitespace and on an `Hx` that already asks, whose question the new one replaces. Its need: ciderui's
