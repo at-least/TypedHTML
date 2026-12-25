@@ -67,6 +67,20 @@ public struct ID: Hashable, Sendable, ExpressibleByStringInterpolation {
         refused: refused + ofSuffix.list, fault: fault?.carried(by: site)))
   }
 
+  /// Decision 39: this id followed by a row's key, any text of a page's data. What follows is the key with each byte of its
+  /// UTF-8 but ASCII's letters and digits written as "_" and two lowercase hexadecimal digits, or "_" alone for an empty
+  /// key: `("card-" as ID).extended(byKey: "Side B")` is `card-Side_20B`. So two keys never give one id, whatever they
+  /// hold, and the id is a name in CSS where this one is, as `Hx(preserve: true)` needs it (69). Nothing of the key is
+  /// refused, and this id as by `extended(by:)`, which takes a kit's own suffix.
+  ///
+  /// An id's text is not read. Which row a request is of, by its HX-Target header, is
+  /// `("\(header)" as ID) == base.extended(byKey: key)`.
+  public func extended(
+    byKey key: String, fileID: StaticString = #fileID, line: UInt = #line
+  ) -> ID {
+    extended(by: ID(value: idText(ofKey: key), origin: nil), fileID: fileID, line: line)
+  }
+
   /// Whether the suffix, which is the kit's, is at fault where the whole is no name in CSS (69): the page's name does not
   /// stand for it.
   private func isMadeNoCSSIdentifier(by suffix: ID) -> Bool {
@@ -95,6 +109,25 @@ public struct ID: Hashable, Sendable, ExpressibleByStringInterpolation {
   public init(stringInterpolation: DefaultStringInterpolation) {
     self.init(text: String(stringInterpolation: stringInterpolation))
   }
+}
+
+/// A "-" is written so too: a kit adds "-error" or "-0" to an id, and the row `a`'s `card-a-error` is then never the id of
+/// the row whose key is `a-error`, `card-a_2derror`.
+private func idText(ofKey key: String) -> String {
+  guard !key.isEmpty else { return "_" }
+  let digits = Array("0123456789abcdef".utf8)
+  var bytes: [UInt8] = []
+  bytes.reserveCapacity(key.utf8.count)
+  for byte in key.utf8 {
+    if isASCIIAlphanumeric(byte) {
+      bytes.append(byte)
+    } else {
+      bytes.append(UInt8(ascii: "_"))
+      bytes.append(digits[Int(byte >> 4)])
+      bytes.append(digits[Int(byte & 0x0F)])
+    }
+  }
+  return String(decoding: bytes, as: UTF8.self)
 }
 
 /// `name` is public, unlike `ID`'s value, so a kit can refuse a page's class in its own namespace (decision 39).

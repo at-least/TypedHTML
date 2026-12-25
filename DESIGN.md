@@ -660,6 +660,20 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
       interpolation, `"\(id.value)-error"`, a second way to build one, with the suffix unchecked at the kit's line;
       nothing the kit does needs to read an id, only to derive one, and `ID` is `Equatable`. A control's name from the
       same `ID` is `FormName(id)` (43).
+    - `ID.extended(byKey:)` is the id followed by the key of a row, any text of a page's data. An id has to be one
+      token, and beside `Hx(preserve: true)` a name in CSS (69), and two rows may not share one; the library holds both
+      rules, so it holds the encoding: a site's own that wrote "-" for each other byte gave two rows one id. ASCII's
+      letters and digits stand as they are, every other byte of the key's UTF-8 is "_" and two lowercase hexadecimal
+      digits, and an empty key is "_" alone: `("card-" as ID).extended(byKey: "Side B")` is `card-Side_20B`. "_" is so
+      written too, as "_5f", so two keys that differ in a byte never give one id under one base; and what is written
+      holds nothing that CSS escapes, so the id is a name in CSS where its base is. "-" is written "_2d" for what a kit
+      adds to an id (`extended(by: "-error")`, "-0"): the row `a`'s `card-a-error` is then never the id of the row whose
+      key is `a-error`, which is `card-a_2derror`. Nothing of a key is refused; the base is, as by `extended(by:)`, with
+      its name and as one mistake (48, 53). The label says what is given: `by:` takes an `ID`, a part that the kit
+      spells and that is refused when it is no token, and `byKey:` a `String`, which is data. No getter comes with it: a
+      server tells the row of a request by the header HX-Target as `("\(header)" as ID) == base.extended(byKey: key)`,
+      and the id is ASCII wherever its base is, so the header holds it as it stands. The refusals of an id that is not
+      one token and of one that is no name in CSS name it, the lint's of a literal too. `KeyedIDTests` holds it.
     - `Words.isBlank` is public, for a part whose fix of a blank text is another spelling of its own (48). The text stays
       unreadable (42).
     - `DataAttribute` stays unreadable. A part that writes `data-*` takes no `dataset:`; page data a kit needs is a type
@@ -1846,6 +1860,11 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     swap hangs on the element's id, and the element refuses it whoever added it. `Hx(swapOOB:, preserve: true)`, which
     one writer gives together, stays the element's too, and is not refused by the `Hx`'s init: the element needs the
     rule for the selector all the same, the init would be a second place for it, and its fix is another than the call's.
+
+    An id made of a row's key is a name in CSS by `extended(byKey:)` (39), which the refusal of such an id names.
+    `HxSelector.id` takes an id that is none, `.id("2026")`, and rightly: where htmx reads a selector the library writes
+    it, and escapes the id as CSS does (27). For a kept element there is no selector to write: htmx makes "#" and the id
+    by itself, unescaped. So one id may be taken by `target:` and refused beside `preserve:`.
 
     A refused one is not written (53): the element is then the reply's, as in any swap. An id that stands twice is
     refused by `check()` whatever its elements do (33). Not judged, as it hangs on what one reply or one page does not

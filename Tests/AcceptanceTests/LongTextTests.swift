@@ -97,6 +97,9 @@ private let places: [Place] = [
   },
   Place("alt: and srcset:") { Img(alt: .text(Words($0) ?? "x"), srcset: $0) },
   Place("ID.extended(by:)") { Div(id: ("\($0)" as ID).extended(by: "\($0)"), children: []) },
+  Place("ID.extended(byKey:)") {
+    Div(id: ("a" as ID).extended(byKey: $0), hx: Hx(preserve: true), children: [])
+  },
   Place("a Path's d, a Paint's color and its ID") {
     SVG(children: [Path(d: $0, fill: .color($0), stroke: .url("\($0)"))])
   },

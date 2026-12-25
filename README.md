@@ -79,6 +79,33 @@ each field name of HTML's, with `address: .shipping`, `contact: .work`, `section
 where the form needs them, else `.on` or `.off`. A field that HTML does not have for that type of `Input` is refused
 with what to write in its place (for `.streetAddress` a `Textarea`). `Form(autocomplete:)` is a `Bool`.
 
+The id of an element made for a row of data takes the row's key by `extended(byKey:)`, whatever text the key is: two keys
+never give one id, and each id may stand in a selector and beside `Hx(preserve: true)`. An id's text is not read back; the
+row that a request is for is the one whose id equals the header's:
+
+```swift
+import TypedHTML
+
+struct Album: Sendable {
+  /// Any text: "Side B", "7/1", "曲".
+  let key: String
+  let title: String
+}
+
+func albumID(_ album: Album) -> ID {
+  ("album-" as ID).extended(byKey: album.key)
+}
+
+func albumRow(_ album: Album) -> Li {
+  Li(id: albumID(album), children: [album.title])
+}
+
+/// The album whose row a request is for: htmx sends the id of its target in the header HX-Target.
+func albumOfTarget(_ header: String, in albums: [Album]) -> Album? {
+  albums.first { ("\(header)" as ID) == albumID($0) }
+}
+```
+
 htmx's attributes are typed too (`hx: Hx(request: .post("/subscribe"), target: .id(email))`), as are ARIA's
 (`aria: ARIA(label: "Close")`, only where ARIA in HTML allows them) and the SVG icon sets draw.
 
@@ -93,7 +120,7 @@ data. A selector is given as CSS alone (`.closest("form,fieldset")`, the nearest
 splits it at no comma of its own. An element that is to outlive a swap around it, a message or a map that a script drew,
 is given in the page and in each reply under one id, in the reply with `hx: Hx(preserve: true)`, by which htmx keeps the
 page's own; it is refused with no id, and with an id that is no name in CSS (`2026`, `a.b`), by which htmx loses its
-place and fails at each later swap. What htmx would still take for other values than were given is refused with its fix:
+place and fails at each later swap; `extended(byKey:)` makes one that is. What htmx would still take for other values than were given is refused with its fix:
 a `:` in the selector of an `HxSync`, a comma in a name of `params:`. What TypedHTML does not type is written through
 `attributes:`, which refuses what it does type and a name whose value runs as script or is a document (`onclick`,
 `hx-on:click`, `hx-vars`, `srcdoc`), and a `javascript:` address under the name of a URL (`data`, `ping`, `xlink:href`),

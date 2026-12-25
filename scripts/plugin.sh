@@ -151,7 +151,7 @@ want=(
   "$fixture/Sources/Site/Badge.swift:9: error: Class \"badge wide\": a Class is one class name; write each as its own value, as in [\"card\", \"wide\"]"
   "$fixture/Sources/Site/Cut.swift:4: error: cut builds 101 elements in one body (limit 100): move the Ul at line 96 (11 elements, class \"job-list\") into a part, e.g. JobList (see $PWD/$fixture/Sources/Kit/Card.swift:3)"
   "$fixture/Sources/Site/Shapes.swift:6: error: 3 siblings at lines 6–8 have one shape (Li(A)): write one part and map an array of their values (see $PWD/$fixture/Sources/Kit/Card.swift:3)"
-  "$fixture/Sources/Site/Badge.swift:15: error: ID \"two words\": an id is one token, not empty and without whitespace; write it as one word such as \"email-field\""
+  "$fixture/Sources/Site/Badge.swift:15: error: ID \"two words\": an id is one token, not empty and without whitespace; write it as one word such as \"email-field\"; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)"
   "$fixture/Sources/Site/Badge.swift:16: error: DataAttribute name \"Wide\": give the part after data-, in lowercase ASCII letters, digits, \"-\", \"_\" or \".\""
   "$fixture/Sources/Site/Badge.swift:17: error: Div's attributes give title, which TypedHTML decides for Div: pass it as title:"
   "$fixture/Sources/Site/Badge.swift:24: error: a force unwrap (!): it ends the server's process on a value it did not expect, and every request with it: unwrap with if let or ?? (Words(text) ?? \"what shows when it is blank\"; where a blank is a fault of the data, guard let words = Words(text) else { throw … } before the page is made, with an error of your own that names the text), cast with as?, and catch a throw (TypedHTML's decision 53)"

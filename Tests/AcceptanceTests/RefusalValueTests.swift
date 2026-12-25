@@ -138,7 +138,7 @@ private func plantedLinks(_ secret: String) -> [(node: any Node, value: String)]
   let refused = Div(id: "two words", children: []).render().refusals
   let site = "AcceptanceTests/RefusalValueTests.swift:\(line): "
   let rule =
-    ": an id is one token, not empty and without whitespace; write it as one word such as \"email-field\""
+    ": an id is one token, not empty and without whitespace; write it as one word such as \"email-field\"; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)"
   #expect(refused.map(\.description) == [site + "ID" + rule])
   #expect(refused.map(\.value) == ["two words"])
   #expect(refused.map(\.withValue) == [site + "ID \"two words\"" + rule])

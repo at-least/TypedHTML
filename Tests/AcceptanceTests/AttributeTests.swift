@@ -424,7 +424,7 @@ func aDataAttributeThatDatasetRefusesIsToldWhatIsTaken(name: StaticString, fix: 
   let p = P(id: named.extended(by: "-help"), children: [], fileID: "Kit/Field.swift", line: 30)
   #expect(
     p.check().map(\.withValue) == [
-      #"Pages/Home.swift:12: p#a b-help: Field id: ID "a b": an id is one token, not empty and without whitespace; write it as one word such as "email-field""#
+      #"Pages/Home.swift:12: p#a b-help: Field id: ID "a b": an id is one token, not empty and without whitespace; write it as one word such as "email-field"; an id made of a row's key is ("row-" as ID).extended(byKey: key)"#
     ])
 }
 
@@ -435,7 +435,7 @@ func aDataAttributeThatDatasetRefusesIsToldWhatIsTaken(name: StaticString, fix: 
   let help = page.extended(by: "-help").named("Field help", fileID: "Pages/Home.swift", line: 12)
   #expect(
     P(id: help, children: []).check().map(\.withValue) == [
-      #"Pages/Home.swift:12: p#a b-help: Field help: ID "a b-help": an id is one token, not empty and without whitespace; write it as one word such as "email-field""#
+      #"Pages/Home.swift:12: p#a b-help: Field help: ID "a b-help": an id is one token, not empty and without whitespace; write it as one word such as "email-field"; an id made of a row's key is ("row-" as ID).extended(byKey: key)"#
     ])
 }
 

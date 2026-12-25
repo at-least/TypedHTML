@@ -1103,7 +1103,7 @@ func preserveBesideAnIDThatIsNoNameInCSSIsRefusedAndLeftOut(id: String) {
     missingRefusal(
       player, line: line,
       ending:
-        ##": Div's id "\##(id)" stands beside hx: Hx(preserve: true), and CSS takes it for no name: htmx looks by "#" and the id as it is for the place of the element it keeps, finds none or another, and leaves the kept one after the page's body, where each later swap fails too: give an id of letters, digits, "-" and "_" that begins with a letter, as "player-1", the same in the page and in the reply"##
+        ##": Div's id "\##(id)" stands beside hx: Hx(preserve: true), and CSS takes it for no name: htmx looks by "#" and the id as it is for the place of the element it keeps, finds none or another, and leaves the kept one after the page's body, where each later swap fails too: give an id of letters, digits, "-" and "_" that begins with a letter, as "player-1", the same in the page and in the reply; an id made of a row's key is ("player-" as ID).extended(byKey: key)"##
     ) == nil)
   #expect(player.check().count == 1)
   #expect(player.render().html == "<div id=\"\(id)\"></div>")
@@ -1113,7 +1113,7 @@ func preserveBesideAnIDThatIsNoNameInCSSIsRefusedAndLeftOut(id: String) {
 /// the page never wrote. One extended from the page's id has no line of its own but under a name given to the whole.
 @Test func preserveBesideANamedIDThatIsNoNameInCSSIsRefusedNamingTheKitsParameter() {
   let rule =
-    ##" stands beside hx: Hx(preserve: true), and CSS takes it for no name: htmx looks by "#" and the id as it is for the place of the element it keeps, finds none or another, and leaves the kept one after the page's body, where each later swap fails too: give an id of letters, digits, "-" and "_" that begins with a letter, as "player-1", the same in the page and in the reply"##
+    ##" stands beside hx: Hx(preserve: true), and CSS takes it for no name: htmx looks by "#" and the id as it is for the place of the element it keeps, finds none or another, and leaves the kept one after the page's body, where each later swap fails too: give an id of letters, digits, "-" and "_" that begins with a letter, as "player-1", the same in the page and in the reply; an id made of a row's key is ("player-" as ID).extended(byKey: key)"##
   let id: ID = "2026"
   let named = Div(
     id: id.named("Toast id", fileID: "Pages/Home.swift", line: 12), hx: Hx(preserve: true),

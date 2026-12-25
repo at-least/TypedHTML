@@ -505,7 +505,7 @@ func anIDHoldingWhitespaceIsRefused(space: String) {
   let id = "a\(space)b"
   #expect(
     idRefusal(id)?.withValue
-      == "ID \"\(id)\": an id is one token, not empty and without whitespace; write it as one word such as \"email-field\""
+      == "ID \"\(id)\": an id is one token, not empty and without whitespace; write it as one word such as \"email-field\"; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)"
   )
 }
 

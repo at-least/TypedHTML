@@ -35,6 +35,15 @@ import TypedHTML
       == #"<button type="button" aria-label="Copy link to Jobs">Copy link</button>"#)
 }
 
+@Test func readmesRowsAreReadmeRowsSwift() throws {
+  let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    .deletingLastPathComponent().path
+  let readme = try String(contentsOfFile: root + "/README.md", encoding: .utf8)
+  let rows = try String(
+    contentsOfFile: root + "/Tests/AcceptanceTests/ReadmeRows.swift", encoding: .utf8)
+  #expect(readme.contains("```swift\n\(rows)```\n"))
+}
+
 @Test func readmesExampleWritesThePageItShows() {
   #expect(
     html

@@ -235,7 +235,7 @@ func aWholeNumberUnderAThousandTrillionIsWrittenWithNoPoint(value: Double, writt
     attributes.check(), renderOrder.check(), tokens.check(), strokeWidth.check(),
   ].map { $0.map { $0.rule } }
   let id =
-    "an id is one token, not empty and without whitespace; write it as one word such as \"email-field\""
+    "an id is one token, not empty and without whitespace; write it as one word such as \"email-field\"; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)"
   #expect(
     found == [
       [

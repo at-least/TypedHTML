@@ -300,7 +300,7 @@ func aSourceIsJudgedAlikeWhateverEndsItsLines(end: String) {
   ].joined(separator: end)
   #expect(
     consumerLint(source) == [
-      #"Page.swift:4: error: ID "a b": an id is one token, not empty and without whitespace; write it as one word such as "email-field""#,
+      #"Page.swift:4: error: ID "a b": an id is one token, not empty and without whitespace; write it as one word such as "email-field"; an id made of a row's key is ("row-" as ID).extended(byKey: key)"#,
       #"Page.swift:5: error: Class: a literal in """ may carry a name over the end of a line, so its name is not read: write it on one line, as "card""#,
       "Page.swift:8: error: "
         + #"Class "gone": no selector of site.css names it: it is misspelt (none there is near it), or new, its rule to be written there (never in a stylesheet a kit ships: write it in a stylesheet of your own package, with a line of its own, --stylesheet Site: <path>), or a mark no rule reads: delete it, or write what a script or a test finds the element by as an id: or a dataset: attribute; a class a script styles has its rule in a stylesheet typedhtml-lint.txt names"#,
@@ -440,7 +440,7 @@ func aPartOrAConstraintIsNoNodeOfTheSitesOwn(source: String) throws {
     (
       "extension Div {}\nlet d = Div(id: \"a b\")", nil,
       [
-        #"Page.swift:2: error: ID "a b": an id is one token, not empty and without whitespace; write it as one word such as "email-field""#
+        #"Page.swift:2: error: ID "a b": an id is one token, not empty and without whitespace; write it as one word such as "email-field"; an id made of a row's key is ("row-" as ID).extended(byKey: key)"#
       ]
     ),
     (
@@ -476,15 +476,15 @@ private func literalRefusals(_ expression: String) -> [String] {
 @Test(arguments: [
   (
     "Div(id: \"\", children: [])",
-    #"ID "": an id is one token, not empty and without whitespace; write it as one word such as "email-field""#
+    #"ID "": an id is one token, not empty and without whitespace; write it as one word such as "email-field"; an id made of a row's key is ("row-" as ID).extended(byKey: key)"#
   ),
   (
     "Div(id: \"main nav\")",
-    #"ID "main nav": an id is one token, not empty and without whitespace; write it as one word such as "email-field""#
+    #"ID "main nav": an id is one token, not empty and without whitespace; write it as one word such as "email-field"; an id made of a row's key is ("row-" as ID).extended(byKey: key)"#
   ),
   (
     "Div(children: [label()], id: \"\")",
-    #"ID "": an id is one token, not empty and without whitespace; write it as one word such as "email-field""#
+    #"ID "": an id is one token, not empty and without whitespace; write it as one word such as "email-field"; an id made of a row's key is ("row-" as ID).extended(byKey: key)"#
   ),
   (
     "Div(class: [\"card\", \"wide card\"])",

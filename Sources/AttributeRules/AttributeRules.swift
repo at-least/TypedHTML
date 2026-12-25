@@ -36,7 +36,7 @@ package func idRefusal(_ value: String) -> RefusalText? {
     ? nil
     : RefusalText(
       "ID", .quoted(value),
-      ": an id is one token, not empty and without whitespace; write it as one word such as \"email-field\""
+      ": an id is one token, not empty and without whitespace; write it as one word such as \"email-field\"; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)"
     )
 }
 
