@@ -46,6 +46,30 @@ func twoKeysThatACarelessEncodingJoinsGiveTwoIDs(key: String, other: String) {
   #expect(Set(keys.map { written(card.extended(byKey: $0)) }).count == keys.count)
 }
 
+private func idOfTwo(_ keys: (String, String)) -> ID {
+  card.extended(byKey: keys.0).extended(by: "-").extended(byKey: keys.1)
+}
+
+/// Each two rows have one id with nothing between the keys.
+@Test(
+  arguments: [
+    (("1", "12"), ("11", "2")), (("a-", "b"), ("a", "-b")),
+  ])
+func rowsOfTwoKeysWithAHyphenBetweenHaveTwoIDs(row: (String, String), other: (String, String)) {
+  #expect(idOfTwo(row) != idOfTwo(other))
+  #expect(written(idOfTwo(row)) != written(idOfTwo(other)))
+}
+
+/// Every pair of keys of up to two characters.
+@Test func noTwoPairsOfKeysWithAHyphenBetweenGiveOneID() {
+  let characters = ["a", "2", "0", "_", "-", " "]
+  let keys =
+    [""] + characters + characters.flatMap { first in characters.map { first + $0 } }
+  let ids = keys.flatMap { first in keys.map { written(idOfTwo((first, $0))) } }
+  #expect(ids.count == 1_849)
+  #expect(Set(ids).count == ids.count)
+}
+
 /// One scalar for each byte that a UTF-8 text may hold.
 private let scalarsOfEachByte: [Unicode.Scalar] = {
   let ascii = (0..<0x80).compactMap { Unicode.Scalar($0 as UInt32) }

@@ -79,9 +79,10 @@ each field name of HTML's, with `address: .shipping`, `contact: .work`, `section
 where the form needs them, else `.on` or `.off`. A field that HTML does not have for that type of `Input` is refused
 with what to write in its place (for `.streetAddress` a `Textarea`). `Form(autocomplete:)` is a `Bool`.
 
-The id of an element made for a row of data takes the row's key by `extended(byKey:)`, whatever text the key is: two keys
-never give one id, and each id may stand in a selector and beside `Hx(preserve: true)`. An id's text is not read back; the
-row that a request is for is the one whose id equals the header's:
+The id of an element made for a row of data takes the row's key by `extended(byKey:)`, whatever text the key is: after
+one and the same id, two keys never give one id. Each may stand in a selector, and beside `Hx(preserve: true)` where the
+id before the key begins with a letter and holds only ASCII letters, digits, "-" and "_", as `album-` does. An id's text
+is not read back; the row that a request is for is the one whose id equals the header's:
 
 ```swift
 import TypedHTML
@@ -120,11 +121,12 @@ data. A selector is given as CSS alone (`.closest("form,fieldset")`, the nearest
 splits it at no comma of its own. An element that is to outlive a swap around it, a message or a map that a script drew,
 is given in the page and in each reply under one id, in the reply with `hx: Hx(preserve: true)`, by which htmx keeps the
 page's own; it is refused with no id, and with an id that is no name in CSS (`2026`, `a.b`), by which htmx loses its
-place and fails at each later swap; `extended(byKey:)` makes one that is. What htmx would still take for other values than were given is refused with its fix:
-a `:` in the selector of an `HxSync`, a comma in a name of `params:`. What TypedHTML does not type is written through
-`attributes:`, which refuses what it does type and a name whose value runs as script or is a document (`onclick`,
-`hx-on:click`, `hx-vars`, `srcdoc`), and a `javascript:` address under the name of a URL (`data`, `ping`, `xlink:href`),
-or through `Raw` and `InlineScript`, which a file sees only with `@_spi(Raw) import TypedHTML`.
+place and fails at each later swap; `("player-" as ID).extended(byKey: key)` makes one of any key. What htmx would still
+take for other values than were given is refused with its fix: a `:` in the selector of an `HxSync`, a comma in a name
+of `params:`. What TypedHTML does not type is written through `attributes:`, which refuses what it does type and a name
+whose value runs as script or is a document (`onclick`, `hx-on:click`, `hx-vars`, `srcdoc`), and a `javascript:` address
+under the name of a URL (`data`, `ping`, `xlink:href`), or through `Raw` and `InlineScript`, which a file sees only with
+`@_spi(Raw) import TypedHTML`.
 
 A `URLValue` of the scheme `javascript:`, which a browser runs as script, is refused where an element takes it, and
 `about:invalid` is written in its place, but for a `Base`, which is written with no `href`, and a `pushURL:`, which is

@@ -67,11 +67,16 @@ public struct ID: Hashable, Sendable, ExpressibleByStringInterpolation {
         refused: refused + ofSuffix.list, fault: fault?.carried(by: site)))
   }
 
-  /// Decision 39: this id followed by a row's key, any text of a page's data. What follows is the key with each byte of its
-  /// UTF-8 but ASCII's letters and digits written as "_" and two lowercase hexadecimal digits, or "_" alone for an empty
-  /// key: `("card-" as ID).extended(byKey: "Side B")` is `card-Side_20B`. So two keys never give one id, whatever they
-  /// hold, and the id is a name in CSS where this one is, as `Hx(preserve: true)` needs it (69). Nothing of the key is
-  /// refused, and this id as by `extended(by:)`, which takes a kit's own suffix.
+  /// Decision 39: this id followed by a row's key, any text of a page's data. What follows is the key with each byte of
+  /// its UTF-8 but ASCII's letters and digits written as "_" and two lowercase hexadecimal digits, or "_" alone for an
+  /// empty key: `("card-" as ID).extended(byKey: "Side B")` is `card-Side_20B`. The id is a name in CSS where this one
+  /// is, as `Hx(preserve: true)` needs it (69). Nothing of the key is refused, and this id as by `extended(by:)`, which
+  /// takes a kit's own suffix.
+  ///
+  /// After one and the same id, two keys never give one id. What follows a key begins with "-", which no key is written
+  /// with, as `extended(by: "-error")`: with "0" the row `a` has the id of the row `a0`. For a row of two keys it is
+  /// `base.extended(byKey: album).extended(by: "-").extended(byKey: track)`, after another id than the one before rows
+  /// of one key.
   ///
   /// An id's text is not read. Which row a request is of, by its HX-Target header, is
   /// `("\(header)" as ID) == base.extended(byKey: key)`.

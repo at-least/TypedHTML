@@ -665,15 +665,20 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
       rules, so it holds the encoding: a site's own that wrote "-" for each other byte gave two rows one id. ASCII's
       letters and digits stand as they are, every other byte of the key's UTF-8 is "_" and two lowercase hexadecimal
       digits, and an empty key is "_" alone: `("card-" as ID).extended(byKey: "Side B")` is `card-Side_20B`. "_" is so
-      written too, as "_5f", so two keys that differ in a byte never give one id under one base; and what is written
-      holds nothing that CSS escapes, so the id is a name in CSS where its base is. "-" is written "_2d" for what a kit
-      adds to an id (`extended(by: "-error")`, "-0"): the row `a`'s `card-a-error` is then never the id of the row whose
-      key is `a-error`, which is `card-a_2derror`. Nothing of a key is refused; the base is, as by `extended(by:)`, with
-      its name and as one mistake (48, 53). The label says what is given: `by:` takes an `ID`, a part that the kit
-      spells and that is refused when it is no token, and `byKey:` a `String`, which is data. No getter comes with it: a
-      server tells the row of a request by the header HX-Target as `("\(header)" as ID) == base.extended(byKey: key)`,
-      and the id is ASCII wherever its base is, so the header holds it as it stands. The refusals of an id that is not
-      one token and of one that is no name in CSS name it, the lint's of a literal too. `KeyedIDTests` holds it.
+      written too, as "_5f", so after one and the same id two keys that differ in a byte never give one id; and what is
+      written holds nothing that CSS escapes, so the id is a name in CSS where its base is. "-" is written "_2d", so a
+      key as it is written never holds "-", and what follows a key begins with "-" to stand apart from it, as
+      `extended(by: "-error")`: the row `a`'s `card-a-error` is then never the id of the row whose key is `a-error`,
+      which is `card-a_2derror`. The suffix "0" would make of the row `a`'s id that of the row `a0`. The id of a row of
+      two keys is `base.extended(byKey: album).extended(by: "-").extended(byKey: track)`: with nothing between them, "1"
+      and "12" give the id that "11" and "2" do. Rows of one key and rows of two take different bases, as the row `a`'s
+      id with "-error" is also that of the keys "a" and "error". No refusal says any of this: an `ID` holds its text,
+      and not where a key ends in it. Nothing of a key is refused; the base is, as by `extended(by:)`, with its name and
+      as one mistake (48, 53). The label says what is given: `by:` takes an `ID`, a part that the kit spells and that is
+      refused when it is no token, and `byKey:` a `String`, which is data. No getter comes with it: a server tells the
+      row of a request by the header HX-Target as `("\(header)" as ID) == base.extended(byKey: key)`, and the id is
+      ASCII wherever its base is, so the header holds it as it stands. The refusals of an id that is not one token and
+      of one that is no name in CSS name it, the lint's of a literal too. `KeyedIDTests` holds it.
     - `Words.isBlank` is public, for a part whose fix of a blank text is another spelling of its own (48). The text stays
       unreadable (42).
     - `DataAttribute` stays unreadable. A part that writes `data-*` takes no `dataset:`; page data a kit needs is a type
@@ -1154,13 +1159,14 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     wrote, so there the name stands in its place: `Field autocomplete: .field(.email) on type: .number: …`
     (`anAutocompleteAKitNamesIsRefusedNamingItsParameterInPlaceOfTheElement`).
 
-    An id made of a named one by `extended(by:)` (39) keeps the name, for what an element alone refuses of it too (69),
-    so a kit names the page's id once and makes the rest of it. `named` on the longer id gives it that name instead.
-    Where a part of it was refused, that alone is told: the page's id under its own name where it has one, and else,
-    once the whole is named, the whole under that, `Field help: ID "a b-help"`; where the whole reads as one token, as
-    of a blank id and "-help", the part's text stands under the whole's name. A suffix is the kit's, so one that is
-    refused, or that alone makes of the page's id no name in CSS, is told at the kit's line and never under the page's
-    name (`aRefusedPartAndItsWholeAreToldAsOne`, `theFaultOfAKitsSuffixIsToldAtTheKitsLineAndNotUnderThePagesName`,
+    An id made of a named one by `extended(by:)` or `extended(byKey:)` (39) keeps the name, for what an element alone
+    refuses of it too (69), so a kit names the page's id once and makes the rest of it. `named` on the longer id gives
+    it that name instead. Where a part of it was refused, that alone is told: the page's id under its own name where
+    it has one, and else, once the whole is named, the whole under that, `Field help: ID "a b-help"`; where the whole
+    reads as one token, as of a blank id and "-help", the part's text stands under the whole's name. A suffix is the
+    kit's, so one that is refused, or that alone makes of the page's id no name in CSS, is told at the kit's line and
+    never under the page's name (`aRefusedPartAndItsWholeAreToldAsOne`,
+    `theFaultOfAKitsSuffixIsToldAtTheKitsLineAndNotUnderThePagesName`,
     `anIDMadeOfANamedOneKeepsItsNameForWhatAnElementAloneRefuses`).
 
     So it is of an `Hx`, for what an element refuses of it, as the element alone sees the id: a swap out of band with no
@@ -1307,11 +1313,13 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     Go's `net/http` has for a handler's panic. The library is there to keep a page from being wrong, not to make a
     mistake that slips through larger. So an init records what it refuses (`InitRefusal`: its line and text) in the
     node it makes: an element in its `Storage`, beside its line (31, 32); a value with an init of its own (`Hx`,
-    `ARIA`, `HxTrigger`, `HxSwap`, `Attribute`, `DataAttribute`, `Raw`, `ID.extended(by:)`) in itself, and the element
-    taking it keeps that, an `Attribute`'s name in its own words (28); a kit's own rule (44) as `KitRefusal(_:fileID:line:)` in its part's content, kept on the
-    element it stands in. A value is refused where an element takes it, so a value a part takes and writes into no
-    element (a label used only in one layout) was never refused: `KitRefusal(refusing:)` refuses it where the part
-    stands, as the element would (ciderui's sidebar label and empty option group). A refusal is one rule, its fix in it (`Refusal.rule`, `fix` empty), and the value it names apart (61).
+    `ARIA`, `HxTrigger`, `HxSwap`, `Attribute`, `DataAttribute`, `Raw`, `ID.extended(by:)`, `ID.extended(byKey:)`) in
+    itself, and the element taking it keeps that, an `Attribute`'s name in its own words (28); a kit's own rule (44)
+    as `KitRefusal(_:fileID:line:)` in its part's content, kept on the element it stands in. A value is refused where
+    an element takes it, so a value a part takes and writes into no element (a label used only in one layout) was
+    never refused: `KitRefusal(refusing:)` refuses it where the part stands, as the element would (ciderui's sidebar
+    label and empty option group). A refusal is one rule, its fix in it (`Refusal.rule`, `fix` empty), and the value
+    it names apart (61).
 
     An init stores only what it can write safely, and the render writes what was stored, checking nothing: a value as it
     was given and escaped, which cannot end a tag or an element, a `noscript` whose content the parser reads as raw text
@@ -1861,10 +1869,11 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     one writer gives together, stays the element's too, and is not refused by the `Hx`'s init: the element needs the
     rule for the selector all the same, the init would be a second place for it, and its fix is another than the call's.
 
-    An id made of a row's key is a name in CSS by `extended(byKey:)` (39), which the refusal of such an id names.
-    `HxSelector.id` takes an id that is none, `.id("2026")`, and rightly: where htmx reads a selector the library writes
-    it, and escapes the id as CSS does (27). For a kept element there is no selector to write: htmx makes "#" and the id
-    by itself, unescaped. So one id may be taken by `target:` and refused beside `preserve:`.
+    An id made of a row's key by `extended(byKey:)` (39) is a name in CSS where the id before the key is one, and the
+    refusal of an id that is none names it. `HxSelector.id` takes an id that is none, `.id("2026")`, and rightly: where
+    htmx reads a selector the library writes it, and escapes the id as CSS does (27). For a kept element there is no
+    selector to write: htmx makes "#" and the id by itself, unescaped. So one id may be taken by `target:` and refused
+    beside `preserve:`.
 
     A refused one is not written (53): the element is then the reply's, as in any swap. An id that stands twice is
     refused by `check()` whatever its elements do (33). Not judged, as it hangs on what one reply or one page does not
