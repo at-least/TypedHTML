@@ -165,29 +165,28 @@ public struct Hx: Sendable {
     guard let id else {
       return found.refuse(
         "\(unlessNamed("\(element)'s hx gives "))preserve: true with no id: htmx keeps the page's element of the id that the reply's has, and keeps nothing without one: give \(taker(element)) its id:, the same in the page and in the reply",
-        at: storage.site
+        of: storage.origin
       )
     }
-    // An id that holds a space, or is empty, has its own refusal.
-    if idRefusal(id.value) == nil, !isCSSIdentifier(id.value) {
+    // A refused id has its own refusal, and so has one made of it.
+    if !id.isRefused, !isCSSIdentifier(id.value) {
       // The id is at fault, so one that a kit named is refused under that name (48), with no element of the kit's.
-      let site = id.origin?.site
       found.refuse(
-        site == nil ? "\(element)'s id" : "ID", .quoted(id.value),
+        id.origin?.site == nil ? "\(element)'s id" : "ID", .quoted(id.value),
         " stands beside hx: Hx(preserve: true), and CSS takes it for no name: htmx looks by \"#\" and the id as it is for the place of the element it keeps, finds none or another, and leaves the kept one after the page's body, where each later swap fails too: give an id of letters, digits, \"-\" and \"_\" that begins with a letter, as \"player-1\", the same in the page and in the reply",
-        at: site
+        of: id.origin
       )
     }
     switch storage.swapOOB?.styleAtElement(of: id) {
     case .outerHTML:
       found.refuse(
         "\(unlessNamed("\(element)'s hx gives "))both preserve: true, by which htmx keeps the page's element of this id, and a swap out of band that puts this one in its place, and htmx then loses both: leave preserve: out to replace the page's; to keep the page's where it stands, leave this whole element out of the reply; only where it stands inside what the reply swaps in, leave out the swap alone, swapOOB: or the one that a kit's part adds",
-        at: storage.site
+        of: storage.origin
       )
     case .delete:
       found.refuse(
         "\(unlessNamed("\(element)'s hx gives "))both preserve: true, by which htmx keeps the page's element of this id, and a swap out of band that deletes it, and htmx deletes it: leave preserve: out to delete it, or leave this whole element out of the reply to keep it",
-        at: storage.site
+        of: storage.origin
       )
     default: break
     }
@@ -200,7 +199,7 @@ public struct Hx: Sendable {
     }
     found.refuse(
       "\(unlessNamed("\(element)'s hx gives "))swapOOB: \(code: spelling) with no id: htmx swaps it for the element of the same id, and swaps nothing without one: give \(taker(element)) its id:, or name the element to swap with .bySelector",
-      at: storage.site
+      of: storage.origin
     )
   }
 
@@ -220,7 +219,7 @@ public struct Hx: Sendable {
   }
 
   /// Decision 31.
-  final class Storage: Sendable {
+  final class Storage: ValueOrigin {
     let request: HxRequest?
     let target: HxSelector?
     let swap: HxSwap?
@@ -243,6 +242,11 @@ public struct Hx: Sendable {
     let site: CallSite?
     /// Decision 53.
     let refused: [InitRefusal]
+    /// The one that this was copied from with an attribute changed (51), under the same name.
+    private let copied: Storage?
+
+    /// By which what an element refuses of this `Hx` is one mistake for all that take it, and what was made of it (53).
+    var origin: Storage { copied ?? self }
 
     init(
       request: HxRequest?,
@@ -264,7 +268,8 @@ public struct Hx: Sendable {
       disinherit: HxDisinherit?,
       preserve: Bool,
       site: CallSite?,
-      refused: [InitRefusal]
+      refused: [InitRefusal],
+      copied: Storage? = nil
     ) {
       self.request = request
       self.target = target
@@ -286,25 +291,32 @@ public struct Hx: Sendable {
       self.preserve = preserve
       self.site = site
       self.refused = refused
+      self.copied = copied
     }
 
     func confirming(_ question: String, refused: [InitRefusal]) -> Storage {
       copy(
-        confirm: question, swapOOB: swapOOB, preserve: preserve, site: site, addingRefused: refused)
+        confirm: question, swapOOB: swapOOB, preserve: preserve, site: site, copied: origin,
+        addingRefused: refused)
     }
 
     func swappingOOB(_ swap: HxSwapOOB, preserve: Bool, refused: [InitRefusal]) -> Storage {
-      copy(confirm: confirm, swapOOB: swap, preserve: preserve, site: site, addingRefused: refused)
+      copy(
+        confirm: confirm, swapOOB: swap, preserve: preserve, site: site, copied: origin,
+        addingRefused: refused)
     }
 
+    /// Another value from then on, as each that a kit names.
     func named(_ site: CallSite) -> Storage {
-      copy(confirm: confirm, swapOOB: swapOOB, preserve: preserve, site: site, addingRefused: [])
+      copy(
+        confirm: confirm, swapOOB: swapOOB, preserve: preserve, site: site, copied: nil,
+        addingRefused: [])
     }
 
     /// The parameters are the fields that decision 51's operations and `named` change, with no default: each gives its own
     /// new value, and the other fields as they stand.
     private func copy(
-      confirm: String?, swapOOB: HxSwapOOB?, preserve: Bool, site: CallSite?,
+      confirm: String?, swapOOB: HxSwapOOB?, preserve: Bool, site: CallSite?, copied: Storage?,
       addingRefused refused: [InitRefusal]
     ) -> Storage {
       Storage(
@@ -327,7 +339,8 @@ public struct Hx: Sendable {
         disinherit: disinherit,
         preserve: preserve,
         site: site,
-        refused: self.refused + refused)
+        refused: self.refused + refused,
+        copied: copied)
     }
 
     func render<Writer: AttributeWriter & ~Copyable>(ownID: ID?, into writer: inout Writer) {
@@ -376,7 +389,7 @@ public struct Hx: Sendable {
 extension Words {
   fileprivate func checkQuestion(into found: inout InitRefusals) {
     check(into: &found)
-    if let refusal = hxQuestionRefusal(text) { found.refuse(refusal, at: origin?.site) }
+    if let refusal = hxQuestionRefusal(text) { found.refuse(refusal, of: origin) }
   }
 
   /// Decision 53: a refused question is asked, as the request would be sent without. An empty one and "unset" are none to

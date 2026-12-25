@@ -4,6 +4,8 @@ public struct Refusal: Equatable, Sendable, CustomStringConvertible {
   public let fileID: String
   public let line: UInt
   /// Element names from the fragment's root, with `#id` or `:nth-of-type(n)` where a name alone would not say which.
+  /// Of a mistake in a value that several elements take, or in one made of it, which is told once (decision 53), it names
+  /// the first of them in the page; a template's contents come after the rest of the page.
   /// Decision 61: an id may be a page's data (`album-\(slug)`), so `description` writes the path with
   /// `:nth-of-type(n)` alone, and `withValue` writes this one.
   public let path: String
@@ -68,8 +70,12 @@ extension Node {
     var walker = PageWalker()
     walker.run(self)
     let nesting = walker.nestingRefusal.map { [$0] } ?? []
-    let loose = walker.looseRefused.map(Refusal.init)
-    return nesting + loose + checkFragments(walker.finish(), isDocument: self is Document)
+    let looseRefused = walker.looseRefused
+    var told: Set<Mistake> = []
+    let ofElements = checkFragments(walker.finish(), isDocument: self is Document, told: &told)
+    // Judged last, so that what an element tells too has the element's path.
+    let loose = looseRefused.filter { told.insert($0.mistake).inserted }.map(Refusal.init)
+    return nesting + loose + ofElements
   }
 }
 
@@ -415,7 +421,10 @@ struct ElementAttributes: AttributeWriter, ~Copyable {
   }
 }
 
-private func checkFragments(_ roots: [CheckedElement], isDocument: Bool) -> [Refusal] {
+/// `told`: what has been refused, of which each is told once (decision 53).
+private func checkFragments(
+  _ roots: [CheckedElement], isDocument: Bool, told: inout Set<Mistake>
+) -> [Refusal] {
   var refusals: [Refusal] = []
   var swaps = ReplySwaps()
   // The fragment, then its templates in their order, which is htmx's in a reply; no swap reads a document's templates.
@@ -425,7 +434,8 @@ private func checkFragments(_ roots: [CheckedElement], isDocument: Bool) -> [Ref
   while let fragment = pending.popLast() {
     let checked = checkFragment(
       fragment.roots, isDocument: isDocument && !fragment.isTemplate,
-      isTemplate: fragment.isTemplate, isSwapped: fragment.isSwapped, swaps: &swaps)
+      isTemplate: fragment.isTemplate, isSwapped: fragment.isSwapped, swaps: &swaps,
+      told: &told)
     refusals += checked.refusals
     pending += checked.templates.reversed().map {
       ($0.element.children, true, $0.isSwapped)
@@ -460,7 +470,7 @@ private func entries(_ siblings: [CheckedElement], depth: Int) -> [Entry] {
 /// looks for the templates.
 private func checkFragment(
   _ roots: [CheckedElement], isDocument: Bool, isTemplate: Bool, isSwapped: Bool,
-  swaps: inout ReplySwaps
+  swaps: inout ReplySwaps, told: inout Set<Mistake>
 ) -> (refusals: [Refusal], templates: [(element: CheckedElement, isSwapped: Bool)]) {
   var fragment: [Entry] = []
   var pending = Array(entries(roots, depth: 0).reversed())
@@ -497,7 +507,9 @@ private func checkFragment(
       let visit = Visit(
         element: entry.element, ancestors: ancestors, ruledAncestors: ruledAncestors,
         segments: isDocument && entry.depth > 0 ? segments.dropFirst() : segments[...])
-      refusals += entry.element.refused.map { Refusal(visit, $0) }
+      for refused in entry.element.refused where told.insert(refused.mistake).inserted {
+        refusals.append(Refusal(visit, refused))
+      }
       let lostSwap = isSwapped ? swaps.judge(entry.element) : nil
       refusals += pageRules(
         visit, page: &page, lostSwap: lostSwap, isDocument: isDocument

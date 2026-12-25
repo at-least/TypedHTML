@@ -20,17 +20,15 @@ private let blankURLs = ["", " ", "\t\n", "\u{0} \u{1F}"]
 
 private struct Taker: CustomTestStringConvertible {
   let testDescription: String
-  /// How often it writes the URL.
-  let count: Int
   let make: @Sendable (URLValue) -> any Node
 }
 
 private let site: StaticString = "Pages/Jobs.swift"
 
 private func taker(
-  _ name: String, count: Int = 1, _ make: @escaping @Sendable (URLValue) -> any Node
+  _ name: String, _ make: @escaping @Sendable (URLValue) -> any Node
 ) -> Taker {
-  Taker(testDescription: name, count: count, make: make)
+  Taker(testDescription: name, make: make)
 }
 
 private func hx(_ name: String, _ request: @escaping @Sendable (URLValue) -> HxRequest) -> Taker {
@@ -43,7 +41,7 @@ private let takers: [Taker] = [
   taker("A") { A(href: $0, children: ["x"], fileID: site, line: 42) },
   taker("Form") { Form(action: $0, children: [], fileID: site, line: 42) },
   taker("Button") { Button(formaction: $0, children: ["x"], fileID: site, line: 42) },
-  taker("Input", count: 2) {
+  taker("Input") {
     Input(formaction: $0, src: $0, type: .image, fileID: site, line: 42)
   },
   taker("Iframe") { Iframe(src: $0, fileID: site, line: 42) },
@@ -51,7 +49,7 @@ private let takers: [Taker] = [
   taker("Embed") { Embed(src: $0, fileID: site, line: 42) },
   taker("Link") { Link(href: $0, rel: "icon", fileID: site, line: 42) },
   taker("Img") { Img(alt: .decorative, src: $0, fileID: site, line: 42) },
-  taker("Video", count: 2) {
+  taker("Video") {
     Video(poster: $0, resource: .src($0), fileID: site, line: 42)
   },
   taker("Audio") { Audio(resource: .src($0), fileID: site, line: 42) },
@@ -81,11 +79,13 @@ private func aScriptURLIsRefusedWhereItIsTakenAndNotWritten(taker: Taker) {
     let rendered = node.render()
     #expect(!rendered.html.lowercased().contains("script:"), "\(url.debugDescription)")
     #expect(rendered.html.contains(#"="about:invalid""#), "\(rendered.html)")
-    let want = Array(
-      repeating: "Pages/Jobs.swift:42: URLValue \(url.debugDescription)\(fix)", count: taker.count)
-    #expect(rendered.refusals.map(\.withValue) == want)
-    #expect(rendered.refusals.map(\.value) == want.map { _ in url })
-    #expect(refusals(node) { $0.check() }.count == taker.count)
+    // Once, where an element writes the one URL twice too (53).
+    #expect(
+      rendered.refusals.map(\.withValue) == [
+        "Pages/Jobs.swift:42: URLValue \(url.debugDescription)\(fix)"
+      ])
+    #expect(rendered.refusals.map(\.value) == [url])
+    #expect(refusals(node) { $0.check() }.count == 1)
   }
 }
 

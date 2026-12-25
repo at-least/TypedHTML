@@ -11,13 +11,24 @@ public struct Autocomplete: Sendable {
       webauthn: Bool)
   }
 
-  private let choice: Choice
-  /// Decision 48: where a kit named it, and as what.
-  private let site: CallSite?
+  /// Decision 31, and by it a mistake in this value is one for all the controls that take it (53).
+  private final class Storage: ValueOrigin {
+    let choice: Choice
+    /// Decision 48: where a kit named it, and as what.
+    let site: CallSite?
+
+    init(_ choice: Choice, site: CallSite?) {
+      self.choice = choice
+      self.site = site
+    }
+  }
+
+  private let storage: Storage
+
+  private var choice: Choice { storage.choice }
 
   private init(_ choice: Choice, site: CallSite? = nil) {
-    self.choice = choice
-    self.site = site
+    storage = Storage(choice, site: site)
   }
 
   /// The browser may fill it, and guesses with what.
@@ -58,7 +69,7 @@ public struct Autocomplete: Sendable {
 
   /// `subject` where no kit named this value, whose name is written there otherwise.
   private func unlessNamed(_ subject: Wording) -> Wording {
-    site == nil ? subject : ""
+    storage.site == nil ? subject : ""
   }
 
   /// What is refused on any control.
@@ -68,13 +79,13 @@ public struct Autocomplete: Sendable {
       found.refuse(
         "\(unlessNamed("Autocomplete "))section:", .escaped(section),
         " is not one word: give one that each control of the group has and no other does, as section: \"blue\", or leave section: out where the form has one group",
-        at: site
+        of: storage
       )
     }
     if let contact, !field.takesContact {
       found.refuse(
         "\(unlessNamed("Autocomplete")).field(.\(code: "\(field)"), contact: .\(code: "\(contact)")): contact: stands with .tel and the fields of its parts, .email or .impp alone, and a browser reads nothing of the whole otherwise: leave contact: out",
-        at: site
+        of: storage
       )
     }
   }
@@ -82,7 +93,8 @@ public struct Autocomplete: Sendable {
   func check(on control: AutofillControl, into found: inout InitRefusals) {
     check(into: &found)
     if let refused = refusal(on: control) {
-      found.refuse("\(unlessNamed("\(refused.element)'s autocomplete: "))\(refused.rule)", at: site)
+      found.refuse(
+        "\(unlessNamed("\(refused.element)'s autocomplete: "))\(refused.rule)", of: storage)
     }
   }
 

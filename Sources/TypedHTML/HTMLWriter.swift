@@ -16,6 +16,7 @@ public struct HTMLWriter: ~Copyable, Sendable {
   private let root: any Node
   /// Decision 53: what the inits of the nodes it wrote refused, and a part past the cap.
   private(set) var refusals: [Refusal] = []
+  private var told: Set<Mistake> = []
 
   enum Step {
     case node(any Node)
@@ -70,7 +71,9 @@ public struct HTMLWriter: ~Copyable, Sendable {
   }
 
   mutating func refuse(_ refused: [InitRefusal]) {
-    refusals += refused.map(Refusal.init)
+    for each in refused where told.insert(each.mistake).inserted {
+      refusals.append(Refusal(each))
+    }
   }
 
   /// Decision 53: a part that `OpenParts` does not enter writes nothing, which ends a part that contains itself.

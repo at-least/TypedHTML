@@ -129,7 +129,8 @@ Where a blank name is a fault of the data, and nothing should stand in for it, w
 of your own that names the text. Words join into Words, `"\(title) - \(site)"` or `"Page \(number)"`, and are a `data-*`
 value, `DataAttribute(name: "label", value: label)`. A form control's `name` is a `FormName`, from a literal or from its
 id, `Input(name: FormName(email), id: email)`. A kit names a value it was given, `label.named("Card label", fileID:
-fileID, line: line)`, so a refusal names which parameter was wrong and the site's line; the page's `Hx` too,
+fileID, line: line)`, so a refusal names which parameter was wrong and the site's line, and names it once, before it hands
+it to several elements or makes other ids of it with `id.extended(by: "-help")`, so that one mistake is told once; the page's `Hx` too,
 `hx.named("Card hx", fileID: fileID, line: line)`, which is otherwise refused as that of an element the page never wrote.
 It asks `label.isBlank` where its fix of a blank one is its own, another spelling of the part, and
 `autocomplete.isAppropriate(forInputOf: .number)` where its fix of a field that HTML does not have for that type of
@@ -153,7 +154,7 @@ It judges content models a type cannot hold (an `a` in a `button`), ids written 
 element has, the roles and `aria-*` ARIA in HTML allows, and a link, a button or a form's control (`input`, `select`,
 `textarea`) with no accessible name; for this page it returns `[]`. It returns too, at their lines, what an element's
 init refused: words that are empty, an id that is not one token, a `javascript:` URL, an attribute name the syntax
-refuses. Of a reply to an htmx request, `reply.check()` says too where two elements are swapped out of band to one id and
+refuses. A mistake in one value is told once, at the first of the elements that take it. Of a reply to an htmx request, `reply.check()` says too where two elements are swapped out of band to one id and
 the second takes out what the first wrote.
 
 Text is written with its `&`, `<` and `>` escaped, and an attribute's value with those and `"`, so neither can end a tag

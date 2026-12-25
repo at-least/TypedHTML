@@ -28,7 +28,8 @@ extension PhrasingPart {
 ///
 /// `init(refusing:)` refuses what the value's own init or `named(_:fileID:line:)` would where an element takes it,
 /// for a value a part takes and writes into no element (a label used only some of the time): a value is otherwise
-/// refused only where an element takes it. A value with nothing to refuse makes one that refuses nothing.
+/// refused only where an element takes it. A value with nothing to refuse makes one that refuses nothing, and of one that an
+/// element tells too, at the same line, the mistake is told once.
 public struct KitRefusal: Phrasing {
   let refused: [InitRefusal]
 
@@ -102,9 +103,7 @@ public struct KitRefusal: Phrasing {
   }
 
   public init(refusing value: Attribute, fileID: StaticString = #fileID, line: UInt = #line) {
-    self.init(fileID: fileID, line: line) {
-      if let refused = value.refused { $0.add([refused]) }
-    }
+    self.init(fileID: fileID, line: line) { $0.add(value.refused) }
   }
 
   public init(refusing value: DataAttribute, fileID: StaticString = #fileID, line: UInt = #line) {

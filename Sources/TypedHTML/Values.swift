@@ -12,6 +12,10 @@ public struct ID: Hashable, Sendable, ExpressibleByStringInterpolation {
     self.origin = origin
   }
 
+  private init(text: String) {
+    self.init(value: text, origin: Origin(refusing: idRefusal(text)))
+  }
+
   public static func == (left: ID, right: ID) -> Bool {
     ByteText(left.value) == ByteText(right.value)
   }
@@ -22,8 +26,7 @@ public struct ID: Hashable, Sendable, ExpressibleByStringInterpolation {
 
   @_disfavoredOverload
   public init(stringLiteral value: String) {
-    self.value = value
-    origin = nil
+    self.init(text: value)
   }
 
   /// Decision 50.
@@ -32,8 +35,7 @@ public struct ID: Hashable, Sendable, ExpressibleByStringInterpolation {
     message: "an ID is a literal: write \"\\(text)\" for a String known to be one token"
   )
   public init(_ text: String) {
-    value = text
-    origin = nil
+    self.init(text: text)
   }
 
   /// Decision 50.
@@ -42,41 +44,56 @@ public struct ID: Hashable, Sendable, ExpressibleByStringInterpolation {
     message: "an ID is a literal: write \"\\(text)\" for a String known to be one token"
   )
   public init(stringLiteral text: some StringProtocol) {
-    value = String(text)
-    origin = nil
+    self.init(text: String(text))
   }
 
-  /// Decision 39. Both parts are checked: an empty page id would make the suffix alone an id.
+  /// Decision 39. Both parts are checked: an empty page id would make the suffix alone an id. The name that a kit gave
+  /// this id stays the longer one's, and this one's refusal is the longer one's too, told once for both (53).
   public func extended(by suffix: ID, fileID: StaticString = #fileID, line: UInt = #line) -> ID {
-    var found = InitRefusals(CallSite(fileID: fileID, line: line))
-    check(into: &found)
-    suffix.check(into: &found)
-    return ID(value: value + suffix.value, origin: Origin(site: nil, refused: found.list))
+    let site = CallSite(fileID: fileID, line: line)
+    var ofSuffix = InitRefusals(site)
+    suffix.check(into: &ofSuffix)
+    let whole = value + suffix.value
+    guard let origin else {
+      return ID(
+        value: whole,
+        origin: ofSuffix.list.isEmpty ? nil : Origin(site: nil, refused: ofSuffix.list))
+    }
+    let (refused, fault) = origin.ofAPart
+    return ID(
+      value: whole,
+      origin: Origin(
+        site: isMadeNoCSSIdentifier(by: suffix) ? nil : origin.site,
+        refused: refused + ofSuffix.list, fault: fault?.carried(by: site)))
+  }
+
+  /// Whether the suffix, which is the kit's, is at fault where the whole is no name in CSS (69): the page's name does not
+  /// stand for it.
+  private func isMadeNoCSSIdentifier(by suffix: ID) -> Bool {
+    isCSSIdentifier(value) && !isCSSIdentifier(value + suffix.value)
   }
 
   /// Decision 48: this value, refused where an element takes it under `name` (a kit's part and parameter, as
-  /// "GlobalNav skipLabel") at `fileID` and `line` (the site's, which the part passes on).
+  /// "GlobalNav skipLabel") at `fileID` and `line` (the site's, which the part passes on). One extended from a refused id
+  /// that has a name stays refused under that.
   public func named(_ name: String, fileID: StaticString = #fileID, line: UInt = #line) -> ID {
     ID(
       value: value,
       origin: Origin(
-        site: CallSite(fileID: fileID, line: line, naming: name), refused: origin?.refused ?? []))
+        naming: CallSite(fileID: fileID, line: line, naming: name), origin,
+        whole: idRefusal(value)))
   }
 
-  /// An ID extended from a refused part is refused as that part was, and again only under a name given to the whole:
-  /// its own line is the kit's, not the site's.
   func check(into found: inout InitRefusals) {
-    let refusedParts = origin?.refused ?? []
-    found.add(refusedParts)
-    guard refusedParts.isEmpty || origin?.site != nil else { return }
-    if let refusal = idRefusal(value) {
-      found.refuse(refusal, at: origin?.site)
-    }
+    found.add(origin)
+  }
+
+  var isRefused: Bool {
+    origin.map { $0.fault != nil || !$0.refused.isEmpty } ?? false
   }
 
   public init(stringInterpolation: DefaultStringInterpolation) {
-    value = String(stringInterpolation: stringInterpolation)
-    origin = nil
+    self.init(text: String(stringInterpolation: stringInterpolation))
   }
 }
 
@@ -91,6 +108,10 @@ public struct Class: Hashable, Sendable, ExpressibleByStringLiteral {
     self.origin = origin
   }
 
+  private init(text: String) {
+    self.init(name: text, origin: Origin(refusing: classRefusal(text)))
+  }
+
   public static func == (left: Class, right: Class) -> Bool {
     ByteText(left.name) == ByteText(right.name)
   }
@@ -101,8 +122,7 @@ public struct Class: Hashable, Sendable, ExpressibleByStringLiteral {
 
   @_disfavoredOverload
   public init(stringLiteral name: String) {
-    self.name = name
-    origin = nil
+    self.init(text: name)
   }
 
   /// Decision 50.
@@ -112,8 +132,7 @@ public struct Class: Hashable, Sendable, ExpressibleByStringLiteral {
       "a Class is a literal, as \"card\": a class chosen at run time is a switch over literals"
   )
   public init(_ text: String) {
-    name = text
-    origin = nil
+    self.init(text: text)
   }
 
   /// Decision 50.
@@ -123,8 +142,7 @@ public struct Class: Hashable, Sendable, ExpressibleByStringLiteral {
       "a Class is a literal, as \"card\": a class chosen at run time is a switch over literals"
   )
   public init(stringLiteral text: some StringProtocol) {
-    name = String(text)
-    origin = nil
+    self.init(text: String(text))
   }
 
   /// Decision 48: this value, refused where an element takes it under `name` (a kit's part and parameter, as
@@ -132,13 +150,11 @@ public struct Class: Hashable, Sendable, ExpressibleByStringLiteral {
   public func named(_ name: String, fileID: StaticString = #fileID, line: UInt = #line) -> Class {
     Class(
       name: self.name,
-      origin: Origin(site: CallSite(fileID: fileID, line: line, naming: name), refused: []))
+      origin: Origin(naming: CallSite(fileID: fileID, line: line, naming: name), origin))
   }
 
   func check(into found: inout InitRefusals) {
-    if let refusal = classRefusal(name) {
-      found.refuse(refusal, at: origin?.site)
-    }
+    found.add(origin)
   }
 }
 
@@ -153,6 +169,10 @@ public struct LanguageTag: Hashable, Sendable, ExpressibleByStringInterpolation 
     self.origin = origin
   }
 
+  private init(text: String) {
+    self.init(value: text, origin: Origin(refusing: languageTagRefusal(text)))
+  }
+
   public static func == (left: LanguageTag, right: LanguageTag) -> Bool {
     ByteText(left.value) == ByteText(right.value)
   }
@@ -163,8 +183,7 @@ public struct LanguageTag: Hashable, Sendable, ExpressibleByStringInterpolation 
 
   @_disfavoredOverload
   public init(stringLiteral value: String) {
-    self.value = value
-    origin = nil
+    self.init(text: value)
   }
 
   /// Decision 50.
@@ -174,8 +193,7 @@ public struct LanguageTag: Hashable, Sendable, ExpressibleByStringInterpolation 
       "a LanguageTag is a literal: write \"\\(text)\" for a String known to be a language tag"
   )
   public init(_ text: String) {
-    value = text
-    origin = nil
+    self.init(text: text)
   }
 
   /// Decision 50.
@@ -185,13 +203,11 @@ public struct LanguageTag: Hashable, Sendable, ExpressibleByStringInterpolation 
       "a LanguageTag is a literal: write \"\\(text)\" for a String known to be a language tag"
   )
   public init(stringLiteral text: some StringProtocol) {
-    value = String(text)
-    origin = nil
+    self.init(text: String(text))
   }
 
   public init(stringInterpolation: DefaultStringInterpolation) {
-    value = String(stringInterpolation: stringInterpolation)
-    origin = nil
+    self.init(text: String(stringInterpolation: stringInterpolation))
   }
 
   /// Decision 48: this value, refused where an element takes it under `name` (a kit's part and parameter, as
@@ -201,13 +217,11 @@ public struct LanguageTag: Hashable, Sendable, ExpressibleByStringInterpolation 
   {
     LanguageTag(
       value: value,
-      origin: Origin(site: CallSite(fileID: fileID, line: line, naming: name), refused: []))
+      origin: Origin(naming: CallSite(fileID: fileID, line: line, naming: name), origin))
   }
 
   func check(into found: inout InitRefusals) {
-    if let refusal = languageTagRefusal(value) {
-      found.refuse(refusal, at: origin?.site)
-    }
+    found.add(origin)
   }
 }
 
@@ -233,11 +247,14 @@ public struct Words: Phrasing, Hashable, ExpressibleByStringInterpolation {
     hasher.combine(holdsBlankWords)
   }
 
+  private init(literal text: String) {
+    self.init(
+      text: text, holdsBlankWords: false, origin: Origin(refusing: wordsRefusal(text)))
+  }
+
   @_disfavoredOverload
   public init(stringLiteral text: String) {
-    self.text = text
-    holdsBlankWords = false
-    origin = nil
+    self.init(literal: text)
   }
 
   /// Decision 50.
@@ -247,15 +264,26 @@ public struct Words: Phrasing, Hashable, ExpressibleByStringInterpolation {
       "Words made at run time are Words(text), nil when it is blank: write Words(text) ?? \"what shows when it is blank\"; where a blank is a fault of the data, guard let words = Words(text) else { throw … } before the page is made, with an error of your own that names the text"
   )
   public init(stringLiteral text: some StringProtocol) {
-    self.text = String(text)
-    holdsBlankWords = false
-    origin = nil
+    self.init(literal: String(text))
   }
 
-  public init(stringInterpolation: StringInterpolation) {
-    text = stringInterpolation.text
-    holdsBlankWords = stringInterpolation.holdsBlankWords
-    origin = nil
+  /// Blank words that a kit named are refused under that name, as they are alone (53). The whole is refused for those
+  /// with no name: as blank where it is, whatever it was joined from, and else for what it holds.
+  public init(stringInterpolation joined: StringInterpolation) {
+    let text = joined.text
+    let refusal =
+      joined.refused.isEmpty || joined.holdsUnnamedBlankWords ? wordsRefusal(text) : nil
+    let held =
+      joined.holdsUnnamedBlankWords
+      ? RefusalText(
+        "Words", .escaped(text),
+        " hold Words that are empty or whitespace: write those words, or leave them out of the interpolation"
+      ) : nil
+    let fault = (refusal ?? held).map { Fault($0) }
+    self.init(
+      text: text, holdsBlankWords: joined.holdsBlankWords,
+      origin: fault == nil && joined.refused.isEmpty
+        ? nil : Origin(site: nil, refused: joined.refused, fault: fault))
   }
 
   /// Decision 52: text made at run time, `nil` when it is blank (empty, Unicode whitespace or default-ignorable,
@@ -270,25 +298,40 @@ public struct Words: Phrasing, Hashable, ExpressibleByStringInterpolation {
   public struct StringInterpolation: StringInterpolationProtocol, Sendable {
     let text: String
     let holdsBlankWords: Bool
+    let holdsUnnamedBlankWords: Bool
+    /// Of the blank words that have a name.
+    let refused: [InitRefusal]
 
     public init(literalCapacity: Int, interpolationCount: Int) {
-      text = ""
-      holdsBlankWords = false
+      self.init(text: "", holdsBlankWords: false, holdsUnnamedBlankWords: false, refused: [])
     }
 
-    private init(text: String, holdsBlankWords: Bool) {
+    private init(
+      text: String, holdsBlankWords: Bool, holdsUnnamedBlankWords: Bool, refused: [InitRefusal]
+    ) {
       self.text = text
       self.holdsBlankWords = holdsBlankWords
+      self.holdsUnnamedBlankWords = holdsUnnamedBlankWords
+      self.refused = refused
+    }
+
+    private func adding(_ more: String) -> StringInterpolation {
+      StringInterpolation(
+        text: text + more, holdsBlankWords: holdsBlankWords,
+        holdsUnnamedBlankWords: holdsUnnamedBlankWords, refused: refused)
     }
 
     public mutating func appendLiteral(_ literal: String) {
-      self = StringInterpolation(text: text + literal, holdsBlankWords: holdsBlankWords)
+      self = adding(literal)
     }
 
     public mutating func appendInterpolation(_ words: Words) {
+      let ofWords = words.origin?.ofAPart
       self = StringInterpolation(
         text: text + words.text,
-        holdsBlankWords: holdsBlankWords || words.holdsBlankWords || words.isBlank)
+        holdsBlankWords: holdsBlankWords || words.holdsBlankWords || words.isBlank,
+        holdsUnnamedBlankWords: holdsUnnamedBlankWords || ofWords?.fault != nil,
+        refused: refused + (ofWords?.refused ?? []))
     }
 
     @available(
@@ -301,7 +344,7 @@ public struct Words: Phrasing, Hashable, ExpressibleByStringInterpolation {
 
     /// Decision 52: a number is never blank.
     public mutating func appendInterpolation(_ number: some BinaryInteger) {
-      self = StringInterpolation(text: text + number.description, holdsBlankWords: holdsBlankWords)
+      self = adding(number.description)
     }
 
     /// Decision 52.
@@ -338,18 +381,11 @@ public struct Words: Phrasing, Hashable, ExpressibleByStringInterpolation {
   public func named(_ name: String, fileID: StaticString = #fileID, line: UInt = #line) -> Words {
     Words(
       text: text, holdsBlankWords: holdsBlankWords,
-      origin: Origin(site: CallSite(fileID: fileID, line: line, naming: name), refused: []))
+      origin: Origin(naming: CallSite(fileID: fileID, line: line, naming: name), origin))
   }
 
   func check(into found: inout InitRefusals) {
-    // Blank as a whole they have that refusal alone, whatever they were joined from.
-    if let refusal = wordsRefusal(text) { return found.refuse(refusal, at: origin?.site) }
-    found.require(
-      !holdsBlankWords,
-      "Words", .escaped(text),
-      " hold Words that are empty or whitespace: write those words, or leave them out of the interpolation",
-      at: origin?.site
-    )
+    found.add(origin)
   }
 }
 
@@ -375,6 +411,10 @@ public struct FormName: Hashable, Sendable, ExpressibleByStringInterpolation {
     self.origin = origin
   }
 
+  private init(text: String) {
+    self.init(value: text, origin: Origin(refusing: formNameRefusal(text)))
+  }
+
   public static func == (left: FormName, right: FormName) -> Bool {
     ByteText(left.value) == ByteText(right.value)
   }
@@ -385,8 +425,7 @@ public struct FormName: Hashable, Sendable, ExpressibleByStringInterpolation {
 
   @_disfavoredOverload
   public init(stringLiteral value: String) {
-    self.value = value
-    origin = nil
+    self.init(text: value)
   }
 
   /// Decision 50.
@@ -396,18 +435,27 @@ public struct FormName: Hashable, Sendable, ExpressibleByStringInterpolation {
       "a FormName is a literal: write \"\\(text)\", or FormName(id) for the name an ID spells"
   )
   public init(stringLiteral text: some StringProtocol) {
-    value = String(text)
-    origin = nil
+    self.init(text: String(text))
   }
 
   public init(stringInterpolation: DefaultStringInterpolation) {
-    value = String(stringInterpolation: stringInterpolation)
-    origin = nil
+    self.init(text: String(stringInterpolation: stringInterpolation))
   }
 
+  /// It keeps the name that a kit gave the id, and where the id is refused already that refusal stands in the place of
+  /// its own, told once for both (53). A name may hold what an id may not, so of an id with a space nothing is said here.
   public init(_ id: ID) {
-    value = id.value
-    origin = nil
+    let origin = id.origin
+    let site = origin?.site
+    guard let refusal = formNameRefusal(id.value) else {
+      self.init(value: id.value, origin: site.map { Origin(site: $0) })
+      return
+    }
+    guard let (refused, fault) = origin?.ofAPart, fault != nil || !refused.isEmpty else {
+      self.init(value: id.value, origin: Origin(site: site, fault: Fault(refusal)))
+      return
+    }
+    self.init(value: id.value, origin: Origin(site: site, refused: refused, fault: fault))
   }
 
   @available(
@@ -416,8 +464,7 @@ public struct FormName: Hashable, Sendable, ExpressibleByStringInterpolation {
       "a FormName is a literal: write \"\\(text)\", or FormName(id) for the name an ID spells"
   )
   public init(_ text: String) {
-    value = text
-    origin = nil
+    self.init(text: text)
   }
 
   /// Decision 48: this value, refused where an element takes it under `name` (a kit's part and parameter, as
@@ -426,13 +473,13 @@ public struct FormName: Hashable, Sendable, ExpressibleByStringInterpolation {
   {
     FormName(
       value: value,
-      origin: Origin(site: CallSite(fileID: fileID, line: line, naming: name), refused: []))
+      origin: Origin(
+        naming: CallSite(fileID: fileID, line: line, naming: name), origin,
+        whole: formNameRefusal(value)))
   }
 
   func check(into found: inout InitRefusals) {
-    if let refusal = formNameRefusal(value) {
-      found.refuse(refusal, at: origin?.site)
-    }
+    found.add(origin)
   }
 }
 
@@ -445,7 +492,7 @@ public struct URLValue: Hashable, Sendable, ExpressibleByStringLiteral {
   /// A reference, so a value holding none stays one word wider than its text (31).
   private let origin: URLOrigin?
 
-  private final class URLOrigin: Sendable {
+  private final class URLOrigin: ValueOrigin {
     let site: CallSite?
     /// The refused text `value` stands in for.
     let refused: String?
@@ -463,9 +510,11 @@ public struct URLValue: Hashable, Sendable, ExpressibleByStringLiteral {
 
   public init(_ value: String) {
     let isRefused = urlRefusal(value) != nil
+    // Some attributes refuse a blank one, a mistake that is one for all that take it (53).
+    let hasOrigin = isRefused || isBlankURL(value)
     self.init(
       value: isRefused ? "about:invalid" : value,
-      origin: isRefused ? URLOrigin(site: nil, refused: value) : nil)
+      origin: hasOrigin ? URLOrigin(site: nil, refused: isRefused ? value : nil) : nil)
   }
 
   @_disfavoredOverload
@@ -482,7 +531,7 @@ public struct URLValue: Hashable, Sendable, ExpressibleByStringLiteral {
   /// Whether a browser reads nothing of it: every byte is 0x20 or below, and url.html's basic URL parser takes each C0
   /// control and space off both ends, so `""` and `" "` are the same link, to the page itself. For a kit that shows
   /// something else where an address is missing (decision 39); `A` takes a blank one, as such a link is legal.
-  public var isBlank: Bool { value.utf8.allSatisfy { $0 <= 0x20 } }
+  public var isBlank: Bool { isBlankURL(value) }
 
   var isRefused: Bool { origin?.refused != nil }
 
@@ -514,7 +563,7 @@ public struct URLValue: Hashable, Sendable, ExpressibleByStringLiteral {
 
   func check(into found: inout InitRefusals) {
     if let refusal = origin?.refused.flatMap(urlRefusal) {
-      found.refuse(refusal, at: origin?.site)
+      found.refuse(refusal, of: origin)
     }
   }
 
@@ -524,7 +573,7 @@ public struct URLValue: Hashable, Sendable, ExpressibleByStringLiteral {
   /// Of an `HxPushURL`.
   func checkPushed(into found: inout InitRefusals) {
     check(into: &found)
-    if let refusal = hxPushURLRefusal(value) { found.refuse(refusal, at: origin?.site) }
+    if let refusal = hxPushURLRefusal(value) { found.refuse(refusal, of: origin) }
   }
 
   /// Of an attribute whose value HTML says is a "Valid non-empty URL potentially surrounded by spaces" (indices.html). The
@@ -537,8 +586,12 @@ public struct URLValue: Hashable, Sendable, ExpressibleByStringLiteral {
     found.require(
       !isBlank, "\(element) \(attribute)", .escaped(value),
       ": it is blank, where HTML takes no blank URL: give its address, or leave \(part) out\(meaning)",
-      at: origin?.site)
+      of: origin)
   }
+}
+
+private func isBlankURL(_ url: String) -> Bool {
+  url.utf8.allSatisfy { $0 <= 0x20 }
 }
 
 public enum Alt: Hashable, Sendable {

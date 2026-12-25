@@ -428,14 +428,15 @@ func aDataAttributeThatDatasetRefusesIsToldWhatIsTaken(name: StaticString, fix: 
     ])
 }
 
-/// Named after it was extended, it is refused under that name too, at the line the name gives.
+/// Named after it was extended, it is refused under that name, at the line the name gives, and its part is not told
+/// beside it.
 @Test func anIDNamedAfterItWasExtendedIsRefusedUnderItsName() {
   let page: ID = "a b"
   let help = page.extended(by: "-help").named("Field help", fileID: "Pages/Home.swift", line: 12)
   #expect(
-    missingRefusal(
-      P(id: help, children: []), line: 12, holding: #"Field help: ID "a b-help""#,
-      fileID: "Pages/Home.swift") == nil)
+    P(id: help, children: []).check().map(\.withValue) == [
+      #"Pages/Home.swift:12: p#a b-help: Field help: ID "a b-help": an id is one token, not empty and without whitespace; write it as one word such as "email-field""#
+    ])
 }
 
 @Test func aDataNameStartingWithDataIsRefused() {

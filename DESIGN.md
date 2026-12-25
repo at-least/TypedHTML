@@ -387,8 +387,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `preserveAspectRatio="none"`. The other presentation attributes (`opacity`, `transform`, `fill-rule`) go through
     `attributes:`; a shape's own `title` child is not built.
 
-31. **An element is one reference.** Each element, HTML's or SVG's, and `ARIA` and `Hx`, is a struct holding one
-    internal `final class Storage: Sendable` of `let`s, which renders it: a value outside, one reference inside, as
+31. **An element is one reference.** Each element, HTML's or SVG's, and `ARIA`, `Hx` and `Autocomplete`, is a struct
+    holding one internal `final class Storage: Sendable` of `let`s, which renders it: a value outside, one reference inside, as
     `Array` and `String` hold a buffer. A public class was the alternative for `ARIA` and `Hx` (one reference too), and
     is not taken: every public type stays a struct, so a caller never meets identity. Root cause: a debug build keeps
     every value a one-expression page builds in that function's stack frame, each element and each argument its init is
@@ -653,7 +653,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
       reading it. `URLValue` stays unreadable: a URL is compared with `==`, and `isBlank` says whether it leads anywhere
       (67), which is all a kit does with one.
     - `ID.extended(by:)` is the page's id followed by the kit's suffix (`email` and `"-error"` give `email-error`),
-      refused at the caller's line (32, 53) when either part is not an id's one token. Its need: ciderui's Swift parts
+      refused at the caller's line (32, 53) when either part is not an id's one token, or under the page's name (48),
+      which the longer id keeps. Its need: ciderui's Swift parts
       build their lines' ids from the page's, so they take the page's `ID`, the one value its `Label(for:)` and
       references spell. Not a public getter, as `Class.name` is: the text would come back as an `ID` only by
       interpolation, `"\(id.value)-error"`, a second way to build one, with the suffix unchecked at the kit's line;
@@ -875,8 +876,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
 
     Words join into Words: `Words`' interpolation takes `Words` and integers (52), so `"\(title) - \(wordmark)"`
     is `Words`, and `Words` inside it that are empty or whitespace are refused where
-    the whole is taken, as they would alone, though the rest has text (`" - Acme"`). An `ID`, a `URLValue` or an
-    optional does not interpolate, as it would write its debug form. `DataAttribute(name:value:)` takes `Words` too,
+    the whole is taken, as they would alone, though the rest has text (`" - Acme"`); those that a kit named are refused
+    under their name in the place of the whole, and so once with the same words standing alone (53). An `ID`, a
+    `URLValue` or an optional does not interpolate, as it would write its debug form. `DataAttribute(name:value:)` takes `Words` too,
     refused at its line on empty words; a literal stays a `String`, which may be empty (`data-stack=""`). `Words` in
     a `String`'s interpolation is deprecated, naming the fix, so an error under warnings as errors (15): a `String`
     carries the words past every check, and without the overload it wrote `Words(text: …)`. Not unavailable: overload
@@ -931,6 +933,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `output`, `select` and `textarea` (the index's row "Name of the element to use for form submission") is a
     `FormName`: a literal, interpolated or not, or `FormName(id)`, the name an `ID` spells. It is refused where the element
     takes it, at that line (32, 53), on the empty string and `isindex`, which form-control-infrastructure.html refuses.
+    `FormName(id)` keeps the name that a kit gave the id (48), and of a blank id it tells the id's refusal in the place of
+    its own, one mistake with it (53). "isindex" is an id and no name, so its refusal is the `FormName`'s; an id with a
+    space is a name, and `FormName` says nothing of it (`aFormNameOfAnIDWithASpaceIsTaken`).
     A name may hold what an id may not (`user[first name]`), so the conversion runs one way, `ID` to `FormName`; `ID`
     still has no getter (39). Its need: a part takes the page's `ID` and writes `Input(name: FormName(id), id: id)`,
     where a `String` name it made its id from left the page no `ID` for its `Label(for:)` and references. Not taken:
@@ -1124,6 +1129,15 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `Autocomplete` begins with what takes it, "Input's autocomplete: …", an element that a page calling a part never
     wrote, so there the name stands in its place: `Field autocomplete: .field(.email) on type: .number: …`
     (`anAutocompleteAKitNamesIsRefusedNamingItsParameterInPlaceOfTheElement`).
+
+    An id made of a named one by `extended(by:)` (39) keeps the name, for what an element alone refuses of it too (69),
+    so a kit names the page's id once and makes the rest of it. `named` on the longer id gives it that name instead.
+    Where a part of it was refused, that alone is told: the page's id under its own name where it has one, and else,
+    once the whole is named, the whole under that, `Field help: ID "a b-help"`; where the whole reads as one token, as
+    of a blank id and "-help", the part's text stands under the whole's name. A suffix is the kit's, so one that is
+    refused, or that alone makes of the page's id no name in CSS, is told at the kit's line and never under the page's
+    name (`aRefusedPartAndItsWholeAreToldAsOne`, `theFaultOfAKitsSuffixIsToldAtTheKitsLineAndNotUnderThePagesName`,
+    `anIDMadeOfANamedOneKeepsItsNameForWhatAnElementAloneRefuses`).
 
     So it is of an `Hx`, for what an element refuses of it, as the element alone sees the id: a swap out of band with no
     `id:` (49), `preserve: true` with none, and a swap that loses the element that it keeps (69). "Tbody's hx gives
@@ -1350,6 +1364,27 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     cap), each at its line, which a site's one response helper logs; the render already visits each element, so this
     costs no second walk. `check()` returns the same with each element's path, and the page's own rules beside them
     (33), for a page's test, which renders it from rows of blank and odd text and expects none.
+
+    **One mistake is told once**, by `check()` at the first element in the page that tells it and by `render()` alike,
+    however many elements take the value: a part hands one `class:` of its page's to each radio, or makes the ids of a
+    dialog's title and body of the page's one. A mistake is the same where its value, its line and its words are the
+    same (`Mistake`). The value goes by where it was made and never by its text: two blank titles given in one call at
+    one line are two mistakes, and each row of a list has its own, with its own path. So a refused literal is given an
+    identity as it is made (`Origin`), and one that is not refused nothing; an `Hx`, an `ARIA` and an `Autocomplete` are
+    one reference already (31). What is made of a value carries it along: an id extended from it, a `FormName` of it,
+    the words that hold it, an `Hx` that asks or swaps too (39, 42, 43, 51). So it is of what a value's own check
+    refuses, of what an `Hx`'s or an `ARIA`'s init refused, and of what an element refuses of an `Hx` or an
+    `Autocomplete` for its own id or type. A `KitRefusal(refusing:)` of a value that an element tells too, at the same
+    line, adds nothing, and one that stands in no element leaves the path to the element. An element or an `Attribute`
+    that stands twice is one value too. `named` makes a value each time: a part that names the page's once and hands
+    that on has its mistake told once, and one that names it anew for each element has it told for each.
+
+    Told more than once, as nothing shows them to be one: a literal that elements at lines of their own take, each at
+    its line; what an element refuses in a name or a value given through `attributes:` that is well formed (28), as an
+    `Attribute` has an identity only where its own init refuses it, and of a `ButtonCommand`, an enum; and ids made of
+    one page's id that are each no name in CSS beside `preserve: true` (69), as each is another value. A set of the
+    texts already told was not taken: it leaves out the second of two rows, a mistake that nobody is then told of.
+    `OneMistakeTests` holds it, and that what is written has the value in each element.
 
     Not taken: a throwing render, a page refused whole (a 500) for one attribute, the larger mistake; a handler a site
     sets once, global state that 13 and 35 refuse, and with no unwinding it could not make an init return; trapping in
@@ -1781,7 +1816,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
       each later swap of the page throws at the same element, until the page is loaded again; for `a,body` it takes out
       the page's body. A browser without `moveBefore` keeps the element under any id, so some browsers alone show it.
       The id is at fault here, so one that a kit named is refused under that name and at its line, as `Toast id: ID
-      "2026" stands beside …`, and not as the element's (48); an `Hx`'s name changes nothing of it. The other three have
+      "2026" stands beside …`, and not as the element's (48), one made of it too; an `Hx`'s name changes nothing of it. The other three have
       no value at fault and name the element, or the `Hx` as a kit named it (48);
     - a swap out of band that replaces the element of the same id, `.replace`: the page's element is put in place of the
       reply's and then swapped for itself, and none is left. The refusal says first to leave the whole element out of

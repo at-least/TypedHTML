@@ -42,7 +42,7 @@ private func values(_ blank: Words, _ slug: String, _ number: Double) -> [any Fl
         Attribute(name: "onclick", value: "x"), Attribute(name: "x-data", value: "a"),
         Attribute(name: "x-data", value: "b"), Attribute(name: "ping", value: "javascript:x"),
       ],
-      children: [blank, "\(blank) - Acme" as Words], fileID: place, line: 14),
+      children: ["" as Words, "\(blank) - Acme" as Words], fileID: place, line: 14),
     P(children: [
       Img(alt: .text(blank), src: "javascript:x", fileID: place, line: 15),
       Input(name: "", id: "\(slug)", hidden: true, fileID: place, line: 16),
