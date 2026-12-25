@@ -143,13 +143,18 @@ private let scalarsOfEachByte: [Unicode.Scalar] = {
   #expect(growth.isLinear, "\(growth)")
 }
 
-/// htmx sends the id of a request's target in the header HX-Target.
-@Test func aServerTellsTheRowOfARequestByItsTargetsID() {
+/// htmx sends the id of a request's target in the header HX-Target. It is read here as README.md says that a test of a
+/// server reads it: from the button's `hx-target` in the page.
+@Test func aServerTellsTheRowOfARequestByTheTargetOfItsButton() {
   let albums = ["Side B", "Side_20B", "曲 7/1", "", "a"].map { Album(key: $0, title: "x") }
-  for album in albums {
-    let html = albumRow(album).render().html
-    let header = html.replacing(#"<li id=""#, with: "").replacing(#"">x</li>"#, with: "")
-    #expect(albumOfTarget(header, in: albums)?.key == album.key)
+  let html = Ul(items: albums.map(albumRow)).render().html
+  let rows = html.matches(of: /<li id="([^"]*)">x<button [^>]*hx-target="#([^"]*)"/)
+  #expect(rows.count == albums.count)
+  for (album, row) in zip(albums, rows) {
+    let header = String(row.output.2)
+    #expect(header == row.output.1, "the button names the row that it stands in")
+    let told = albums.filter { albumOfTarget(header, in: [$0]) != nil }
+    #expect(told.map(\.key) == [album.key])
   }
   #expect(albumOfTarget("album-b", in: albums) == nil)
 }

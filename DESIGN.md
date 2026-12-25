@@ -677,9 +677,14 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
       as one mistake (48, 53). The label says what is given: `by:` takes an `ID`, a part that the kit spells and that is
       refused when it is no token, and `byKey:` a `String`, which is data. No getter comes with it: a server tells the
       row of a request by the header HX-Target as `("\(header)" as ID) == base.extended(byKey: key)`, and the id is
-      ASCII wherever its base is, so the header holds it as it stands. The refusals of an id that is not one token and
-      of one that is no name in CSS name it, the lint's of a literal too, and so do the messages of `ID(text)` and `id:`
-      of a `String` (50). `KeyedIDTests` holds it.
+      ASCII wherever its base is, so the header holds it as it stands. Nor does one come for a test of that server: a
+      browser sends the id of the element that `hx-target` selects, so the test reads it from the markup that the server
+      answered with, the button's `hx-target` without the "#", or the element's own `id` where that one is escaped (27)
+      or the target is no `.id`. So read, it holds however a key is spelled and fails where the button names another row
+      (`aServerTellsTheRowOfARequestByTheTargetOfItsButton`); a getter would compare the library's spelling with itself,
+      and be the way back to a `String`. The refusals of an id that is not one token and of one that is no name in CSS
+      name it, the lint's of a literal too, and so do the messages of `ID(text)` and `id:` of a `String` (50).
+      `KeyedIDTests` holds it.
     - `Words.isBlank` is public, for a part whose fix of a blank text is another spelling of its own (48). The text stays
       unreadable (42).
     - `DataAttribute` stays unreadable. A part that writes `data-*` takes no `dataset:`; page data a kit needs is a type

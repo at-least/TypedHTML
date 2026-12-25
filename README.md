@@ -98,7 +98,16 @@ func albumID(_ album: Album) -> ID {
 }
 
 func albumRow(_ album: Album) -> Li {
-  Li(id: albumID(album), children: [album.title])
+  Li(
+    id: albumID(album),
+    children: [
+      album.title,
+      Button(
+        type: .button,
+        hx: Hx(
+          request: .post("/albums/play"), target: .id(albumID(album)), swap: HxSwap(.outerHTML)),
+        children: ["Play"]),
+    ])
 }
 
 /// The album whose row a request is for: htmx sends the id of its target in the header HX-Target.
@@ -106,6 +115,13 @@ func albumOfTarget(_ header: String, in albums: [Album]) -> Album? {
   albums.first { ("\(header)" as ID) == albumID($0) }
 }
 ```
+
+A browser sends the id of the element that `hx-target` selects, so a test of that server spells no id: it reads the text
+to send from the markup that the server answered with, the `hx-target` of the button it presses, without the `#`. That
+is the id as it stands where the id is ASCII and a name in CSS, as every `extended(byKey:)` after such an id is; another
+ASCII id (`2026`, `a.b`) is escaped there and not in the header, so the text to send is the element's own `id`, its
+character references read, and for a target that is no `.id(…)` (`.this`, `.closest("li")`) it is the `id` of the element
+that the target finds.
 
 htmx's attributes are typed too (`hx: Hx(request: .post("/subscribe"), target: .id(email))`), as are ARIA's
 (`aria: ARIA(label: "Close")`, only where ARIA in HTML allows them) and the SVG icon sets draw.

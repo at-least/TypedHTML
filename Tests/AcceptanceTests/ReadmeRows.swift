@@ -11,7 +11,16 @@ func albumID(_ album: Album) -> ID {
 }
 
 func albumRow(_ album: Album) -> Li {
-  Li(id: albumID(album), children: [album.title])
+  Li(
+    id: albumID(album),
+    children: [
+      album.title,
+      Button(
+        type: .button,
+        hx: Hx(
+          request: .post("/albums/play"), target: .id(albumID(album)), swap: HxSwap(.outerHTML)),
+        children: ["Play"]),
+    ])
 }
 
 /// The album whose row a request is for: htmx sends the id of its target in the header HX-Target.
