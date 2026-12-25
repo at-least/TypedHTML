@@ -580,7 +580,8 @@ private func isDisabled(_ path: [CheckedElement]) -> Bool {
   return false
 }
 
-/// Decision 42: an accessible name, computed by html-aam-1.0.html, for a link, a button and a form's control. Only one
+/// Decision 42: an accessible name, computed by html-aam-1.0.html, for a link, a button and a form's control. One that was
+/// given and refused, by the init of what holds it or by a kit, is no missing one (`CheckedContent.givesName`). Only one
 /// rendered at load is judged, as a script may write the words of one that is not; what the walk cannot read passes
 /// (decision 36). A control in a label of another is refused by labelRules, whose fix moves one of the two.
 private func nameRules(
@@ -685,7 +686,7 @@ func hasNamingAttribute(_ element: CheckedElement) -> Bool {
 private func hasNameFromContent(_ element: CheckedElement) -> Bool {
   var pending = [element]
   while let node = pending.popLast() {
-    if node.content.hasText || node.content.isOpaque { return true }
+    if node.content.givesName { return true }
     for child in node.children {
       switch nameStep(child) {
       case .some(true): return true
@@ -713,7 +714,7 @@ func nameStep(_ node: CheckedElement) -> Bool? {
     return true
   }
   if hasNamingAttribute(node) { return true }
-  if node.name == "img" { return (node["alt"] ?? "") != "" }
+  if node.name == "img" { return (node["alt"] ?? "") != "" || node.attributes.isAltRefused }
   return nil
 }
 

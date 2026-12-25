@@ -17880,7 +17880,7 @@ public struct Img: Phrasing, WalkedNode {
     }
 
     func renderAttributes<Writer: AttributeWriter & ~Copyable>(into writer: inout Writer) {
-      writer.attribute("alt", alt.value)
+      writer.alt(alt)
       writer.url("src", src)
       writer.attribute("srcset", srcset)
       writer.attribute("sizes", sizes)

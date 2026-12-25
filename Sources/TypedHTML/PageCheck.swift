@@ -141,7 +141,7 @@ extension Words: WalkedNode {
   var levels: Int { 0 }
 
   func walk(_ walker: inout PageWalker) {
-    walker.text(text)
+    walker.words(self)
   }
 }
 
@@ -152,7 +152,7 @@ struct PageWalker: ~Copyable {
   private var open:
     [(name: String, attributes: CheckedAttributes, site: CallSite, refused: [InitRefusal])] = []
   private var openChildren: [[CheckedElement]] = []
-  private var openContent: [(hasText: Bool, isOpaque: Bool)] = []
+  private var openContent: [(hasText: Bool, isOpaque: Bool, isNameRefused: Bool)] = []
   private var openParts = OpenParts()
   private var stack: [Step] = []
   private var deferredFrom = 0
@@ -168,6 +168,7 @@ struct PageWalker: ~Copyable {
     case exit
     case partEnd
     case text(String)
+    case words(Words)
     case raw(RawMarkup, site: CallSite, refused: [InitRefusal])
     case refuse(InitRefusal)
   }
@@ -189,6 +190,7 @@ struct PageWalker: ~Copyable {
       case .exit: exit()
       case .partEnd: openParts.leave()
       case .text(let value): text(value)
+      case .words(let value): words(value)
       case .raw(let markup, let site, let refused): raw(markup, at: site, refused: refused)
       case .refuse(let refused): refuse(refused)
       }
@@ -236,6 +238,17 @@ struct PageWalker: ~Copyable {
     openContent[openContent.count - 1].hasText = true
   }
 
+  /// Blank ones were refused by the init of the element that holds them, and are then a name given and refused (decision
+  /// 42). Those that a part's content holds outside any element of its own no init took (`openParts` has that part at
+  /// this depth), so nothing but the missing name tells of them.
+  mutating func words(_ value: Words) {
+    guard !isDeferring else { return stack.append(.words(value)) }
+    text(value.text)
+    if value.isBlank, !openContent.isEmpty, openParts.path.last?.elements != open.count {
+      openContent[openContent.count - 1].isNameRefused = true
+    }
+  }
+
   mutating func enter(
     _ name: StaticString, _ attributes: consuming ElementAttributes, at site: CallSite,
     refused: [InitRefusal]
@@ -251,7 +264,7 @@ struct PageWalker: ~Copyable {
     }
     open.append((name, attributes, site, refused))
     openChildren.append([])
-    openContent.append((hasText: false, isOpaque: false))
+    openContent.append((hasText: false, isOpaque: false, isNameRefused: false))
     checkNesting()
   }
 
@@ -299,16 +312,20 @@ struct PageWalker: ~Copyable {
       CheckedElement(
         name: entered.name, attributes: entered.attributes, site: entered.site,
         refused: entered.refused, children: openChildren.removeLast(),
-        content: CheckedContent(hasText: content.hasText, isOpaque: content.isOpaque)))
+        content: CheckedContent(
+          hasText: content.hasText, isOpaque: content.isOpaque,
+          isNameRefused: content.isNameRefused)))
   }
 
-  /// Decision 53: a kit's refusal, kept on the element it stands in, or on the fragment where none is open.
+  /// Decision 53: a kit's refusal, kept on the element it stands in, or on the fragment where none is open. Where a name
+  /// is read from that element's content, it is taken to be about the name (42).
   mutating func refuse(_ refused: InitRefusal) {
     guard !isDeferring else { return stack.append(.refuse(refused)) }
     if open.isEmpty {
       looseRefused.append(refused)
     } else {
       open[open.count - 1].refused.append(refused)
+      openContent[openContent.count - 1].isNameRefused = true
     }
   }
 
@@ -316,7 +333,8 @@ struct PageWalker: ~Copyable {
     guard !isDeferring else { return stack.append(.raw(markup, site: site, refused: refused)) }
     add(
       CheckedElement(
-        name: CheckedElement.raw, attributes: CheckedAttributes(values: [:], references: []),
+        name: CheckedElement.raw,
+        attributes: CheckedAttributes(values: [:], references: [], isAltRefused: false),
         site: site, refused: refused, children: [], raw: markup))
   }
 
@@ -352,7 +370,8 @@ final class CheckedElement {
   init(
     name: String, attributes: CheckedAttributes, site: CallSite, refused: [InitRefusal],
     children: [CheckedElement],
-    content: CheckedContent = CheckedContent(hasText: false, isOpaque: false), raw: RawMarkup? = nil
+    content: CheckedContent = CheckedContent(
+      hasText: false, isOpaque: false, isNameRefused: false), raw: RawMarkup? = nil
   ) {
     self.name = name
     self.attributes = attributes
@@ -379,16 +398,25 @@ final class CheckedElement {
 struct CheckedContent {
   let hasText: Bool
   let isOpaque: Bool
+  /// Blank `Words` that an init refused, or a `KitRefusal`, stand in it.
+  let isNameRefused: Bool
+
+  /// Whether a name read from it is not missing: one there, one that the walk cannot read (decision 36), or one that was
+  /// refused already, which its own refusal tells (42).
+  var givesName: Bool { hasText || isOpaque || isNameRefused }
 }
 
 struct CheckedAttributes {
   let values: [String: String]
   let references: [(attribute: String, id: ID)]
+  /// An `alt` of blank `Words`, refused, whose text may be that of `.decorative`.
+  let isAltRefused: Bool
 }
 
 struct ElementAttributes: AttributeWriter, ~Copyable {
   private var values: [String: String] = [:]
   private var references: [(attribute: String, id: ID)] = []
+  private var isAltRefused = false
 
   mutating func attribute(_ name: StaticString, _ value: String?) {
     if let value { values[name.description] = value }
@@ -412,12 +440,17 @@ struct ElementAttributes: AttributeWriter, ~Copyable {
     values["data-\(name)"] = value
   }
 
+  mutating func alt(_ value: Alt) {
+    attribute("alt", value.value)
+    if case .text(let words) = value, words.isBlank { isAltRefused = true }
+  }
+
   mutating func namedIDs(_ name: StaticString, _ ids: [ID]) {
     references += ids.map { (attribute: name.description, id: $0) }
   }
 
   consuming func finish() -> CheckedAttributes {
-    CheckedAttributes(values: values, references: references)
+    CheckedAttributes(values: values, references: references, isAltRefused: isAltRefused)
   }
 }
 

@@ -189,6 +189,7 @@ protocol AttributeWriter: ~Copyable {
   mutating func reference(_ name: StaticString, _ value: ID?)
   mutating func references(_ name: StaticString, _ values: [ID])
   mutating func dataAttribute(_ name: StaticString, _ value: String)
+  mutating func alt(_ value: Alt)
   /// Ids inside a value an `attribute` call already wrote (htmx's `#id`, SVG's `url(#id)`), for the page check alone.
   mutating func namedIDs(_ name: StaticString, _ ids: [ID])
 }
@@ -223,6 +224,10 @@ extension HTMLWriter: AttributeWriter {
     markup("=\"")
     attributeValue(value)
     markup("\"")
+  }
+
+  mutating func alt(_ value: Alt) {
+    attribute("alt", value.value)
   }
 
   mutating func namedIDs(_ name: StaticString, _ ids: [ID]) {}

@@ -171,7 +171,7 @@ struct Emitter {
       return "writer.attribute(\(name), \(value)\(attribute.isRequired ? "" : "?").value)"
     case .keyword: return "writer.keyword(\(name), \(value))"
     case .keywords: return "writer.keywords(\(name), \(value))"
-    case .alt: return "writer.attribute(\(name), \(value).value)"
+    case .alt: return "writer.alt(\(value))"
     }
   }
 

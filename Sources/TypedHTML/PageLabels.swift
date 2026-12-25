@@ -114,7 +114,7 @@ private struct LabelWords {
       path.append(element)
       switch depth == 0 ? nil : nameStep(element) {
       case .some(false): continue
-      case .none where !element.content.hasText && !element.content.isOpaque:
+      case .none where !element.content.givesName:
         pending += element.children.map { ($0, depth + 1) }
       default:
         common =

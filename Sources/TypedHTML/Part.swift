@@ -26,6 +26,10 @@ extension PhrasingPart {
 /// passes on). `message` is "<what is wrong>: <the fix>", as each of TypedHTML's, and holds no value a page's data
 /// gave, as a server logs it (decision 61); `init(_:value:rule:)` takes such a value apart.
 ///
+/// The place says too whether it is about a name: in a link or a button, or in the `Label` around a control or of its id,
+/// `check()` does not refuse that element as well for having no accessible name (decision 42). So a kit whose own rule
+/// refuses a label puts this inside the `Label`, in the label's place, and not beside it.
+///
 /// `init(refusing:)` refuses what the value's own init or `named(_:fileID:line:)` would where an element takes it,
 /// for a value a part takes and writes into no element (a label used only some of the time): a value is otherwise
 /// refused only where an element takes it. A value with nothing to refuse makes one that refuses nothing, and of one that an

@@ -637,7 +637,7 @@ public struct SVGTitle: SVGContent, WalkedNode {
       var attributes = ElementAttributes()
       renderAttributes(into: &attributes)
       walker.enter("title", attributes, at: site, refused: refused)
-      walker.text(text.text)
+      walker.words(text)
       walker.exit()
     }
   }

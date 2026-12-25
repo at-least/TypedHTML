@@ -909,6 +909,16 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     label, the refusal gives that label's line and says to give it text, as an agent told to write a label would write a
     second one. A control in the label of another is refused for that alone.
 
+    A name that was given and refused is not refused again as missing. Where what is read for the name holds blank
+    `Words`, which an init refused already (a child, an `Img`'s `alt`, an `SVGTitle`, an `aria-label`), the element is
+    not refused for its name; nor where a `KitRefusal` that refuses something stands in the content read: in the link or
+    the button, or in the label around the control or of its id. So a kit whose own rule refuses a label puts the
+    `KitRefusal` inside the `Label`, in the label's place (44, 53), and gives the control no name that is not one. A
+    blank `String` was refused by nothing, and neither were words that stand bare in a part's content, so there the name
+    is missing still; so it is beside a `KitRefusal` that stands next to the label and not in it, beside one in what is
+    hidden, and where a class or an `Hx` is refused. The page is refused in either case. What it costs: a name that is
+    missing for a second reason too is told of only once the first is mended. `RefusedNameTests` holds it.
+
     Under decision 36, what it cannot read passes: a `Raw` or a site's own node in the subtree, the text an
     `aria-labelledby` names (not computed), CSS generated content (a name only there fails WCAG 2's F87 anyway), and a
     label that is itself not rendered, whose hidden text accname-1.2.html reads. A control's label may also stand where
@@ -946,7 +956,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
 44. **A kit's rule is its part's init, not the page check's.** `check()` takes no kit's rules (two tabs of one
     `href`): a rule over what one part is given belongs in that part's init, which sees all of it (the tabs are one
     call's arguments), and puts what it refuses in its content as `KitRefusal` (53), which `check()` returns at the
-    caller's line (32) on the element it stands in. Rules passed to `check()` would be a check that runs only when a test
+    caller's line (32) on the element it stands in, and which in a name's place stands for the name (42). Rules passed to `check()` would be a check that runs only when a test
     remembers to pass them, and a protocol a kit conforms to would make the walk's internal tree public API. The rules
     only a whole page shows are the specifications', which `check()` judges. A rule over the site's own markup (a
     kit's `cui-` class on an element the site builds itself) cannot be held this way, as the walked tree cannot tell

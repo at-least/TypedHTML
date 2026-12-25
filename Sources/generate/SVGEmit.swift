@@ -198,7 +198,7 @@ struct SVGEmitter {
       render += "    writer.markup(\">\")\n"
       render += "    writer.text(text.text)\n"
       render += "    writer.endTag(\"\(element.tag)\")\n"
-      walk += "    walker.text(text.text)\n"
+      walk += "    walker.words(text)\n"
     case .nothing:
       render += "    writer.markup(\"/>\")\n"
     }
