@@ -449,7 +449,7 @@ public struct A: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     href: URLValue? = nil,
     target: String? = nil,
@@ -871,7 +871,7 @@ public struct ABlock: Flow, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     href: URLValue? = nil,
     target: String? = nil,
@@ -1202,7 +1202,7 @@ public struct Abbr: Phrasing, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -1518,7 +1518,7 @@ public struct Address: Flow, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -1847,7 +1847,7 @@ public struct Area: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     alt: String? = nil,
     href: URLValue? = nil,
@@ -2156,7 +2156,7 @@ public struct Article: Flow, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -2439,7 +2439,7 @@ public struct Aside: Flow, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -2741,7 +2741,7 @@ public struct Audio: Phrasing, WalkedNode {
       fallback: isTooDeep ? [] : fallback)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     crossorigin: Crossorigin? = nil,
     preload: Preload? = nil,
@@ -3258,7 +3258,7 @@ public struct B: Phrasing, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -3599,7 +3599,7 @@ public struct Base: Metadata, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     href: URLValue? = nil,
     target: String? = nil,
@@ -3901,7 +3901,7 @@ public struct Blockquote: Flow, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     cite: URLValue? = nil,
     id: String,
@@ -4191,7 +4191,7 @@ public struct Body: Node, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -4468,7 +4468,7 @@ public struct Br: Phrasing, WalkedNode {
       levels: levels)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -4998,7 +4998,7 @@ public struct Button: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     command: ButtonCommand? = nil,
     commandfor: ID? = nil,
@@ -5444,7 +5444,7 @@ public struct Canvas: Phrasing, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     width: Int? = nil,
     height: Int? = nil,
@@ -5777,7 +5777,7 @@ public struct Caption: Node, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -6059,7 +6059,7 @@ public struct Cite: Phrasing, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -6375,7 +6375,7 @@ public struct Code: Phrasing, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -6680,7 +6680,7 @@ public struct Col: Node, WalkedNode {
       levels: levels)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -6923,7 +6923,7 @@ public struct Colgroup: Node, WalkedNode {
       cols: cols)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -7229,7 +7229,7 @@ public struct DataElement: Phrasing, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     value: String? = nil,
     id: String,
@@ -7545,7 +7545,7 @@ public struct Datalist: Phrasing, WalkedNode {
       options: options)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -7845,7 +7845,7 @@ public struct Dd: Node, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -8167,7 +8167,7 @@ public struct Del: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     cite: URLValue? = nil,
     datetime: String? = nil,
@@ -8541,7 +8541,7 @@ public struct DelBlock: Flow, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     cite: URLValue? = nil,
     datetime: String? = nil,
@@ -8845,7 +8845,7 @@ public struct Details: Flow, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     name: String? = nil,
     open: Bool = false,
@@ -9208,7 +9208,7 @@ public struct Dfn: Phrasing, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -9526,7 +9526,7 @@ public struct Dialog: Flow, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     open: Bool = false,
     id: String,
@@ -9817,7 +9817,7 @@ public struct Div: Flow, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -10098,7 +10098,7 @@ public struct DlDiv: Node, WalkedNode {
       group: group)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -10411,7 +10411,7 @@ public struct Dl: Flow, WalkedNode {
       groups: groups)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -10724,7 +10724,7 @@ public struct Dt: Node, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -11010,7 +11010,7 @@ public struct Em: Phrasing, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -11366,7 +11366,7 @@ public struct Embed: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     src: URLValue? = nil,
     type: String? = nil,
@@ -11743,7 +11743,7 @@ public struct Fieldset: Flow, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     disabled: Bool = false,
     form: ID? = nil,
@@ -12086,7 +12086,7 @@ public struct Figcaption: Node, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -12374,7 +12374,7 @@ public struct Figure: Flow, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -12658,7 +12658,7 @@ public struct Footer: Flow, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -12996,7 +12996,7 @@ public struct Form: Flow, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     action: URLValue? = nil,
     autocomplete: Bool? = nil,
@@ -13335,7 +13335,7 @@ public struct H1: Flow, Heading, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -13651,7 +13651,7 @@ public struct H2: Flow, Heading, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -13967,7 +13967,7 @@ public struct H3: Flow, Heading, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -14283,7 +14283,7 @@ public struct H4: Flow, Heading, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -14599,7 +14599,7 @@ public struct H5: Flow, Heading, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -14915,7 +14915,7 @@ public struct H6: Flow, Heading, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -15225,7 +15225,7 @@ public struct Head: Node, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -15529,7 +15529,7 @@ public struct Header: Flow, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -15813,7 +15813,7 @@ public struct Hgroup: Flow, PhrasingOrHeading, WalkedNode {
       after: after)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -16240,7 +16240,7 @@ public struct Hr: Flow, SelectOption, WalkedNode {
       levels: levels)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -16492,7 +16492,7 @@ public struct Document: Node, WalkedNode {
       body: body)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -16877,7 +16877,7 @@ public struct I: Phrasing, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -17239,7 +17239,7 @@ public struct Iframe: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     src: URLValue? = nil,
     name: String? = nil,
@@ -17608,7 +17608,7 @@ public struct Img: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     alt: Alt,
     src: URLValue? = nil,
@@ -18549,7 +18549,7 @@ public struct Input: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     accept: String? = nil,
     alt: Words? = nil,
@@ -19090,7 +19090,7 @@ public struct Ins: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     cite: URLValue? = nil,
     datetime: String? = nil,
@@ -19464,7 +19464,7 @@ public struct InsBlock: Flow, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     cite: URLValue? = nil,
     datetime: String? = nil,
@@ -19763,7 +19763,7 @@ public struct Kbd: Phrasing, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -20116,7 +20116,7 @@ public struct Label: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     for: ID? = nil,
     id: String,
@@ -20440,7 +20440,7 @@ public struct Legend: Node, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -20756,7 +20756,7 @@ public struct Li: Node, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     value: Int? = nil,
     id: String,
@@ -21096,7 +21096,7 @@ public struct Link: Metadata, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     href: URLValue? = nil,
     crossorigin: Crossorigin? = nil,
@@ -21416,7 +21416,7 @@ public struct Main: Flow, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -21695,7 +21695,7 @@ public struct Mark: Phrasing, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -22008,7 +22008,7 @@ public struct Menu: Flow, WalkedNode {
       items: items)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -22319,7 +22319,7 @@ public struct Meta: Metadata, WalkedNode {
       levels: levels)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     name: String? = nil,
     httpEquiv: HttpEquiv? = nil,
@@ -22597,7 +22597,7 @@ public struct Meter: Phrasing, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     value: String,
     min: String? = nil,
@@ -22935,7 +22935,7 @@ public struct Nav: Flow, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -23212,7 +23212,7 @@ public struct Noscript: Flow, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -23532,7 +23532,7 @@ public struct Object: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     type: String? = nil,
     name: String? = nil,
@@ -23892,7 +23892,7 @@ public struct Ol: Flow, WalkedNode {
       items: items)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     type: OlType? = nil,
     id: String,
@@ -24252,7 +24252,7 @@ public struct Optgroup: SelectOption, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     disabled: Bool = false,
     label: Words,
@@ -24619,7 +24619,7 @@ public struct Option: SelectOption, WalkedNode {
       text: text)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     disabled: Bool = false,
     selected: Bool = false,
@@ -25042,7 +25042,7 @@ public struct Output: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     for: [ID] = [],
     form: ID? = nil,
@@ -25385,7 +25385,7 @@ public struct P: Flow, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -25699,7 +25699,7 @@ public struct Picture: Phrasing, WalkedNode {
       img: img)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -26075,7 +26075,7 @@ public struct Pre: Flow, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -26395,7 +26395,7 @@ public struct ProgressElement: Phrasing, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     value: String? = nil,
     max: String? = nil,
@@ -26761,7 +26761,7 @@ public struct Q: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     cite: URLValue? = nil,
     id: String,
@@ -27083,7 +27083,7 @@ public struct Rp: Node, WalkedNode {
       text: text)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -27367,7 +27367,7 @@ public struct Rt: Node, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -27690,7 +27690,7 @@ public struct Ruby: Phrasing, WalkedNode {
       annotation: annotation)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -28052,7 +28052,7 @@ public struct S: Phrasing, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -28368,7 +28368,7 @@ public struct Samp: Phrasing, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -28724,7 +28724,7 @@ public struct Script: Metadata, Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     src: URLValue,
     type: String? = nil,
@@ -29063,7 +29063,7 @@ public struct InlineScript: Metadata, Phrasing, WalkedNode {
       source: source)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     type: String? = nil,
     id: String,
@@ -29396,7 +29396,7 @@ public struct Search: Flow, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -29679,7 +29679,7 @@ public struct Section: Flow, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -30091,7 +30091,7 @@ public struct Select: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     autocomplete: Autocomplete? = nil,
     disabled: Bool = false,
@@ -30457,7 +30457,7 @@ public struct Slot: Phrasing, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     name: String? = nil,
     id: String,
@@ -30767,7 +30767,7 @@ public struct Small: Phrasing, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -31083,7 +31083,7 @@ public struct ImageSource: Node, WalkedNode {
       levels: levels)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     type: String? = nil,
     srcset: String,
@@ -31401,7 +31401,7 @@ public struct MediaSource: Node, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     type: String? = nil,
     src: URLValue,
@@ -31699,7 +31699,7 @@ public struct Span: Phrasing, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -32015,7 +32015,7 @@ public struct Strong: Phrasing, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -32323,7 +32323,7 @@ public struct Style: Metadata, Flow, WalkedNode {
       source: source)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -32591,7 +32591,7 @@ public struct Sub: Phrasing, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -32907,7 +32907,7 @@ public struct Summary: Node, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -33226,7 +33226,7 @@ public struct Sup: Phrasing, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -33547,7 +33547,7 @@ public struct Table: Flow, WalkedNode {
       foot: foot)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -34037,7 +34037,7 @@ public struct Tbody: Node, WalkedNode {
       rows: rows)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -34360,7 +34360,7 @@ public struct Td: TableCell, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     colspan: Int? = nil,
     rowspan: Int? = nil,
@@ -34658,7 +34658,7 @@ public struct Template: Metadata, Phrasing, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     for: String? = nil,
     id: String,
@@ -35087,7 +35087,7 @@ public struct Textarea: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     autocomplete: Autocomplete? = nil,
     cols: Int? = nil,
@@ -35450,7 +35450,7 @@ public struct Tfoot: Node, WalkedNode {
       rows: rows)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -35775,7 +35775,7 @@ public struct Th: TableCell, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     colspan: Int? = nil,
     rowspan: Int? = nil,
@@ -36082,7 +36082,7 @@ public struct Thead: Node, WalkedNode {
       rows: rows)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -36403,7 +36403,7 @@ public struct Time: Phrasing, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     datetime: String? = nil,
     id: String,
@@ -36725,7 +36725,7 @@ public struct Tr: Node, WalkedNode {
       cells: cells)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -37101,7 +37101,7 @@ public struct Track: Node, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     label: Words? = nil,
     src: URLValue,
@@ -37399,7 +37399,7 @@ public struct U: Phrasing, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -37712,7 +37712,7 @@ public struct Ul: Flow, WalkedNode {
       items: items)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -38028,7 +38028,7 @@ public struct Var: Phrasing, WalkedNode {
       children: isTooDeep ? [] : children)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],
@@ -38418,7 +38418,7 @@ public struct Video: Phrasing, WalkedNode {
     fatalError("unavailable")
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     crossorigin: Crossorigin? = nil,
     poster: URLValue? = nil,
@@ -38978,7 +38978,7 @@ public struct Wbr: Phrasing, WalkedNode {
       levels: levels)
   }
 
-  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token")
+  @available(*, unavailable, message: "id takes an ID, not a String: pass along the ID the value was made as, or write \"\\(text)\" for a String known to be one token; an id made of a row's key is (\"row-\" as ID).extended(byKey: key)")
   public init(
     id: String,
     class: [Class] = [],

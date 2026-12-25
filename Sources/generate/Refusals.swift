@@ -32,9 +32,12 @@ func valueRefusals(_ parameters: [String]) -> [RefusedInit] {
 private func valueMessage(label: String, type: String) -> (given: String, message: String)? {
   switch type {
   case "ID":
+    // Decision 50: a row's id is made at `id:`, of its key. Each other label takes the id of an element made elsewhere.
     (
       "String",
       #"\#(label) takes an ID, not a String: pass along the ID the value was made as, or write "\(text)" for a String known to be one token"#
+        + (label == "id"
+          ? #"; an id made of a row's key is ("row-" as ID).extended(byKey: key)"# : "")
     )
   case "[ID]":
     (
