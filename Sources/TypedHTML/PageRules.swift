@@ -393,31 +393,74 @@ private func columnHeaders(
   past columns: Int, inRowsOf group: CheckedElement
 ) -> Set<ObjectIdentifier> {
   var found: Set<ObjectIdentifier> = []
-  /// The last row that a cell covers in each column, as far as the cells of this row group have come: none covers one
-  /// after them. A table may have many more columns than a row group has cells, and many row groups.
-  var coveredTo: [Int] = []
+  var covered = CoveredColumns()
   for (row, cells) in group.children.filter({ $0.name == "tr" }).enumerated() {
     var x = 0
     for cell in cells.children where cell.name == "td" || cell.name == "th" {
-      while x < coveredTo.count && coveredTo[x] >= row { x += 1 }
+      x = covered.firstUncovered(from: x, in: row)
       guard x < columns else {
         if cell["scope"] == "colgroup" { found.insert(ObjectIdentifier(cell)) }
         continue
       }
       let end = x + columnSpan(cell["colspan"]?.text)
       let rowspan = nonNegativeInteger(cell["rowspan"]?.text, upTo: rowspanLimit) ?? 1
-      let lastRow = rowspan == 0 ? Int.max : row + rowspan - 1
-      for column in x..<min(end, columns) {
-        if column < coveredTo.count {
-          coveredTo[column] = lastRow
-        } else {
-          coveredTo.append(lastRow)
-        }
-      }
+      covered.cover(
+        x..<min(end, columns), through: rowspan == 0 ? Int.max : row + rowspan - 1)
       x = end
     }
   }
   return found
+}
+
+/// The last row that a cell covers in each column, as far as the cells of one row group have come: none covers one after
+/// them. A table may have many more columns than a row group has cells, and many row groups. It is a binary tree, so
+/// that the first column no cell covers is found without passing each covered one, whatever row each ends at.
+/// Noncopyable, so what it gathers has one owner (decision 35).
+private struct CoveredColumns: ~Copyable {
+  /// The second half is the columns, each with its last covered row, or -1. Before it, the entry at `n` is the lesser of
+  /// those at `2 * n` and `2 * n + 1`, from the root at 1. The entry at 0 is none.
+  private var lastRows = [-1, -1]
+
+  private var count: Int { lastRows.count / 2 }
+
+  func firstUncovered(from column: Int, in row: Int) -> Int {
+    guard column < count else { return column }
+    var place = count + column
+    while lastRows[place] >= row {
+      // The largest part of the tree that begins right after this one.
+      place += 1
+      place >>= place.trailingZeroBitCount
+      if place == 1 { return count }
+    }
+    while place < count {
+      place *= 2
+      if lastRows[place] >= row { place += 1 }
+    }
+    return place - count
+  }
+
+  /// `columns` is not empty.
+  mutating func cover(_ columns: Range<Int>, through row: Int) {
+    while count < columns.upperBound { double() }
+    var changed = (count + columns.lowerBound)...(count + columns.upperBound - 1)
+    for place in changed { lastRows[place] = row }
+    while changed.lowerBound > 1 {
+      changed = (changed.lowerBound / 2)...(changed.upperBound / 2)
+      for place in changed { lastRows[place] = min(lastRows[2 * place], lastRows[2 * place + 1]) }
+    }
+  }
+
+  /// The tree of now is the first half of the next, each level of it beside as many columns that no cell covers.
+  private mutating func double() {
+    var doubled = [-1, -1]
+    var level = 1
+    while level <= count {
+      doubled += lastRows[level..<(2 * level)]
+      doubled += Array(repeating: -1, count: level)
+      level *= 2
+    }
+    lastRows = doubled
+  }
 }
 
 /// nil for an element the table has no row for (SVG's shapes).

@@ -98,6 +98,15 @@ private let shapes: [Shape] = [
       rows: .bodies(
         (0..<count).map { _ in Tbody(rows: [Tr(cells: [Th(scope: .colgroup, children: [])])]) }))
   },
+  Shape(
+    "rows below a row whose cells cover the cols of a span", refusals: { $0 },
+    page: { count in
+      Table(
+        colgroups: [cols(count, spanning: 20)],
+        rows: .rows(
+          [Tr(cells: (0..<count).map { _ in Td(colspan: 20, rowspan: 0, children: []) })]
+            + (0..<count).map { _ in Tr(cells: [Th(scope: .colgroup, children: [])]) }))
+    }),
   Shape("the buttons of a disabled fieldset, hidden from assistive technology") { count in
     Fieldset(
       disabled: true,

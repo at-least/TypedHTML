@@ -534,8 +534,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     walk of the rows goes no further than the columns the table's groups have, and keeps a row for no column past those
     that the row group's cells cover, as a table of 1,000 `Col(span: 1000)` and 1,000 row groups has a million columns
     for each). `checkTakesATimeThatGrowsAsThePageDoes` holds a page of each such kind, by the way of `Growth` (68).
-    Before, 10,000 siblings took 1.2 s in a release build. One page still grows as the square: rows below cells whose
-    `rowspan` covers many columns of the groups, as each such row passes the covered columns one by one.
+    Before, 10,000 siblings took 1.2 s in a release build. The first column that no cell above covers is found in a tree
+    of the rows that the columns are covered to (`CoveredColumns`), as each row below cells whose `rowspan` covers many
+    columns passed them one by one.
 
     Not judged, each by a reason: interactive content in `summary` (its content model, phrasing and headings,
     restricts none); ARIA in HTML's rows whose roles hang on what the walk does not model (`li`, `td`, `th`, `tr`
