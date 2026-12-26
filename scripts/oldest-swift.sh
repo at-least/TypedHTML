@@ -88,6 +88,7 @@ grep -qF "typedhtml-lint: 1 files" "$folder/said" || {
 bin=$("${build[@]}" --show-bin-path)
 got=$("$bin/Site") || {
   code=$?
+  printf '%s\n' "$got" >&2
   echo "oldest-swift: the site was built with $here but exited $code: mend what it printed above" >&2
   exit 1
 }
