@@ -138,6 +138,71 @@ private let handed: [Handed] = [
       }
     }, html: #"<input aria-label="x" hx-confirm="Sure?" hx-swap-oob="true">"#),
   Handed(
+    testDescription: "an address that pushURL: refuses, in an Hx of each",
+    make: { count in
+      let address: URLValue = "unset"
+      return Options(count: count) { _ in
+        Input(
+          aria: ARIA(label: "x"), hx: Hx(pushURL: .url(address), fileID: site, line: 12),
+          fileID: site, line: 13)
+      }
+    }, html: #"<input aria-label="x" hx-push-url="false">"#),
+  Handed(
+    testDescription: "words that confirm: refuses, in an Hx of each",
+    make: { count in
+      let question: Words = "unset"
+      return Options(count: count) { _ in
+        Input(
+          aria: ARIA(label: "x"), hx: Hx(confirm: question, fileID: site, line: 12),
+          fileID: site, line: 13)
+      }
+    }, html: #"<input aria-label="x" hx-confirm="unset ">"#),
+  Handed(
+    testDescription: "a FormName that each makes of an id that is no name",
+    make: { count in
+      let id: ID = "isindex"
+      return Options(count: count) { _ in
+        Input(name: FormName(id), aria: ARIA(label: "x"), fileID: site, line: 12)
+      }
+    }, html: #"<input name="isindex" aria-label="x">"#),
+  Handed(
+    testDescription: "a FormName that each makes of an id that the part names",
+    make: { count in
+      let id = ("isindex" as ID).named("Options id", fileID: site, line: 12)
+      return Options(count: count) {
+        Input(name: FormName(id), aria: ARIA(label: "x"), fileID: site, line: UInt($0))
+      }
+    }, html: #"<input name="isindex" aria-label="x">"#),
+  Handed(
+    testDescription: "a FormName that each makes of an id extended to one that is no name",
+    make: { count in
+      let id = ("is" as ID).extended(by: "index")
+      return Options(count: count) { _ in
+        Input(name: FormName(id), aria: ARIA(label: "x"), fileID: site, line: 12)
+      }
+    }, html: #"<input name="isindex" aria-label="x">"#),
+  Handed(
+    testDescription: "hx: that asks already and is given a question for each",
+    make: { count in
+      let hx = Hx(confirm: "Really?")
+      return Options(count: count) {
+        Input(
+          aria: ARIA(label: "x"), hx: hx.confirming("Sure?", fileID: site, line: 12),
+          fileID: site, line: UInt($0))
+      }
+    }, html: #"<input aria-label="x" hx-confirm="Sure?">"#),
+  Handed(
+    testDescription: "hx: that has a swap out of band and is given one for each",
+    make: { count in
+      let hx = Hx(swapOOB: .bySelector(.innerHTML, ".rows"))
+      return Options(count: count) {
+        Input(
+          aria: ARIA(label: "x"),
+          hx: hx.swappingOOB(.bySelector(.innerHTML, ".cards"), fileID: site, line: 12),
+          fileID: site, line: UInt($0))
+      }
+    }, html: #"<input aria-label="x" hx-swap-oob="innerHTML:.cards">"#),
+  Handed(
     testDescription: "autocomplete:, for the type of the control",
     make: { count in
       let fill = Autocomplete.field(.email)
@@ -170,6 +235,30 @@ private let handed: [Handed] = [
   #expect(refusals.first?.rule == handed.make(1).check().first?.rule)
   #expect(
     group.render().html == "<div>" + String(repeating: handed.html, count: 3) + "</div>")
+}
+
+/// Each element has the id that such a swap needs, and what is told names the first.
+@Test func aSwapThatLosesWhatTheOneHxKeepsIsToldOnceForAllItIsGivenTo() {
+  let hx = Hx(preserve: true)
+  let rows = Div(
+    children: (0..<3).map { index in
+      P(
+        id: "row-\(index)", hx: hx.swappingOOB(.replace, fileID: site, line: 12), children: [],
+        fileID: site, line: UInt(index))
+    })
+  #expect(rows.check().map(\.path) == ["div > p#row-0"])
+  #expect(logged(rows).count == 1)
+}
+
+/// The words hold what was asked, so a question of each row's own is a mistake of each row's.
+@Test func eachQuestionGivenToAnHxThatAsksAlreadyIsToldOfItsOwn() {
+  let hx = Hx(confirm: "Really?")
+  let rows = Div(
+    children: (0..<3).map { index in
+      P(hx: hx.confirming("Delete \(index)?", fileID: site, line: 12), children: [])
+    })
+  #expect(told(rows).count == 3)
+  #expect(logged(rows).count == 3)
 }
 
 /// Given in one call at one line, each is a mistake of its own.

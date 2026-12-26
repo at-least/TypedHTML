@@ -101,6 +101,24 @@ func aSwapByASelectorThatLosesTheKeptElementIsRefusedUnderTheNameOfTheHx(style: 
       body(order, id: "rows").render().html
         == #"<tbody id="rows" hx-get="/rows" hx-confirm="Sure?" hx-swap-oob="true"></tbody>"#)
   }
+  // Decision 69: what the call that adds the swap refuses has the name too, given after the call or before.
+  let kept = Hx(request: .get("/rows"), preserve: true)
+  func swapping(_ hx: Hx) -> Hx {
+    hx.swappingOOB(.replace, fileID: "Pages/Jobs.swift", line: 13)
+  }
+  for order in [
+    swapping(named(kept)), named(swapping(kept)), named(swapping(kept).confirming("Sure?")),
+    named(swapping(kept.confirming("Sure?"))), swapping(named(kept.confirming("Sure?"))),
+    named(swapping(kept)).confirming("Sure?"),
+  ] {
+    let found = refusals(body(order, id: "rows"))
+    #expect(found.count == 1, "\(found)")
+    #expect(
+      found.first?.hasPrefix(
+        "Pages/Jobs.swift:13: tbody#rows: ConsoleTableBody hx: preserve: true in the Hx given ")
+        == true, "\(found)")
+    #expect(!body(order, id: "rows").render().html.contains("hx-preserve"))
+  }
 }
 
 @Test func aNamedHxWritesWhatItWroteAndIsRefusedForNothingMore() {

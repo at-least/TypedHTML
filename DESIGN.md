@@ -970,7 +970,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `FormName`: a literal, interpolated or not, or `FormName(id)`, the name an `ID` spells. It is refused where the element
     takes it, at that line (32, 53), on the empty string and `isindex`, which form-control-infrastructure.html refuses.
     `FormName(id)` keeps the name that a kit gave the id (48), and of a blank id it tells the id's refusal in the place of
-    its own, one mistake with it (53). "isindex" is an id and no name, so its refusal is the `FormName`'s; an id with a
+    its own, one mistake with it (53). "isindex" is an id and no name, so its refusal is the `FormName`'s, one mistake for
+    each `FormName` that is made of that one id (53); an id with a
     space is a name, and `FormName` says nothing of it (`aFormNameOfAnIDWithASpaceIsTaken`).
     A name may hold what an id may not (`user[first name]`), so the conversion runs one way, `ID` to `FormName`; `ID`
     still has no getter (39). Its need: a part takes the page's `ID` and writes `Input(name: FormName(id), id: id)`,
@@ -1189,7 +1190,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     element its id:", as the page never wrote a `Tbody`
     (`anHxAKitNamesIsRefusedNamingItsParameterInPlaceOfTheElement`). What the `Hx`'s init and its values refused keeps
     its line and its words, as that line is the page's already. The name goes along through `confirming` and
-    `swappingOOB` (51), in whichever order a kit calls the three. `KitRefusal(refusing:)` of a named `Hx` refuses what
+    `swappingOOB` (51), in whichever order a kit calls the three: a swap that loses the element kept (69) is refused at
+    the line of the call that adds it, and its words are made where the `Hx` is taken, with the name that it has by then
+    (`theNameOfAnHxGoesAlongInWhicheverOrderAKitAddsToIt`). `KitRefusal(refusing:)` of a named `Hx` refuses what
     that of the unnamed one does, all of which has a line of its own: what hangs on an element's id is refused by an
     element alone.
 
@@ -1424,7 +1427,11 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     one line are two mistakes, and each row of a list has its own, with its own path. So a refused literal is given an
     identity as it is made (`Origin`), and one that is not refused nothing; an `Hx`, an `ARIA` and an `Autocomplete` are
     one reference already (31). What is made of a value carries it along: an id extended from it, a `FormName` of it,
-    the words that hold it, an `Hx` that asks or swaps too (39, 42, 43, 51). So it is of what a value's own check
+    the words that hold it, an `Hx` that asks or swaps too (39, 42, 43, 51). A value that is right by itself and that
+    some place refuses has an identity too: a blank address, and one that is a word of `pushURL:`'s (27); words that ask
+    nothing (51); an id that is no form control's name (43). A call on an `Hx` that refuses what the `Hx` already holds,
+    `confirming` on one that asks, has the `Hx`'s, so a part that calls it for each element has it told once; where the
+    question differs, so do the words, and each is told. So it is of what a value's own check
     refuses, of what an `Hx`'s or an `ARIA`'s init refused, and of what an element refuses of an `Hx` or an
     `Autocomplete` for its own id or type. A `KitRefusal(refusing:)` of a value that an element tells too, at the same
     line, adds nothing, and one that stands in no element leaves the path to the element. An element or an `Attribute`
@@ -1433,7 +1440,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
 
     Told more than once, as nothing shows them to be one: a literal that elements at lines of their own take, each at
     its line; what an element refuses in a name or a value given through `attributes:` that is well formed (28), as an
-    `Attribute` has an identity only where its own init refuses it, and of a `ButtonCommand`, an enum; and ids made of
+    `Attribute` has an identity only where its own init refuses it; what is refused of a `ButtonCommand`, an `HxParams`
+    or an `HxSwapOOB`, each an enum, or of a `CSSSelector`, a text alone, given to an `Hx` made anew for each element or
+    to a call on one; and ids made of
     one page's id that are each no name in CSS beside `preserve: true` (69), as each is another value. A set of the
     texts already told was not taken: it leaves out the second of two rows, a mistake that nobody is then told of.
     `OneMistakeTests` holds it, and that what is written has the value in each element.

@@ -7,9 +7,11 @@ public struct ID: Hashable, Sendable, ExpressibleByStringInterpolation {
   /// Decision 53: equality and hashing read `value` alone.
   let origin: Origin?
 
+  /// An id that is no form control's name has an origin with nothing refused in it, by which each `FormName` made of it
+  /// is one mistake (53).
   init(value: String, origin: Origin?) {
     self.value = value
-    self.origin = origin
+    self.origin = origin ?? (formNameRefusal(value) == nil ? nil : Origin(site: nil))
   }
 
   private init(text: String) {
@@ -272,10 +274,12 @@ public struct Words: Phrasing, Hashable, ExpressibleByStringInterpolation {
   /// Decision 53: equality and hashing read `text` and `holdsBlankWords` alone.
   let origin: Origin?
 
+  /// Words that ask nothing as an `Hx`'s question have an origin with nothing refused in it, by which they are one mistake
+  /// for each `Hx` that takes them (53).
   init(text: String, holdsBlankWords: Bool, origin: Origin?) {
     self.text = text
     self.holdsBlankWords = holdsBlankWords
-    self.origin = origin
+    self.origin = origin ?? (hxQuestionRefusal(text) == nil ? nil : Origin(site: nil))
   }
 
   public static func == (left: Words, right: Words) -> Bool {
@@ -330,9 +334,7 @@ public struct Words: Phrasing, Hashable, ExpressibleByStringInterpolation {
   /// decision 57), so the caller says what stands in for it (`Words(row.name) ?? "Untitled"`).
   public init?(_ text: String) {
     guard !AttributeRules.isBlank(text) else { return nil }
-    self.text = text
-    holdsBlankWords = false
-    origin = nil
+    self.init(text: text, holdsBlankWords: false, origin: nil)
   }
 
   public struct StringInterpolation: StringInterpolationProtocol, Sendable {
@@ -486,16 +488,21 @@ public struct FormName: Hashable, Sendable, ExpressibleByStringInterpolation {
   /// It keeps the name that a kit gave the id, and where the id is refused already that refusal stands in the place of
   /// its own, told once for both (53). A name may hold what an id may not, so of an id with a space nothing is said here.
   public init(_ id: ID) {
-    let origin = id.origin
-    let site = origin?.site
+    guard let origin = id.origin else {
+      // An id that is no name has one.
+      self.init(value: id.value, origin: nil)
+      return
+    }
+    let site = origin.site
     guard let refusal = formNameRefusal(id.value) else {
       self.init(value: id.value, origin: site.map { Origin(site: $0) })
       return
     }
-    guard let (refused, fault) = origin?.ofAPart, fault != nil || !refused.isEmpty else {
-      self.init(value: id.value, origin: Origin(site: site, fault: Fault(refusal)))
+    guard id.isRefused else {
+      self.init(value: id.value, origin: Origin(site: site, fault: Fault(refusal, of: origin)))
       return
     }
+    let (refused, fault) = origin.ofAPart
     self.init(value: id.value, origin: Origin(site: site, refused: refused, fault: fault))
   }
 
@@ -551,8 +558,8 @@ public struct URLValue: Hashable, Sendable, ExpressibleByStringLiteral {
 
   public init(_ value: String) {
     let isRefused = urlRefusal(value) != nil
-    // Some attributes refuse a blank one, a mistake that is one for all that take it (53).
-    let hasOrigin = isRefused || isBlankURL(value)
+    // Some attributes refuse a blank one, and `pushURL:` a word of htmx's: a mistake that is one for all that take it (53).
+    let hasOrigin = isRefused || isBlankURL(value) || hxPushURLRefusal(value) != nil
     self.init(
       value: isRefused ? "about:invalid" : value,
       origin: hasOrigin ? URLOrigin(site: nil, refused: isRefused ? value : nil) : nil)

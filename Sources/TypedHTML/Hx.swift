@@ -75,6 +75,7 @@ public struct Hx: Sendable {
       swapOOB: swapOOB,
       disinherit: disinherit,
       preserve: preserve,
+      loss: nil,
       site: nil,
       refused: found.list)
   }
@@ -85,13 +86,15 @@ public struct Hx: Sendable {
   public func confirming(
     _ question: Words, fileID: StaticString = #fileID, line: UInt = #line
   ) -> Hx {
-    var found = InitRefusals(CallSite(fileID: fileID, line: line))
+    let site = CallSite(fileID: fileID, line: line)
+    var found = InitRefusals(site)
     question.checkQuestion(into: &found)
     if storage.confirm != nil {
       found.refuse(
-        "Hx confirming", .argument(question.text),
-        ": this Hx already asks a question: give the question once, and leave confirm: out of the Hx"
-      )
+        RefusalText(
+          "Hx confirming", .argument(question.text),
+          ": this Hx already asks a question: give the question once, and leave confirm: out of the Hx"
+        ), at: site, of: storage.origin)
     }
     return Hx(storage: storage.confirming(question.questionText, refused: found.list))
   }
@@ -99,25 +102,24 @@ public struct Hx: Sendable {
   /// Decision 51: this `Hx` swapped out of band by `swap`, for a kit's part handed out for a reply. Refuses at
   /// `fileID` and `line` (the site's, which the part passes on) what the init refuses of a `swapOOB:`, an `Hx` that
   /// already has one, whose swap this one replaces (53), and a swap by the element's own id that loses the element that
-  /// this `Hx` keeps, for which `preserve: true` is left out (69). The last is told under the name that `named` gave.
+  /// this `Hx` keeps, for which `preserve: true` is left out (69). The last is told under the name that `named` gives,
+  /// before this call or after it.
   public func swappingOOB(
     _ swap: HxSwapOOB, fileID: StaticString = #fileID, line: UInt = #line
   ) -> Hx {
-    var found = InitRefusals(CallSite(fileID: fileID, line: line))
+    let site = CallSite(fileID: fileID, line: line)
+    var found = InitRefusals(site)
     let swap = swap.written(into: &found)
-    found.require(
-      storage.swapOOB == nil,
-      "Hx swappingOOB: this Hx already gives a swap out of band: give the swap once, and leave swapOOB: out of the Hx"
-    )
-    let loss = lossOfKeptElement(by: swap)
-    if let loss {
+    if storage.swapOOB != nil {
       found.refuse(
-        "\(unlessNamed("Hx swappingOOB: "))\(loss)",
-        at: CallSite(fileID: fileID, line: line, naming: storage.site?.naming))
+        RefusalText(
+          "Hx swappingOOB: this Hx already gives a swap out of band: give the swap once, and leave swapOOB: out of the Hx"
+        ), at: site, of: storage.origin)
     }
     return Hx(
       storage: storage.swappingOOB(
-        swap, preserve: storage.preserve && loss == nil, refused: found.list))
+        swap, loss: lossOfKeptElement(by: swap).map { KeptElementLoss(rule: $0, site: site) },
+        refused: found.list))
   }
 
   /// Decision 69: how `swap`, which a part adds, loses the element that this `Hx` keeps, and the fix for who called the
@@ -147,9 +149,16 @@ public struct Hx: Sendable {
     self.storage = storage
   }
 
-  /// Decision 53: what this `Hx`'s init and its values refused, which the element taking it keeps.
+  /// Decision 53: what this `Hx`'s init, its values and the calls on it refused, which the element taking it keeps.
   func check(into found: inout InitRefusals) {
     found.add(storage.refused)
+    if let loss = storage.loss {
+      found.refuse(
+        RefusalText("\(unlessNamed("Hx swappingOOB: "))\(loss.rule)"),
+        at: CallSite(
+          fileID: loss.site.fileID, line: loss.site.line, naming: storage.site?.naming),
+        of: storage.origin)
+    }
   }
 
   /// What this `Hx` asks of the id of the element that takes it. `element` is the type's name.
@@ -218,6 +227,14 @@ public struct Hx: Sendable {
     storage.render(ownID: ownID, into: &writer)
   }
 
+  /// Decision 69: a swap that `swappingOOB` was given and that loses the element kept. Told where the `Hx` is taken, as a
+  /// kit may name the `Hx` after that call (48).
+  struct KeptElementLoss {
+    let rule: Wording
+    /// The call's.
+    let site: CallSite
+  }
+
   /// Decision 31.
   final class Storage: ValueOrigin {
     let request: HxRequest?
@@ -238,6 +255,7 @@ public struct Hx: Sendable {
     let swapOOB: HxSwapOOB?
     let disinherit: HxDisinherit?
     let preserve: Bool
+    let loss: KeptElementLoss?
     /// Decision 48: where a kit named it, and as what.
     let site: CallSite?
     /// Decision 53.
@@ -267,6 +285,7 @@ public struct Hx: Sendable {
       swapOOB: HxSwapOOB?,
       disinherit: HxDisinherit?,
       preserve: Bool,
+      loss: KeptElementLoss?,
       site: CallSite?,
       refused: [InitRefusal],
       copied: Storage? = nil
@@ -289,6 +308,7 @@ public struct Hx: Sendable {
       self.swapOOB = swapOOB
       self.disinherit = disinherit
       self.preserve = preserve
+      self.loss = loss
       self.site = site
       self.refused = refused
       self.copied = copied
@@ -296,28 +316,31 @@ public struct Hx: Sendable {
 
     func confirming(_ question: String, refused: [InitRefusal]) -> Storage {
       copy(
-        confirm: question, swapOOB: swapOOB, preserve: preserve, site: site, copied: origin,
-        addingRefused: refused)
+        confirm: question, swapOOB: swapOOB, preserve: preserve, loss: loss, site: site,
+        copied: origin, addingRefused: refused)
     }
 
-    func swappingOOB(_ swap: HxSwapOOB, preserve: Bool, refused: [InitRefusal]) -> Storage {
+    /// Without `preserve:` where `swap` loses what it keeps (53).
+    func swappingOOB(
+      _ swap: HxSwapOOB, loss: KeptElementLoss?, refused: [InitRefusal]
+    ) -> Storage {
       copy(
-        confirm: confirm, swapOOB: swap, preserve: preserve, site: site, copied: origin,
-        addingRefused: refused)
+        confirm: confirm, swapOOB: swap, preserve: preserve && loss == nil,
+        loss: self.loss ?? loss, site: site, copied: origin, addingRefused: refused)
     }
 
     /// Another value from then on, as each that a kit names.
     func named(_ site: CallSite) -> Storage {
       copy(
-        confirm: confirm, swapOOB: swapOOB, preserve: preserve, site: site, copied: nil,
-        addingRefused: [])
+        confirm: confirm, swapOOB: swapOOB, preserve: preserve, loss: loss, site: site,
+        copied: nil, addingRefused: [])
     }
 
     /// The parameters are the fields that decision 51's operations and `named` change, with no default: each gives its own
     /// new value, and the other fields as they stand.
     private func copy(
-      confirm: String?, swapOOB: HxSwapOOB?, preserve: Bool, site: CallSite?, copied: Storage?,
-      addingRefused refused: [InitRefusal]
+      confirm: String?, swapOOB: HxSwapOOB?, preserve: Bool, loss: KeptElementLoss?,
+      site: CallSite?, copied: Storage?, addingRefused refused: [InitRefusal]
     ) -> Storage {
       Storage(
         request: request,
@@ -338,6 +361,7 @@ public struct Hx: Sendable {
         swapOOB: swapOOB,
         disinherit: disinherit,
         preserve: preserve,
+        loss: loss,
         site: site,
         refused: self.refused + refused,
         copied: copied)

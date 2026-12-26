@@ -47,6 +47,7 @@ public struct Refusal: Equatable, Sendable, CustomStringConvertible {
   }
 
   /// `fileID:line: path: rule: fix`, which holds no value a page's data gave (decision 61): what a server logs.
+  /// - Complexity: O(n) in the bytes of the text it gives, which it joins at each read.
   public var description: String {
     text(pathWithoutIDs, rule)
   }
@@ -54,6 +55,7 @@ public struct Refusal: Equatable, Sendable, CustomStringConvertible {
   /// Decision 61: `description` with the value quoted in its place in the rule (`Words "" are empty or
   /// whitespace: …`) and the ids in the path, for a test and `check()`'s output that a person reads; not for a log, as the value may be a
   /// person's name, email or phone.
+  /// - Complexity: O(n) in the bytes of the text it gives, which it joins at each read.
   public var withValue: String {
     text(path, ruleWithValue)
   }

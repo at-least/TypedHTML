@@ -124,9 +124,10 @@ struct InitRefusals: ~Copyable {
     list.append(InitRefusal(at: origin?.site ?? site, text, of: origin))
   }
 
-  /// One of a call on a value, at the line that the call was given.
-  mutating func refuse(_ rule: Wording, at site: CallSite) {
-    list.append(InitRefusal(at: site, RefusalText(rule), of: nil))
+  /// One of a call on the value of `origin`, at the line and under the name of `site`: the call's line, and not that at
+  /// which a kit named the value.
+  mutating func refuse(_ text: RefusalText, at site: CallSite, of origin: any ValueOrigin) {
+    list.append(InitRefusal(at: site, text, of: origin))
   }
 
   mutating func add(_ refused: [InitRefusal]) {
@@ -184,15 +185,22 @@ final class Origin: ValueOrigin {
 /// Why a value itself is refused.
 struct Fault: Sendable {
   let text: RefusalText
-  private let value: ValueIdentity
+  /// By which it is one mistake in all that is made of the value.
+  private let value: any AnyObject & Sendable
   /// The line of the call that made another value of it, at which that one is refused while it has no name.
   private let line: CallSite?
 
+  /// Of a value made just now.
   init(_ text: RefusalText) {
     self.init(text, of: ValueIdentity(), line: nil)
   }
 
-  private init(_ text: RefusalText, of value: ValueIdentity, line: CallSite?) {
+  /// Of what is made of the value of `origin`, each time that it is.
+  init(_ text: RefusalText, of origin: Origin) {
+    self.init(text, of: origin, line: nil)
+  }
+
+  private init(_ text: RefusalText, of value: any AnyObject & Sendable, line: CallSite?) {
     self.text = text
     self.value = value
     self.line = line
