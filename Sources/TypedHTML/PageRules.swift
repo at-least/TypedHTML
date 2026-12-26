@@ -439,11 +439,12 @@ private struct CoveredColumns: ~Copyable {
     return place - count
   }
 
-  /// `columns` is not empty.
+  /// `columns` is not empty. One that a cell above covers further stays covered as far: a slot of two cells is a table
+  /// model error to tables.html, and is covered by each.
   mutating func cover(_ columns: Range<Int>, through row: Int) {
     while count < columns.upperBound { double() }
     var changed = (count + columns.lowerBound)...(count + columns.upperBound - 1)
-    for place in changed { lastRows[place] = row }
+    for place in changed { lastRows[place] = max(lastRows[place], row) }
     while changed.lowerBound > 1 {
       changed = (changed.lowerBound / 2)...(changed.upperBound / 2)
       for place in changed { lastRows[place] = min(lastRows[2 * place], lastRows[2 * place + 1]) }

@@ -292,6 +292,19 @@ private func columnHeader(_ line: UInt) -> Th {
   #expect(page.check().map(\.line) == [10, 11, 13, 15, 16, 19])
 }
 
+/// tables.html: a slot that two cells cover is covered by each. The cell of two columns runs over the second, which the
+/// rowspan above it covers a row further, so the last row's second header is in column 3.
+@Test func aColumnGroupHeaderBelowARowspanThatAColspanRunsOverIsPushedOutOfItsGroup() {
+  let page = Table(
+    colgroups: [Colgroup(cols: [spanning("2")])],
+    rows: .rows([
+      Tr(cells: [Td(children: []), Td(rowspan: 3, children: [])]),
+      Tr(cells: [Td(colspan: 2, children: [])]),
+      Tr(cells: [columnHeader(10), columnHeader(11)]),
+    ]))
+  #expect(page.check().map(\.line) == [11])
+}
+
 private func spanning(_ span: String) -> Col {
   Col(attributes: [Attribute(name: "span", value: span)])
 }
