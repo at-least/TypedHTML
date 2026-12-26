@@ -361,8 +361,8 @@ private func nonNegativeInteger(_ value: String?, upTo limit: Int) -> Int? {
 }
 
 /// Which `th` of `scope: .colgroup` stand in a column of their table's column groups: each table's columns are counted
-/// once and each row group's rows walked once, however many ask. Noncopyable, so what it gathers has one owner
-/// (decision 35).
+/// once and each row group's rows walked once, however many ask, and none of a table with no column group.
+/// Noncopyable, so what it gathers has one owner (decision 35).
 struct ColumnGroups: ~Copyable {
   /// Of each table asked for, how many columns its groups have.
   private var columns: [ObjectIdentifier: Int] = [:]
@@ -374,9 +374,10 @@ struct ColumnGroups: ~Copyable {
   ) -> Bool {
     let counted = columns[ObjectIdentifier(table)] ?? groupedColumns(of: table)
     columns[ObjectIdentifier(table)] = counted
+    guard counted > 0 else { return false }
     let cells = outside[ObjectIdentifier(group)] ?? columnHeaders(past: counted, inRowsOf: group)
     outside[ObjectIdentifier(group)] = cells
-    return counted > 0 && !cells.contains(ObjectIdentifier(cell))
+    return !cells.contains(ObjectIdentifier(cell))
   }
 }
 
@@ -392,20 +393,26 @@ private func columnHeaders(
   past columns: Int, inRowsOf group: CheckedElement
 ) -> Set<ObjectIdentifier> {
   var found: Set<ObjectIdentifier> = []
-  /// The last row that a cell above covers in each column.
-  var coveredTo = Array(repeating: -1, count: columns)
+  /// The last row that a cell covers in each column, as far as the cells of this row group have come: none covers one
+  /// after them. A table may have many more columns than a row group has cells, and many row groups.
+  var coveredTo: [Int] = []
   for (row, cells) in group.children.filter({ $0.name == "tr" }).enumerated() {
     var x = 0
     for cell in cells.children where cell.name == "td" || cell.name == "th" {
-      while x < columns && coveredTo[x] >= row { x += 1 }
+      while x < coveredTo.count && coveredTo[x] >= row { x += 1 }
       guard x < columns else {
         if cell["scope"] == "colgroup" { found.insert(ObjectIdentifier(cell)) }
         continue
       }
       let end = x + columnSpan(cell["colspan"]?.text)
       let rowspan = nonNegativeInteger(cell["rowspan"]?.text, upTo: rowspanLimit) ?? 1
+      let lastRow = rowspan == 0 ? Int.max : row + rowspan - 1
       for column in x..<min(end, columns) {
-        coveredTo[column] = rowspan == 0 ? Int.max : row + rowspan - 1
+        if column < coveredTo.count {
+          coveredTo[column] = lastRow
+        } else {
+          coveredTo.append(lastRow)
+        }
       }
       x = end
     }

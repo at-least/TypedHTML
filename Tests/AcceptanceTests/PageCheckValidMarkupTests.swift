@@ -268,6 +268,30 @@ private func missing(_ id: String, path: String) -> String {
   #expect(lines(page) == [])
 }
 
+private func columnHeader(_ line: UInt) -> Th {
+  Th(scope: .colgroup, children: [], fileID: "Pages/Jobs.swift", line: line)
+}
+
+/// Three columns in groups, and cells that end within them and past them, down and across: a header is refused where the
+/// cells before it and above it leave it a column past the third.
+@Test func columnGroupHeadersAmongSpansPastTheirGroupsAndWithinAreToldApart() {
+  let page = Table(
+    colgroups: [Colgroup(cols: [spanning("2"), Col()])],
+    rows: .rows([
+      Tr(cells: [
+        Td(rowspan: 2, children: []), Td(colspan: 2, rowspan: 3, children: []), columnHeader(10),
+      ]),
+      Tr(cells: [columnHeader(11)]),
+      Tr(cells: [columnHeader(12), columnHeader(13)]),
+      Tr(cells: [Td(colspan: 2, children: []), columnHeader(14), columnHeader(15)]),
+      Tr(cells: [
+        Td(colspan: 2, children: []), Td(colspan: 5, rowspan: 2, children: []), columnHeader(16),
+      ]),
+      Tr(cells: [columnHeader(17), columnHeader(18), columnHeader(19)]),
+    ]))
+  #expect(page.check().map(\.line) == [10, 11, 13, 15, 16, 19])
+}
+
 private func spanning(_ span: String) -> Col {
   Col(attributes: [Attribute(name: "span", value: span)])
 }

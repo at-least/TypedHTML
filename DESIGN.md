@@ -531,8 +531,11 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     A check takes a time that grows as the page does, so a list of any length is tested: what an element is judged by
     beside others is counted once for them all, and not searched by each: its place among its siblings, the first control
     and the words of a label (`PageLabels`), the columns of a table and the rows of a row group (`ColumnGroups`, whose
-    walk of the rows goes no further than the columns the table's groups have). `checkTakesATimeThatGrowsAsThePageDoes`
-    holds a page of each such kind, by the way of `Growth` (68). Before, 10,000 siblings took 1.2 s in a release build.
+    walk of the rows goes no further than the columns the table's groups have, and keeps a row for no column past those
+    that the row group's cells cover, as a table of 1,000 `Col(span: 1000)` and 1,000 row groups has a million columns
+    for each). `checkTakesATimeThatGrowsAsThePageDoes` holds a page of each such kind, by the way of `Growth` (68).
+    Before, 10,000 siblings took 1.2 s in a release build. One page still grows as the square: rows below cells whose
+    `rowspan` covers many columns of the groups, as each such row passes the covered columns one by one.
 
     Not judged, each by a reason: interactive content in `summary` (its content model, phrasing and headings,
     restricts none); ARIA in HTML's rows whose roles hang on what the walk does not model (`li`, `td`, `th`, `tr`

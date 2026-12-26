@@ -24,6 +24,11 @@ private func spanning(_ rowspan: Int) -> Td {
   Td(rowspan: rowspan, children: [])
 }
 
+private func cols(_ count: Int, spanning span: Int) -> Colgroup {
+  Colgroup(
+    cols: (0..<count).map { _ in Col(attributes: [Attribute(name: "span", value: "\(span)")]) })
+}
+
 private let shapes: [Shape] = [
   Shape("siblings") { count in Ul(items: (0..<count).map { _ in Li(children: ["x"]) }) },
   Shape(
@@ -87,6 +92,12 @@ private let shapes: [Shape] = [
           [Tr(cells: (0..<count).map { _ in spanning(0) })]
             + (0..<count).map { _ in Tr(cells: [Th(scope: .colgroup, children: [])]) }))
     }),
+  Shape("row groups, each with a th, beside cols of a span") { count in
+    Table(
+      colgroups: [cols(count, spanning: 100)],
+      rows: .bodies(
+        (0..<count).map { _ in Tbody(rows: [Tr(cells: [Th(scope: .colgroup, children: [])])]) }))
+  },
   Shape("the buttons of a disabled fieldset, hidden from assistive technology") { count in
     Fieldset(
       disabled: true,
