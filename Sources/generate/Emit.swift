@@ -656,13 +656,17 @@ private let blankURLMeanings: [String: String] = [
   "formaction": " to send the form to its own action:",
 ]
 
-/// `cases` are the names of `keywords`, one each.
+/// `cases` are the names of `keywords`, one each. Decision 68: `init?(rawValue:)` is written out, as the compiler's own
+/// compares by Unicode's equivalence.
 func keywordEnumSource(name: String, keywords: [String], cases: [String]) -> String {
   var out = "\npublic enum \(name): String, Sendable {\n"
   for (keyword, caseName) in zip(keywords, cases) {
     out += "  case \(identifier(caseName)) = \"\(keyword)\"\n"
   }
-  out += "}\n"
+  let all = cases.map { "." + identifier($0) }.joined(separator: ", ")
+  out += "\n  public init?(rawValue: String) {\n"
+  out += "    guard let found: Self = keyword(rawValue, among: [\(all)]) else { return nil }\n"
+  out += "    self = found\n  }\n}\n"
   out += keywordLiteralRefusal(enumName: name, firstCase: cases[0], firstKeyword: keywords[0])
   return out
 }

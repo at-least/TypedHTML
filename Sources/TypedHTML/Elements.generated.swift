@@ -67,6 +67,11 @@ public enum Autocapitalize: String, Sendable {
   case sentences = "sentences"
   case words = "words"
   case characters = "characters"
+
+  public init?(rawValue: String) {
+    guard let found: Self = keyword(rawValue, among: [.on, .off, .noAutocapitalize, .sentences, .words, .characters]) else { return nil }
+    self = found
+  }
 }
 
 @available(*, unavailable, message: "Autocapitalize is an enum of its keywords, not a String: write the case, as .on for \"on\"")
@@ -80,6 +85,11 @@ public enum ButtonType: String, Sendable {
   case submit = "submit"
   case reset = "reset"
   case button = "button"
+
+  public init?(rawValue: String) {
+    guard let found: Self = keyword(rawValue, among: [.submit, .reset, .button]) else { return nil }
+    self = found
+  }
 }
 
 @available(*, unavailable, message: "ButtonType is an enum of its keywords, not a String: write the case, as .submit for \"submit\"")
@@ -93,6 +103,11 @@ public enum Contenteditable: String, Sendable {
   case `true` = "true"
   case `false` = "false"
   case plaintextOnly = "plaintext-only"
+
+  public init?(rawValue: String) {
+    guard let found: Self = keyword(rawValue, among: [.`true`, .`false`, .plaintextOnly]) else { return nil }
+    self = found
+  }
 }
 
 @available(*, unavailable, message: "Contenteditable is an enum of its keywords, not a String: write the case, as .true for \"true\"")
@@ -105,6 +120,11 @@ extension Contenteditable: ExpressibleByStringLiteral {
 public enum Crossorigin: String, Sendable {
   case anonymous = "anonymous"
   case useCredentials = "use-credentials"
+
+  public init?(rawValue: String) {
+    guard let found: Self = keyword(rawValue, among: [.anonymous, .useCredentials]) else { return nil }
+    self = found
+  }
 }
 
 @available(*, unavailable, message: "Crossorigin is an enum of its keywords, not a String: write the case, as .anonymous for \"anonymous\"")
@@ -118,6 +138,11 @@ public enum Dir: String, Sendable {
   case ltr = "ltr"
   case rtl = "rtl"
   case auto = "auto"
+
+  public init?(rawValue: String) {
+    guard let found: Self = keyword(rawValue, among: [.ltr, .rtl, .auto]) else { return nil }
+    self = found
+  }
 }
 
 @available(*, unavailable, message: "Dir is an enum of its keywords, not a String: write the case, as .ltr for \"ltr\"")
@@ -131,6 +156,11 @@ public enum Enctype: String, Sendable {
   case applicationXWwwFormUrlencoded = "application/x-www-form-urlencoded"
   case multipartFormData = "multipart/form-data"
   case textPlain = "text/plain"
+
+  public init?(rawValue: String) {
+    guard let found: Self = keyword(rawValue, among: [.applicationXWwwFormUrlencoded, .multipartFormData, .textPlain]) else { return nil }
+    self = found
+  }
 }
 
 @available(*, unavailable, message: "Enctype is an enum of its keywords, not a String: write the case, as .applicationXWwwFormUrlencoded for \"application/x-www-form-urlencoded\"")
@@ -148,6 +178,11 @@ public enum Enterkeyhint: String, Sendable {
   case previous = "previous"
   case search = "search"
   case send = "send"
+
+  public init?(rawValue: String) {
+    guard let found: Self = keyword(rawValue, among: [.enter, .done, .go, .next, .previous, .search, .send]) else { return nil }
+    self = found
+  }
 }
 
 @available(*, unavailable, message: "Enterkeyhint is an enum of its keywords, not a String: write the case, as .enter for \"enter\"")
@@ -161,6 +196,11 @@ public enum FormMethod: String, Sendable {
   case get = "get"
   case post = "post"
   case dialog = "dialog"
+
+  public init?(rawValue: String) {
+    guard let found: Self = keyword(rawValue, among: [.get, .post, .dialog]) else { return nil }
+    self = found
+  }
 }
 
 @available(*, unavailable, message: "FormMethod is an enum of its keywords, not a String: write the case, as .get for \"get\"")
@@ -176,6 +216,11 @@ public enum HttpEquiv: String, Sendable {
   case refresh = "refresh"
   case xUaCompatible = "x-ua-compatible"
   case contentSecurityPolicy = "content-security-policy"
+
+  public init?(rawValue: String) {
+    guard let found: Self = keyword(rawValue, among: [.contentType, .defaultStyle, .refresh, .xUaCompatible, .contentSecurityPolicy]) else { return nil }
+    self = found
+  }
 }
 
 @available(*, unavailable, message: "HttpEquiv is an enum of its keywords, not a String: write the case, as .contentType for \"content-type\"")
@@ -208,6 +253,11 @@ public enum InputType: String, Sendable {
   case image = "image"
   case reset = "reset"
   case button = "button"
+
+  public init?(rawValue: String) {
+    guard let found: Self = keyword(rawValue, among: [.hidden, .text, .search, .tel, .url, .email, .password, .date, .month, .week, .time, .datetimeLocal, .number, .range, .color, .checkbox, .radio, .file, .submit, .image, .reset, .button]) else { return nil }
+    self = found
+  }
 }
 
 @available(*, unavailable, message: "InputType is an enum of its keywords, not a String: write the case, as .hidden for \"hidden\"")
@@ -226,6 +276,11 @@ public enum Inputmode: String, Sendable {
   case numeric = "numeric"
   case decimal = "decimal"
   case search = "search"
+
+  public init?(rawValue: String) {
+    guard let found: Self = keyword(rawValue, among: [.noInputmode, .text, .tel, .email, .url, .numeric, .decimal, .search]) else { return nil }
+    self = found
+  }
 }
 
 @available(*, unavailable, message: "Inputmode is an enum of its keywords, not a String: write the case, as .noInputmode for \"none\"")
@@ -238,6 +293,11 @@ extension Inputmode: ExpressibleByStringLiteral {
 public enum Loading: String, Sendable {
   case lazy = "lazy"
   case eager = "eager"
+
+  public init?(rawValue: String) {
+    guard let found: Self = keyword(rawValue, among: [.lazy, .eager]) else { return nil }
+    self = found
+  }
 }
 
 @available(*, unavailable, message: "Loading is an enum of its keywords, not a String: write the case, as .lazy for \"lazy\"")
@@ -253,6 +313,11 @@ public enum OlType: String, Sendable {
   case upperAlpha = "A"
   case lowerRoman = "i"
   case upperRoman = "I"
+
+  public init?(rawValue: String) {
+    guard let found: Self = keyword(rawValue, among: [.decimal, .lowerAlpha, .upperAlpha, .lowerRoman, .upperRoman]) else { return nil }
+    self = found
+  }
 }
 
 @available(*, unavailable, message: "OlType is an enum of its keywords, not a String: write the case, as .decimal for \"1\"")
@@ -266,6 +331,11 @@ public enum Popover: String, Sendable {
   case auto = "auto"
   case manual = "manual"
   case hint = "hint"
+
+  public init?(rawValue: String) {
+    guard let found: Self = keyword(rawValue, among: [.auto, .manual, .hint]) else { return nil }
+    self = found
+  }
 }
 
 @available(*, unavailable, message: "Popover is an enum of its keywords, not a String: write the case, as .auto for \"auto\"")
@@ -279,6 +349,11 @@ public enum Popovertargetaction: String, Sendable {
   case toggle = "toggle"
   case show = "show"
   case hide = "hide"
+
+  public init?(rawValue: String) {
+    guard let found: Self = keyword(rawValue, among: [.toggle, .show, .hide]) else { return nil }
+    self = found
+  }
 }
 
 @available(*, unavailable, message: "Popovertargetaction is an enum of its keywords, not a String: write the case, as .toggle for \"toggle\"")
@@ -292,6 +367,11 @@ public enum Preload: String, Sendable {
   case noPreload = "none"
   case metadata = "metadata"
   case auto = "auto"
+
+  public init?(rawValue: String) {
+    guard let found: Self = keyword(rawValue, among: [.noPreload, .metadata, .auto]) else { return nil }
+    self = found
+  }
 }
 
 @available(*, unavailable, message: "Preload is an enum of its keywords, not a String: write the case, as .noPreload for \"none\"")
@@ -306,6 +386,11 @@ public enum Scope: String, Sendable {
   case col = "col"
   case rowgroup = "rowgroup"
   case colgroup = "colgroup"
+
+  public init?(rawValue: String) {
+    guard let found: Self = keyword(rawValue, among: [.row, .col, .rowgroup, .colgroup]) else { return nil }
+    self = found
+  }
 }
 
 @available(*, unavailable, message: "Scope is an enum of its keywords, not a String: write the case, as .row for \"row\"")

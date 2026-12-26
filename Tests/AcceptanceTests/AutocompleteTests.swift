@@ -351,6 +351,15 @@ func aPartThatAsksWhetherAnAutocompleteIsAppropriateHasOneRefusalOfEach(
   #expect(zip(rules, want).allSatisfy { $0.hasPrefix($1) }, "\(rules)")
 }
 
+/// Decision 68: an enum's `init?(rawValue:)` is written by the generator, and knows each of its keywords by its bytes.
+@Test func eachFieldIsMadeOfItsNameAndOfNoOther() {
+  for field in fields.flatMap(\.fields) {
+    #expect(AutofillField(rawValue: field.rawValue) == field)
+    #expect(AutofillField(rawValue: field.rawValue + "\u{301}") == nil)
+    #expect(AutofillField(rawValue: field.rawValue.uppercased()) == nil)
+  }
+}
+
 /// Decision 45: what the refusal of a `String` given as `autocomplete:` says to write for a name made at run time.
 @Test(arguments: [("email", #" autocomplete="email""#), ("emial", "")])
 func aFieldNamedAtRunTimeIsWrittenAsItsRefusalSaysAndLeftOutWhereHTMLHasNone(

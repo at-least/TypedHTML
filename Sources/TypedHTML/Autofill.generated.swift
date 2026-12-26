@@ -57,6 +57,11 @@ public enum AutofillField: String, Sendable {
   case telExtension = "tel-extension"
   case email = "email"
   case impp = "impp"
+
+  public init?(rawValue: String) {
+    guard let found: Self = keyword(rawValue, among: [.name, .honorificPrefix, .givenName, .additionalName, .familyName, .honorificSuffix, .nickname, .username, .newPassword, .currentPassword, .oneTimeCode, .organizationTitle, .organization, .streetAddress, .addressLine1, .addressLine2, .addressLine3, .addressLevel4, .addressLevel3, .addressLevel2, .addressLevel1, .country, .countryName, .postalCode, .ccName, .ccGivenName, .ccAdditionalName, .ccFamilyName, .ccNumber, .ccExp, .ccExpMonth, .ccExpYear, .ccCsc, .ccType, .transactionCurrency, .transactionAmount, .language, .bday, .bdayDay, .bdayMonth, .bdayYear, .sex, .url, .photo, .tel, .telCountryCode, .telNational, .telAreaCode, .telLocal, .telLocalPrefix, .telLocalSuffix, .telExtension, .email, .impp]) else { return nil }
+    self = found
+  }
 }
 
 @available(*, unavailable, message: "AutofillField is an enum of its keywords, not a String: write the case, as .name for \"name\"")
@@ -69,6 +74,11 @@ extension AutofillField: ExpressibleByStringLiteral {
 public enum AutofillAddress: String, Sendable {
   case shipping = "shipping"
   case billing = "billing"
+
+  public init?(rawValue: String) {
+    guard let found: Self = keyword(rawValue, among: [.shipping, .billing]) else { return nil }
+    self = found
+  }
 }
 
 @available(*, unavailable, message: "AutofillAddress is an enum of its keywords, not a String: write the case, as .shipping for \"shipping\"")
@@ -84,6 +94,11 @@ public enum AutofillContact: String, Sendable {
   case mobile = "mobile"
   case fax = "fax"
   case pager = "pager"
+
+  public init?(rawValue: String) {
+    guard let found: Self = keyword(rawValue, among: [.home, .work, .mobile, .fax, .pager]) else { return nil }
+    self = found
+  }
 }
 
 @available(*, unavailable, message: "AutofillContact is an enum of its keywords, not a String: write the case, as .home for \"home\"")

@@ -80,6 +80,19 @@ private let places: [Place] = [
   Place("section: of an Autocomplete") {
     Input(autocomplete: .field(.email, section: $0))
   },
+  Place("the name of an AutofillField") {
+    Textarea(autocomplete: AutofillField(rawValue: $0).map { .field($0) }, text: $0)
+  },
+  Place("the names of an AutofillAddress and an AutofillContact") {
+    Textarea(
+      autocomplete: .field(
+        .email, address: AutofillAddress(rawValue: $0), contact: AutofillContact(rawValue: $0)),
+      text: $0)
+  },
+  Place("the name of an InputType, a Dir and a Role") {
+    Input(
+      type: InputType(rawValue: $0), value: $0, dir: Dir(rawValue: $0), role: Role(rawValue: $0))
+  },
   Place("a FormName") { Input(name: "\($0)") },
   Place("a FormName from an ID") { Input(name: FormName(ID(stringLiteral: "\($0)")), id: "\($0)") },
   Place("a LanguageTag") { Div(lang: "\($0)", children: []) },

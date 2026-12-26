@@ -83,6 +83,11 @@ public enum Role: String, Sendable {
   case tree = "tree"
   case treegrid = "treegrid"
   case treeitem = "treeitem"
+
+  public init?(rawValue: String) {
+    guard let found: Self = keyword(rawValue, among: [.alert, .alertdialog, .application, .article, .banner, .blockquote, .button, .caption, .cell, .checkbox, .code, .columnheader, .combobox, .complementary, .contentinfo, .definition, .deletion, .dialog, .document, .emphasis, .feed, .figure, .form, .generic, .grid, .gridcell, .group, .heading, .img, .insertion, .link, .list, .listbox, .listitem, .log, .main, .marquee, .math, .meter, .menu, .menubar, .menuitem, .menuitemcheckbox, .menuitemradio, .navigation, .note, .option, .paragraph, .presentation, .progressbar, .radio, .radiogroup, .region, .row, .rowgroup, .rowheader, .scrollbar, .search, .searchbox, .separator, .slider, .spinbutton, .status, .strong, .`subscript`, .superscript, .`switch`, .tab, .table, .tablist, .tabpanel, .term, .textbox, .time, .timer, .toolbar, .tooltip, .tree, .treegrid, .treeitem]) else { return nil }
+    self = found
+  }
 }
 
 @available(*, unavailable, message: "Role is an enum of its keywords, not a String: write the case, as .alert for \"alert\"")
@@ -970,6 +975,11 @@ public enum ARIAAutocomplete: String, Sendable {
   case inline = "inline"
   case list = "list"
   case both = "both"
+
+  public init?(rawValue: String) {
+    guard let found: Self = keyword(rawValue, among: [.inline, .list, .both]) else { return nil }
+    self = found
+  }
 }
 
 @available(*, unavailable, message: "ARIAAutocomplete is an enum of its keywords, not a String: write the case, as .inline for \"inline\"")
@@ -983,6 +993,11 @@ public enum ARIATristate: String, Sendable {
   case `false` = "false"
   case mixed = "mixed"
   case `true` = "true"
+
+  public init?(rawValue: String) {
+    guard let found: Self = keyword(rawValue, among: [.`false`, .mixed, .`true`]) else { return nil }
+    self = found
+  }
 }
 
 @available(*, unavailable, message: "ARIATristate is an enum of its keywords, not a String: write the case, as .false for \"false\"")
@@ -999,6 +1014,11 @@ public enum ARIACurrent: String, Sendable {
   case date = "date"
   case time = "time"
   case `true` = "true"
+
+  public init?(rawValue: String) {
+    guard let found: Self = keyword(rawValue, among: [.page, .step, .location, .date, .time, .`true`]) else { return nil }
+    self = found
+  }
 }
 
 @available(*, unavailable, message: "ARIACurrent is an enum of its keywords, not a String: write the case, as .page for \"page\"")
@@ -1015,6 +1035,11 @@ public enum ARIAHaspopup: String, Sendable {
   case tree = "tree"
   case grid = "grid"
   case dialog = "dialog"
+
+  public init?(rawValue: String) {
+    guard let found: Self = keyword(rawValue, among: [.`true`, .menu, .listbox, .tree, .grid, .dialog]) else { return nil }
+    self = found
+  }
 }
 
 @available(*, unavailable, message: "ARIAHaspopup is an enum of its keywords, not a String: write the case, as .true for \"true\"")
@@ -1028,6 +1053,11 @@ public enum ARIAInvalid: String, Sendable {
   case grammar = "grammar"
   case spelling = "spelling"
   case `true` = "true"
+
+  public init?(rawValue: String) {
+    guard let found: Self = keyword(rawValue, among: [.grammar, .spelling, .`true`]) else { return nil }
+    self = found
+  }
 }
 
 @available(*, unavailable, message: "ARIAInvalid is an enum of its keywords, not a String: write the case, as .grammar for \"grammar\"")
@@ -1040,6 +1070,11 @@ extension ARIAInvalid: ExpressibleByStringLiteral {
 public enum ARIALive: String, Sendable {
   case assertive = "assertive"
   case polite = "polite"
+
+  public init?(rawValue: String) {
+    guard let found: Self = keyword(rawValue, among: [.assertive, .polite]) else { return nil }
+    self = found
+  }
 }
 
 @available(*, unavailable, message: "ARIALive is an enum of its keywords, not a String: write the case, as .assertive for \"assertive\"")
@@ -1052,6 +1087,11 @@ extension ARIALive: ExpressibleByStringLiteral {
 public enum ARIAOrientation: String, Sendable {
   case horizontal = "horizontal"
   case vertical = "vertical"
+
+  public init?(rawValue: String) {
+    guard let found: Self = keyword(rawValue, among: [.horizontal, .vertical]) else { return nil }
+    self = found
+  }
 }
 
 @available(*, unavailable, message: "ARIAOrientation is an enum of its keywords, not a String: write the case, as .horizontal for \"horizontal\"")
@@ -1066,6 +1106,11 @@ public enum ARIARelevant: String, Sendable {
   case all = "all"
   case removals = "removals"
   case text = "text"
+
+  public init?(rawValue: String) {
+    guard let found: Self = keyword(rawValue, among: [.additions, .all, .removals, .text]) else { return nil }
+    self = found
+  }
 }
 
 @available(*, unavailable, message: "ARIARelevant is an enum of its keywords, not a String: write the case, as .additions for \"additions\"")
@@ -1079,6 +1124,11 @@ public enum ARIASort: String, Sendable {
   case ascending = "ascending"
   case descending = "descending"
   case other = "other"
+
+  public init?(rawValue: String) {
+    guard let found: Self = keyword(rawValue, among: [.ascending, .descending, .other]) else { return nil }
+    self = found
+  }
 }
 
 @available(*, unavailable, message: "ARIASort is an enum of its keywords, not a String: write the case, as .ascending for \"ascending\"")

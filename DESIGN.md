@@ -1844,6 +1844,10 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `hasBytes(of:)` compares, `lexicographicallyPrecedes` of two `utf8` sorts, and a scalar is what a specification's
     whitespace or "[" is judged as (27). It is the right reading too: HTML and htmx compare code points, so an id written
     with U+00E9 and one with an `e` and U+0301 are two, and a label's `for` of the one names no control of the other.
+    So is a generated enum's `init?(rawValue:)`, by which a site makes a keyword from a name known at run time, as the
+    refusal of a `String` given as `autocomplete:` says to (70): the compiler's own compares by the one form, so the
+    generator writes it out, over the list of the cases (`keywordEnumSource`). The enums written by hand (`HxSwapStyle`,
+    `StrokeLinecap`) keep the compiler's, as nothing says to make one so.
     `ByteText`, a text equal to one of the same UTF-8 bytes alone, is the one way: `==` and the hash of each public
     value that is compared by a text go through it, an element reads its attributes' values as one in `check()`, and the
     tables there are keyed by it. What HTML compares with ASCII case ignored is lowercased by its bytes first.
