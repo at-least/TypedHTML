@@ -1116,15 +1116,20 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     it lacks it, or it is not followed. It follows a short list, and everything else is not followed, whether that gives
     the item or takes it away:
     - a list that is an array written out, `nil`, a sum of lists with `+`, or a `let` that is the only declaration of its
-      name, by itself or through its type (`Settings.strict`); an `as`, brackets, and a `?:`, an `if` or a `??` whose every
+      name and names it first (a name after a "," in one `let` is declared and its value not read), by itself or through
+      its type (`Settings.strict`); an `as`, brackets, and a `?:`, an `if` or a `??` whose every
       way gives one answer;
     - in it, `.plugin(…)` or the plugin's name, and SwiftPM's own settings, under a name that the manifest declares for
       nothing else;
     - a `.target(…)`, `.executableTarget(…)` or `.testTarget(…)` that is an item of a list, the value of a constant or the
       result of a function, with nothing done to it on the way into `Package(…)`, an `append` or an `insert`: no member
-      called on it, on that list or on that name, and no other call given it, as each may make another target of it. None
-      is followed that stands under `#if`, nor any of a kind that the manifest declares a function of the name of, nor
-      any at all where `package.targets` is assigned;
+      called on it, on that list or on that name, and no other call given it, as each may make another target of it. The
+      list that a `for` goes over gives its targets to the loop's one variable, which is held to the same. None
+      is followed that stands under `#if`, nor any of a kind that the manifest declares a function of the name of;
+    - a use of `targets` that is an argument's label, `+=`, `append` or `insert`, the whole list that a `for` goes over
+      (`for <t> in package.targets [where …]`), or a name that the manifest itself declares, where it is only read. At any
+      other, `package.targets.removeAll()`, `replace(&targets)` in an extension of `Package` or a mere
+      `package.targets.count`, no target of the manifest is followed, as each may be replaced there;
     - `<t>.plugins = …` in a loop `for <t> in package.targets [where …]` at the top level of the file, whose `where`
       compares `<t>.type` or `<t>.name` with `==` or `!=`, joined by `&&`, whose body is never left early, and after which
       no target is added. The assignment is then what the target has, and keeps what it had where it names
@@ -1133,7 +1138,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     Any other use of `plugins` in the manifest that is no argument's label and no name the manifest declares leaves the
     `plugins:` of every target not followed, and one of `swiftSettings` the settings: a method that assigns it, a loop
     under an `if`, a key path. A mere read does too, at the cost of a line in a summary, as telling a read from a change
-    takes rules of its own, each of which can be wrong. A list has the plugin where one item gives it, whatever stands
+    takes rules of its own, each of which can be wrong. A constant of the manifest's own of that name is
+    told from the property where it is only read, which it is not in brackets that are assigned to (`(plugins, path) =
+    …`). A list has the plugin where one item gives it, whatever stands
     beside it; it holds warnings as errors only where all of it is followed, as another setting may take them back. What
     is not followed is never refused and never judges the others (36): the judging run's passing summary names each
     target reaching TypedHTML that it found to apply the plugin, `; <n> targets judged for the plugin (<T>, <T>)`, and

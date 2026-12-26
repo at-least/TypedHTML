@@ -35,7 +35,8 @@ private func answers(_ body: String) -> [String] {
       ).replacing(
         "what is done to the target, or to a list or a name that gives it", with: "DONE"
       ).replacing(
-        "package.targets is changed other than by append, insert or +=", with: "REPLACED")
+        "package.targets is used other than by append, insert, += or a loop over it whole",
+        with: "REPLACED")
   }
   return manifestTargets(text).map { target in
     let plugins =
@@ -242,7 +243,7 @@ private func answers(_ body: String) -> [String] {
     for target in targets { target.plugins = lint }
     let package = Package(name: "site", targets: targets)
     """,
-    ["Site plugins 3 plugins USED, set", "Page plugins 3 plugins USED, set"]
+    ["Site plugins 2 DONE, settings 2 DONE", "Page plugins 2 DONE, settings 2 DONE"]
   ),
   (
     // filter forEach
@@ -250,7 +251,10 @@ private func answers(_ body: String) -> [String] {
     let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: strict), .target(name: "Page", dependencies: [html], swiftSettings: strict, plugins: lint)])
     package.targets.filter { $0.type != .plugin }.forEach { $0.plugins = lint }
     """,
-    ["Site plugins 3 plugins USED, set", "Page plugins 3 plugins USED, set"]
+    [
+      "Site plugins 3 plugins USED, settings 3 REPLACED",
+      "Page plugins 3 plugins USED, settings 3 REPLACED",
+    ]
   ),
   (
     // map
@@ -262,8 +266,8 @@ private func answers(_ body: String) -> [String] {
     }
     """,
     [
-      "Site plugins 3 REPLACED, settings 3 REPLACED",
-      "Page plugins 3 REPLACED, settings 3 REPLACED",
+      "Site plugins 4 plugins USED, settings 3 REPLACED",
+      "Page plugins 4 plugins USED, settings 3 REPLACED",
     ]
   ),
   (
@@ -272,7 +276,10 @@ private func answers(_ body: String) -> [String] {
     let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: strict), .target(name: "Page", dependencies: [html], swiftSettings: strict, plugins: lint)])
     package.targets.first { $0.name == "Site" }?.plugins = lint
     """,
-    ["Site plugins 3 plugins USED, set", "Page plugins 3 plugins USED, set"]
+    [
+      "Site plugins 3 plugins USED, settings 3 REPLACED",
+      "Page plugins 3 plugins USED, settings 3 REPLACED",
+    ]
   ),
   (
     // guard func
@@ -533,7 +540,10 @@ private let doneOtherwise: [(body: String, said: [String])] = [
     let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: strict, plugins: lint), .target(name: "Page", dependencies: [html], swiftSettings: strict, plugins: lint)])
     empty(&package.targets[0].plugins)
     """,
-    ["Site plugins 4 plugins USED, set", "Page plugins 4 plugins USED, set"]
+    [
+      "Site plugins 4 plugins USED, settings 4 REPLACED",
+      "Page plugins 4 plugins USED, settings 4 REPLACED",
+    ]
   ),
   (
     // a mere read
@@ -541,7 +551,10 @@ private let doneOtherwise: [(body: String, said: [String])] = [
     let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: strict, plugins: lint), .target(name: "Page", dependencies: [html], swiftSettings: strict, plugins: lint)])
     let count = package.targets.filter { $0.plugins?.isEmpty ?? true }.count
     """,
-    ["Site plugins 3 plugins USED, set", "Page plugins 3 plugins USED, set"]
+    [
+      "Site plugins 3 plugins USED, settings 3 REPLACED",
+      "Page plugins 3 plugins USED, settings 3 REPLACED",
+    ]
   ),
   (
     // a computed var
@@ -566,7 +579,7 @@ private let doneOtherwise: [(body: String, said: [String])] = [
     for target in targets { target.dependencies = [html]; target.plugins = lint; target.swiftSettings = strict }
     let package = Package(name: "site", targets: targets)
     """,
-    ["Page plugins 3 plugins USED, settings 3 swiftSettings USED"]
+    ["Page plugins 2 DONE, settings 2 DONE"]
   ),
   (
     // a read by index
@@ -574,7 +587,10 @@ private let doneOtherwise: [(body: String, said: [String])] = [
     let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: strict, plugins: lint), .target(name: "Page", dependencies: [html], swiftSettings: strict, plugins: lint)])
     print(package.targets[0].plugins![0])
     """,
-    ["Site plugins 3 plugins USED, set", "Page plugins 3 plugins USED, set"]
+    [
+      "Site plugins 3 plugins USED, settings 3 REPLACED",
+      "Page plugins 3 plugins USED, settings 3 REPLACED",
+    ]
   ),
   (
     // a second assignment that adds
@@ -603,6 +619,189 @@ private let doneOtherwise: [(body: String, said: [String])] = [
       "Site plugins 9 DONE, settings 9 DONE",
       "Page plugins 4 plugins USED, settings 5 swiftSettings USED",
     ]
+  ),
+  (
+    // a label "in"
+    """
+    func path(in folder: String) -> String { folder }
+    let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], path: path(in: "Sources"), swiftSettings: strict, plugins: lint), .target(name: "Page", dependencies: [html])])
+    let sources = path(in: "Sources")
+    """,
+    ["Site applied, set", "Page omitted, refused"]
+  ),
+  (
+    // a label "in" of a subscript
+    """
+    let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: strict, plugins: lint), .target(name: "Page", dependencies: [html])])
+    let sources = folders[in: "Sources"]
+    """,
+    ["Site applied, set", "Page omitted, refused"]
+  ),
+  (
+    // a part of the targets replaced
+    """
+    let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: strict, plugins: lint)])
+    package.targets.replaceSubrange(0..<1, with: [])
+    """,
+    ["Site plugins 3 REPLACED, settings 3 REPLACED"]
+  ),
+  (
+    // the targets removed
+    """
+    let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: strict, plugins: lint)])
+    package.targets.removeAll()
+    """,
+    ["Site plugins 3 REPLACED, settings 3 REPLACED"]
+  ),
+  (
+    // a target removed
+    """
+    let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: strict, plugins: lint)])
+    package.targets.remove(at: 0)
+    """,
+    ["Site plugins 3 REPLACED, settings 3 REPLACED"]
+  ),
+  (
+    // the targets given to be changed
+    """
+    let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: strict, plugins: lint)])
+    replace(&package.targets)
+    """,
+    ["Site plugins 3 REPLACED, settings 3 REPLACED"]
+  ),
+  (
+    // the targets read
+    """
+    let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: strict, plugins: lint)])
+    print(package.targets.count)
+    """,
+    ["Site plugins 3 REPLACED, settings 3 REPLACED"]
+  ),
+  (
+    // a target of the targets
+    """
+    let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: strict, plugins: lint)])
+    let first = package.targets[0]
+    """,
+    ["Site plugins 3 REPLACED, settings 3 REPLACED"]
+  ),
+  (
+    // a loop over some of the targets
+    """
+    let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: strict, plugins: lint)])
+    for t in package.targets.dropFirst() { print(t.name) }
+    """,
+    ["Site plugins 3 REPLACED, settings 3 REPLACED"]
+  ),
+  (
+    // the targets of the package in its extension
+    """
+    let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: strict, plugins: lint)])
+    extension Package { @MainActor func strip() { replace(&targets) } }
+    """,
+    ["Site plugins 3 REPLACED, settings 3 REPLACED"]
+  ),
+  (
+    // the same where a parameter has the name
+    """
+    let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: strict, plugins: lint)])
+    func names(targets: [Target]) -> Int { 0 }
+    extension Package { @MainActor func strip() { replace(&targets) } }
+    """,
+    ["Site plugins 4 REPLACED, settings 4 REPLACED"]
+  ),
+  (
+    // the same assigned with another
+    """
+    let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: strict, plugins: lint)])
+    extension Package { @MainActor func strip(targets more: [Target]) { (targets, name) = (more, "") } }
+    """,
+    ["Site plugins 3 REPLACED, settings 3 REPLACED"]
+  ),
+  (
+    // targets that are the manifest's own names, a loop over all and more given
+    """
+    enum Tools { static let targets: [Target] = [] }
+    func targets(_ more: [Target]) -> [Target] { more }
+    let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: strict, plugins: lint)] + Tools.targets + targets([]))
+    for t in package.targets where t.name != "Gen" { print(t) }
+    package.targets += targets([])
+    """,
+    ["Site applied, set"]
+  ),
+  (
+    // a second name of one let
+    """
+    func tool() { let other = 1, strict: [SwiftSetting] = [] }
+    let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: strict, plugins: lint)])
+    """,
+    ["Site applied, settings 1 strict is declared more than once"]
+  ),
+  (
+    // a name after a tuple of one var
+    """
+    func tool() { var (a, b) = (1, 2), other: Int, strict: [SwiftSetting] = [] }
+    let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: strict, plugins: lint)])
+    """,
+    ["Site applied, settings 1 strict is declared more than once"]
+  ),
+  (
+    // the one declaration of a name after another
+    """
+    let other = 1, checked: [SwiftSetting] = []
+    let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: checked, plugins: lint)])
+    """,
+    ["Site applied, settings 2 checked is declared after a \",\", where its value is not read"]
+  ),
+  (
+    // a condition after a let is no declaration
+    """
+    if let ci = Context.environment["CI"], strict.count == 1 { print(ci) }
+    let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: strict, plugins: lint)])
+    """,
+    ["Site applied, set"]
+  ),
+  (
+    // a target made of each of a loop
+    """
+    let package = Package(name: "site", targets: [])
+    for t in [Target.target(name: "Site", dependencies: [html])] { package.targets.append(.target(name: t.name, dependencies: t.dependencies, swiftSettings: strict, plugins: lint)) }
+    """,
+    ["Site plugins 3 DONE, settings 3 DONE", "- its name is no literal the reader follows"]
+  ),
+  (
+    // a target that a loop adds
+    """
+    let package = Package(name: "site", targets: [])
+    for t in [Target.target(name: "Site", dependencies: [html], swiftSettings: strict, plugins: lint)] { package.targets.append(t) }
+    """,
+    ["Site applied, set"]
+  ),
+  (
+    // a loop over pairs
+    """
+    let package = Package(name: "site", targets: [])
+    for (_, t) in [(1, Target.target(name: "Site", dependencies: [html]))] { package.targets.append(linted(t)) }
+    """,
+    ["Site plugins 3 DONE, settings 3 DONE"]
+  ),
+  (
+    // the plugins assigned with another, beside a constant of that name
+    """
+    let plugins = lint
+    extension Target { @MainActor func bare() { (plugins, path) = ([], nil) } }
+    let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: strict, plugins: plugins)])
+    """,
+    ["Site plugins 3 plugins USED, set"]
+  ),
+  (
+    // the same in brackets of brackets
+    """
+    let plugins = lint
+    extension Target { @MainActor func bare() { ((plugins, path), name) = (([], nil), "") } }
+    let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: strict, plugins: plugins)])
+    """,
+    ["Site plugins 3 plugins USED, set"]
   ),
 ]
 

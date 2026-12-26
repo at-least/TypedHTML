@@ -7,7 +7,7 @@ package enum WarningsAsErrors: Equatable, Sendable {
 }
 
 package func warningsAsErrors(manifest: String, target: String) -> WarningsAsErrors {
-  let reader = ManifestReader(manifest)
+  var reader = ManifestReader(manifest)
   let targets = reader.targets(having: .warningsAsErrors, in: "swiftSettings")
   guard let read = targets.first(where: { $0.call.name == target }) else {
     return .unread(reader.whereDeclared(target))
@@ -61,7 +61,8 @@ package struct ManifestTarget: Equatable, Sendable {
 package func manifestTargets(_ manifest: String, plugin: String = "TypedHTMLLint")
   -> [ManifestTarget]
 {
-  ManifestReader(manifest).targets(having: .plugin(plugin), in: "plugins").map { call, answer in
+  var reader = ManifestReader(manifest)
+  return reader.targets(having: .plugin(plugin), in: "plugins").map { call, answer in
     let lint: ManifestTarget.Lint =
       switch answer {
       case _ where call.name == nil: .unread("its name: is no literal the reader follows")
@@ -141,8 +142,8 @@ private let callKinds: [String: ManifestTarget.Kind] = [
 ]
 
 /// Reads a manifest's text for decisions 46 and 47. Decision 47 lists what it follows; the rest is `unfollowed`, which
-/// refuses nothing.
-private final class ManifestReader {
+/// refuses nothing. The reading of a list keeps what it found of each name, so it is `mutating`.
+private struct ManifestReader {
   private let tokens: [Token]
   /// For each token the bracket it stands in, -1 for none. An opening and a closing one stand in that around them.
   private var around: [Int] = []
@@ -191,22 +192,32 @@ private final class ManifestReader {
     for index in tokens.indices {
       switch tokens[index].code {
       case "{", "for": opener = index
-      case "let", "var":
-        // `let (a, b) = …` gives each a value that is not read, as `for (a, b) in …` does.
-        declare(code(index + 1) == "(" ? inside(index + 1) : (index + 1)..<(index + 2))
+      case "let", "var": declareEach(after: index)
       case "func", "init":
         guard !memberDots.contains(code(index - 1) ?? ""),
           let list = tokens[index...].firstIndex(where: { $0.code == "(" })
         else { continue }
         code(index + 1).map { _ = functions.insert($0) }
         declare(inside(list).filter { around[$0] == list && code($0 + 1) == ":" })
-      case "in": declare(opener..<index)
+      // In brackets it is a label: `path(in: "Sources")`.
+      case "in" where !["(", "["].contains(code(around[index])): declare(opener..<index)
       default: break
       }
     }
   }
 
-  private func declare(_ places: some Sequence<Int>) {
+  /// Each name of a `let` or a `var`, `let a = 1, b: Int = 2`. One after a "," has a type or a value, or the next "," right
+  /// after it, which tells it from a condition of the `if` that the `let` stands in.
+  private mutating func declareEach(after keyword: Int) {
+    var next = keyword + 1
+    repeat {
+      // `let (a, b) = …` gives each a value that is not read, as `for (a, b) in …` does.
+      declare(code(next) == "(" ? inside(next) : next..<(next + 1))
+      next = expression(from: next).endIndex + 1
+    } while code(next - 1) == "," && [":", "=", ","].contains(code(next + 1))
+  }
+
+  private mutating func declare(_ places: some Sequence<Int>) {
     for place in places where tokens.indices.contains(place) && tokens[place].kind == .word {
       code(place).map { declared[$0, default: []].append(place) }
     }
@@ -258,7 +269,9 @@ private final class ManifestReader {
   // MARK: Targets
 
   /// Each target once, a name declared twice with what both give it, and each call whose name is not followed.
-  func targets(having item: Item, in property: String) -> [(call: TargetCall, answer: Reading)] {
+  mutating func targets(having item: Item, in property: String) -> [(
+    call: TargetCall, answer: Reading
+  )] {
     let calls = targetCalls().filter { !$0.mayBeADependency }
     let assignments = assignments(of: property)
     let ways = Dictionary(grouping: calls.filter { $0.name != nil }, by: \.name)
@@ -303,7 +316,7 @@ private final class ManifestReader {
       + (places.isEmpty ? "" : unnamed)
   }
 
-  private func reading(
+  private mutating func reading(
     of property: String, in call: TargetCall, _ assignments: (plain: [Assignment], other: Int?),
     for item: Item
   ) -> Reading {
@@ -319,13 +332,13 @@ private final class ManifestReader {
         nil
       }
     if let why { return .unfollowed(line: call.line, why) }
-    if let place = (uses["targets"] ?? []).first(where: { isReplaced($0) }) {
-      let what = "package.targets is changed other than by append, insert or +="
-      return .unfollowed(line: tokens[place].line, what)
-    }
     if let place = assignments.other {
       let plain = "<t>.\(property) = … in a loop over package.targets at the top level"
       return .unfollowed(line: tokens[place].line, "\(property) is used other than as \(plain)")
+    }
+    if let place = (uses["targets"] ?? []).first(where: { !isFollowed(targets: $0) }) {
+      let what = "package.targets is used other than by append, insert, += or a loop over it whole"
+      return .unfollowed(line: tokens[place].line, what)
     }
     let given = call.arguments.first { $0.label == property }
     var list = given.map { reading(of: $0.value, for: item) } ?? .lacks
@@ -336,18 +349,20 @@ private final class ManifestReader {
     return list
   }
 
-  private func isReplaced(_ place: Int) -> Bool {
-    let end = code(place + 1) == "[" ? close[place + 1] ?? place : place
-    let isGiven = code(place - 3) == "&" && !memberDots.contains(code(end + 1) ?? "")
-    // A method of the package's names its `targets` alone.
-    return (code(place - 1) == "." || declared["targets"] == nil)
-      && (code(end + 1) == "=" || isGiven)
+  /// Whether the `targets` at `place` leaves each target that the package has as it is: a label or a declaration, a name
+  /// of the manifest's own that is only read, the package's own that are given more, or the whole list that a `for` goes
+  /// over.
+  private func isFollowed(targets place: Int) -> Bool {
+    if isNoUse(place) || isRead(place) || isGivenMore(place) { return true }
+    let start = code(place - 1) == "." ? place - 2 : place
+    return code(start - 1) == "in" && code(statement[place]) == "for"
+      && ["{", "where"].contains(code(place + 1))
   }
 
   /// Whether nothing is done with what is written from `place` to `end` (a bracket's close, for one that opens), or with
   /// the list, the constant or the function that gives it, but to give it to the package: another call may make another
   /// target of it.
-  private func isUntouched(_ place: Int, to end: Int) -> Bool {
+  private mutating func isUntouched(_ place: Int, to end: Int) -> Bool {
     let end = close[end] ?? end
     let next = code(end + 1) ?? ""
     if memberDots.contains(next) || ["[", "("].contains(next) && !startsAStatement(end + 1) {
@@ -364,14 +379,15 @@ private final class ManifestReader {
     let start = statement[place]
     switch code(start) {
     case "let", "var", "func": return isUntouched(code(start + 1) ?? "")
-    case "package", "for": return true
+    case "package": return true
+    case "for": return code(start + 2) == "in" && isUntouched(code(start + 1) ?? "")
     case let list? where list != "return" && [".", "+="].contains(code(start + 1)):
       return isUntouched(list)
     default: return open >= 0 && isUntouched(open, to: open)
     }
   }
 
-  private func isUntouched(_ name: String) -> Bool {
+  private mutating func isUntouched(_ name: String) -> Bool {
     if untouched[name] == nil {
       untouched[name] = true
       untouched[name] = (uses[name] ?? []).allSatisfy { place in
@@ -408,14 +424,25 @@ private final class ManifestReader {
     return (plain, nil)
   }
 
-  /// Whether a name that the manifest declares stands at `place`, and is only read.
+  /// Whether a name that the manifest declares stands at `place`, by itself or through its type, and is only read.
   private func isRead(_ place: Int) -> Bool {
     let next = code(place + 1) ?? ""
     if next == "(" { return functions.contains(code(place) ?? "") }
     let start = code(place - 1) == "." ? max(0, place - 2) : place
     return constant(tokens[start...place]) != nil && code(start - 1) != "&"
+      && !isInAssignedBrackets(place)
       && (!["=", "+=", "?", "!", "[", ".", "?.", "!."].contains(next)
         || startsAStatement(place + 1))
+  }
+
+  /// `(plugins, path) = ([], nil)`.
+  private func isInAssignedBrackets(_ place: Int) -> Bool {
+    var open = around[place]
+    while code(open) == "(" {
+      if code((close[open] ?? open) + 1) == "=" { return true }
+      open = around[open]
+    }
+    return false
   }
 
   /// `nil` unless it always runs, and on each target that its `where` names.
@@ -455,7 +482,7 @@ private final class ManifestReader {
 
   /// `own` is the property that an assignment names to keep what the target has (`target.plugins`), with what it has;
   /// `depth` counts the brackets and constants this is read through.
-  private func reading(
+  private mutating func reading(
     of value: ArraySlice<Token>, for item: Item, own: (path: [String?], list: Reading)? = nil,
     depth: Int = 0
   ) -> Reading {
@@ -463,12 +490,13 @@ private final class ManifestReader {
     guard depth < Self.depthLimit else {
       return .unfollowed(line: first.line, "it nests over \(Self.depthLimit) deep")
     }
-    let inner = { (part: ArraySlice<Token>) in
-      self.reading(of: part, for: item, own: own, depth: depth + 1)
+    func inner(_ part: ArraySlice<Token>) -> Reading {
+      reading(of: part, for: item, own: own, depth: depth + 1)
     }
     let level = Array(
-      sequence(first: value.startIndex) { self.close[$0] ?? $0 + 1 }.prefix { $0 < value.endIndex })
-    let marks = { (mark: String) in level.filter { self.code($0) == mark } }
+      sequence(first: value.startIndex) { [close] in close[$0] ?? $0 + 1 }
+        .prefix { $0 < value.endIndex })
+    func marks(_ mark: String) -> [Int] { level.filter { code($0) == mark } }
     let choice = { (ways: [Reading]) -> Reading in
       .each(ways, line: first.line, differing: "the ways of a choice differ")
     }
@@ -501,16 +529,18 @@ private final class ManifestReader {
         line: first.line, "what \(written(value.prefix(16)))\(value.count > 16 ? "…" : "") gives")
   }
 
-  private func reading(ofConstant name: String, for item: Item, depth: Int) -> Reading {
+  private mutating func reading(ofConstant name: String, for item: Item, depth: Int) -> Reading {
     if let known = constants[item]?[name] { return known }
     let places = declared[name] ?? []
     let why =
       places.count > 1
       ? "is declared more than once"
-      : code(places[0] - 1) != "var"
-        ? "is declared without a value"
-        : expression(from: places[0]).contains { $0.code == "=" }
-          ? "is a var, which may change" : "is a var that is computed, or given its value later"
+      : code(places[0] - 1) == ","
+        ? "is declared after a \",\", where its value is not read"
+        : code(places[0] - 1) != "var"
+          ? "is declared without a value"
+          : expression(from: places[0]).contains { $0.code == "=" }
+            ? "is a var, which may change" : "is a var that is computed, or given its value later"
     let line = tokens[places[0]].line
     // What a constant that names itself finds too.
     constants[item, default: [:]][name] = .unfollowed(line: line, "\(name) \(why)")
@@ -560,7 +590,7 @@ private final class ManifestReader {
   }
 
   /// What one item of the list, or one flag, is to what is looked for; `nil` for one that is not followed.
-  private func judged(_ value: ArraySlice<Token>, for item: Item) -> Reading? {
+  private mutating func judged(_ value: ArraySlice<Token>, for item: Item) -> Reading? {
     switch item {
     case .plugin(let plugin):
       // The package's own plugin may be written as its name alone.
@@ -584,7 +614,7 @@ private final class ManifestReader {
 
   /// A setting under a condition is none that every build has, but one that takes warnings as errors back does so under
   /// one too: the reader does not judge which of two settings the compiler takes last.
-  private func judged(setting name: String, _ arguments: [Argument]) -> Reading? {
+  private mutating func judged(setting name: String, _ arguments: [Argument]) -> Reading? {
     let given = arguments.first?.value ?? []
     let answer: Reading
     switch name {
