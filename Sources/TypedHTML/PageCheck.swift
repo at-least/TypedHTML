@@ -71,7 +71,7 @@ extension Node {
   public func check() -> [Refusal] {
     var walker = PageWalker()
     walker.run(self)
-    let nesting = walker.nestingRefusal.map { [$0] } ?? []
+    let nesting = walker.nestingRefusals
     let looseRefused = walker.looseRefused
     var told: Set<Mistake> = []
     let ofElements = checkFragments(walker.finish(), isDocument: self is Document, told: &told)
@@ -158,9 +158,10 @@ struct PageWalker: ~Copyable {
   private var openParts = OpenParts()
   private var stack: [Step] = []
   private var deferredFrom = 0
-  /// The first level past the cap. The walk enters the parts the render writes, by one rule (`OpenParts`): a part that
-  /// contains itself has no end. A built element past it ends, and is walked (decision 53).
-  private(set) var nestingRefusal: Refusal?
+  /// The first level past the cap, then each type of which a part within it was left out. The walk enters the parts the
+  /// render writes, by one rule (`OpenParts`): a part that contains itself has no end. A built element past the cap ends,
+  /// and is walked (decision 53).
+  private(set) var nestingRefusals: [Refusal] = []
   /// A kit's refusals that stand in no element.
   private(set) var looseRefused: [InitRefusal] = []
 
@@ -225,9 +226,15 @@ struct PageWalker: ~Copyable {
   private mutating func enterPart(_ part: any Node, content: [any Node]) {
     guard !content.isEmpty else { return }
     let type = type(of: part)
-    guard openParts.enter(type, elements: open.count) else { return checkNesting(at: type) }
-    visitAll(content)
-    stack.append(.partEnd)
+    switch openParts.enter(type, elements: open.count) {
+    case .entered:
+      visitAll(content)
+      stack.append(.partEnd)
+    case .pastTheCap: checkNesting(at: type)
+    case .heldBack(let isFirst):
+      // A type is held back by a part past the cap alone, whose refusal is there already.
+      if isFirst { refuseNesting(at: type, heldBackWithinTheCap, fix: heldBackFix) }
+    }
   }
 
   /// Blank text alone is no text (decision 57): accname 1.2 trims a name, and Unicode whitespace or default-ignorable
@@ -273,20 +280,11 @@ struct PageWalker: ~Copyable {
   /// `part`: the one just refused, which stands on no path.
   private mutating func checkNesting(at part: Any.Type? = nil) {
     let level = open.count + openParts.path.count + (part == nil ? 0 : 1)
-    guard nestingRefusal == nil, level > nestingLimit else { return }
-    let path = openParts.path + (part.map { [(type: $0, elements: open.count)] } ?? [])
-    var levels: [String] = []
-    var parts = path[...]
-    for (index, element) in open.enumerated() {
-      while let part = parts.first, part.elements == index {
-        levels.append(String(describing: part.type))
-        parts = parts.dropFirst()
-      }
-      levels.append("\(element.name) (\(element.site))")
-    }
-    levels += parts.map { String(describing: $0.type) }
+    guard nestingRefusals.isEmpty, level > nestingLimit else { return }
     var repeated: [String] = []
-    let partNames = path.map { String(describing: $0.type) }
+    let partNames = (openParts.path.map(\.type) + (part.map { [$0] } ?? [])).map {
+      String(describing: $0)
+    }
     for name in partNames
     where !repeated.contains(name) && partNames.count(where: { $0 == name }) > 1 {
       repeated.append(name)
@@ -298,12 +296,33 @@ struct PageWalker: ~Copyable {
       default:
         "\(repeated.joined(separator: " and ")) contain each other; give one's content a case that holds none of them"
       }
-    let shown = (levels.prefix(3) + ["…"] + levels.suffix(4)).joined(separator: " > ")
+    refuseNesting(at: part, nestedPastTheCap, fix: fix)
+  }
+
+  /// `part`: the one not entered, which stands on no path, or `nil` for the innermost open element.
+  private mutating func refuseNesting(at part: Any.Type?, _ rule: Wording, fix: String) {
+    let path = openParts.path + (part.map { [(type: $0, elements: open.count)] } ?? [])
+    var levels: [String] = []
+    var parts = path[...]
+    for (index, element) in open.enumerated() {
+      while let part = parts.first, part.elements == index {
+        levels.append(String(describing: part.type))
+        parts = parts.dropFirst()
+      }
+      levels.append("\(element.name) (\(element.site))")
+    }
+    levels += parts.map { String(describing: $0.type) }
+    let (first, last) = (3, 4)
+    let shown =
+      levels.count > first + last ? levels.prefix(first) + ["…"] + levels.suffix(last) : levels[...]
+    let shownPath = shown.joined(separator: " > ")
     // A part records no line (it is a site's own type): with no element open, the refusal names the part.
     let site = open.last?.site
-    nestingRefusal = Refusal(
-      fileID: site?.fileID.description ?? partNames.last ?? "", line: site?.line ?? 0, path: shown,
-      pathWithoutIDs: shown, text: RefusalText(nestedPastTheCap), fix: fix)
+    nestingRefusals.append(
+      Refusal(
+        fileID: site?.fileID.description ?? path.last.map { String(describing: $0.type) } ?? "",
+        line: site?.line ?? 0, path: shownPath, pathWithoutIDs: shownPath, text: RefusalText(rule),
+        fix: fix))
   }
 
   mutating func exit() {

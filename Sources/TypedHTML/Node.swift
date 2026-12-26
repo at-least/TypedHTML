@@ -21,8 +21,8 @@ extension Node {
   }
 }
 
-/// Decision 53. `refusals` are the inits' (and a part's past the cap), each at its line; `check()` returns them with
-/// each element's path, and the page's own rules beside them.
+/// Decision 53. `refusals` are the inits' (and those of the parts left out at the cap), each at its line; `check()`
+/// returns them with each element's path, and the page's own rules beside them.
 public struct Rendered: Sendable {
   public let html: String
   public let refusals: [Refusal]

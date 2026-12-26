@@ -12,14 +12,41 @@ private struct Walked: Equatable, Sendable {
   let found: [String]
 }
 
-private func walked(_ page: @escaping @Sendable () -> any Node) throws -> Walked {
-  try onThread(stackSize: 524_288, limit: .seconds(10)) {
-    let rendered = page().render()
-    return Walked(
-      html: rendered.html, refusals: rendered.refusals.map(\.withValue),
-      found: page().check().map(\.withValue))
-  }
+/// The render and the check left out parts of other types below the cap, or told of them in another order.
+private struct ToldApart: Error {
+  let byRender: [String]
+  let byCheck: [String]
 }
+
+/// Each page is held too to the types whose parts were left out below the cap: it throws `ToldApart` where the render and
+/// the check do not tell of the same, in one order.
+private func walked(_ page: @escaping @Sendable () -> any Node) throws -> Walked {
+  let (got, told) = try onThread(stackSize: 524_288, limit: .seconds(10)) {
+    let rendered = page().render()
+    let found = page().check()
+    return (
+      Walked(
+        html: rendered.html, refusals: rendered.refusals.map(\.withValue),
+        found: found.map(\.withValue)),
+      ToldApart(
+        byRender: rendered.refusals.filter { $0.rule == leftOutBelowTheCap }.map(\.fileID),
+        byCheck: found.filter { $0.rule == leftOutBelowTheCap }.map { typeAtTheEnd(of: $0.path) })
+    )
+  }
+  guard told.byRender == told.byCheck else { throw told }
+  return got
+}
+
+private func typeAtTheEnd(of path: String) -> String {
+  path.split(separator: " > ").last.map(String.init) ?? ""
+}
+
+private let leftOutBelowTheCap =
+  "parts of this type no deeper than 128 elements and parts are left out too, as the type is repeated on a path nested deeper"
+
+private let leftOut =
+  leftOutBelowTheCap
+  + ": mend that path as its own refusal says, and give the part that lays out the page and the one in each level of the data types of their own"
 
 private func pastTheCap(_ part: String) -> String {
   "\(part):0: nested deeper than 128 elements and parts: check() names the path; build the deep levels as a list of siblings, and give a part that contains itself a case that holds none of it"
@@ -31,13 +58,14 @@ private struct Twice: FlowPart {
   }
 }
 
-@Test(.timeLimit(.minutes(1))) func aPartThatHoldsItselfTwiceEndsWithOneRefusal() throws {
+@Test(.timeLimit(.minutes(1))) func aPartThatHoldsItselfTwiceEndsWithTwoRefusals() throws {
   #expect(
     try walked { Twice() }
       == Walked(
-        html: "", refusals: [pastTheCap("Twice")],
+        html: "", refusals: [pastTheCap("Twice"), "Twice:0: " + leftOut],
         found: [
-          "Twice:0: Twice > Twice > Twice > … > Twice > Twice > Twice > Twice: nested deeper than 128 elements and parts: Twice contains itself; give its content a case that holds no Twice"
+          "Twice:0: Twice > Twice > Twice > … > Twice > Twice > Twice > Twice: nested deeper than 128 elements and parts: Twice contains itself; give its content a case that holds no Twice",
+          "Twice:0: Twice > Twice > Twice > … > Twice > Twice > Twice > Twice: " + leftOut,
         ]))
 }
 
@@ -51,8 +79,8 @@ private struct TwicePhrasing: PhrasingPart {
 @Test(.timeLimit(.minutes(1))) func aPhrasingPartThatHoldsItselfTwiceEnds() throws {
   let got = try walked { TwicePhrasing() }
   #expect(got.html == String(repeating: "a", count: 128))
-  #expect(got.refusals == [pastTheCap("TwicePhrasing")])
-  #expect(got.found.count == 1, "check() found \(got.found)")
+  #expect(got.refusals == [pastTheCap("TwicePhrasing"), "TwicePhrasing:0: " + leftOut])
+  #expect(got.found.count == 2, "check() found \(got.found)")
 }
 
 private struct Ping: FlowPart {
@@ -69,8 +97,11 @@ private struct Pong: FlowPart {
 
 @Test(.timeLimit(.minutes(1))) func twoPartsThatHoldEachOtherTwiceEnd() throws {
   let got = try walked { Ping() }
-  #expect(got.refusals.count == 1, "the render refused \(got.refusals)")
-  #expect(got.found.count == 1, "check() found \(got.found)")
+  #expect(
+    got.refusals == [
+      pastTheCap("Pong"), "Ping:0: " + leftOut, "Pong:0: " + leftOut,
+    ])
+  #expect(got.found.count == 3, "check() found \(got.found)")
   #expect(
     got.found.first?.hasSuffix(
       ": Ping and Pong contain each other; give one's content a case that holds none of them")
@@ -97,8 +128,12 @@ private struct Answers: FlowPart {
 
 @Test(.timeLimit(.minutes(1))) func threePartsThatHoldEachOtherTwiceEnd() throws {
   let got = try walked { Thread() }
-  #expect(got.refusals.count == 1, "the render refused \(got.refusals)")
-  #expect(got.found.count == 1, "check() found \(got.found)")
+  #expect(
+    got.refusals == [
+      pastTheCap("Thread"), "Answers:0: " + leftOut, "Message:0: " + leftOut,
+      "Thread:0: " + leftOut,
+    ])
+  #expect(got.found.count == 4, "check() found \(got.found)")
   #expect(
     got.found.first?.hasSuffix(
       ": Thread and Message and Answers contain each other; give one's content a case that holds none of them"
@@ -131,8 +166,8 @@ private struct Foot: FlowPart {
   #expect(
     got.html.hasSuffix(#"</div><p>after</p><footer id="foot"><a href="/"></a></footer></body>"#),
     "the page ends in \(got.html.suffix(80))")
-  #expect(got.refusals == [pastTheCap("Answer")])
-  #expect(got.found.count == 2, "check() found \(got.found)")
+  #expect(got.refusals == [pastTheCap("Answer"), "Answer:0: " + leftOut])
+  #expect(got.found.count == 3, "check() found \(got.found)")
   #expect(got.found.first?.contains("Answer contains itself") == true, "\(got.found)")
   #expect(got.found.last?.contains(": body > footer#foot > a: ") == true, "\(got.found)")
 }
@@ -195,7 +230,7 @@ private struct LinkedThread: FlowPart {
 }
 
 /// Decision 53's `holdLimit`: a page of more threads too deep than it, each with a short one after it. The sixteenth is
-/// written down to the cap, as those before it, and no thread after it is.
+/// written down to the cap, as those before it, and no thread after it is, of which a refusal of its own tells.
 @Test(.timeLimit(.minutes(1))) func theThreadsAfterTheSixteenthTooDeepAreLeftOut() throws {
   let got = try walked {
     Main(children: (0..<20).flatMap { _ in [LinkedThread(replies: 70), LinkedThread(replies: 1)] })
@@ -204,8 +239,8 @@ private struct LinkedThread: FlowPart {
   let whole = #"<div><a href="/"></a></div>"#
   #expect(
     got.html == "<main>" + String(repeating: cut + whole, count: 15) + cut + "</main>")
-  #expect(got.refusals == [pastTheCap("LinkedThread")])
-  #expect(got.found.count == 1 + 15, "check() found \(got.found)")
+  #expect(got.refusals == [pastTheCap("LinkedThread"), "LinkedThread:0: " + leftOut])
+  #expect(got.found.count == 2 + 15, "check() found \(got.found)")
 }
 
 /// Five types that each hold themselves and the next, as a tree of blocks (a section, a list, a quote) whose rows have a
@@ -231,8 +266,12 @@ private struct LastBlock: FlowPart {
     ])
   }
   #expect(got.html == "<main><p>after</p></main>")
-  #expect(got.refusals.count == 1, "the render refused \(got.refusals)")
-  #expect(got.found.count == 1, "check() found \(got.found)")
+  #expect(
+    got.refusals == [pastTheCap("Block<Block<Block<Block<LastBlock>>>>")]
+      + [
+        "Block<LastBlock>", "Block<Block<LastBlock>>", "Block<Block<Block<LastBlock>>>",
+      ].map { $0 + ":0: " + leftOut })
+  #expect(got.found.count == 4, "check() found \(got.found)")
 }
 
 /// One type for each kind, as `OpenParts` tells parts apart by type.
@@ -263,11 +302,16 @@ private struct CalloutBlock: FlowPart {
 @Test(.timeLimit(.minutes(1))) func fiveTypesThatAllHoldOneAnotherEnd() throws {
   let got = try walked { Main(children: [SectionBlock(), P(children: ["after"])]) }
   #expect(got.html == "<main><p>after</p></main>")
-  #expect(got.refusals.count == 1, "the render refused \(got.refusals)")
-  #expect(got.found.count == 1, "check() found \(got.found)")
+  #expect(
+    got.refusals == [pastTheCap("SectionBlock")]
+      + [
+        "SectionBlock", "QuoteBlock", "TableBlock", "CalloutBlock", "ListBlock",
+      ].map { $0 + ":0: " + leftOut })
+  #expect(got.found.count == 6, "check() found \(got.found)")
 }
 
 /// A kit's layout part, which stands at the page's root, in each reply and in the footer.
+private let stackLine: UInt = #line + 5
 private struct Stack: FlowPart {
   let children: [any Flow]
 
@@ -285,15 +329,97 @@ private struct StackedReplies: FlowPart {
 }
 
 /// What decision 53 costs: the outermost part of a type repeated on the deep path is the page's own, so each later part
-/// of that type is left out, and what is of another type is written.
-@Test(.timeLimit(.minutes(1))) func aPartOfATypeOpenAroundADeepThreadIsLeftOutAfterIt() throws {
+/// of that type is left out, and what is of another type is written. One refusal more tells of the type.
+@Test(.timeLimit(.minutes(1))) func aPartOfATypeOpenAroundADeepThreadIsLeftOutAfterItAndTold()
+  throws
+{
   let got = try walked {
     Stack(children: [
-      StackedReplies(replies: 60), Stack(children: ["left out"]), P(children: ["written"]),
+      StackedReplies(replies: 60), P(children: ["written"]),
+      Stack(children: [Form(action: "/reply", children: ["the reply form"])]),
       StackedReplies(replies: 1),
+      Stack(children: [Footer(children: ["the footer"])]),
     ])
   }
   #expect(got.html.hasSuffix("</div><p>written</p></div>"), "it ends in \(got.html.suffix(60))")
+  #expect(!got.html.contains("the reply form"))
+  #expect(!got.html.contains("the footer"))
+  #expect(got.refusals == [pastTheCap("StackedReplies"), "Stack:0: " + leftOut])
+  let site = "AcceptanceTests/EndlessPartTests.swift:\(stackLine)"
+  #expect(got.found.count == 2, "check() found \(got.found)")
+  #expect(got.found.last == "\(site): Stack > div (\(site)) > Stack: \(leftOut)")
+}
+
+private struct Card: FlowPart {
+  let children: [any Flow]
+
+  var content: [any Flow] {
+    [Section(children: children)]
+  }
+}
+
+private struct CardedReplies: FlowPart {
+  let replies: Int
+
+  var content: [any Flow] {
+    [
+      Stack(children: [
+        Card(children: replies == 1 ? ["last"] : [CardedReplies(replies: replies - 1)])
+      ])
+    ]
+  }
+}
+
+@Test(.timeLimit(.minutes(1))) func twoTypesLeftOutAfterADeepThreadAreEachToldOnce() throws {
+  let got = try walked {
+    Stack(children: [
+      Card(children: [
+        CardedReplies(replies: 60), Card(children: ["left out"]), Card(children: ["left out"]),
+      ]),
+      Stack(children: ["left out"]), Card(children: ["written"]), Stack(children: ["left out"]),
+    ])
+  }
   #expect(!got.html.contains("left out"))
-  #expect(got.refusals.count == 1, "the render refused \(got.refusals)")
+  #expect(got.html.hasSuffix("</section><section>written</section></div>"))
+  #expect(got.refusals.count == 3, "the render refused \(got.refusals)")
+  #expect(got.refusals.suffix(2) == ["Card:0: " + leftOut, "Stack:0: " + leftOut])
+  #expect(got.found.count == 3, "check() found \(got.found)")
+}
+
+/// A thread whose reply at `forkedAt` has two answers, and each other one.
+private struct Forked: FlowPart {
+  let level: Int
+  let forkedAt: Int
+
+  var content: [any Flow] {
+    let answer = Forked(level: level + 1, forkedAt: forkedAt)
+    return [Div(children: level == forkedAt ? [answer, answer] : [answer])]
+  }
+}
+
+/// The second of two replies past the cap is held back, and would be cut by the cap if it were not: the one refusal of
+/// the cap tells of both. Of two a level higher, the second stands within the cap.
+@Test(.timeLimit(.minutes(1))) func aDeepThreadAloneIsToldOnceUnlessItsForkIsWithinTheCap() throws {
+  let cut = try walked { Forked(level: 1, forkedAt: 64) }
+  #expect(cut.refusals == [pastTheCap("Forked")])
+  #expect(cut.found.count == 1, "check() found \(cut.found)")
+  let heldBack = try walked { Forked(level: 1, forkedAt: 63) }
+  #expect(heldBack.refusals == [pastTheCap("Forked"), "Forked:0: " + leftOut])
+  #expect(heldBack.found.count == 2, "check() found \(heldBack.found)")
+}
+
+/// An empty part writes nothing, so nothing of it is left out.
+@Test(.timeLimit(.minutes(1))) func anEmptyPartOfATypeHeldBackIsNotToldOf() throws {
+  let got = try walked { Slot(replies: 70, after: [Slot(replies: 0)]) }
+  #expect(got.refusals == [pastTheCap("Slot")])
+  #expect(got.found.count == 1, "check() found \(got.found)")
+}
+
+private struct Slot: FlowPart {
+  let replies: Int
+  var after: [any Flow] = []
+
+  var content: [any Flow] {
+    replies == 0 ? [] : [Div(children: [Slot(replies: replies - 1)] + after)]
+  }
 }

@@ -211,7 +211,8 @@ form, and a listing its first blank line.
 A mistake never stops the server: `render()` writes the page as well as it can, each value as it was given and escaped,
 leaving out only what could break the markup or run what was refused (an attribute `attributes:` refuses, a
 `javascript:` URL, a script's or a style's source that would end its element or a `noscript` around it, an htmx trigger
-or timing that is refused, the children of an element nested past 128 levels). A selector that htmx would read otherwise
+or timing that is refused, the children of an element nested past 128 levels, a part nested past them and each later part
+of a type repeated on its path). A selector that htmx would read otherwise
 than it is given is left out of its list, or one that finds nothing stands in its place, so no other element is taken
 for the one that was meant; one refused for its spelling alone, as `.css("#list")` or an id with a space, is written. It
 returns with the HTML what the inits refused, each at its line, for the server to log; a refusal's description
@@ -254,7 +255,11 @@ struct ReplyThread: FlowPart {
 
 The next level is made as the render reaches it, so no chain of built nodes stands in memory, and the 128 levels bound
 how deep it is written, whatever the rows hold: a thread nested past them, one whose rows answer each other too, is cut
-there and refused, and the later answers of that thread are left out with it. The levels do not bound how much is
+there and refused, and each later part of a type repeated on that path is left out with it, of which one refusal more
+for each such type tells: the later answers of that thread, and, where one layout part stands around the page and in each
+reply too, all that the page lays out with it after the thread, a reply form or a footer. So the part that lays out the page and the
+one in each level of the data are of two types. On a page of many threads nested so deep, every thread after them is left
+out too, a short one as well, and the same refusal tells of it. The levels do not bound how much is
 written: a row that answers several rows is written under each, and forty levels of two rows that share their answers
 are some 2^40 parts, which no render ends. So the site gives each row one parent, as a column of its table does, or
 writes each row once.

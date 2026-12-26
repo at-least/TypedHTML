@@ -532,8 +532,12 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     A check takes a time that grows as the page does, so a list of any length is tested: what an element is judged by
     beside others is counted once for them all, and not searched by each: its place among its siblings, the first control
     and the words of a label (`PageLabels`), the columns of a table and the rows of a row group (`ColumnGroups`, whose
-    walk of the rows goes no further than the columns the table's groups have). `checkTakesATimeThatGrowsAsThePageDoes`
-    holds a page of each such kind, by the way of `Growth` (68). Before, 10,000 siblings took 1.2 s in a release build.
+    walk of the rows goes no further than the columns the table's groups have, and keeps a row for no column past those
+    that the row group's cells cover, as a table of 1,000 `Col(span: 1000)` and 1,000 row groups has a million columns
+    for each). `checkTakesATimeThatGrowsAsThePageDoes` holds a page of each such kind, by the way of `Growth` (68).
+    Before, 10,000 siblings took 1.2 s in a release build. The first column that no cell above covers is found in a tree
+    of the rows that the columns are covered to (`CoveredColumns`), as each row below cells whose `rowspan` covers many
+    columns passed them one by one.
 
     Not judged, each by a reason: interactive content in `summary` (its content model, phrasing and headings,
     restricts none); ARIA in HTML's rows whose roles hang on what the walk does not model (`li`, `td`, `th`, `tr`
@@ -1410,13 +1414,21 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     is further out, as a kit's stack that lays out the page and stands in each reply too, each later stack of the page
     is left out, the footer's as well. A page of more threads too deep than `holdLimit` has the last of that number
     written down to the cap as those before it, and every part of the thread's types after it is left out, wherever it
-    stands: `theThreadsAfterTheSixteenthTooDeepAreLeftOut` holds it. The one refusal, the render's as `check()`'s, tells
-    of the first part past the cap, and nothing tells of a later cut or of what is left out for it. Not taken: to hold a
+    stands: `theThreadsAfterTheSixteenthTooDeepAreLeftOut` holds it.
+
+    Each type so left out is told of, by the render as by `check()`, or the log of a page that lost its footer would read
+    as that of one whose thread was cut. The first refusal tells of the first part past the cap, for all that stand past
+    it, one of a type held back too. One refusal more for each type, in the order in which they were first left out, says
+    that parts of it that stand within the cap were left out: the render names the type, `check()` gives the path of the
+    first. There is no count of them, as `description` is one text for one mistake (61), and what `OpenParts` keeps for it
+    has the number of types as its bound. A part that holds itself twice has that refusal too, as nothing tells a cycle
+    from deep data, and one that holds itself once has it not. An empty part is not told of, as it writes nothing. A page
+    has both mended by a type for the layout and another for each level of the data. Not taken: to hold a
     type back until the run ends at its first time, which left out every later thread of the page for one that was too
     deep. `EndlessPartTests` holds it.
 
     `render()` returns `Rendered`: the HTML, and what the inits of the nodes it wrote refused (and a part past the
-    cap), each at its line, which a site's one response helper logs; the render already visits each element, so this
+    cap, and each type left out for it), each at its line, which a site's one response helper logs; the render already visits each element, so this
     costs no second walk. `check()` returns the same with each element's path, and the page's own rules beside them
     (33), for a page's test, which renders it from rows of blank and odd text and expects none.
 

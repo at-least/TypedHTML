@@ -60,6 +60,15 @@ private let heldElsewhere: [String: (file: String, test: String)] = [
   "a page nests tens of elements: build the deep levels as a list of siblings": (
     page, "aPartBelowAsManyElementsAsThePageTakesIsRefusedWithAListAsTheFix"
   ),
+  // The page's part that contains itself holds itself once, so none of it is left out below the cap.
+  "parts of this type no deeper than … elements and parts are left out too, as the type is repeated on a path nested deeper":
+    (
+      "Tests/AcceptanceTests/EndlessPartTests.swift", "aPartThatHoldsItselfTwiceEndsWithTwoRefusals"
+    ),
+  "mend that path as its own refusal says, and give the part that lays out the page and the one in each level of the data types of their own":
+    (
+      "Tests/AcceptanceTests/EndlessPartTests.swift", "aPartThatHoldsItselfTwiceEndsWithTwoRefusals"
+    ),
   // The page's selectors start with words that a case says, in no trigger and in no swap.
   "…, which no case of HxSelector says: leave it out, and name an element of the page": (
     "Tests/AcceptanceTests/HxTests.swift", "aCSSSelectorStartingWithAnHtmxKeywordIsRefused"
