@@ -14,7 +14,8 @@ public struct HTMLWriter: ~Copyable, Sendable {
   private var openParts = OpenParts()
   private var hasRefusedNesting = false
   private let root: any Node
-  /// Decision 53: what the inits of the nodes it wrote refused, and a part past the cap.
+  /// Decision 53: what the inits of the nodes it wrote refused, the first part past the cap, and each type of which
+  /// a part within it was left out.
   private(set) var refusals: [Refusal] = []
   private var told: Set<Mistake> = []
 
@@ -81,24 +82,31 @@ public struct HTMLWriter: ~Copyable, Sendable {
     guard !content.isEmpty else { return }
     // One that a site's own node renders after another node stands beside it, not in it.
     guard !isDeferring else { return stack.append(.part(content, of: part)) }
-    guard openParts.enter(part, elements: openElements) else {
-      // The page check names the path; one refusal for a part that contains itself.
-      if !hasRefusedNesting {
-        hasRefusedNesting = true
-        refusals.append(
-          Refusal(
-            fileID: String(describing: part), line: 0, path: "", pathWithoutIDs: "",
-            text: RefusalText(nestedPastTheCap),
-            fix:
-              "check() names the path; build the deep levels as a list of siblings, and give a part that contains itself a case that holds none of it"
-          ))
+    switch openParts.enter(part, elements: openElements) {
+    case .entered:
+      for node in content {
+        child(node)
       }
-      return
+      stack.append(.partEnd)
+    case .pastTheCap:
+      // The page check names the path; one refusal for all that is past the cap.
+      guard !hasRefusedNesting else { return }
+      hasRefusedNesting = true
+      refuse(
+        part, nestedPastTheCap,
+        fix:
+          "check() names the path; build the deep levels as a list of siblings, and give a part that contains itself a case that holds none of it"
+      )
+    case .heldBack(let isFirst):
+      if isFirst { refuse(part, heldBackWithinTheCap, fix: heldBackFix) }
     }
-    for node in content {
-      child(node)
-    }
-    stack.append(.partEnd)
+  }
+
+  private mutating func refuse(_ part: Any.Type, _ rule: Wording, fix: String) {
+    refusals.append(
+      Refusal(
+        fileID: String(describing: part), line: 0, path: "", pathWithoutIDs: "",
+        text: RefusalText(rule), fix: fix))
   }
 
   /// Called right after the start tag of an element whose first newline the parser drops, so a text that begins with
@@ -289,3 +297,10 @@ extension Array {
 let nestingLimit = 128
 
 let nestedPastTheCap: Wording = "nested deeper than \(nestingLimit) elements and parts"
+
+/// Decision 53: of a type of which `OpenParts` left a part out that is not too deep itself.
+let heldBackWithinTheCap: Wording =
+  "parts of this type no deeper than \(nestingLimit) elements and parts are left out too, as the type is repeated on a path nested deeper"
+
+let heldBackFix =
+  "mend that path as its own refusal says, and give the part that lays out the page and the one in each level of the data types of their own"

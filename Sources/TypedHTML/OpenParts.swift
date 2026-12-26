@@ -7,13 +7,27 @@ struct OpenParts: ~Copyable {
   private var held: [ObjectIdentifier: Int] = [:]
   /// How often each type was held back.
   private var holds: [ObjectIdentifier: Int] = [:]
+  /// The types of which a part within the cap was left out, as the type was held back.
+  private var leftOut: Set<ObjectIdentifier> = []
 
-  /// False for a part past the cap, and for one of a type held back: one that stood on a path past the cap more than
+  enum Entrance {
+    case entered
+    /// Of a type held back or not: the refusal of the first part past the cap tells of it.
+    case pastTheCap
+    /// Within the cap, and left out as its type is held back: `isFirst` of its type, by which each type is told once.
+    case heldBack(isFirst: Bool)
+  }
+
+  /// Not entered is a part past the cap, and one of a type held back: one that stood on a path past the cap more than
   /// once, until its outermost open part is left, and until the run ends the `holdLimit`th time.
-  mutating func enter(_ type: Any.Type, elements: Int) -> Bool {
-    guard held[ObjectIdentifier(type)] == nil else { return false }
+  mutating func enter(_ type: Any.Type, elements: Int) -> Entrance {
+    let isPastTheCap = elements + path.count + 1 > nestingLimit
+    guard held[ObjectIdentifier(type)] == nil else {
+      return isPastTheCap
+        ? .pastTheCap : .heldBack(isFirst: leftOut.insert(ObjectIdentifier(type)).inserted)
+    }
     path.append((type, elements))
-    guard elements + path.count > nestingLimit else { return true }
+    guard isPastTheCap else { return .entered }
     var outermost: [ObjectIdentifier: Int] = [:]
     for (place, part) in path.enumerated() {
       let id = ObjectIdentifier(part.type)
@@ -29,7 +43,7 @@ struct OpenParts: ~Copyable {
       }
     }
     path.removeLast()
-    return false
+    return .pastTheCap
   }
 
   mutating func leave() {
