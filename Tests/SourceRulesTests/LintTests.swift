@@ -12,10 +12,41 @@ private let usageLine =
 /// An option that takes a value is refused when the value is missing or is another option.
 @Test(arguments: [["Tests", "--parts-from"], ["--parts-from", "--counts", "Sources"]])
 func anOptionWithoutItsValueIsRefused(arguments: [String]) {
+  let stands = arguments.count == 3 ? ", and --counts, an option, stands there" : ""
   #expect(
     throws: LintUsageError.commandLine(
-      "--parts-from takes the path of a file or folder whose parts and type names count")
+      "--parts-from takes the path of a file or folder whose parts and type names count\(stands)")
   ) { try LintArguments(arguments) }
+}
+
+/// SwiftPM takes a target's name that begins with "-". What stands in the place of a value forgotten is an option.
+@Test func aValueThatBeginsWithAHyphenIsTakenUnlessItIsAnOption() throws {
+  let read = try LintArguments([
+    "--manifest", "/p/Package.swift", "--target", "-Site", "--uses-typedhtml", "-Site",
+    "--uses-typedhtml", "--Page", "--reaches", "-Site=kit", "/p/Site",
+  ])
+  #expect(read.target?.name == "-Site")
+  #expect(read.usingTypedHTML == ["-Site", "--Page"])
+  #expect(read.reaches.map(\.target) == ["-Site"])
+  #expect(
+    throws: LintUsageError.commandLine(
+      "--target takes the name of the target the files are, and --manifest, an option, stands there"
+    )
+  ) { try LintArguments(["--target", "--manifest", "/p/Package.swift", "/p/Site"]) }
+}
+
+/// Each line of typedhtml-lint.txt that names a target names such a one too.
+@Test func aConfigNamesATargetWhoseNameBeginsWithAHyphen() throws {
+  let targets = manifestTargets(
+    #"let package = Package(targets: [.target(name: "-Gen", path: "G"), .target(name: "-Site", plugins: ["TypedHTMLLint"])])"#
+  )
+  let config = try LintConfig(
+    "--unlinted -Gen: a generator\n--stylesheet -Site: site.css\n",
+    file: "/p/typedhtml-lint.txt", pathKind: pathKind, targets: targets)
+  #expect(config.unlinted["-Gen"]?.reason == "a generator")
+  #expect(
+    config.classes["-Site"]
+      == .stylesheets([LintConfig.Stylesheet(written: "site.css", path: "/p/site.css", line: 2)]))
 }
 
 @Test func aCommandLineWithNoPathGivesTheUsage() {
@@ -287,6 +318,19 @@ func aTypeOfAnyDepthIsReadOnASmallStack(open: String) {
   let found = consumerLint("let a: \(open)Class\(close) = \(open)\"gone\"\(close)\n")
   #expect(found.count == 1, "\(found)")
   #expect(found.first?.hasPrefix("Page.swift:1: error: Class \"gone\": no selector of") == true)
+}
+
+/// A type that nests past the depth read is given up whole: what stands before that place in it says nothing either.
+@Test(arguments: [
+  ("(Class, DEEP) -> (String, Int)", "{ _, _ in (\"no-class\", 1) }"),
+  ("(Class, DEEP)", "(\"no-class\", [])"), ("[Class: DEEP]", "[\"no-class\": []]"),
+  ("Pair<DEEP, Class>", "[\"no-class\"]"), ("(DEEP, String) -> Class", "\"no-class\""),
+])
+func aTypeNestedTooDeepIsGivenUpWhole(type: String, given: String) {
+  let deep = String(repeating: "[", count: 15) + "Int" + String(repeating: "]", count: 15)
+  let type = type.replacingOccurrences(of: "DEEP", with: deep)
+  #expect(consumerLint("func use(_ f: \(type)) {}\nlet used = use(\(given))\n") == [])
+  #expect(consumerLint("let used: \(type) = \(given)\n") == [])
 }
 
 /// A source saved with Windows' line ends, or with a `\r` alone, is refused what it is refused with `\n`: a literal in
@@ -1000,6 +1044,12 @@ func aDatasetItemHtmxReadsIsRefused(expression: String, want: String) {
       hxParamRefusal("a,b", opensOnly: false, isAlone: false)
     ),
     ("Hx(params: .not([\"\"]))", hxParamRefusal("", opensOnly: false, isAlone: true)),
+    ("Hx(params: .only([\"*\",]))", hxParamRefusal("*", opensOnly: true, isAlone: true)),
+    ("HxParams.only([\"none\",])", hxParamRefusal("none", opensOnly: true, isAlone: true)),
+    ("HxParams.only([\"unset\" , ])", hxParamRefusal("unset", opensOnly: true, isAlone: true)),
+    ("URLValue(\"javascript:x\",)", urlRefusal("javascript:x")),
+    ("Alt.text(\" \",)", wordsRefusal(" ")),
+    ("HxSync(.closest(\"a:b\",))", hxSyncSelectorRefusal("a:b")),
     (
       "HxParams.only([\"not x\", \"id\"])", hxParamRefusal("not x", opensOnly: true, isAlone: false)
     ),

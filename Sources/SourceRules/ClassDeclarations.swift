@@ -98,7 +98,9 @@ private struct TypeReader {
       advance()
       if take("(") { _ = readParts() }
     }
-    return take("->") ? read() : shape
+    if take("->") { shape = read() }
+    // Where it was met in a part of the type, what was read before that part says nothing of the whole.
+    return isTooDeep ? .other : shape
   }
 
   private mutating func readParts() -> ClassShape {

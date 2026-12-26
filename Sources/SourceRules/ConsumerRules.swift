@@ -201,7 +201,13 @@ private func paramRefusal(
   let isFirst = index == list.index + 1
   return hxParamRefusal(
     text, opensOnly: isFirst && tokens[call - 1].code == "only",
-    isAlone: isFirst && tokens[index + 1].code == "]")
+    isAlone: isFirst && isLast(at: index, before: "]", in: tokens))
+}
+
+/// Whether the literal at `index` is the last before the bracket `close`, a "," after it or none.
+private func isLast(at index: Int, before close: String, in tokens: [Token]) -> Bool {
+  let next = tokens[index + 1].code == "," ? index + 2 : index + 1
+  return next < tokens.count && tokens[next].code == close
 }
 
 /// `HxTrigger.raw(`, or `.raw(` as an item of an `Hx`'s `trigger: [`.
@@ -227,7 +233,7 @@ private func literalRefusal(
   else { return nil }
   let previous = tokens[index - 1].code
   let next = tokens[index + 1].code
-  if previous == "(" && next == ")" && top.label == nil {
+  if previous == "(" && isLast(at: index, before: ")", in: tokens) && top.label == nil {
     if top.callee == "URLValue" { return urlRefusal(text) }
     if let written = CaseCall.all.first(where: {
       $0.isWritten(at: top.index, in: tokens, open: open, declared: declared)

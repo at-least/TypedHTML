@@ -38,6 +38,7 @@ public struct SourceFinding: Equatable, Sendable, CustomStringConvertible {
     self.fix = fix
   }
 
+  /// - Complexity: O(n) in the length of the problem and the fix.
   public var description: String {
     "\(line): \(problem): \(fix)"
   }

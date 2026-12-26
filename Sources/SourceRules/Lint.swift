@@ -53,8 +53,12 @@ package struct LintArguments: Sendable {
       guard let takes = optionValues[argument] else {
         throw .usage("unknown option \(argument)")
       }
-      guard let value = remaining.popFirst(), !value.hasPrefix("-") else {
+      guard let value = remaining.popFirst() else {
         throw .commandLine("\(argument) takes \(takes)")
+      }
+      // A target's name may begin with a "-", so only an option of the tool's tells that the value was forgotten.
+      guard value != "--counts", optionValues[value] == nil else {
+        throw .commandLine("\(argument) takes \(takes), and \(value), an option, stands there")
       }
       switch argument {
       case "--parts-from": partsFrom.append(value)

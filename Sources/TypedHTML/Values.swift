@@ -412,6 +412,7 @@ public struct Words: Phrasing, Hashable, ExpressibleByStringInterpolation {
   /// a blank text is another spelling of the part's own, which the library's refusal cannot name (decision 48). Words
   /// that join a blank part to others, `"\(blank) - Acme"`, are not blank: they are refused where an element takes them,
   /// with a fix of their own, so a part that asks this and passes on what is not blank has one refusal of each.
+  /// - Complexity: O(n) in the scalars before the first that draws something, all of them where it is blank.
   public var isBlank: Bool {
     AttributeRules.isBlank(text)
   }
@@ -571,6 +572,7 @@ public struct URLValue: Hashable, Sendable, ExpressibleByStringLiteral {
   /// Whether a browser reads nothing of it: every byte is 0x20 or below, and url.html's basic URL parser takes each C0
   /// control and space off both ends, so `""` and `" "` are the same link, to the page itself. For a kit that shows
   /// something else where an address is missing (decision 39); `A` takes a blank one, as such a link is legal.
+  /// - Complexity: O(n) in the bytes before the first that is above 0x20, all of them where it is blank.
   public var isBlank: Bool { isBlankURL(value) }
 
   var isRefused: Bool { origin?.refused != nil }

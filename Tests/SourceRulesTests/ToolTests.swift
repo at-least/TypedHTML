@@ -87,6 +87,23 @@ private let manifest = """
 
 private let ofTarget = ["Page.swift", "--manifest", "Package.swift", "--target", "Site"]
 
+/// SwiftPM takes a target's name that begins with "-", and the plugin gives each name as it is.
+@Test func aTargetWhoseNameBeginsWithAHyphenIsJudged() throws {
+  let folder = try Folder()
+  try folder.write("Page.swift", "let a = Div(id: \"a b\")\n".utf8)
+  try folder.write("Package.swift", manifest.replacingOccurrences(of: "Site", with: "-Site").utf8)
+  let names = ["--manifest", "Package.swift", "--target", "-Site", "--uses-typedhtml", "-Site"]
+  let run = try folder.lint(names + ["--reaches", "-Site=kit", "Page.swift"])
+  #expect(run.code == 1)
+  #expect(run.said.hasPrefix("Page.swift:1: error: ID \"a b\": "), "\(run.said)")
+  let forgotten = try folder.lint(["--target", "--manifest", "Package.swift", "Page.swift"])
+  #expect(forgotten.code == 2)
+  #expect(
+    forgotten.said
+      == "typedhtml-lint: --target takes the name of the target the files are, and --manifest, an option, stands there\n"
+  )
+}
+
 /// Latin-1's é is no UTF-8.
 @Test(arguments: ["Page.swift", "Package.swift", "typedhtml-lint.txt"])
 func aFileThatIsNotUTF8IsRefusedWithItsPath(path: String) throws {

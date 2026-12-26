@@ -15,12 +15,15 @@ public struct Token: Equatable, Sendable {
   /// the token, or source put together again. A string's holds its interpolations, whose tokens follow it in what `lex`
   /// gives, so all tokens joined have them twice. Which mark or word stands there is `code`'s to say: a raw string
   /// meets `written.hasPrefix("#")` as `#if` does.
+  /// - Complexity: O(n) in the length of a string or a regex, whose text is read from the source at each call; O(1) for
+  ///   a word or a mark.
   public var written: String { spelling ?? source.text(range) }
   /// What stands between the delimiters of a string or a regex, exactly as the source writes it; `nil` for a word or a
   /// mark. The delimiters and the `#`s around them are not in it; an escape (`\t`, `\u{41}`), an interpolation and a
   /// multi-line literal's line breaks and indentation stand in it as the source has them. So `"a\tb"` and `#"a\tb"#`
   /// have one `literal` and two values: `literalSegments()` gives a string's text with its escapes decoded. A string
   /// that nothing closes runs to the end of the source.
+  /// - Complexity: O(n) in the length of the literal, which is read from the source at each call.
   public var literal: String? { content.map(source.text) }
   public let line: Int
   /// The `#` count around a `.string` or `.regex` literal; 0 for normal literals and code tokens.

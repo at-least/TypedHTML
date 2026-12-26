@@ -389,12 +389,13 @@ private func attributeRule(_ name: String, as written: String, element: String?)
     if let rule = datasetRule(part, as: written, given: what, element: read?.element) {
       return rule
     }
-    if written != name, knownAttributeNames[attributeNameKey(part)] == part {
+    let isTaken = dataAttributeNameRefusal(part) == nil
+    if written != name, isTaken, knownAttributeNames[attributeNameKey(part)] == part {
       return
         "\(who) give \(written): pass it as dataset: [DataAttribute(name: \"\(part)\", value: …)]"
     }
     return "\(who) give \(written): pass it as dataset: [DataAttribute(name:value:)]"
-      + (written == name && dataAttributeNameRefusal(part) == nil
+      + (written == name && isTaken
         ? ""
         : ", under a name of lowercase ASCII letters, digits, \"-\", \"_\" or \".\" after data-, which begins with no other data-")
   }
@@ -468,10 +469,9 @@ private func hxOnFix(_ written: String) -> String {
     "use a Script file, which adds the listener: addEventListener(\"\(event)\", …)"
   }
   guard let given = eventHandled(by: written) else { return unnamed }
-  let hasCapital = given.utf8.contains(where: isASCIIUpper)
   guard let event = eventOfHtmx(given) else {
     if let known = browserEventNames[attributeNameKey(given)] { return listener(known) }
-    return hasCapital
+    return given.utf8.contains(where: isASCIIUpper)
       ? "\(unnamed), by the event's own name: most of a browser's are in lowercase, where this one would be \"\(lowercased(given))\", a few are not, as webkitTransitionEnd, and one that the page fires itself keeps its name"
       : listener(given)
   }
@@ -479,7 +479,7 @@ private func hxOnFix(_ written: String) -> String {
   if let known = htmxEventNames[attributeNameKey(event)] {
     return listener("htmx:" + (event == hyphenated(known) ? event : known))
   }
-  return hasCapital
+  return event.utf8.contains(where: isASCIIUpper)
     ? "\(unnamed), by the name that htmx or its extension gives the event: \"htmx:\(event)\" is none of those in htmx's reference"
     : listener("htmx:" + event)
 }

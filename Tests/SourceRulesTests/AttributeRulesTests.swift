@@ -340,7 +340,7 @@ func aNameTheElementTakesNoneOfIsNotRefusedForItsValue(name: String) {
   ("hx-on:HTMX:afterSwap", "htmx:afterSwap"), ("hx-on::AfterSwap", "htmx:afterSwap"),
   ("hx-on--After-swap", "htmx:afterSwap"), ("hx-on::after-swap", "htmx:after-swap"),
   ("hx-on::xhr:progress", "htmx:xhr:progress"), ("hxOnHtmxAfterSwap", "htmx:afterSwap"),
-  ("hx-on:show-message", "show-message"),
+  ("hx-on:show-message", "show-message"), ("hx-on:HTMX:custom", "htmx:custom"),
 ])
 func theEventOfHxOnIsNamedAsItIsFired(name: String, event: String) {
   let fix = "adds the listener: addEventListener(\"\(event)\", …)"
@@ -398,7 +398,8 @@ private let namesWithCapitals =
     "useMap", "viewBox", "xlinkHref", "Role", "aria-Label", "onClick", "onMouseEnter",
     "onTouchStart", "On", "on-Thing", "data-userId", "data-X.Y", "data-Data-x", "data-Hx-Vars",
     "data-hx-Request", "data-hx-Swap-oob", "data-hx-onClick", "Data-", "hx-swap-OOB",
-    "hx-On:click", "hx-on::afterSwap", "hx-Vars", "hx-Request", "HX-Replace-Url", "Bad",
+    "data-XML:Lang", "data-Http-Equiv", "data-Accept:Charset", "hx-On:click", "hx-on::afterSwap",
+    "hx-Vars", "hx-Request", "HX-Replace-Url", "Bad",
   ] + hxAttributeNames.map(raised) + literalParameters.values.flatMap(\.keys).map(raised)
 
 private func raised(_ name: String) -> String {
@@ -435,8 +436,9 @@ private func parametersOfTheLibrarysTypes() throws -> [String: Set<String>] {
   let write = /write it as "([^"]+)"$/
   let own = #/(?:pass it as |use htmx \()(\w+):/#
   let ofAType = #/([A-Z]\w*)\((\w+):/#
+  let part = /DataAttribute\(name: "([^"]+)"/
   let parameters = try parametersOfTheLibrarysTypes()
-  var followed = (names: 0, parameters: 0)
+  var followed = (names: 0, parameters: 0, parts: 0)
   for element in elementTypeNames.sorted() {
     guard let taken = parameters[element], taken.contains("attributes") else { continue }
     for name in Set(namesWithCapitals).sorted() {
@@ -455,6 +457,13 @@ private func parametersOfTheLibrarysTypes() throws -> [String: Set<String>] {
           ?? attributeRefusal(String(fix), value: nil, element: element)
         #expect(again == nil, "\(name) on \(element): \(text); then \(again?.withValue ?? "")")
       }
+      if let given = text.firstMatch(of: part)?.output.1 {
+        followed.parts += 1
+        let again =
+          dataAttributeNameRefusal(String(given))
+          ?? datasetRefusal(String(given), value: nil, element: element)
+        #expect(again == nil, "\(name) on \(element): \(text); then \(again?.withValue ?? "")")
+      }
       if let label = text.firstMatch(of: own)?.output.1 {
         followed.parameters += 1
         #expect(taken.contains(String(label)), "\(element) has no \(label): \(text)")
@@ -468,6 +477,7 @@ private func parametersOfTheLibrarysTypes() throws -> [String: Set<String>] {
   }
   #expect(followed.names > 1000, "the names to write are not read")
   #expect(followed.parameters > 1000, "the parameters to use are not read")
+  #expect(followed.parts > 100, "the names to give a DataAttribute are not read")
 }
 
 /// A name under `data-` that `dataset:` refuses is told what `dataset:` would say, not to go there.
