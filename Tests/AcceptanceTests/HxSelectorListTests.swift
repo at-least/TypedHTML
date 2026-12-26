@@ -175,7 +175,7 @@ private let anEscapedComma =
   "[title='a,body,b']", "a, document ,b", "a,window", "a,root", "a,host", "a,next", "a,previous",
   "a,nextElementSibling", "a,\u{FEFF}previousElementSibling", "a,closest b", "a,find b",
   "a,next b", "a,previous b", "[title='a, b']", "[title=\"a ,b\"]", #"[title="a\", b"]"#,
-  "[title='a,<b/>,c']", #".a\, b"#, ".a\\,\tb",
+  "[title='a,<b/>,c']", #".a\, b"#, ".a\\,\tb", #".a\,"#, #"a,b\,"#,
 ])
 func aCommaOfATriggersSourceThatChangesItIsRefused(css: String) {
   #expect(

@@ -834,8 +834,10 @@ private let swapsNothing = #"hx-swap-oob="none::not(*)""#
 
 /// The example keeps the style that stands there. One that is not htmx's own is the page's text, which no refusal shows.
 @Test(arguments: [
-  ("beforeend", "beforeend"), ("outerHTML", "outerHTML"), ("none", "none"),
-  ("morph", "outerHTML"), (":x", "outerHTML"),
+  ("innerHTML", "innerHTML"), ("outerHTML", "outerHTML"), ("textContent", "textContent"),
+  ("beforebegin", "beforebegin"), ("afterbegin", "afterbegin"), ("beforeend", "beforeend"),
+  ("afterend", "afterend"), ("delete", "delete"), ("none", "none"), ("morph", "outerHTML"),
+  (":x", "outerHTML"),
 ])
 func theFixOfAnOutOfBandSwapInAttributesKeepsTheStyle(given: String, shown: String) {
   let circle = Circle(

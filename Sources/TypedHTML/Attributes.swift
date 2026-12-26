@@ -159,10 +159,17 @@ private func namesItsElement(_ value: String) -> Bool {
   value.utf8.dropFirst().contains(UInt8(ascii: ":"))
 }
 
+/// By the bytes of the text that names each (68), where `HxSwapStyle(rawValue:)` compares by Unicode's equivalence.
+private let swapStyles: [ByteText: HxSwapStyle] = Dictionary(
+  uniqueKeysWithValues: [
+    HxSwapStyle.innerHTML, .outerHTML, .textContent, .beforebegin, .afterbegin, .beforeend,
+    .afterend, .delete, .noSwap,
+  ].map { (ByteText($0.rawValue), $0) })
+
 /// The value to write for one that finds its element by the id "a,b", in the style that stands there. One that is not
 /// htmx's own is the page's text, and the example is then `true`'s.
 private func swapByAnEscapedID(_ value: String?) -> Wording {
-  let style = value.flatMap(HxSwapStyle.init(rawValue:))
+  let style = value.flatMap { swapStyles[ByteText($0)] }
   let shown = style ?? .outerHTML
   let given = style == nil ? "true" : shown.rawValue
   return

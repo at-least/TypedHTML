@@ -104,6 +104,14 @@ private let places: [Place] = [
     SVG(children: [Path(d: $0, fill: .color($0), stroke: .url("\($0)"))])
   },
   Place("a KitRefusal") { Div(children: [KitRefusal("x", value: $0, rule: $0)]) },
+  Place("the value of an hx-swap-oob beside an id that htmx splits") {
+    Div(children: [
+      $0,
+      SVG(children: [
+        Circle(r: 1, id: "a,b", attributes: [Attribute(name: "hx-swap-oob", value: $0)])
+      ]),
+    ])
+  },
   Place("a refused URLValue under a name") {
     A(href: URLValue("javascript:" + $0).named($0), children: [])
   },

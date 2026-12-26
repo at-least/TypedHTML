@@ -239,7 +239,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     whole attribute (beside an `.inherit` too, where it does no harm, as no page needs both). In a trigger's `from:`,
     whose parser starts a string at the `/`, no mark can stand, and refused is what htmx reads otherwise in pieces: a
     comma after a keyword, and in a `.css` a later piece that is a word of its own (`isOfHtmxsWords`) or loses what
-    stands in a string, or the space after a comma of a name (`.a\, b`). `form, body` is refused there too, where the
+    stands in a string, the space after a comma of a name (`.a\, b`), or that comma
+    itself at the end (`.a\,`), as htmx drops the empty piece after it. `form, body` is refused there too, where the
     word is the same element, as one rule holds for all.
 
     A `.css` that starts with a word of htmx's (`htmxKeywords`) is refused with the case that says it, and so is a
